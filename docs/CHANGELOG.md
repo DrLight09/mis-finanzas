@@ -33,6 +33,14 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-11-28 — Almacenamiento del navegador bloqueado ya no rompe «Ocultar saldos» ni «Necesita atención»
+
+**Probado con Node (jsdom). Sin ver en navegador.**
+
+- Con `localStorage` bloqueado o lleno (ventana privada, cookies desactivadas) `getItem/setItem` lanzan. Estaban sin `try` el `getItem` al cargar y el `setItem` al tocar el ojo en `saldos-ocultos.js`, y tres `setItem` de la bandera de «Necesita atención» en `inicio.js` (el clic lanzaba antes de actualizar el contador). Ahora, en esos casos, solo deja de recordarse la elección.
+- Prueba nueva `tests/almacenamiento-bloqueado.test.js` (carga el módulo real con un `localStorage` que lanza y toca el botón; y vigila que `inicio.js` no tenga `setItem` sin `try`). Validada: sin los `try` fallan las dos pruebas.
+- `pendientes.md` §14.3 corregido (eran 4 sitios, no 5; `firebase-sync.js` ya estaba protegido) y §14.5 cerrado (`tipsHtml` escapa todo).
+
 ## 2026-11-28 — Secuencias aleatorias que mezclan Préstamos, Encargos y Alcancía
 
 **Probado con Node (`node --test`). Sin ver en navegador.**

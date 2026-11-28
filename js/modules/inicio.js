@@ -241,7 +241,7 @@ export function _pintarAtencion(){
     const hayNuevos = appLoaded && fingerprint !== lastFingerprint;
     const isOpen = hayNuevos ? true : (storedOpen === '1');
     // Si había items nuevos y ahora abrimos, guardar el fingerprint como "visto"
-    if(appLoaded && hayNuevos) localStorage.setItem('attn-fingerprint', fingerprint);
+    if(appLoaded && hayNuevos){ try{ localStorage.setItem('attn-fingerprint', fingerprint); }catch(_){} }
     titleEl.style.cursor = 'pointer';
     titleEl.style.display = 'flex';
     titleEl.style.justifyContent = 'space-between';
@@ -274,7 +274,7 @@ export function _pintarAtencion(){
     titleEl._attnClickHandler = () => {
       const nowOpen = list.style.display === 'none';
       list.style.display = nowOpen ? '' : 'none';
-      localStorage.setItem('attn-open', nowOpen ? '1' : '0');
+      try{ localStorage.setItem('attn-open', nowOpen ? '1' : '0'); }catch(_){}
       const badge = titleEl.querySelector('span');
       if(badge) badge.innerHTML = `${items.length} <i class="fa-solid ${nowOpen?'fa-chevron-up':'fa-chevron-down'}"></i>`;
     };
@@ -287,7 +287,7 @@ export function _pintarAtencion(){
     titleEl._attnTouchHandler = (e) => { e.preventDefault(); titleEl._attnClickHandler(); };
     titleEl.addEventListener('touchend', titleEl._attnTouchHandler, {passive:false});
     list.style.display = isOpen ? '' : 'none';
-    localStorage.setItem('attn-open', isOpen ? '1' : '0');
+    try{ localStorage.setItem('attn-open', isOpen ? '1' : '0'); }catch(_){}
   }
 
   // it.texto ya es un fragmento html`` seguro (armado más arriba, en cada

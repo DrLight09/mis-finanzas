@@ -7,7 +7,9 @@ import { exponerGlobales, exponerVariables } from './puente.js';
 
 (function(){
   const SALDOS_OCULTOS_KEY = 'mf-saldos-ocultos';
-  let _saldosOcultos = localStorage.getItem(SALDOS_OCULTOS_KEY) === '1';
+  // Con el almacenamiento bloqueado o lleno (ventana privada, cookies desactivadas) leer/escribir lanza: la elección solo deja de recordarse.
+  let _saldosOcultos = false;
+  try { _saldosOcultos = localStorage.getItem(SALDOS_OCULTOS_KEY) === '1'; } catch (_) {}
   const MONEY_SELECTORS = [
     '#heroTotal','#hero-estado','#s-disp','#s-nu','#s-ef','#s-nequi','#s-prest','#s-cdt',
     '#s-gf','#s-gv','#s-gtotal','.hero-amount','.stat-value','.row-amount',
@@ -48,7 +50,7 @@ import { exponerGlobales, exponerVariables } from './puente.js';
 
   function toggleSaldos(){
     _saldosOcultos = !_saldosOcultos;
-    localStorage.setItem(SALDOS_OCULTOS_KEY, _saldosOcultos ? '1' : '0');
+    try { localStorage.setItem(SALDOS_OCULTOS_KEY, _saldosOcultos ? '1' : '0'); } catch (_) {}
     _aplicarEstadoSaldos();
   }
 

@@ -33,6 +33,15 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-11-28 — Secuencias aleatorias que mezclan Préstamos, Encargos y Alcancía
+
+**Probado con Node (`node --test`). Sin ver en navegador.**
+
+- Prueba nueva `tests/secuencias-modulos.test.js`: crea y elimina en **orden aleatorio** (no en pila) préstamos, abonos (simples y divididos), «Yo puse la plata» y traspasos de encargos, y depósitos de alcancía sobre las mismas cuentas, y exige tras cada paso: saldo == modelo independiente, `Libro.verificar` y `Libro.verificarEspejo`. Al final elimina todo y exige saldos iniciales, libro neto 0 y ningún registro. 8 semillas × 120 pasos, sin hallar fallos en el código.
+- **Validada con mutación:** si se rompe la reversión del libro de Alcancía, de Encargos o de Préstamos, las 8 semillas fallan.
+- Límite conocido: la creación de Encargos y Alcancía se arma a mano replicando sus formularios (leen el DOM); la eliminación usa las funciones reales.
+- `pendientes.md` §5.6 corregido: la cabecera decía «parcial» con todo el código ya hecho.
+
 ## 2026-11-28 — Escenarios de Inicio en el repo y diagnóstico de los «sin explicar» de Análisis
 
 **Probado: `npm run escenarios` (56 de 56 en Chromium real, código 0) y `npm run escenarios:coherencia` (49 con conciliación, 0 fuera de umbral, 4 excepciones documentadas).**

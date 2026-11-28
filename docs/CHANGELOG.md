@@ -33,6 +33,13 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-11-28 — Escenarios de Inicio en el repo y diagnóstico de los «sin explicar» de Análisis
+
+**Probado: `npm run escenarios` (56 de 56 en Chromium real, código 0) y `npm run escenarios:coherencia` (49 con conciliación, 0 fuera de umbral, 4 excepciones documentadas).**
+
+- Se integró `escenarios-integracion` (`scripts/escenarios/`, `scripts/lib/navegador.js`, `docs/escenarios-inicio.md`) y se añadieron a `package.json` los comandos `escenarios`, `escenarios:coherencia` y `escenarios:generar`. Los `.json` de `escenarios-inicio.zip` no se versionan: `generar.js` los regenera con la fecha de hoy en `escenarios-generados/`.
+- **Los $124.6 mil «sin explicar» de `hero-04` y `salud-09` no son un fallo de la app.** Reproducido: son exactamente el interés del mes anterior del CDT de 15 M; sin el CDT el «sin explicar» es 0. El historial sintético del generador usa el patrimonio de hoy (con esos intereses) en las fechas pasadas. Detalle y pendiente menor en `pendientes.md` §4.3.
+
 ## 2026-11-28 — Revisión de `pendientes.md` y del diseño del saldo derivado: lo que no era cierto, textos y emojis
 
 **Probado con Node (`npm ci` + `node --test`: 1300 pruebas, lint 0 errores, `tsc` limpio). Sin ver en navegador.**

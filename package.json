@@ -10,7 +10,10 @@
     "navegador": "node scripts/pruebas-navegador.js",
     "build": "node scripts/preparar-despliegue.js",
     "lint": "node scripts/lint-globales.js",
-    "tipos": "tsc -p tsconfig.json"
+    "tipos": "tsc -p tsconfig.json",
+    "escenarios": "node scripts/escenarios/verificar.js",
+    "escenarios:coherencia": "node scripts/escenarios/coherencia-analisis.js",
+    "escenarios:generar": "node scripts/escenarios/generar.js"
   },
   "engines": {
     "node": ">=20.19"

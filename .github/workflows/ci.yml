@@ -17,14 +17,16 @@ on:
 permissions:
   contents: read
 
-# Un solo despliegue a la vez; uno nuevo reemplaza al que esté esperando, pero no corta el que ya está publicando.
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
+# La concurrencia va POR TRABAJO, no por flujo: a nivel de flujo el grupo «pages» también cubría a `ci`, y un push a otra rama o un pull
+# request podía reemplazar la ejecución de main que estaba esperando (y con ella su despliegue) sin avisar.
 jobs:
   ci:
     runs-on: ubuntu-latest
+    # Cada rama o PR tiene su propio grupo: una ejecución nueva cancela la anterior de la MISMA rama (salvo en main, donde nunca se corta una
+    # ya empezada) y nunca compite con otra rama ni con el despliegue.
+    concurrency:
+      group: ci-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     steps:
       - name: Descargar el repo
         uses: actions/checkout@v6
@@ -58,11 +60,22 @@ jobs:
       - name: Pruebas en navegador real (axe, foco, rendimiento)
         run: npm run navegador
 
+      # Escenarios de Inicio en la página real (56 estados generados con la fecha de hoy) y coherencia de la conciliación de Análisis.
+      - name: Escenarios de Inicio (navegador real)
+        run: npm run escenarios
+
+      - name: Coherencia de Análisis (conciliación)
+        run: npm run escenarios:coherencia
+
       - name: mapa-codigo.md al día
         run: node scripts/generar-mapa.js --check
 
   deploy:
     needs: ci
+    # Un solo despliegue a la vez; uno nuevo reemplaza al que esté esperando, pero no corta el que ya está publicando.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

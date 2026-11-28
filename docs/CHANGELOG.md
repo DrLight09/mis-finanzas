@@ -33,6 +33,19 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-11-28 — `subir.sh` corre los escenarios de Inicio; `.gitignore` ignora los generados
+
+- `subir.sh` (`paso_navegador`): tras «Navegador real» corre `npm run escenarios` (56 estados en Chromium), igual que el CI; si falla, la verificación falla. Sintaxis comprobada con `bash -n`; no ejecutado completo.
+- `.gitignore`: añadida `/escenarios-generados/` (los `.json` se regeneran con la fecha de hoy) y quitada la línea repetida `/laboratorio-cajitas-nu.html`. (`.lint/` ya se ignora a sí misma.)
+
+## 2026-11-28 — CI: la concurrencia ya no puede descartar un despliegue de main; escenarios en el CI; mapa-codigo.md al día
+
+**Probado: YAML válido y cada paso nuevo corrido desde un checkout limpio. NO ejecutado en GitHub Actions.**
+
+- `.github/workflows/ci.yml`: la concurrencia se movió del flujo a cada trabajo. Antes el grupo `pages` también cubría a `ci`, así que un push a otra rama o un pull request podía reemplazar la ejecución de `main` que estaba esperando y perder su despliegue sin aviso. Ahora `ci` tiene grupo por rama (cancela solo fuera de `main`) y `deploy` conserva `pages` sin cancelar.
+- `ci` corre además `npm run escenarios` y `npm run escenarios:coherencia` después de las pruebas en navegador.
+- `mapa-codigo.md` regenerado: la función nueva `_nombreTramo` (`inicio.js`) lo dejaba desactualizado y el paso «mapa-codigo.md al día» habría fallado.
+
 ## 2026-11-28 — Almacenamiento del navegador bloqueado ya no rompe «Ocultar saldos» ni «Necesita atención»
 
 **Probado con Node (jsdom). Sin ver en navegador.**

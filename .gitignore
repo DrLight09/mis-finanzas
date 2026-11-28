@@ -7,4 +7,6 @@
 /subir.sh
 /laboratorio-cajitas-nu.html
 /Mis Finanzas PC — Prototipo.html
-/laboratorio-cajitas-nu.html
+
+# Escenarios de Inicio: los genera `npm run escenarios:generar` con la fecha de hoy
+/escenarios-generados/

@@ -175,6 +175,23 @@ function cuadrarLibro(S, F) {
 
 // Historial de patrimonio COHERENTE con los movimientos: el patrimonio de cada fecha es el de hoy menos lo que entró y salió después
 // (ingresos − gastos). Así «¿Por qué cambió tu patrimonio?» (Análisis) cuadra. Se conservan las fechas de los puntos y el de hoy.
+// Interés NETO ya ganado por los CDT hasta `fecha`, con la misma fórmula de la app (`_rendimientoCDTaDias`, js/core/nu-calc.js: no se copia aquí).
+// El patrimonio de cada fecha pasada debe llevar solo los intereses acumulados HASTA esa fecha; si llevara los de hoy, «¿Por qué cambió tu
+// patrimonio?» dejaría sin explicar justo el interés del período.
+let _calcApp = null;
+function interesCDTHasta(S, fecha) {
+  if (!(S.cajitas || []).some(k => (k.cdts || []).length)) return 0;
+  if (!_calcApp) {
+    const path = require('path'), { loadApp } = require('../../tests/support/load-app'), core = f => path.join(__dirname, '..', '..', 'js', 'core', f);
+    _calcApp = loadApp([core('core-state.js'), core('calc-helpers.js'), core('nu-calc.js')], { permissive: true });
+  }
+  const dia = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 86400000;
+  return S.cajitas.reduce((a, k) => a + (k.cdts || []).reduce((b, c) => {
+    if (!c.inicio) return b;
+    const hasta = c.vence && c.vence < fecha ? c.vence : fecha;
+    return b + _calcApp._rendimientoCDTaDias(c, Math.max(0, Math.floor(dia(hasta) - dia(c.inicio))));
+  }, 0), 0);
+}
 function coherenciaHistorial(S) {
   const H = S.patrimonioHistorial;
   if (!Array.isArray(H) || H.length < 2) return S;
@@ -184,7 +201,7 @@ function coherenciaHistorial(S) {
     ['papa', 'mama'].reduce((a, par) => a.concat(Object.values(((S.mesadas || {})[par] || {}).pagos || {}).filter(x => x && x.fecha).map(x => ({ f: x.fecha, v: x.monto || 0 }))), []));
   const hoyV = H[H.length - 1].valor;
   S.patrimonioHistorial = H.map(h => {
-    const v = Math.round(hoyV - flujos.filter(x => x.f > h.fecha).reduce((a, x) => a + x.v, 0));
+    const v = Math.round(hoyV - flujos.filter(x => x.f > h.fecha).reduce((a, x) => a + x.v, 0) + interesCDTHasta(S, h.fecha));
     return Object.assign({}, h, { valor: v, valorVisible: v });
   });
   return S;

@@ -33,6 +33,13 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-11-28 — Generador de escenarios: el historial incluye el interés del CDT acumulado hasta cada fecha
+
+**Probado: `npm run escenarios:coherencia` (49 con conciliación, 0 fuera de umbral, 2 excepciones), `npm run escenarios` (56 de 56) y `node --test`. Herramienta de pruebas: no cambia la app.**
+
+- `scripts/escenarios/escenarios.js`: `coherenciaHistorial` suma a cada punto pasado el interés neto del CDT hasta esa fecha (fórmula de la app, cargada de `js/core/nu-calc.js`). Antes los puntos pasados llevaban los intereses de hoy y Análisis dejaba sin explicar exactamente el del período.
+- `hero-04` y `salud-09` salen de `EXCEPCIONES` (quedan `salud-07` y `proyeccion-04`, que prueban un historial incoherente a propósito).
+
 ## 2026-11-28 — `subir.sh` corre los escenarios de Inicio; `.gitignore` ignora los generados
 
 - `subir.sh` (`paso_navegador`): tras «Navegador real» corre `npm run escenarios` (56 estados en Chromium), igual que el CI; si falla, la verificación falla. Sintaxis comprobada con `bash -n`; no ejecutado completo.

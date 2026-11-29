@@ -23,7 +23,7 @@ Las expectativas son **textos de la interfaz**: cuando cambies una redacción, e
 
 ## Excepciones de coherencia (Análisis)
 - `salud-07` y `proyeccion-04`: su historial de patrimonio ES lo que se prueba.
-- `hero-04` y `salud-09`: ≈ $124.600 de intereses del CDT de 15 M del mes anterior: la app los cuenta bien (patrimonio y conciliación los incluyen), pero el historial sintético se arma con el patrimonio de hoy y no los resta en las fechas pasadas (ver `pendientes.md` §4.3). Cuando se resuelva, quitarlas de `EXCEPCIONES`: el script avisa solo.
+- `hero-04` y `salud-09` ya NO son excepción (2026-11-28): el generador suma a cada punto pasado del historial solo el interés del CDT acumulado hasta esa fecha, con la fórmula de la app (`_rendimientoCDTaDias`). Cuando se resuelva, quitarlas de `EXCEPCIONES`: el script avisa solo.
 
 ## Lo que NO cubren
 - Los avisos que Plata comprometida agrega a «Necesita atención» (los inyecta ese módulo por su cuenta).

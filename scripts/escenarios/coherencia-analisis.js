@@ -11,8 +11,6 @@ const { L } = require('./lista');
 const EXCEPCIONES = {
   'salud-07-atencion-patrimonio-cae': 'su historial de patrimonio ES lo que se prueba y contradice los movimientos',
   'proyeccion-04-irregular': 'su historial de patrimonio ES lo que se prueba y contradice los movimientos',
-  'hero-04-liquidez-negativa': 'el CDT de 15 M rinde en el mes anterior y el historial sintético no lo incluye (limitación del generador, no de la app; ver §4.3 de pendientes)',
-  'salud-09-presion-liquidez': 'el CDT de 15 M rinde en el mes anterior y el historial sintético no lo incluye (limitación del generador, no de la app; ver §4.3 de pendientes)',
 };
 
 (async () => {

@@ -33,6 +33,21 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-11-28 — Secuencias aleatorias: se añade Mesada
+
+**Probado con Node (`node --test`, 1310 pruebas). Sin ver en navegador.**
+
+- `tests/secuencias-modulos.test.js` suma tres operaciones de Mesada con las funciones reales (sin DOM): pago a una cuenta, pago dividido entre dos cuentas, y pago parcial («quedó debiendo») con un abono posterior del pendiente; se eliminan con `mesadaBorrarPago`. Al final exige que no quede ningún mes registrado.
+- Validado con dos mutaciones (reversión de Mesada rota en el libro; `mesadaBorrarPago` que no deshace los abonos del pendiente): fallan las 8 semillas. Sin hallar fallos en el código.
+- Queda fuera: mesada pagada con plata de un encargo y compras de encargo con tarjeta.
+
+## 2026-11-28 — Secuencias aleatorias: se añade el abono a deudor vía encargo
+
+**Probado con Node (`node --test`, 1310 pruebas). Sin ver en navegador.**
+
+- `tests/secuencias-modulos.test.js` suma «abono vía encargo» (`_aplicarMovimiento` con `encargo`, revertido con `_revertirMovimientoDeudor`). `pendientes.md` decía que este caso «no mueve cuentas ni libro»: era falso, el dinero llega a una cuenta con su pata en el libro; solo la salida del encargo es un registro.
+- Validado con dos mutaciones (reversión de Préstamos rota; reversión que no quita la salida del encargo): fallan las 8 semillas. Sin hallar fallos en el código.
+
 ## 2026-11-28 — Generador de escenarios: el historial incluye el interés del CDT acumulado hasta cada fecha
 
 **Probado: `npm run escenarios:coherencia` (49 con conciliación, 0 fuera de umbral, 2 excepciones), `npm run escenarios` (56 de 56) y `node --test`. Herramienta de pruebas: no cambia la app.**

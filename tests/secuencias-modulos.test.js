@@ -1,5 +1,5 @@
 'use strict';
-// Secuencias ALEATORIAS que MEZCLAN Préstamos (Me deben), Encargos y Alcancía sobre las MISMAS cuentas, vigilando el libro después de CADA paso.
+// Secuencias ALEATORIAS que MEZCLAN Préstamos (Me deben, incluido el abono vía encargo), Encargos, Alcancía y Mesada sobre las MISMAS cuentas, vigilando el libro después de CADA paso.
 // Cada módulo ya tiene su prueba de «aplicar y revertir» aislada (ida-y-vuelta*.test.js); aquí lo nuevo es el ENTRELAZADO: se crea y se elimina
 // en orden cualquiera (no en pila), así que una reversión de un módulo no puede pisar la plata de otro. Se comprueba tras cada paso:
 //   · el saldo de cada cuenta == lo que dice un modelo independiente (saldo inicial + efecto de lo que sigue vivo);
@@ -33,6 +33,7 @@ function entorno() {
     alcancia: { saldoRegistrado: 0, depositos: 0, fechaInicio: FECHA, movimientos: [], historial: [] },
   });
   app.Libro.hidratar(app.S);
+  app._ensureMesadas(); ['papa', 'mama'].forEach(p => { app.S.mesadas[p].cuotas = { '2000': 1000000 }; }); // cuota > cualquier pago de la prueba: «quedó debiendo» siempre deja pendiente
   CUENTAS.forEach((c, i) => app.sumarFuente(c, INICIAL[i], { origen: { modulo: 'test' } })); // saldo inicial sin ref: no cuenta como movimiento
   app.dialogo = async () => true; app.confirmarEliminar = async () => true; app.avisarMovimientoBloqueado = async () => {};
   app.refresh = () => {}; app.save = () => {}; app.toast = () => {};
@@ -85,6 +86,30 @@ async function correrSecuencia(semilla, pasos) {
       const m = ultimoDeudor();
       return { efecto: sumar(delta(CUENTAS[0], a), delta(CUENTAS[1], b)), borrar: async () => app._revertirMovimientoDeudor(app.S.deudores[0], m) };
     }],
+    ['abono vía encargo (sale del encargo, llega a mi cuenta)', monto => {
+      const destino = elegir(CUENTAS);
+      app._aplicarMovimiento(plan(app, { monto, destino, encargo: app.S.encargos[0], encargoCuentaSplits: null, encargoCuenta: '' }));
+      const m = ultimoDeudor();
+      assert.equal(m._viaEncargo, true, 'el abono debe haber ido por la ruta del encargo');
+      return { efecto: delta(destino, monto), borrar: async () => app._revertirMovimientoDeudor(app.S.deudores[0], m) };
+    }],
+    ['mesada: pago a una cuenta', monto => {
+      const destino = elegir(CUENTAS), parent = elegir(['papa', 'mama']), key = (2000 + (++contador)) + '-0';
+      assert.equal(app.mesadaRegistrarPago({ parent, key, monto, fecha: FECHA, nota: '', destino }).ok, true);
+      return { efecto: delta(destino, monto), borrar: () => app.mesadaBorrarPago(parent, key) };
+    }],
+    ['mesada: pago dividido entre dos cuentas', monto => {
+      const parent = elegir(['papa', 'mama']), key = (2000 + (++contador)) + '-0', a = Math.floor(monto / 200) * 100, b = monto - a;
+      const r = app.mesadaRegistrarPago({ parent, key, monto, fecha: FECHA, nota: '', destino: '', splitMode: true, splits: [{ fuente: CUENTAS[0], monto: a }, { fuente: CUENTAS[1], monto: b }] });
+      assert.equal(r.ok, true);
+      return { efecto: sumar(delta(CUENTAS[0], a), delta(CUENTAS[1], b)), borrar: () => app.mesadaBorrarPago(parent, key) };
+    }],
+    ['mesada: pago parcial y luego abono del pendiente', monto => {
+      const parent = elegir(['papa', 'mama']), key = (2000 + (++contador)) + '-0', d1 = elegir(CUENTAS), d2 = elegir(CUENTAS), abono = Math.max(100, Math.floor(monto / 200) * 100);
+      assert.equal(app.mesadaRegistrarPago({ parent, key, monto, fecha: FECHA, nota: '', destino: d1, quedaDebiendo: true }).ok, true);
+      assert.equal(app.mesadaAbonarPendiente({ parent, key, monto: abono, fecha: FECHA, nota: '', destino: d2 }).ok, true);
+      return { efecto: sumar(delta(d1, monto), delta(d2, abono)), borrar: () => app.mesadaBorrarPago(parent, key) };
+    }],
     ['encargo: «Yo puse la plata»', monto => {
       const fuente = elegir(CUENTAS), id = 'mov-mia-' + (++contador);
       app.S.encargos[0].movimientos.push({ id, tipo: 'salida', desc: 'Compra', monto, fecha: FECHA, _miaCuentaSale: fuente, ts: contador });
@@ -129,12 +154,13 @@ async function correrSecuencia(semilla, pasos) {
   assert.equal(JSON.stringify(netoPorRef(app)), '[]', `semilla ${semilla}: quedó plata neta en el libro tras eliminar todo`);
   assert.equal(app.S.encargos[0].movimientos.length + app.S.movimientos.length + app.S.transferencias.length + app.S.alcancia.movimientos.length, 0, 'no queda ningún registro de encargos ni alcancía');
   assert.equal(app.S.deudores[0].movimientos.length, 1, 'del deudor solo queda su préstamo inicial');
+  assert.deepEqual(['papa', 'mama'].map(p => Object.keys(app.S.mesadas[p].pagos).length), [0, 0], 'no queda ningún mes de mesada registrado');
   assert.equal(app.Libro.verificarEspejo(app.S).ok, true);
   assert.equal(app.Libro.verificar(app.S).ok, true);
 }
 
 for (const semilla of [3, 77, 2026, 90210, 424242, 1234567, 31337, 8675309]) {
-  test('secuencia aleatoria que mezcla Préstamos, Encargos y Alcancía, semilla ' + semilla + ': saldos, libro y espejo coherentes en cada paso', async () => {
+  test('secuencia aleatoria que mezcla Préstamos, Encargos, Alcancía y Mesada, semilla ' + semilla + ': saldos, libro y espejo coherentes en cada paso', async () => {
     await correrSecuencia(semilla, 120);
   });
 }

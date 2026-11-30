@@ -60,6 +60,9 @@ jobs:
       - name: Pruebas en navegador real (axe, foco, rendimiento)
         run: npm run navegador
 
+      - name: Saldos nunca negativos (navegador real)
+        run: npm run saldos
+
       # Escenarios de Inicio en la página real (56 estados generados con la fecha de hoy) y coherencia de la conciliación de Análisis.
       - name: Escenarios de Inicio (navegador real)
         run: npm run escenarios

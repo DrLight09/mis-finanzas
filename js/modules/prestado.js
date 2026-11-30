@@ -43,7 +43,7 @@ import { Personas } from '../core/personas-core.js';
 import { avisarMovimientoBloqueado, avisarNoSePuede, confirmarBorrarMovimientoViejo, confirmarEliminar, nivelAntiguedadMovimiento, toast } from '../core/dialogos.js';
 import { borrarMovimientoEspejo, registrarMovimientoEspejo } from '../core/cuenta-efectos.js';
 import { _actualizarMasPersonasSub, _inyectarPersonaSheets, _renderColorPicker, abrirEditarPersonaGlobal, abrirPerfilPersona, abrirSelPersona } from './personas.js';
-import { emptyInline, emptyState, mostrarSi } from '../core/utilidades-ui.js';
+import { apagarBoton, emptyInline, emptyState, mostrarSi } from '../core/utilidades-ui.js';
 import { Events } from '../core/events.js';
 import { refresh } from '../core/refresh.js';
 import { Loader } from '../core/lazy-loader.js';
@@ -571,6 +571,9 @@ export function abrirDeudor(id) {
   if (!d) return;
   _actualizarBtnPrestamoTC();
   const saldo = getDeudorSaldo(d);
+  // Sin deuda pendiente no hay nada que abonar ni pagar: se atenúan (el toque explica: «No hay saldo pendiente»).
+  apagarBoton(document.getElementById('btn-registrar-abono'), saldo <= 0);
+  apagarBoton(document.getElementById('btn-pagar-prestamo'), saldo <= 0);
   const totalPrestado = (d.movimientos || []).filter(m => m.tipo === 'prestamo').reduce((a, m) => a + m.monto, 0);
   // Lo perdonado (_perdon) NO es plata que pagó: no entra en "Pagado" (queda en el historial como "Perdonado").
   const totalAbonado = (d.movimientos || []).filter(m => esAbonoDeDeuda(m.tipo) && !m._perdon).reduce((a, m) => a + m.monto, 0);
@@ -1346,6 +1349,8 @@ export function _aplicarExtraPartes(p, movimiento, v) {
 /* ── Abono desde un encargo ───────────────────────────────────────── */
 export function _planAbonoEncargo(base) {
   const { monto } = base;
+  const excede = _errAbonoExcedeSaldo(base);
+  if (excede) return excede;
   if (!_abonoEncargoId) return _planErr('Selecciona un encargo');
   const encargo = (S.encargos || []).find(e => e.id === _abonoEncargoId);
   if (!encargo) return _planErr('Encargo no encontrado');
@@ -1493,8 +1498,19 @@ export function _aplicarAbonoEncargo(p) {
 }
 
 /* ── Abono a una cuenta propia ────────────────────────────────────── */
+// Un abono no puede pasar de lo que la persona debe (igual que en «Yo debo»): si pasara, la deuda quedaría en negativo y el exceso
+// entraría a la cuenta como plata propia sin contrapartida. Lo que pagó de más se registra con «¿Pagaron de más?» (extra).
+function _errAbonoExcedeSaldo(base) {
+  if (!Deudas.excedeSaldo(base.monto, base.saldoAntes)) return null;
+  return base.saldoAntes <= Deudas.TOL_FINO
+    ? _planErr('Esta persona no te debe nada: no hay saldo al que abonar. Si te dio plata, regístrala como ingreso o con «¿Pagaron de más?».', 4500)
+    : _planErr(`Solo te debe ${fmt(base.saldoAntes)}. Si pagó de más, abona ${fmt(base.saldoAntes)} y registra el resto en «¿Pagaron de más?».`, 4500);
+}
+
 export function _planAbonoNormal(base) {
   const { monto } = base;
+  const excede = _errAbonoExcedeSaldo(base);
+  if (excede) return excede;
   // El extra se valida ANTES de escribir nada (ver Fase 0 en CHANGELOG): un extra inválido no puede dejar el abono aplicado.
   const ex = _planExtra(true);
   if (ex.error) return ex;
@@ -1946,6 +1962,7 @@ export function abrirMiDeuda(id) {
   const d = Deudas.lista('contra').find(x => x.id === id);
   if (!d) return;
   const saldo = getMiDeudaSaldo(d);
+  apagarBoton(document.getElementById('btn-pagar-mi-deuda'), saldo <= 0);
   const totalRecibido = (d.movimientos || []).filter(m => m.tipo === 'recibido').reduce((a, m) => a + m.monto, 0);
   // Lo perdonado (_perdon) no es plata que pagó: queda en el historial como "Perdonada".
   const totalPagado = (d.movimientos || []).filter(m => m.tipo === 'pago' && !m._perdon).reduce((a, m) => a + m.monto, 0);

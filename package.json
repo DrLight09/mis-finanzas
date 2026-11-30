@@ -8,6 +8,7 @@
     "smoke:wrapped": "node scripts/smoke-wrapped.js",
     "smoke:cierre": "node scripts/smoke-cierre.js",
     "navegador": "node scripts/pruebas-navegador.js",
+    "saldos": "node scripts/pruebas-saldos.js",
     "build": "node scripts/preparar-despliegue.js",
     "lint": "node scripts/lint-globales.js",
     "tipos": "tsc -p tsconfig.json",

@@ -492,7 +492,7 @@ describe('respaldos — integración con el guardado (firebase-sync.js)', () => 
 describe('respaldos — pantalla de Configuración', () => {
   const MOD = f => path.join(__dirname, '..', 'js', 'modules', f);
   function pantalla({ filas = [], estado = { ultimo: null, error: null }, leerPlano, errorNube = null, resultadoBorrar = { ok: true, nube: 'ok', equipo: 'ok', errores: [] } } = {}) {
-    const ctx = loadApp([path.join(CORE, 'core-state.js'), path.join(CORE, 'html-tag.js'), path.join(CORE, 'events.js'), path.join(CORE, 'resumen-datos.js'), MOD('configuracion.js')], { permissive: true });
+    const ctx = loadApp([path.join(CORE, 'core-state.js'), path.join(CORE, 'html-tag.js'), path.join(CORE, 'events.js'), path.join(CORE, 'resumen-datos.js'), path.join(CORE, 'calc-helpers.js'), MOD('configuracion.js')], { permissive: true });
     const dom = createFakeDom();
     ctx.document = dom.document;
     const toasts = [], dialogos = [], pins = [], guardados = [], borrados = [];

@@ -29,7 +29,7 @@ import { MC, S } from './estado.js';
 import { Periodo } from './periodo.js';
 import { _fechaSafe } from './dialogos.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _ensureMesadas, getMesadaData, _getCuotaAnio, _mesNombreDeKey, mesadaOrigenDeMovimientoEncargo, getTCById, tcCupoUsadoPct, tcCupoDisponible, getDeudorSaldo, getMiDeudaSaldo, totalPrestadoPendiente, totalMisDeudasPendiente, encargoSaldo, encargoComprometido, encargoLibre, spotifyPersonaPagadaVigente });
+exponerGlobales({ _ensureMesadas, getMesadaData, _getCuotaAnio, _mesNombreDeKey, mesadaOrigenDeMovimientoEncargo, getTCById, tcCupoUsadoPct, tcCupoDisponible, getDeudorSaldo, getMiDeudaSaldo, totalPrestadoPendiente, totalMisDeudasPendiente, encargoSaldo, encargoComprometido, encargoLibre, encargoSaldosPorCuenta, encargoQuedariaNegativo, saldosNegativosEnEstado, spotifyPersonaPagadaVigente });
 
 /* ---- Mesada (antes en mesada.js) ---- */
 export function _ensureMesadas(){
@@ -134,6 +134,9 @@ export const Deudas = (() => {
       const k = COLECCION[dir];
       S[k] = (S[k] || []).filter(d => d.id !== id);
     },
+    // ¿Un abono/pago de `monto` pasa de lo que se debe (`saldo`)? Un saldo de deuda NUNCA queda negativo: para eso están las dos
+    // direcciones (Me deben / Yo debo). Lo que sobra de un pago se registra como «extra» (ingreso real), no como saldo a favor.
+    excedeSaldo(monto, saldo) { return monto > saldo + this.TOL_FINO; },
     // ¿Este tipo de movimiento abre/aumenta la deuda?
     abre(m) { return !!ABRE[m.tipo]; },
     // Saldo pendiente de UNA deuda (cualquier dirección).
@@ -165,6 +168,57 @@ export function encargoSaldo(encargo) {
 // Cuánto del saldo ya tiene destino asignado vía partes comprometidas (sin usar todavía).
 export function encargoComprometido(encargo) {
   return (encargo.partes||[]).filter(p=>!p.usada).reduce((a,p)=>a+(p.monto||0), 0);
+}
+
+// Saldo del encargo repartido por cuenta ('__sin__' = sin especificar), INCLUYENDO los negativos (a diferencia de la vista, que los
+// oculta). `quitar` = { ids: ids de movimientos a ignorar, saldoInicial: true para ignorar el saldo inicial }: sirve para simular un borrado.
+export function encargoSaldosPorCuenta(encargo, quitar) {
+  const q = quitar || {}, ids = q.ids || [];
+  const mapa = {};
+  const suma = (cuenta, v) => { const k = cuenta || '__sin__'; mapa[k] = (mapa[k] || 0) + v; };
+  if (!q.saldoInicial && encargo.saldoInicial > 0) suma(encargo.cuentaInicial, encargo.saldoInicial);
+  (encargo.movimientos || []).forEach(m => {
+    if (ids.includes(m.id)) return;
+    suma(m.cuenta, m.tipo === 'entrada' ? m.monto : -m.monto);
+  });
+  return mapa;
+}
+
+// ¿Quitar `quitar` (ver encargoSaldosPorCuenta) dejaría el encargo en negativo, en total o en alguna cuenta que antes no lo estaba?
+// Devuelve null si está bien, o { cuenta, saldo } con el primer saldo que quedaría negativo (cuenta null = el total).
+// Un encargo nunca debe quedar con saldo negativo: la plata que ya salió de él necesita la que entró.
+export function encargoQuedariaNegativo(encargo, quitar) {
+  const tol = Deudas.TOL_FINO;
+  const total = encargoSaldo({ ...encargo, saldoInicial: (quitar && quitar.saldoInicial) ? 0 : encargo.saldoInicial, movimientos: (encargo.movimientos || []).filter(m => !((quitar && quitar.ids) || []).includes(m.id)) });
+  if (total < -tol && total < encargoSaldo(encargo) - 1e-9) return { cuenta: null, saldo: total };
+  const antes = encargoSaldosPorCuenta(encargo), despues = encargoSaldosPorCuenta(encargo, quitar);
+  for (const k of Object.keys(despues)) {
+    if (despues[k] < -tol && despues[k] < (antes[k] || 0) - 1e-9) return { cuenta: k === '__sin__' ? '' : k, saldo: despues[k] };
+  }
+  return null;
+}
+
+// Saldos negativos que trae un estado completo (p. ej. un JSON a importar): deudas de «Me deben» / «Yo debo» y encargos (en total o en una
+// cuenta). Devuelve textos legibles; [] si no hay ninguno. Pura: no lee S. Ninguna operación de la app los crea (ver las validaciones de
+// Prestado y Encargos), así que un archivo que los trae viene de un error o de una edición a mano y no debe entrar como si estuviera bien.
+export function saldosNegativosEnEstado(estado) {
+  const tol = Deudas.TOL_FINO, out = [];
+  const lista = k => (estado && Array.isArray(estado[k]) ? estado[k] : []).filter(x => x && typeof x === 'object');
+  const quien = personaId => { const p = lista('personas').find(x => x.id === personaId); return (p && p.nombre) || 'una persona'; };
+  const pesos = n => '$' + Math.round(n).toLocaleString('es-CO');
+  [['deudores', 'Me deben'], ['misDeudas', 'Yo debo']].forEach(([clave, etiqueta]) => {
+    lista(clave).forEach(d => {
+      const saldo = Deudas.saldo(d);
+      if (saldo < -tol) out.push(`${etiqueta} · ${quien(d.personaId)}: saldo negativo (${pesos(saldo)})`);
+    });
+  });
+  lista('encargos').forEach(e => {
+    const saldo = encargoSaldo(e);
+    if (saldo < -tol) { out.push(`Encargo de ${quien(e.personaId)}: saldo negativo (${pesos(saldo)})`); return; }
+    const malas = Object.entries(encargoSaldosPorCuenta(e)).filter(([, v]) => v < -tol);
+    if (malas.length) out.push(`Encargo de ${quien(e.personaId)}: una de sus cuentas queda en negativo (${pesos(malas[0][1])})`);
+  });
+  return out;
 }
 
 // Lo que realmente se puede sacar del encargo ahora mismo: saldo total menos lo ya

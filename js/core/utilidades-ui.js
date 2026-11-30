@@ -9,7 +9,7 @@ import { avisarMovimientoBloqueado, confirmarBorrarMovimientoViejo, nivelAntigue
 import { Events } from './events.js';
 import { escHtml } from './estado.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ debounceSave, emptyState, emptyInline, botonEliminarFila, filaMovimiento, pedirPinAntesDe, mostrarSi });
+exponerGlobales({ debounceSave, emptyState, emptyInline, botonEliminarFila, filaMovimiento, pedirPinAntesDe, mostrarSi, apagarBoton });
 
 export var Reversibles = (() => {
   const _registro = new Map();
@@ -166,6 +166,15 @@ export async function pedirPinAntesDe(motivo) {
 // trae su propio botón de acción (un solo botón por estado vacío).
 export function mostrarSi(el, visible) {
   if (el) el.style.display = visible ? '' : 'none';
+}
+
+// Atenúa un botón que ahora no se puede usar (p. ej. «Registrar abono» con la deuda en $0). NO usa `disabled` a propósito: en móvil un botón
+// deshabilitado no explica nada; atenuado sigue recibiendo el toque y su acción muestra por qué no se puede (toast). Mismo criterio que
+// «Préstamo con TC» sin cupo (prestado.js).
+export function apagarBoton(el, apagado) {
+  if (!el) return;
+  el.setAttribute('aria-disabled', apagado ? 'true' : 'false');
+  el.style.opacity = apagado ? '.45' : '';
 }
 
 // renderAttencion() migrada a js/modules/inicio.js — ver auditoria-tecnica.md.

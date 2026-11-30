@@ -43,6 +43,7 @@ import { refresh } from '../core/refresh.js';
 import { _esGastoVarNoReal } from '../core/ingresos.js';
 import { fuenteLabel } from '../core/cuentas-fuentes.js';
 import { Periodo } from '../core/periodo.js';
+import { saldosNegativosEnEstado } from '../core/calc-helpers.js';
 import { Fecha } from '../core/fecha.js';
 import { applyModulos } from '../core/modulos-activos.js';
 import { showScreen } from '../core/navegacion.js';
@@ -364,6 +365,9 @@ export function _validarEstructuraJSON(data){
   ['pagosGastosFijos','mesadas','presupuestos','wrappedAnios','resumenMeses','cierre'].forEach(k=>{
     if(k in data&&(data[k]===null||typeof data[k]!=='object'))errores.push('El campo "'+k+'" debe ser un objeto.');
   });
+  // Una deuda o un encargo con saldo negativo no existe en esta app (cada operación que lo causaría se rechaza): un archivo que lo trae
+  // está dañado o editado a mano, y al importarlo inflaría el patrimonio. Se rechaza diciendo cuáles son.
+  saldosNegativosEnEstado(data).forEach(t=>errores.push('Saldo imposible en el archivo — '+t));
   // Un backup de una versión más nueva del modelo de datos que esta app no sabe leer: importarlo lo dejaría a medio
   // interpretar. Uno anterior a la versión base tampoco se puede importar: esta versión nació limpia y no migra datos viejos.
   const _sv=Number(data.schemaVersion);

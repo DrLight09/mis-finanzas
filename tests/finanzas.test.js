@@ -822,7 +822,7 @@ test('Bienes: la tarjeta de Análisis solo aparece si hay bienes, muestra el val
 });
 
 test('Bienes: el respaldo con bienes que no son un array se rechaza al importar', () => {
-  const ctx = loadApp([CORE('core-state.js'), MOD('configuracion.js')], { permissive: true });
+  const ctx = loadApp([CORE('core-state.js'), CORE('calc-helpers.js'), MOD('configuracion.js')], { permissive: true });
   const errores = ctx._validarEstructuraJSON({ cuentas: [], bienes: 'no-array' });
   assert.ok(errores.some(e => e.includes('"bienes" debe ser un array')));
   assert.equal(ctx._validarEstructuraJSON({ cuentas: [], bienes: [] }).length, 0);

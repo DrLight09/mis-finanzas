@@ -47,15 +47,15 @@ import { exponerGlobales, exponerVariables } from '../core/puente.js';
 import { Fuente, Libro, Plata, cajitasDeCuenta, colorCuenta, descontarFuente, esCuentaAhorro, fuenteBadgeClass, fuenteLabel, getCuentaDeFuente, getFuentes, getFuentesSinTC, getSaldoFuente, opcionesCuenta, sumarFuente } from '../core/cuentas-fuentes.js';
 import { Personas } from '../core/personas-core.js';
 import { closeSheet, openSheet, showScreen } from '../core/navegacion.js';
-import { avisarMovimientoBloqueado, confirmarEliminar, dialogo, nivelAntiguedadMovimiento, toast } from '../core/dialogos.js';
+import { avisarMovimientoBloqueado, avisarNoSePuede, confirmarEliminar, dialogo, nivelAntiguedadMovimiento, toast } from '../core/dialogos.js';
 import { parseMoney, registrarSonda, save, setMoneyInput } from '../core/persistencia.js';
 import { S, escHtml, fmt, hoy, pintarAvatarPersona, uid } from '../core/estado.js';
 import { calcC, getTasaCuenta } from '../core/nu-calc.js';
 import { html, raw } from '../core/html-tag.js';
 import { Events } from '../core/events.js';
 import { iniciales } from '../core/bootstrap.js';
-import { Deudas, _mesNombreDeKey, encargoComprometido, encargoLibre, encargoSaldo, mesadaOrigenDeMovimientoEncargo } from '../core/calc-helpers.js';
-import { botonEliminarFila, emptyInline, emptyState, filaMovimiento, mostrarSi } from '../core/utilidades-ui.js';
+import { Deudas, _mesNombreDeKey, encargoComprometido, encargoLibre, encargoQuedariaNegativo, encargoSaldo, mesadaOrigenDeMovimientoEncargo } from '../core/calc-helpers.js';
+import { apagarBoton, botonEliminarFila, emptyInline, emptyState, filaMovimiento, mostrarSi } from '../core/utilidades-ui.js';
 import { _diffFuentesOptsHtml, diffAplicar, diffCalcular, diffEstaAbierto, diffRegistrarInstancia, diffRenderHistorial, diffReset, diffValidarMiCuenta } from '../core/diferencial.js';
 import { Fecha } from '../core/fecha.js';
 import { crearSplitWidget, splitAgregarRow, splitGetData, splitReset, splitToggle } from '../core/split.js';
@@ -400,6 +400,9 @@ export function _pintarEncargoDetalle(id) {
   document.getElementById('encargoNombreDet').textContent = Personas.nombre(encargo.personaId);
   document.getElementById('encargoSaldoLabel').textContent = encargo.nota||'';
   document.getElementById('encargoSaldoHero').textContent = fmt(libre);
+  // Mismas condiciones que usan sus acciones para negarse (abrirMoverEntreCuentasEncargo: saldo; abrirSalidaEncargoMenu: libre).
+  apagarBoton(document.getElementById('enc-reubicar-link'), saldo <= 0);
+  apagarBoton(document.getElementById('enc-btn-salio'), libre <= 0);
   const compHint = document.getElementById('encargoComprometidoHint');
   if (compHint) {
     compHint.textContent = comprometido > 0
@@ -1919,6 +1922,27 @@ export function _movimientoEncargoConfirmarPrestarFaltante() {
   toast(`${fmt(libre)} retirados del encargo · ${fmt(faltante)} prestados a ${persona.nombre} (Me deben)`, 'ok', 4500);
 }
 
+// Ids que desaparecen del encargo (y del otro, si es una transferencia entre encargos) al borrar `movimiento`. Debe coincidir con lo que
+// borra deleteMovimientoEncargo más abajo: el grupo de salidas de un pago de deuda, el grupo de una salida dividida y el espejo de la transferencia.
+function _idsQueSeQuitanAlBorrar(encargo, movimiento, grupoSplit) {
+  const propios = [movimiento.id];
+  if (grupoSplit) grupoSplit.forEach(x => propios.push(x.id));
+  if (movimiento._esAbonoDeudor && movimiento._deudorId && movimiento._grupoAbonoId) {
+    (encargo.movimientos || []).forEach(x => { if (x._grupoAbonoId === movimiento._grupoAbonoId) propios.push(x.id); });
+  }
+  let otro = null;
+  if (movimiento._transfEncargo && movimiento._transfId) {
+    const otroId = movimiento._encargoDestino || movimiento._encargoOrigen;
+    const encargoOtro = otroId ? getEncargo(otroId) : null;
+    if (encargoOtro) otro = { encargo: encargoOtro, ids: (encargoOtro.movimientos || []).filter(m => m._transfId === movimiento._transfId).map(m => m.id) };
+  }
+  return { propios, otro };
+}
+function _textoSaldoNegativo(encargo, neg) {
+  const donde = neg.cuenta ? ` en ${fuenteLabel(neg.cuenta)}` : (neg.cuenta === '' ? ' en la parte sin especificar' : '');
+  return `El encargo de ${Personas.nombre(encargo.personaId)} quedaría en ${fmt(neg.saldo)}${donde}: esa plata ya se usó en otras salidas. Elimina primero esas salidas y luego este movimiento.`;
+}
+
 export async function deleteMovimientoEncargo(encargoId, movimientoId) {
   const encargo = getEncargo(encargoId);
   if (!encargo) return;
@@ -1931,6 +1955,9 @@ export async function deleteMovimientoEncargo(encargoId, movimientoId) {
   // lo hubiera encontrado — ver changelog/encargos.md.
   if (movimientoId === '__saldo_ini__') {
     if (!(encargo.saldoInicial > 0)) return;
+    // Un encargo no puede quedar en negativo: si ya salió plata que dependía de este saldo, no se puede quitar.
+    const _neg = encargoQuedariaNegativo(encargo, { saldoInicial: true });
+    if (_neg) { await avisarNoSePuede('No se puede eliminar el saldo inicial', _textoSaldoNegativo(encargo, _neg)); return; }
     // El saldo inicial es plata AJENA que ya estaba guardada en esa cuenta: nunca formó parte de `c.saldo` (el saldo propio),
     // así que borrarlo solo quita la anotación del encargo y no mueve ninguna cuenta ni el libro.
     const ok = await confirmarEliminar({ titulo: 'Eliminar saldo inicial', objeto: `el saldo inicial de ${fmt(encargo.saldoInicial)}`, detalle: 'Solo se quita del encargo; no cambia el saldo de ninguna cuenta.', irreversible: false });
@@ -1961,6 +1988,16 @@ export async function deleteMovimientoEncargo(encargoId, movimientoId) {
   if (_grupoDel) {
     const _carrier = _encargoSplitCarrier(_grupoDel);
     if (_carrier && _carrier.id !== movimientoId) return deleteMovimientoEncargo(encargoId, _carrier.id);
+  }
+
+  // Un encargo no puede quedar con saldo negativo: si lo que se va a quitar (este movimiento, su grupo de salidas o su espejo en otro
+  // encargo) es plata que otras salidas ya usaron, se bloquea ANTES de pedir confirmación y de tocar nada.
+  const _quitar = _idsQueSeQuitanAlBorrar(encargo, movimiento, _grupoDel);
+  const _negPropio = encargoQuedariaNegativo(encargo, { ids: _quitar.propios });
+  if (_negPropio) { await avisarNoSePuede('No se puede eliminar este movimiento', _textoSaldoNegativo(encargo, _negPropio)); return; }
+  if (_quitar.otro) {
+    const _negOtro = encargoQuedariaNegativo(_quitar.otro.encargo, { ids: _quitar.otro.ids });
+    if (_negOtro) { await avisarNoSePuede('No se puede eliminar este movimiento', _textoSaldoNegativo(_quitar.otro.encargo, _negOtro)); return; }
   }
 
   // Protección por antigüedad — ver docs/proteccion-antiguedad-movimientos.md.
@@ -2115,7 +2152,7 @@ export async function eliminarEncargoActual() {
   // o en contra) hay plata pendiente de resolver — no tiene sentido borrar
   // el registro que la está rastreando.
   if (Math.abs(saldo) > 0.5) {
-    toast(`Este encargo todavía tiene ${fmt(saldo)} registrado — dejalo en $0 antes de eliminarlo`, 'err', 4500);
+    toast(`Este encargo todavía tiene ${fmt(saldo)} registrado — déjalo en $0 antes de eliminarlo`, 'err', 4500);
     return;
   }
 

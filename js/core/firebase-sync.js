@@ -297,6 +297,13 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
       if (typeof save === 'function') save();
     } catch (e) { console.warn('[Sync] No se pudo revisar los meses cerrados:', e); }
   }
+  // ¿El documento de la nube es una escritura de ESTE dispositivo (misma revisión y misma hora que la última que mandó)?
+  function _esEscrituraPropia(snap) {
+    try {
+      const mia = window._ultimaEscrituraPropia, d = snap && snap.exists() ? snap.data() : null;
+      return !!(mia && d && typeof d.rev === 'number' && d.rev === mia.rev && d.updatedAt === mia.ts);
+    } catch (_) { return false; }
+  }
   async function _resolverConflicto(snapCrudo, payloadLocal) {
     const baseTxt = window._lastSavedPayload; // el último estado de la nube que este dispositivo vio, ANTES de aplicar la nueva
     const donde = await _guardarCopiaConflicto(payloadLocal); // la copia se guarda siempre, aunque después se fusione
@@ -332,9 +339,19 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
 
   // Cuerpo del guardado con debounce, extraído tal cual del setTimeout para
   // poder ejecutarlo también de inmediato (ver _firebaseFlushSave más abajo).
-  async function _ejecutarGuardado() {
-      const resolve = _saveResolve;
-      _savePromise = null; _saveResolve = null;
+  // UN guardado a la vez. Antes, si la persona seguía editando mientras un guardado aún viajaba por la red (el primero del día, que además hace
+  // el respaldo diario, o una conexión lenta), arrancaba un segundo guardado calculado sobre la revisión VIEJA: chocaba con el primero de este
+  // mismo dispositivo y el choque se mostraba como «Otro dispositivo guardó al mismo tiempo». Ahora el segundo espera su turno y, al empezar,
+  // serializa el estado ya actual sobre la revisión que dejó el primero.
+  let _colaDeGuardados = Promise.resolve();
+  function _ejecutarGuardado() {
+    const resolve = _saveResolve || (() => {});
+    _savePromise = null; _saveResolve = null; // los cambios nuevos abren una promesa nueva mientras este guardado espera su turno
+    const turno = _colaDeGuardados.then(() => _guardarAhora(resolve));
+    _colaDeGuardados = turno.catch(() => {});
+    return turno;
+  }
+  async function _guardarAhora(resolve) {
       if(!window._firebaseUser || !window._firebase){ resolve({ok:false, reason:'no-auth'}); return; }
       try {
         const {db, doc, setDoc} = window._firebase;
@@ -412,6 +429,22 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
         try { localStorage.setItem('mf_lastSavedAt', String(savedAt)); } catch(_){}
         const forzar = _forzarProximo; _forzarProximo = false;
         const r = await _escribirNube(payloadNube, savedAt, forzar, { base: baseAlSerializar });
+        if (!r.ok && r.reason === 'conflict' && _esEscrituraPropia(r.snap)) {
+          // El documento de la nube es lo que ESTE dispositivo acaba de escribir (la red falló después de que el servidor aceptó la escritura, o
+          // fue el guardado anterior): no hay nada de otro dispositivo que fusionar ni que avisar.
+          const propio = r.snap.data();
+          window._revNube = propio.rev;
+          if (propio.updatedAt === savedAt) { // era exactamente este guardado: quedó hecho
+            window._baseAntesDeEscribir = window._lastSavedPayload;
+            window._lastSavedPayload = payloadStr;
+            setSyncStatus('ok', 'Guardado en la nube · ' + new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'}));
+            resolve({ok:true});
+          } else { // era uno anterior mío: se vuelve a guardar el estado actual encima
+            window._firebaseSaveToCloud();
+            resolve({ok:true, reason:'reintentando'});
+          }
+          return;
+        }
         if (!r.ok) {
           // Conflicto: la nube cambió desde la última vez que este dispositivo la leyó. No se pisa.
           await _resolverConflicto(r.snap, payloadStr);
@@ -476,6 +509,25 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
     window._firebaseFlushSave();
   }
   document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') _guardarAlOcultar(); });
+
+  // Al volver a la app (o recuperar red) NO se confía solo en el listener: en un celular con la app en segundo plano o la pantalla apagada
+  // el canal de Firestore se suspende y, al despertar, puede tardar mucho en reconectar o quedarse con datos viejos. Se lee el documento
+  // DIRECTO del servidor y se pasa por el mismo manejador de cambios (_alRecibirSnapshot): solo se aplica si de verdad es más nuevo.
+  async function _refrescarDesdeServidor() {
+    try {
+      if(!_manejarSnapshotNube || !_docRefNube || !window._dataLoaded || window._importing) return;
+      const ahora = Date.now();
+      if(ahora - _ultimoRefrescoServidor < 3000) return; // visibilitychange + online + pageshow suelen llegar juntos
+      _ultimoRefrescoServidor = ahora;
+      const { getDocFromServer } = window._firebase || {};
+      if(typeof getDocFromServer !== 'function') return;
+      _manejarSnapshotNube(await getDocFromServer(_docRefNube));
+    } catch(_) { /* sin red o Firestore ocupado: el listener lo reintentará */ }
+  }
+  window._refrescarDesdeServidor = _refrescarDesdeServidor;
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') _refrescarDesdeServidor(); });
+  window.addEventListener('online', _refrescarDesdeServidor);
+  window.addEventListener('pageshow', (e) => { if(e && e.persisted) _refrescarDesdeServidor(); });
   window.addEventListener('pagehide', _guardarAlOcultar);
 
   // ── Inicializar la app una sola vez tras la primera carga ─────────────────
@@ -546,6 +598,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
   // Usamos onSnapshot en lugar de getDoc para que cualquier cambio desde otro
   // dispositivo o pestaña se refleje automáticamente sin recargar la página.
   let _unsubscribeSnapshot = null; // Para poder cancelar el listener si hace falta
+  let _manejarSnapshotNube = null, _docRefNube = null, _ultimoRefrescoServidor = 0; // ver _refrescarDesdeServidor
 
   window._firebaseLoadData = function() {
     if(!window._firebaseUser || !window._firebase) return;
@@ -588,14 +641,16 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
     // _initEventListeners() duplicando listeners si se llama dos veces.
     let _firstLoad = true;
     let _firstPaintDone = false;
+    // Espera al servidor antes del primer pintado cuando el primer dato viene de la caché (ver el listener de abajo).
+    let _esperaServidorAgotada = false, _temporizadorEsperaServidor = null, _confiableDeCache = false;
     // `updatedAt` de la última versión de la nube que ya se aplicó (carga inicial o actualización en vivo). `_lastSavedAt` solo cambia
     // al guardar desde ESTE dispositivo, así que sin esto el mismo dato (caché → servidor → cambio de metadatos) seguía pareciendo
     // «más nuevo que lo local» y se re-aplicaba avisando «Datos actualizados desde otro dispositivo» sin que nada hubiera cambiado.
     let _remotoAplicadoTs = 0;
 
-    _unsubscribeSnapshot = onSnapshot(docRef,
-      { includeMetadataChanges: true },
-      (snapCrudo) => { _colaSnapshots = _colaSnapshots.then(() => _decodificarSnap(snapCrudo)).then((snap) => {
+    // Manejador de CADA entrega de la nube. Está aparte del onSnapshot para que _refrescarDesdeServidor() (al volver a la app o a tener red)
+    // pase una lectura directa del servidor por exactamente la misma lógica de revisiones, fusión y avisos que un cambio en vivo.
+    const _alRecibirSnapshot = (snapCrudo) => { _colaSnapshots = _colaSnapshots.then(() => _decodificarSnap(snapCrudo)).then((snap) => {
         const fromCache = snap.metadata.fromCache;
         const hasPendingWrites = snap.metadata.hasPendingWrites;
         // Diagnóstico: qué tipo de evento llegó (caché o servidor) y en qué
@@ -627,9 +682,18 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
             _verificandoSinDoc = true;
             _verificarSinDocumento().finally(() => { _verificandoSinDoc = false; });
           }
-          if(!_firstPaintDone) {
-            // Primer pintado real — con lo que haya llegado primero (caché
-            // o servidor). Esto es lo que baja el LCP: ya no se espera.
+          if(!_firstPaintDone && fromCache && !_esperaServidorAgotada) {
+            // El primer dato es de la caché local: NO se muestra la app todavía. Se prefiere una pantalla de carga un poco más larga a
+            // enseñar saldos de la caché que un segundo después cambian cuando llega el servidor (y a activar el guardado con ellos).
+            // Si el servidor no llega a tiempo (sin conexión) se pinta con la caché, como antes.
+            _confiableDeCache = confiable;
+            if(!_temporizadorEsperaServidor) _temporizadorEsperaServidor = setTimeout(() => {
+              _esperaServidorAgotada = true;
+              if(!_firstPaintDone) { _firstPaintDone = true; _finishFirstLoad(_confiableDeCache); }
+            }, window._esperaServidorMs || 5000);
+          } else if(!_firstPaintDone) {
+            // Primer pintado real: ya llegó el dato del servidor (o la espera se agotó y esto es lo único que hay).
+            clearTimeout(_temporizadorEsperaServidor);
             _firstPaintDone = true;
             _finishFirstLoad(confiable);
           } else if(!fromCache) {
@@ -710,7 +774,12 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
             }
           }
         }
-      }).catch(e => console.error('[Sync] Error procesando snapshot:', e)); },
+      }).catch(e => console.error('[Sync] Error procesando snapshot:', e)); };
+    _manejarSnapshotNube = _alRecibirSnapshot; _docRefNube = docRef;
+
+    _unsubscribeSnapshot = onSnapshot(docRef,
+      { includeMetadataChanges: true },
+      _alRecibirSnapshot,
       (error) => { _colaSnapshots = _colaSnapshots.then(() => {
         console.error('[Sync] Error en onSnapshot:', error);
         setSyncStatus('error', 'Error de conexión — reintentando…');

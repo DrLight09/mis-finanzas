@@ -382,6 +382,144 @@ describe('firebase-sync', () => {
     assert.equal(avisos.filter(m => /otro dispositivo/.test(m)).length, 1);
   });
 
+  // ── Arranque: no se muestra la app con datos de la caché mientras el servidor aún puede cambiarlos ─────────────────
+  const pantallaCargaVisible = app => app.document.getElementById('fb-loading-screen').style.display !== 'none';
+
+  test('arranque — el primer dato viene de la caché: la pantalla de carga sigue y el guardado no se activa hasta que llega el servidor', async () => {
+    const { app, listeners } = entorno({ cuentas: [], libro: [] });
+    app.window = app.window || app; app.window.toast = () => {}; app.window.dispatchEvent = () => {};
+    app.load = () => {}; app.refresh = () => {}; app.applyModulos = () => {};
+    app._firebaseLoadData();
+    const payload = JSON.stringify({ cuentas: [{ id: 'nequi', saldo: 9 }] });
+    const s = (extra) => ({ exists: () => true, data: () => ({ payload, updatedAt: Date.now() - 600000 }), metadata: { fromCache: false, hasPendingWrites: false, ...extra } });
+    listeners.next(s({ fromCache: true }));
+    await esperar(80);
+    assert.equal(pantallaCargaVisible(app), true, 'con solo la caché no se enseña la app');
+    assert.ok(!app._dataLoaded, 'ni se activa el guardado con datos de la caché');
+    listeners.next(s({}));
+    await hasta(() => !pantallaCargaVisible(app)); await esperar(30);
+    assert.equal(pantallaCargaVisible(app), false, 'al llegar el servidor sí se muestra');
+    assert.equal(!!app._dataLoaded, true, 'y ahora sí se puede guardar');
+    assert.equal(app.S.cuentas[0].saldo, 9);
+  });
+
+  test('arranque — sin conexión (el servidor nunca llega): pasado el plazo se muestra la app con lo de la caché', async () => {
+    const { app, listeners } = entorno({ cuentas: [], libro: [] });
+    app.window = app.window || app; app.window.toast = () => {}; app.window.dispatchEvent = () => {};
+    app._esperaServidorMs = 40; app.window._esperaServidorMs = 40; // plazo corto para la prueba (en producción 5 s)
+    app.load = () => {}; app.refresh = () => {}; app.applyModulos = () => {};
+    app._firebaseLoadData();
+    const payload = JSON.stringify({ cuentas: [{ id: 'nequi', saldo: 4 }] });
+    listeners.next({ exists: () => true, data: () => ({ payload, updatedAt: Date.now() - 600000 }), metadata: { fromCache: true, hasPendingWrites: false } });
+    await esperar(15);
+    assert.equal(pantallaCargaVisible(app), true, 'dentro del plazo todavía espera');
+    await hasta(() => !pantallaCargaVisible(app));
+    assert.equal(pantallaCargaVisible(app), false, 'agotado el plazo se muestra con la caché en vez de dejar la pantalla de carga para siempre');
+    assert.equal(app.S.cuentas[0].saldo, 4);
+  });
+
+  // ── Al volver a la app: lectura directa del servidor, sin esperar a que el canal en vivo despierte ─────────────────
+  test('volver a la app — lee el servidor, aplica un cambio más nuevo de otro dispositivo una vez, y no repite si llega todo junto', async () => {
+    const { app, listeners } = entorno({ cuentas: [], libro: [] });
+    const avisos = [];
+    app.window = app.window || app; app.window.toast = (m) => avisos.push(m); app.toast = app.window.toast; app.window.dispatchEvent = () => {};
+    app.load = () => {}; app.refresh = () => {}; app.applyModulos = () => {};
+    app._firebaseLoadData();
+    const base = Date.now() - 600000;
+    const doc = (saldo, ts) => ({ exists: () => true, data: () => ({ payload: JSON.stringify({ cuentas: [{ id: 'nequi', saldo }] }), updatedAt: ts }), metadata: { fromCache: false, hasPendingWrites: false } });
+    listeners.next(doc(1, base)); await hasta(() => app._dataLoaded); await esperar(40);
+    let lecturas = 0, enServidor = doc(1, base);
+    app._firebase.getDocFromServer = async () => { lecturas++; return enServidor; };
+    const refrescar = () => (app.window._refrescarDesdeServidor || app._refrescarDesdeServidor)();
+    // 1) el servidor tiene lo mismo que ya se aplicó: se lee, pero no se aplica ni se avisa
+    await refrescar(); await esperar(60);
+    assert.equal(lecturas, 1, 'al volver se lee el servidor');
+    assert.deepEqual(avisos.filter(m => /otro dispositivo/.test(m)), [], 'sin cambios nuevos no avisa');
+    // 2) otro dispositivo guardó mientras este estaba dormido: se aplica sin que la persona haga nada
+    enServidor = doc(7, base + 120000);
+    app._ultimoRefrescoServidor = 0; // (el control de 3 s es interno al módulo; se espera de verdad abajo)
+    await esperar(3100); await refrescar();
+    await hasta(() => app.S.cuentas[0] && app.S.cuentas[0].saldo === 7); await esperar(40);
+    assert.equal(app.S.cuentas[0].saldo, 7, 'el cambio de otro dispositivo se refleja al volver');
+    assert.equal(avisos.filter(m => /otro dispositivo/.test(m)).length, 1, 'y avisa una sola vez');
+    // 3) visibilitychange + online + pageshow llegan juntos: una sola lectura
+    const antes = lecturas;
+    await Promise.all([refrescar(), refrescar(), refrescar()]);
+    assert.equal(lecturas - antes <= 1, true, 'varios eventos a la vez no disparan varias lecturas');
+  });
+
+  // ── Un solo dispositivo: sus propios guardados NUNCA se ven como «otro dispositivo» ─────────────────────────────
+  // «Firestore» con transacciones optimistas de verdad (versión del documento + reintento si cambió entre la lectura y la escritura) y con
+  // un viaje de red entre leer y escribir: así se reproduce un segundo guardado que arranca mientras el primero aún está en vuelo.
+  function entornoConLatencia(nube, retrasoMs) {
+    const e = entorno({ cuentas: [{ id: 'nequi', saldo: 1 }], libro: [] });
+    const almacen = { doc: nube, version: 1, otros: new Map() };
+    const store = {};
+    e.app.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
+    const esPrincipal = ref => /\/data\/finanzas$/.test(ref.ruta);
+    const avisos = [];
+    const confirmar = () => e.listeners.next && e.listeners.next({ exists: () => true, data: () => almacen.doc, metadata: { fromCache: false, hasPendingWrites: false } });
+    e.app._firebase.setDoc = async (ref, datos) => { await esperar(retrasoMs); if (esPrincipal(ref)) { almacen.doc = datos; almacen.version++; e.escritos.push(datos); confirmar(); } };
+    e.app._firebase.runTransaction = async (db, fn) => {
+      for (let intento = 0; intento < 5; intento++) {
+        const pend = []; let versionLeida = null;
+        const tx = {
+          get: async (ref) => { await esperar(retrasoMs / 2); if (esPrincipal(ref)) versionLeida = almacen.version; const d = esPrincipal(ref) ? almacen.doc : (almacen.otros.get(ref.ruta) || null); return { exists: () => d != null, data: () => d }; },
+          set: (ref, datos) => { pend.push(['set', ref, datos]); }, delete: (ref) => { pend.push(['delete', ref]); },
+        };
+        const r = await fn(tx);
+        await esperar(retrasoMs / 2); // viaje de red de la escritura
+        if (versionLeida !== null && versionLeida !== almacen.version) continue; // alguien escribió entre mi lectura y mi escritura: se reintenta
+        pend.forEach(([op, ref, datos]) => { if (esPrincipal(ref)) { if (op === 'set') { almacen.doc = datos; almacen.version++; e.escritos.push(datos); setTimeout(confirmar, 0); } } else if (op === 'set') almacen.otros.set(ref.ruta, datos); else almacen.otros.delete(ref.ruta); });
+        return r;
+      }
+      throw new Error('demasiada contención');
+    };
+    e.app.window = e.app.window || e.app; e.app.window.dispatchEvent = () => {}; e.app.window.toast = e.app.toast = (m) => avisos.push(m);
+    e.app.load = () => {}; e.app.refresh = () => {}; e.app.applyModulos = () => {};
+    e.almacen = almacen; e.store = store; e.avisos = avisos;
+    return e;
+  }
+
+  test('un solo dispositivo — un segundo guardado mientras el primero sigue en vuelo NO se toma como «otro dispositivo» y no pierde nada', async () => {
+    const e = entornoConLatencia({ payload: JSON.stringify({ cuentas: [{ id: 'nequi', saldo: 1 }], libro: [] }), updatedAt: Date.now() - 600000, rev: 3 }, 80);
+    e.app._firebaseLoadData(); e.listeners.next({ exists: () => true, data: () => e.almacen.doc, metadata: { fromCache: false, hasPendingWrites: false } });
+    await hasta(() => e.app._dataLoaded); await esperar(40);
+    e.app.S.cuentas[0].saldo = 10;
+    const a = guardar(e.app);          // el primer guardado sale hacia la red...
+    await esperar(60);                  // ...y antes de que termine la persona sigue editando
+    e.app.S.cuentas[0].saldo = 20;
+    const b = guardar(e.app);
+    const [ra, rb] = await Promise.all([a, b]);
+    await esperar(300);
+    assert.deepEqual(e.avisos.filter(m => /otro dispositivo|al mismo tiempo|combinaron|guard[óo] antes/i.test(m)), [], 'ningún aviso de «otro dispositivo»: todo lo escribió este mismo dispositivo');
+    assert.equal(JSON.parse(await e.app.decodificarPayload(e.almacen.doc.payload)).cuentas[0].saldo, 20, 'en la nube queda lo último que editó');
+    assert.equal(e.almacen.doc.rev, 5, 'dos guardados seguidos: rev 4 y rev 5, sin saltos ni repetidos');
+    assert.equal(e.app.S.cuentas[0].saldo, 20, 'y en pantalla también');
+    assert.equal(rb.ok !== false || ra.ok !== false, true);
+  });
+
+  test('un solo dispositivo — la red falla DESPUÉS de que el servidor aceptó el guardado: no se toma como «otro dispositivo» y queda guardado', async () => {
+    const e = entornoConLatencia({ payload: JSON.stringify({ cuentas: [{ id: 'nequi', saldo: 1 }], libro: [] }), updatedAt: Date.now() - 600000, rev: 3 }, 10);
+    e.app._firebaseLoadData(); e.listeners.next({ exists: () => true, data: () => e.almacen.doc, metadata: { fromCache: false, hasPendingWrites: false } });
+    await hasta(() => e.app._dataLoaded); await esperar(40);
+    const real = e.app._firebase.runTransaction; let fallos = 0;
+    e.app._firebase.getDocFromServer = async () => ({ exists: () => true, data: () => e.almacen.doc });
+    e.app._firebase.runTransaction = async (db, fn) => {
+      const r = await real(db, fn);                       // el servidor SÍ escribió...
+      if (!fallos && e.almacen.doc.rev === 4) { fallos++; const err = new Error('Failed to get document because the client is offline.'); err.code = 'unavailable'; throw err; } // ...pero la respuesta no llegó
+      return r;
+    };
+    e.app.S.cuentas[0].saldo = 10;
+    const r = await guardar(e.app);
+    await esperar(150);
+    assert.equal(fallos, 1, 'se simuló el fallo de red tras escribir');
+    assert.deepEqual(e.avisos.filter(m => /otro dispositivo|al mismo tiempo|combinaron|guard[óo] antes/i.test(m)), [], 'no hay aviso de otro dispositivo');
+    assert.equal(r.ok, true, 'el guardado se da por hecho');
+    assert.equal(e.app._revNube, 4, 'y la revisión conocida es la que quedó en la nube');
+    assert.equal(e.almacen.doc.rev, 4, 'sin escribir otra vez encima');
+  });
+
   // ── Control de revisión (`rev`): dos dispositivos con la misma cuenta ────────────────────────────────────────────
   function entornoRev(nube) {
     const e = entorno({ cuentas: [{ id: 'nequi', saldo: 1 }], libro: [] });

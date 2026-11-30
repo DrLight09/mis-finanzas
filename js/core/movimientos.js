@@ -51,6 +51,11 @@
         delega en eliminarMovimientoDeudor() (prestado.js), la única implementación
         completa (fuentes divididas, vía TC/encargo/Alcancía, grupos).
 
+   ACTUALIZACIÓN (2026-11-29): `_secundario` ya NO significa «candado». Una fila secundaria se puede borrar desde la cuenta si
+   _duenoDeFilaSecundaria() encuentra la sección dueña (Yo debo, Me deben, Encargos, Alcancía, Mesada): se delega en SU función de borrado
+   (la que confirma y revierte todo), igual que ya se hacía con «Préstamo dado». Las que no tienen dueño conocido conservan el candado y el
+   aviso de arriba. Al sumar un movimiento nuevo con `_secundario`, además del checklist, registra su sección en _indiceDeDuenos().
+
    Se registran bajo el namespace Events 'core:' (no bajo el de ningún
    módulo) para no dar a entender que un dominio específico es dueño de esta
    lógica — mismo criterio ya usado cuando se migró Cuentas.
@@ -88,7 +93,7 @@ import { save } from './persistencia.js';
 import { refresh } from './refresh.js';
 import { Ui } from './ui.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ abrirDetalleMovimiento, _cuentaOperacionesPosteriores, _movimientoExiste, eliminarMovimiento, _eliminarMovimientoImpl, _rerenderCuentaActiva, toggleExtraordinario });
+exponerGlobales({ _filaSecundariaTieneDueno, abrirDetalleMovimiento, _cuentaOperacionesPosteriores, _movimientoExiste, eliminarMovimiento, _eliminarMovimientoImpl, _rerenderCuentaActiva, toggleExtraordinario });
 
 // ── Libro (js/core/cuentas-fuentes.js) ─────────────────────────────────────────────────────────────────────────────────
 // _origenLibroMovimiento(ref, rev): al borrar un movimiento desde el feed o el historial de una cuenta, todo lo que se devuelve queda en el libro como reversión de ese movimiento (ref = id borrado). Con rev=true es una reversión (tipo 'reversion', mismo ref que lo que deshace).
@@ -517,6 +522,65 @@ export async function eliminarMovimiento(btn) {
   finally { _movimientoEliminando.delete(id); }
 }
 
+// ── Dueño de una fila «secundaria» ───────────────────────────────────────────────────────────────────────────────
+// Lo que una sección deja en el historial de una cuenta (el espejo de un abono de «Me deben» o de un pago de «Yo debo», «Yo puse la plata» de un
+// encargo, un depósito de Alcancía, un pago de Mesada) se marca `_secundario`: es el reflejo del movimiento real, que vive en esa sección. Antes
+// esas filas quedaban con candado («ve a otra sección») mientras gastos, ingresos, transferencias y préstamos sí se borraban desde la cuenta.
+// Ahora se delega en la función de borrado de la sección dueña: ella ya confirma, aplica la protección por antigüedad y revierte TODO (cuentas,
+// deuda, espejos, historial de patrimonio). Devuelve { borrar } o null si no se encuentra a qué sección pertenece (queda el candado).
+// Índice para no recorrer todo el estado por cada fila (un historial puede tener miles de filas secundarias): id de la fila o del registro →
+// dueño. Se arma una vez por pintado y se descarta al terminar la tarea actual (microtarea), así que nunca sobrevive a un cambio de datos.
+let _indiceDuenos = null;
+function _indiceDeDuenos() {
+  if (_indiceDuenos) return _indiceDuenos;
+  const filas = new Map(), duenoPorId = new Map();
+  [...(S.movimientos || []), ...(S.transferencias || [])].forEach(fila => { if (!filas.has(fila.id)) filas.set(fila.id, fila); });
+  const registrar = (ids, dueno) => ids.forEach(id => { if (id && !duenoPorId.has(id)) duenoPorId.set(id, dueno); });
+  const idsDelRegistro = (registro) => [registro.id, registro._movimientoSecId, registro._ingresoPerdonId, registro.extra && registro.extra.gastoId,
+    ...[...(registro.fuentes || []), ...(registro.destinos || [])].map(parte => parte._movimientoId)];
+  (Deudas.lista('contra') || []).forEach(deuda => (deuda.movimientos || []).forEach(registro => registrar(idsDelRegistro(registro), { seccion: 'yo-debo', deuda, registro })));
+  (Deudas.lista('favor') || []).forEach(deudor => (deudor.movimientos || []).forEach(registro => registrar(idsDelRegistro(registro), { seccion: 'me-deben', deuda: deudor, registro })));
+  (S.encargos || []).forEach(encargo => (encargo.movimientos || []).forEach(registro => registrar([registro.id], { seccion: 'encargos', encargo, registro })));
+  ((S.alcancia && S.alcancia.movimientos) || []).forEach(registro => registrar([registro.id], { seccion: 'alcancia', registro }));
+  if (typeof mesadaAbonosDe === 'function') {
+    ['papa', 'mama'].forEach(padre => {
+      const pagos = (S.mesadas && S.mesadas[padre] && S.mesadas[padre].pagos) || {};
+      Object.keys(pagos).forEach(clave => mesadaAbonosDe(pagos[clave]).forEach(abono => registrar(
+        [abono._movimientoSecId, ...(abono.splits || []).map(parte => parte._movimientoSecId)], { seccion: 'mesada', padre, clave })));
+    });
+  }
+  _indiceDuenos = { filas, duenoPorId };
+  Promise.resolve().then(() => { _indiceDuenos = null; });
+  return _indiceDuenos;
+}
+
+function _duenoDeFilaSecundaria(movimientoId) {
+  const { filas, duenoPorId } = _indiceDeDuenos();
+  const fila = filas.get(movimientoId);
+  if (!fila) return null;
+  // «Me deben» enlaza el espejo con su abono por _abonoId; Encargos, por _encargoMovimientoId. Alcancía solo vale para sus propias filas.
+  const clave = [movimientoId, fila._abonoId, fila._encargoMovimientoId].find(id => id && duenoPorId.has(id));
+  const dueno = clave ? duenoPorId.get(clave) : null;
+  if (!dueno || (dueno.seccion === 'alcancia' && !fila._esAlcancia)) return null;
+  const cargar = async (nombreModulo, existe) => {
+    if (existe()) return true;
+    if (!nombreModulo) return false;
+    try { await Loader.ensure(nombreModulo); } catch (err) { toast('No se pudo cargar la sección. Intenta de nuevo.', 'err', 4000); return false; }
+    return existe();
+  };
+  switch (dueno.seccion) {
+    case 'yo-debo': return { borrar: async () => { if (await cargar('prestamos', () => typeof eliminarMovimientoMiDeuda === 'function')) await eliminarMovimientoMiDeuda(dueno.deuda.id, dueno.registro.id, { desdeFeed: true }); } };
+    case 'me-deben': return { borrar: async () => { if (await cargar('prestamos', () => typeof eliminarMovimientoDeudor === 'function')) await eliminarMovimientoDeudor(dueno.deuda.id, dueno.registro.id, { desdeFeed: true }); } };
+    case 'encargos': return { borrar: async () => { if (await cargar(null, () => typeof deleteMovimientoEncargo === 'function')) await deleteMovimientoEncargo(dueno.encargo.id, dueno.registro.id); } };
+    case 'alcancia': return { borrar: async () => { if (await cargar('alcancia', () => typeof alcanciaEliminarDeposito === 'function')) await alcanciaEliminarDeposito(dueno.registro.id); } };
+    // Mesada: se borra el registro del mes completo, con su propia confirmación que lo dice.
+    case 'mesada': return { borrar: async () => { if (typeof eliminarMesadaPago === 'function') await eliminarMesadaPago(dueno.padre, dueno.clave); } };
+  }
+  return null;
+}
+// Para el historial de la cuenta: ¿esta fila secundaria se puede borrar desde aquí (hay sección dueña)? Si no, queda el candado.
+export function _filaSecundariaTieneDueno(movimientoId) { return !!_duenoDeFilaSecundaria(movimientoId); }
+
 export async function _eliminarMovimientoImpl(btn) {
   const item = btn.closest('.gasto-item');
   if (!item) return;
@@ -534,6 +598,14 @@ export async function _eliminarMovimientoImpl(btn) {
     || (S.gastosVar || []).find(x => x.id === movimientoId)
     || (S.spotify.historial || []).find(x => x.id === movimientoId)
     || (() => { for (const h of (S.spotify.historial||[])) { const abono=(h.pendienteHistorial||[]).find(x=>x.id===movimientoId); if(abono) return abono; } return null; })();
+  // Fila «secundaria» (reflejo que una sección deja en la cuenta): se borra desde su sección dueña, que confirma y revierte todo.
+  const filaSecundaria = (movimientoObj && movimientoObj._secundario) || (S.transferencias || []).find(t => t.id === movimientoId && t._esAlcancia);
+  const duenoDeLaFila = filaSecundaria ? _duenoDeFilaSecundaria(movimientoId) : null;
+  if (duenoDeLaFila) {
+    await duenoDeLaFila.borrar();
+    _rerenderCuentaActiva();
+    return;
+  }
   if (movimientoObj && movimientoObj._secundario) {
     const seccion = movimientoObj._origenSeccion || 'la sección de origen';
     await avisarNoSePuede('Movimiento vinculado', `Este movimiento fue generado automáticamente desde ${seccion}. Para eliminarlo, ve a ${seccion} y borra el movimiento principal — eso revertirá todo.`);

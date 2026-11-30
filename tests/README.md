@@ -152,3 +152,12 @@ Resultado esperado hoy: fase 2 con **0 fallos** y fase 3 con **0 usadas sin regi
 ## Qué ejecuta `npm test` (2026-10-18)
 
 `package.json` tiene `"test": "node --test"` y así debe quedarse. Node decide qué ejecutar por el **nombre de la carpeta**: dentro de una carpeta llamada exactamente `test` (singular) trata como prueba **todo `.js`** (incluidos los de `support/`, que pasan vacíos, y cualquier script que se deje ahí); en cualquier otra carpeta (por ejemplo `tests`, plural) solo corren los archivos `*.test.js`. Por eso lo que no es una prueba (como `smoke-browser.js`, que necesita jsdom) vive en `scripts/`, fuera de la carpeta de tests. No usar globs como `tests/*.test.js` en el script de npm: en Windows `npm` ejecuta con `cmd`, que no los expande. Los scripts de `scripts/` (`equivalencia.js`, `conciliacion.js`, `smoke-browser.js`) encuentran solos la carpeta `tests/` o `test/` para cargar `support/load-app.js`.
+
+## Fechas en las pruebas (2026-11-30)
+
+Una prueba no puede depender del día en que se corre. Reglas:
+
+- «Hoy» en una prueba sale de `tests/support/fechas.js` (`hoyLocal()`, `haceDias(n)`), **nunca** de `new Date().toISOString().slice(0, 10)`: eso es la fecha UTC y en Colombia, pasadas las 7 p. m., ya es «mañana» (`tests/convenciones.test.js` lo vigila).
+- Si la prueba pasa por la protección por antigüedad de los borrados (`nivelAntiguedadMovimiento`), usa fechas de hoy o de hace pocos días: con una fecha fija (`'2026-10-13'`) el movimiento deja de ser reciente con el paso de los meses y la prueba falla sola.
+- No supongas el día del mes (el 30 y el 31 cambian ventanas de «30 días»): arma los datos relativos a hoy (`haceDias(10)`).
+- Para cazar estas dependencias: `FAKE_NOW=2026-11-30T03:00:00Z TZ=America/Bogota npm run test:fecha` corre la suite «como si hoy fuera» esa fecha. Fechas útiles: 30/31 de un mes, 31 dic pasadas las 7 p. m. hora Colombia (`…-01-01T03:00:00Z`), 28/29 feb y varios meses adelante.

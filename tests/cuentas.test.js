@@ -1372,7 +1372,7 @@ describe('eliminar-movimiento', () => {
   const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('cuenta-efectos.js'),
     modulo('tarjetas-credito.js'), modulo('nu.js'), modulo('cuentas.js'), core('split.js'), modulo('gastos.js'), core('movimientos.js')];
   const plano = x => JSON.parse(JSON.stringify(x));
-  const HOY = '2026-10-13';
+  const HOY = require('./support/fechas').hoyLocal(); // dinámica: con una fecha fija, el movimiento deja de ser «reciente» y la protección por antigüedad cambia el resultado
 
   function entorno(campos = {}) {
     const app = loadApp(ARCHIVOS, { permissive: true });

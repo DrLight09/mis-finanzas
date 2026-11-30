@@ -2270,7 +2270,9 @@ export function _revertirMovimientoMiDeudaImpl(m) {
   if (m.extra && m.extra.gastoId) S.gastosVar = (S.gastosVar || []).filter(x => x.id !== m.extra.gastoId);
 }
 
-export async function eliminarMovimientoMiDeuda(deudaId, movimientoId) {
+export async function eliminarMovimientoMiDeuda(deudaId, movimientoId, opts) {
+  // { desdeFeed: true }: se llama desde el historial de una cuenta (movimientos.js); el usuario se queda ahí en vez de saltar al detalle de la deuda.
+  const desdeFeed = !!(opts && opts.desdeFeed === true);
   const d = Deudas.porId('contra', deudaId);
   if (!d) return;
   const m = (d.movimientos || []).find(x => x.id === movimientoId);
@@ -2279,9 +2281,10 @@ export async function eliminarMovimientoMiDeuda(deudaId, movimientoId) {
   // Protección por antigüedad — ver docs/proteccion-antiguedad-movimientos.md.
   // Solo aplica si _deudaTieneCuentaAfectada(m) — un movimiento "Sin
   // especificar" no revierte ningún saldo real.
+  let nivel = 'reciente';
   if (_deudaTieneCuentaAfectada(m)) {
     const operacionesPosteriores = _deudaOperacionesPosteriores(d, m);
-    const nivel = nivelAntiguedadMovimiento(m.fecha, operacionesPosteriores, 'prestamos');
+    nivel = nivelAntiguedadMovimiento(m.fecha, operacionesPosteriores, 'prestamos');
     if (nivel === 'bloqueado') {
       await avisarMovimientoBloqueado();
       return;
@@ -2295,6 +2298,21 @@ export async function eliminarMovimientoMiDeuda(deudaId, movimientoId) {
   }
 
   const saldoAntes = Deudas.saldo(d);
+  // Igual que en «Me deben» (eliminarMovimientoDeudor): todo borrado pide confirmación y dice cómo cambia la deuda. El diálogo de «ya tiene
+  // tiempo» (arriba) reemplaza a este, para no preguntar dos veces.
+  if (nivel !== 'viejo') {
+    const entra = m.tipo === 'recibido', esPerdon = !!m._perdon;
+    const label = entra ? 'préstamo recibido' : esPerdon ? 'perdón' : 'pago';
+    const saldoTras = saldoAntes + (entra ? -m.monto : m.monto);
+    const efecto = esPerdon ? 'El ingreso que se registró al perdonarla también se borrará.' : 'El saldo de la cuenta se revertirá automáticamente.';
+    const ok = await confirmarEliminar({
+      titulo: 'Eliminar ' + label,
+      objeto: `este ${label} de ${fmt(m.monto)}`,
+      detalle: `${efecto} Tu deuda con ${Personas.nombre(d.personaId)} pasará de ${fmt(saldoAntes)} a ${fmt(saldoTras)}.`,
+      irreversible: false
+    });
+    if (!ok) return;
+  }
   const _historialAntes = medirPatrimonioParaHistorial(); // el historial de patrimonio deja de contar este movimiento
   _revertirMovimientoMiDeuda(m);
   d.movimientos = d.movimientos.filter(x => x.id !== movimientoId);
@@ -2302,7 +2320,7 @@ export async function eliminarMovimientoMiDeuda(deudaId, movimientoId) {
   _verificarIntegridadSaldoDeudor(d, saldoAntes, m.tipo === 'recibido' ? -m.monto : m.monto);
   purgarEfectoEnHistorial(_historialAntes, m);
   save(); refresh();
-  abrirMiDeuda(deudaId);
+  if (!desdeFeed) abrirMiDeuda(deudaId);
 }
 
 

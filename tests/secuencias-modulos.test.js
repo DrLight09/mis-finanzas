@@ -17,7 +17,7 @@ const RAIZ = path.join(__dirname, '..');
 const core = f => path.join(RAIZ, 'js', 'core', f), modulo = f => path.join(RAIZ, 'js', 'modules', f);
 const ARCHIVOS = [core('core-state.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), core('periodo.js'), core('nu-calc.js'), core('split.js'), core('diferencial.js'),
   modulo('nu.js'), modulo('cuentas.js'), modulo('mesada.js'), modulo('tarjetas-credito.js'), modulo('prestado.js'), modulo('alcancia.js'), modulo('encargos.js')];
-const FECHA = '2026-10-13';
+const FECHA = require('./support/fechas').hoyLocal(); // de hoy: con una fecha fija la protección por antigüedad cambiaría el resultado con el tiempo
 const CUENTAS = ['cuenta:nequi', 'cuenta:efectivo'];
 const INICIAL = [500000, 300000];
 

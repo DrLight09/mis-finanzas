@@ -263,7 +263,7 @@ export function agregarCat(tipo){
   toast(`Categoría "${val}" agregada`,'ok');
 }
 
-export function eliminarCat(tipo,cat){
+export async function eliminarCat(tipo,cat){
   const defaults=tipo==='var'?CATS_VAR_DEFAULT:CATS_FIJO_DEFAULT;
   if(defaults.includes(cat)){toast('Las categorías predeterminadas no se pueden eliminar','err');return;}
   // Verificar si está en uso
@@ -271,6 +271,8 @@ export function eliminarCat(tipo,cat){
   if(tipo==='var') enUso=(S.gastosVar||[]).some(g=>g.cat===cat);
   else enUso=(S.gastosFijos||[]).some(g=>g.cat===cat);
   if(enUso){toast(`"${cat}" está siendo usada en gastos existentes. Cámbiala primero.`,'err',4000);return;}
+  const ok=await confirmarEliminar({titulo:'Eliminar categoría',objeto:'la categoría "'+cat+'"',detalle:'Ningún gasto la usa. Si la necesitas más adelante, puedes volver a crearla.',irreversible:false});
+  if(!ok) return;
   const cats=tipo==='var'?getCatsVar():getCatsFijo();
   const nuevas=cats.filter(c=>c!==cat);
   if(tipo==='var')S.catsVar=nuevas;

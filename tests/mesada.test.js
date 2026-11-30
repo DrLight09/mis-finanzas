@@ -572,7 +572,7 @@ describe('mesada-ui', () => {
     assert.equal(ctx.encargoSaldo(ctx.S.encargos[0]), 100000);
     assert.equal(ctx.S.mesadas.papa.pagos['2026-3'], undefined);
   });
-  function hoyISO() { return new Date().toISOString().slice(0, 10); }
+  function hoyISO() { return require('./support/fechas').hoyLocal(); }
 
   test('UI — aviso informativo si la fecha del pago cae en otro mes que el que cubre (la Mesada cuenta en el mes en que te pagan)', () => {
     const { ctx, d } = ui();

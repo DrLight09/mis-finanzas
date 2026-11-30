@@ -54,6 +54,7 @@ import './core/movimientos.js';
 import './core/bootstrap.js';
 import './core/mas-menu.js';
 import './core/sheet-behavior.js';
+import './core/diagnostico-foco.js'; // solo anota en «Errores recientes» cuando un campo pierde el foco; no cambia nada
 import './core/gastos-fijos-progress.js';
 import './core/saldos-ocultos.js';
 import './core/arranque-ui.js';

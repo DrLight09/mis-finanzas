@@ -74,3 +74,21 @@ test('el límite de tamaño del cliente queda por debajo del que rechazan las re
   assert.ok(limite < tope, `el límite del cliente (${limite}) debe ser menor que el de las reglas (${tope}): si no, la escritura falla sin aviso`);
   assert.ok(aviso < limite);
 });
+
+test('los errores internos del almacenamiento de Firestore avisan UNA vez con la causa y qué hacer; los demás errores no avisan', async () => {
+  const ctx = await cargar();
+  const avisos = [];
+  globalThis.window = { toast: (m, tipo, ms) => avisos.push({ m, tipo, ms }) };
+  try {
+    ctx.registrarError('error', new Error('algo normal falló'));
+    assert.equal(avisos.length, 0, 'un error cualquiera no dispara este aviso');
+    ctx.registrarError('error', new TypeError("Cannot read properties of null (reading 'prefixPath')"));
+    ctx.registrarError('promesa', new Error('The transaction was aborted, so the request cannot be fulfilled.'));
+    ctx.registrarError('error', new Error('FIRESTORE (11.1.0) INTERNAL ASSERTION FAILED: Unexpected state'));
+    assert.equal(avisos.length, 1, 'avisa una sola vez por sesión aunque lleguen decenas');
+    assert.equal(avisos[0].tipo, 'err');
+    assert.match(avisos[0].m, /recarga la página/);
+    assert.ok(avisos[0].ms >= 10000, 'dura lo bastante para leerse');
+    assert.equal(ctx.listarErrores().length, 4, 'además se siguen registrando para reportarlos');
+  } finally { delete globalThis.window; }
+});

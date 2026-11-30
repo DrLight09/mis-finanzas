@@ -15,7 +15,7 @@ const RAIZ = path.join(__dirname, '..');
 const core = f => path.join(RAIZ, 'js', 'core', f), modulo = f => path.join(RAIZ, 'js', 'modules', f);
 const ARCHIVOS = [core('core-state.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), core('periodo.js'), core('nu-calc.js'), modulo('nu.js'), modulo('cuentas.js'), modulo('mesada.js'), core('split.js'), core('diferencial.js'), modulo('encargos.js')];
 const clon = x => JSON.parse(JSON.stringify(x));
-const FECHA = new Date().toISOString().slice(0, 10);
+const FECHA = require('./support/fechas').hoyLocal();
 
 function cargar() {
   const app = loadApp(ARCHIVOS, { permissive: true });

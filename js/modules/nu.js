@@ -571,9 +571,11 @@ export function toggleMetaMinWrap(){
     :'<i class="fa-solid fa-chevron-down nu-ico-r4"></i>Configurar saldo mínimo';
 }
 
-export function quitarMetaCajita(){
+export async function quitarMetaCajita(){
   const c = (S.cajitas||[]).find(x=>x.id===_metaCajitaId);
   if(!c) return;
+  const ok = await confirmarEliminar({ titulo: 'Eliminar meta', objeto: 'la meta de esta cajita', detalle: 'Se quita la meta y su avance; el saldo de la cajita no cambia. Puedes crear otra meta cuando quieras.', irreversible: false });
+  if(!ok) return;
   delete c.meta;
   save();
   closeSheet('meta-cajita');

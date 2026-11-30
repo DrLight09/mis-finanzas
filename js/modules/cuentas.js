@@ -40,6 +40,7 @@ import { S, crearMovimientoApertura, escHtml, fmt, fmtSaldoSelector, hoy, uid } 
 import { marcarColorSeleccionado } from '../core/color-picker.js';
 import { parseMoney, save } from '../core/persistencia.js';
 import { refresh } from '../core/refresh.js';
+import { _filaSecundariaTieneDueno } from '../core/movimientos.js';
 import { closeSheet, openSheet } from '../core/navegacion.js';
 import { avisarNoSePuede, confirmarEliminar, dialogo, toast } from '../core/dialogos.js';
 import { ahorroTotal, getCajitaNombre } from '../core/nu-calc.js';
@@ -1072,7 +1073,8 @@ export function renderMovimientosCuenta(elId, movimientos, accentColor, cuentaKe
     const dataOrigen = m._origen ? html`data-movimiento-origen="${m._origen}"` : '';
     const dataOtras = m._otrasCuentas ? html`data-movimiento-otras="${JSON.stringify(m._otrasCuentas)}"` : '';
     const esSecundarioHistorial = !!m._secundario;
-    const puedeEliminar = !!m._movimientoId && !esSecundarioHistorial;
+    // Una fila secundaria se puede borrar desde la cuenta si hay sección dueña a la que delegar (movimientos.js: _duenoDeFilaSecundaria).
+    const puedeEliminar = !!m._movimientoId && (!esSecundarioHistorial || _filaSecundariaTieneDueno(m._movimientoId));
     // Depósito a la alcancía: la fila se ve (para saber que salió/entró plata) pero el monto va
     // oculto (tampoco se escribe data-movimiento-monto) y no abre el detalle, que mostraría monto y
     // saldos antes/después. Sin botón eliminar (siempre _secundario). El Antes/Después de las

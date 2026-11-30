@@ -14,6 +14,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { loadApp } = require('./support/load-app');
+const { hoyLocal, haceDias } = require('./support/fechas');
 const { createFakeDom, createHtmlTag } = require('./support/fake-dom');
 
 const RAIZ = path.join(__dirname, '..');
@@ -1012,7 +1013,7 @@ test('B3. con saldos pero sin historial la tarjeta de Salud es un solo bloque (�
 
 test('Saldo inicial gastado sin ingresos registrados: estado neutro, no «Estable», y ninguna conclusión de déficit', () => {
   // Escenario de la revisión de mejoras §3: 2.000.000 de saldo inicial (apertura) y 2.000.000 gastados en dos días, sin ingresos anotados.
-  const hoyStr = new Date().toISOString().slice(0, 10);
+  const hoyStr = hoyLocal();
   const ctx = app({
     cuentas: cuentas(0),
     movimientos: [{ id: 'a1', tipo: 'apertura', clase: 'ajuste', monto: 2000000, fecha: hoyStr, desc: 'Saldo inicial' }],
@@ -1058,13 +1059,14 @@ test('P1. calcEstadoSituacion marca «serio» solo en presión/crisis; la franja
 });
 
 test('Análisis: gastos sin ingresos anotados → balance neutro (ícono «sin dato», sin rojo) y ventana corta de patrimonio sin juicio ni causa', () => {
-  const hoyStr = new Date().toISOString().slice(0, 10);
+  const hoyStr = hoyLocal();
   const ctx = loadApp([CORE('core-state.js'), CORE('periodo.js'), CORE('nu-calc.js'), CORE('calc-helpers.js'), CORE('html-tag.js'), CORE('umbrales.js'), CORE('cobros.js'), CORE('reglas.js'), CORE('salud.js'), CORE('plan-deudas.js'), MOD('inicio.js'), MOD('analisis.js')], { permissive: true });
   Object.assign(ctx.S, {
     cuentas: cuentas(0),
     movimientos: [{ id: 'a1', tipo: 'apertura', clase: 'ajuste', monto: 2000000, fecha: hoyStr, desc: 'Saldo inicial' }],
     gastosVar: [{ id: 'g1', fecha: hoyStr, monto: 2000000, cat: 'Otro', desc: 'Arriendo' }],
-    patrimonioHistorial: [{ fecha: mesAct + '-01', valor: 2000000, valorVisible: 2000000, montoBase: 2000000 }, { fecha: hoyStr, valor: 0, valorVisible: 0 }],
+    // Siempre < 30 días de historia, sea cual sea el día del mes (con «día 1 del mes» fallaba los días 30 y 31).
+    patrimonioHistorial: [{ fecha: haceDias(10), valor: 2000000, valorVisible: 2000000, montoBase: 2000000 }, { fecha: hoyStr, valor: 0, valorVisible: 0 }],
   });
   const l = createHtmlTag(ctx.escHtml); ctx.html = l.html; ctx.raw = l.raw;
   const dom = createFakeDom(); ctx.document = dom.document;
@@ -1319,8 +1321,8 @@ test('A3-2. Reversibles: un tipo nuevo se protege por antigüedad sin tocar los 
   const ctx = app({ cuentas: cuentas(0) });
   let dlg = 0, aviso = 0;
   ctx.dialogo = () => { dlg++; return Promise.resolve(true); };
-  const hoy = new Date().toISOString().slice(0, 10);
-  const viejo = new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10);
+  const hoy = hoyLocal();
+  const viejo = haceDias(400);
   ctx.Reversibles.registrar({ tipo: ['x1', 'x2'], proteccion: r => r && { fecha: r.fecha, operaciones: 0, modulo: 'cuentas', nombre: 'Nequi', monto: 5, direccion: 'sube' } });
   assert.equal(ctx.Reversibles.tiene('x2'), true);
   assert.equal(ctx.Reversibles.tiene('zzz'), false);

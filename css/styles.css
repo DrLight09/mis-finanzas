@@ -927,6 +927,7 @@ input.split-monto{width:96px;padding:8px 10px;background:var(--bg3);border:1px s
 .gasto-acciones{display:flex;align-items:center;gap:8px;}
 .row-amount.gasto-monto-fijo{color:var(--text2);}
 .gasto-candado{display:flex;align-items:center;justify-content:center;padding:4px;color:var(--text3);opacity:.4;}
+.gasto-ver-mas{margin:12px 0 4px;}
 .gasto-nota{font-size:10px;color:var(--text3);}
 .ix-gv-impacto{font-size:12px;line-height:1.45;min-height:18px;margin:-4px 0 10px;color:var(--text2);}
 .ix-gv-impacto:empty{min-height:0 !important;}

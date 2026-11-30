@@ -97,9 +97,13 @@ import { medirPatrimonioParaHistorial, purgarEfectoEnHistorial } from '../core/p
 import { tcCupoDisponible } from '../core/calc-helpers.js';
 import { Ui } from '../core/ui.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ actualizarGastoVariableSplitPreview, switchGastoTab, actualizarGastoVariableImpacto, toggleCompraGrande, abrirNuevoGastoVar, _gastoFijoPoblar, _bienPoblar, abrirSheetBien, abrirEditarBien, guardarBien, eliminarBien, abrirNuevoGastoFijo, abrirEditarGastoFijo, renderMesFiltros, setMesFiltro, _gastoVariableDiaLabel, renderGastosVar, addGastoVar, deleteGastoVar, renderGastosFijos, addGastoFijo, deleteGastoFijo, abrirPagarGastoFijo, pgfActualizarSaldo, confirmarPagarGastoFijo });
+exponerGlobales({ mostrarMasGastos, actualizarGastoVariableSplitPreview, switchGastoTab, actualizarGastoVariableImpacto, toggleCompraGrande, abrirNuevoGastoVar, _gastoFijoPoblar, _bienPoblar, abrirSheetBien, abrirEditarBien, guardarBien, eliminarBien, abrirNuevoGastoFijo, abrirEditarGastoFijo, renderMesFiltros, setMesFiltro, _gastoVariableDiaLabel, renderGastosVar, addGastoVar, deleteGastoVar, renderGastosFijos, addGastoFijo, deleteGastoFijo, abrirPagarGastoFijo, pgfActualizarSaldo, confirmarPagarGastoFijo });
 
 export let mesFilter = 'todos';
+// El historial se pinta por tandas: con años de uso, «Todos» eran miles de filas de golpe (decenas de miles de nodos del DOM) y la pantalla
+// tardaba segundos en abrir. Los totales y los subtotales por día se siguen calculando sobre TODO; solo se limita lo que se dibuja.
+export const PAGINA_GASTOS = 100;
+export let _gastosMostrados = PAGINA_GASTOS;
 export let gastoTab = 'var';
 export let pgfIdActual = null;
 
@@ -323,7 +327,7 @@ export function renderMesFiltros() {
   // segundo mes con gastos. Si el filtro quedó en un mes que ya no existe (se borraron sus gastos), vuelve a «todos» para
   // no dejar la lista filtrada sin forma de cambiarlo.
   const hayVariosMeses = sorted.length > 2;
-  if (!hayVariosMeses || !sorted.includes(mesFilter)) mesFilter = 'todos';
+  if (!hayVariosMeses || !sorted.includes(mesFilter)) { if (mesFilter !== 'todos') _gastosMostrados = PAGINA_GASTOS; mesFilter = 'todos'; }
   const filtroEl = document.getElementById('mesFilter');
   mostrarSi(filtroEl, hayVariosMeses);
   filtroEl.innerHTML = !hayVariosMeses ? '' : html`${sorted.map(m => html`
@@ -333,7 +337,8 @@ export function renderMesFiltros() {
   renderGastosVar();
 }
 
-export function setMesFiltro(m) { mesFilter = m; renderMesFiltros(); }
+export function setMesFiltro(m) { mesFilter = m; _gastosMostrados = PAGINA_GASTOS; renderMesFiltros(); }
+export function mostrarMasGastos() { _gastosMostrados += PAGINA_GASTOS; renderGastosVar(); }
 
 /* Etiqueta del encabezado de día en el historial: "Hoy", "Ayer" o
    "sáb 19 sep" (con año si no es el actual). La fecha se arma con
@@ -471,7 +476,12 @@ export function renderGastosVar() {
   // Nota: la variable local se llama `contenido`, no `html` — nombrarla
   // `html` taparía la función global html`` dentro de esta misma función
   // (mismo hallazgo real ya corregido en mesada.js, ver auditoria-tecnica.md #2).
-  const contenido = dias.map((dia, idx) => {
+  // Se dibujan los primeros `_gastosMostrados` movimientos, completando el último día (no se corta un día a la mitad).
+  const diasAMostrar = [];
+  let contados = 0;
+  for (const dia of dias) { if (contados >= _gastosMostrados) break; diasAMostrar.push(dia); contados += dia.items.length; }
+  const restantes = visibles.length - contados;
+  const contenido = diasAMostrar.map((dia, idx) => {
     const realDia = dia.items.filter(g => !_esGastoVarNoReal(g) && !g._esCompraTC).reduce((a, g) => a + (g.monto || 0), 0);
     const tcDia = dia.items.filter(g => g._esCompraTC).reduce((a, g) => a + (g.monto || 0), 0);
     const partes = [];
@@ -482,7 +492,9 @@ export function renderGastosVar() {
       <span class="gasto-dia-total">${partes.join(' ')}</span>
     </div>${dia.items.map(itemHtml)}`;
   });
-  el.innerHTML = html`${avisoCerrado}${contenido}`;
+  const botonMas = restantes > 0
+    ? html`<button type="button" class="btn btn-ghost btn-block gasto-ver-mas" ${raw(Events.attr('gastos:mostrarMasGastos'))}>Mostrar más (${restantes} restantes)</button>` : '';
+  el.innerHTML = html`${avisoCerrado}${contenido}${botonMas}`;
 }
 
 export function addGastoVar() {
@@ -871,6 +883,7 @@ if (_gGastoVariableGrande) _gGastoVariableGrande.addEventListener('change', () =
 /* ---- Registro de acciones en el sistema centralizado de eventos ---- */
 Events.registerAll('gastos', {
   setMesFiltro,
+  mostrarMasGastos,
   deleteGastoVar,
   deleteGastoFijo,
   abrirPagarGastoFijo,
@@ -889,6 +902,10 @@ Ui.hoja('gasto-var', () => {
   FuentesFiltro.podar('gv_fuente', { ...FuentesFiltro.PRESET.SALIDA, sinOpcionesTexto: FuentesFiltro.MSG_SIN_SALDO });
   const hint = document.getElementById('gv_fuente_hint');
   if (hint) hint.style.visibility = 'hidden';
+  // El texto «Saldo disponible» solo lo escribe el onchange de abajo; al abrir, el selector queda sin cuenta pero ese evento no se dispara y el
+  // texto de la vez anterior se quedaba visible (con monto y cuenta vacíos).
+  const saldoViejo = document.getElementById('gv_fuente_saldo');
+  if (saldoViejo) { saldoViejo.textContent = ''; saldoViejo.style.color = ''; }
   // Al elegir cuenta: muestra el saldo disponible (o el cupo si es una TC).
   document.getElementById('gv_fuente').onchange = function () {
     const sd = document.getElementById('gv_fuente_saldo');
@@ -914,4 +931,4 @@ Ui.pantalla('gastos', () => {
 }, { key: 'gastos-render' });
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
-exponerGlobales({ _origenLibroGastoVariable, gastoVariableSplit, _gBtnGastoVar, _gBtnGastoVarArriba, _gBtnGastoFijo, _gBtnGastoVariableSave, _gBtnBienSave, _gBtnGastoFijoSave, _gBtnPGFConfirm, _gPgfFuenteSel, _gGastoVariableFuente, _gGastoVariableSplitToggle, _gGastoVariableBtnAddRow, _gGastoVariableMonto, _gGastoVariableGrande });
+exponerGlobales({ PAGINA_GASTOS, _origenLibroGastoVariable, gastoVariableSplit, _gBtnGastoVar, _gBtnGastoVarArriba, _gBtnGastoFijo, _gBtnGastoVariableSave, _gBtnBienSave, _gBtnGastoFijoSave, _gBtnPGFConfirm, _gPgfFuenteSel, _gGastoVariableFuente, _gGastoVariableSplitToggle, _gGastoVariableBtnAddRow, _gGastoVariableMonto, _gGastoVariableGrande });

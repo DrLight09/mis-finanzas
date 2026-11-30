@@ -184,3 +184,69 @@ test('ninguna cadena del código lleva emojis: los iconos son SVG o Font Awesome
   })('js');
   assert.deepEqual(hallados, [], 'Emojis en el código (usa un icono SVG/Font Awesome o quítalo):\n' + hallados.join('\n'));
 });
+
+test('«Registrar gasto»: al abrir el formulario se borra el texto «Saldo disponible» de la vez anterior', () => {
+  const src = fs.readFileSync(path.join(raiz, 'js', 'modules', 'gastos.js'), 'utf8');
+  // Solo lo que corre AL ABRIR (antes de asignar el onchange): el onchange también vacía el texto, pero eso no es el reinicio.
+  const hoja = src.slice(src.indexOf("Ui.hoja('gasto-var'"), src.indexOf("document.getElementById('gv_fuente').onchange"));
+  assert.match(hoja, /getElementById\('gv_fuente_saldo'\)[\s\S]{0,200}textContent = ''/, 'la hoja gasto-var debe vaciar #gv_fuente_saldo al abrir');
+});
+
+// Nada obliga a una función de borrado a pedir confirmación (cada módulo llama a confirmarEliminar por su cuenta): «Yo debo» se escribió sin ella y
+// el botón de basura borraba al instante. Esta prueba recorre TODA función de borrado de js/ y exige que confirme, o que esté en la lista de
+// ayudantes internos revisados a mano (se llaman DESPUÉS de que quien los invoca confirmó). Una función nueva sin confirmación falla aquí.
+test('toda función de borrado pide confirmación (o es un ayudante interno revisado)', () => {
+  const acorn = require('acorn');
+  const NOMBRE = /^(delete|eliminar|borrar|quitar|remover|remove|_?delete|_?eliminar|_?borrar|_?quitar)/i;
+  const CONFIRMA = /confirmarEliminar|confirmarBorrarMovimientoViejo|confirmarAccion|dialogo\(|confirmarDestructivo|confirm\(/;
+  // «archivo:función» → por qué no confirma por sí misma
+  const AYUDANTES = {
+    'core/cuenta-efectos.js:borrarMovimientoEspejo': 'quita una fila espejo; la llama el borrado del módulo dueño, que ya confirmó',
+    'core/movimientos.js:eliminarMovimiento': 'solo envuelve a _eliminarMovimientoImpl (con protecciones y diálogos propios)',
+    'core/patrimonio.js:quitarDeHistorial': 'ajusta la serie de patrimonio al revertir; no borra datos de la persona',
+    'core/personas-core.js:eliminar': 'núcleo de datos; _eliminarPersona (personas.js) confirma antes de llamarlo',
+    'core/respaldos.js:borrarRespaldosNube': 'núcleo; eliminarRespaldo (configuracion.js) confirma antes',
+    'core/respaldos.js:borrarRespaldo': 'núcleo; eliminarRespaldo (configuracion.js) confirma antes',
+    'modules/spotify.js:_borrarSpotifyHistorial': 'lo llama deleteSpotifyHistorial, que confirma',
+  };
+  const sin = [];
+  (function recorrer(d) {
+    for (const f of fs.readdirSync(path.join(raiz, d))) {
+      const rel = d + '/' + f;
+      if (fs.statSync(path.join(raiz, rel)).isDirectory()) { recorrer(rel); continue; }
+      if (!f.endsWith('.js')) continue;
+      const src = fs.readFileSync(path.join(raiz, rel), 'utf8');
+      let ast; try { ast = acorn.parse(src, { ecmaVersion: 2023, sourceType: 'module' }); } catch (_) { continue; }
+      (function visita(n) {
+        if (!n || typeof n !== 'object') return;
+        if (Array.isArray(n)) return n.forEach(visita);
+        if (n.type === 'FunctionDeclaration' && n.id && NOMBRE.test(n.id.name)) {
+          const clave = rel.replace(/^js\//, '') + ':' + n.id.name;
+          if (!CONFIRMA.test(src.slice(n.start, n.end)) && !AYUDANTES[clave]) sin.push(clave);
+        }
+        for (const k in n) if (k !== 'loc') visita(n[k]);
+      })(ast);
+    }
+  })('js');
+  assert.deepEqual(sin, [], 'Funciones de borrado sin confirmación (llama a confirmarEliminar o, si es un ayudante interno, añádela a AYUDANTES con el motivo):\n' + sin.join('\n'));
+});
+
+// `new Date().toISOString().slice(0, 10)` da la fecha en UTC: en Colombia, pasadas las 7 p. m., ya es «mañana», y una prueba que arma datos con esa
+// fecha contra el mes/día LOCAL de la app falla de noche o el último día del mes (fue la causa de dos fallos reales). Se usa hoyLocal()/haceDias()
+// de tests/support/fechas.js. Para cazar otras dependencias del día: npm run test:fecha con FAKE_NOW (scripts/reloj-falso.js).
+test('las pruebas no calculan «hoy» con la fecha UTC (usar tests/support/fechas.js)', () => {
+  const dirTests = path.join(raiz, 'tests');
+  const malas = [];
+  (function recorrer(d) {
+    for (const f of fs.readdirSync(d)) {
+      const p = path.join(d, f);
+      if (fs.statSync(p).isDirectory()) { recorrer(p); continue; }
+      if (!f.endsWith('.js') || f === 'convenciones.test.js') continue;
+      fs.readFileSync(p, 'utf8').split('\n').forEach((linea, i) => {
+        if (linea.trim().startsWith('//')) return; // los comentarios pueden nombrar el patrón para explicarlo
+        if (/toISOString\(\)\.slice\(0, *10\)/.test(linea) && /new Date\(\)/.test(linea)) malas.push(path.relative(raiz, p) + ':' + (i + 1));
+      });
+    }
+  })(dirTests);
+  assert.deepEqual(malas, [], 'Fecha UTC en pruebas (usa hoyLocal() de tests/support/fechas.js):\n' + malas.join('\n'));
+});

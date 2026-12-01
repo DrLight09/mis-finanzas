@@ -117,7 +117,7 @@ export function showScreen(name){
       showScreen(name);
     }).catch(err => {
       _hideScreenLoading(name);
-      if (typeof toast === 'function') toast('No se pudo cargar esta sección. Revisa tu conexión.', 'err');
+      toast('No se pudo cargar esta sección. Revisa tu conexión.', 'err');
       console.error('[Loader]', err);
     });
     return;

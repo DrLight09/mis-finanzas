@@ -1334,7 +1334,7 @@ export function renderBannerApertura(fuente,opts){
 
 export function abrirRegistrarApertura(fuente){
   // Abre el sheet normal de agregar dinero con el toggle de apertura ya marcado.
-  const nombre=typeof fuenteLabel==='function'?fuenteLabel(fuente):fuente;
+  const nombre=fuenteLabel(fuente);
   abrirAgregarDinero(fuente, nombre);
   // Forzar toggle activo después de que abra
   setTimeout(()=>{
@@ -1350,7 +1350,7 @@ export function abrirEditarApertura(fuente){
   _eaFuente=fuente;
   const movimiento=getAperturaMovimiento(fuente);
   const actual=movimiento?movimiento.monto:0;
-  const nombre=typeof fuenteLabel==='function'?fuenteLabel(fuente):fuente;
+  const nombre=fuenteLabel(fuente);
   document.getElementById('eaTitle').textContent='Corregir saldo inicial · '+nombre;
   document.getElementById('eaSaldoActual').textContent=fmt(actual);
   document.getElementById('eaMonto').value='';
@@ -1840,9 +1840,9 @@ Ui.hoja('agregar-dinero-menu', () => { save(); openSheet_agregarDineroMenu(); },
 
 Ui.pantalla('cuentas', () => {
   // Reflejar cambios hechos en otras pantallas: la cuenta abierta y la lista (las cajitas de Nu las pinta nu.js).
-  if (typeof renderDetalleCuenta === 'function' && typeof cuentaActual !== 'undefined' && cuentaActual) renderDetalleCuenta(cuentaActual);
-  if (typeof renderSelectorCuentas === 'function') renderSelectorCuentas();
-  if (typeof _abrirCuentaPorDefecto === 'function') _abrirCuentaPorDefecto();
+  if ((typeof cuentaActual !== 'undefined') && cuentaActual) renderDetalleCuenta(cuentaActual);
+  renderSelectorCuentas();
+  _abrirCuentaPorDefecto();
 }, { key: 'cuentas-render' });
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.

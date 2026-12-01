@@ -1006,7 +1006,7 @@ Events.registerAll('mesada', {
   desvincularPersona: desvincularMesadaPersona,
 });
 
-Ui.pantalla('mesada', () => { if (typeof renderMesada === 'function') renderMesada(); }, { key: 'mesada-render' });
+Ui.pantalla('mesada', () => { renderMesada(); }, { key: 'mesada-render' });
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
 exponerGlobales({ MESADA_PADRES, _origenLibroMes, _MESADA_CLAVES, _mesadaSumaSplits, _msEl, _msVal, _msFlujos, _msPickers, _MES_DOT_CLASE });

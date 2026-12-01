@@ -47,7 +47,7 @@ import { Ui } from './ui.js';
       const screen = item.getAttribute('data-screen');
       closeMas();
       showScreen(screen);
-      if(typeof refresh==='function') refresh();
+      refresh();
     });
   });
 

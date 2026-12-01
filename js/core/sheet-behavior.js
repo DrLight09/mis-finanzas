@@ -618,7 +618,7 @@ import { closeSheet } from './navegacion.js';
   function closeOverlayFn(overlay){
     var sheetId = overlay.id && overlay.id.indexOf('sheet-') === 0 ? overlay.id.slice(6) : null;
     return function(){
-      if(sheetId && typeof closeSheet === 'function') closeSheet(sheetId);
+      if(sheetId) closeSheet(sheetId);
       else overlay.classList.remove('open');
     };
   }

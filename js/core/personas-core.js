@@ -58,7 +58,7 @@ export const Personas = (() => {
   }
 
   const _plural = (n, uno, varios) => n + ' ' + (n === 1 ? uno : varios);
-  const _fmt = n => (typeof fmt === 'function' ? fmt(n) : String(n));
+  const _fmt = n => (fmt(n));
   const _suma = (regs, f) => regs.reduce((a, r) => a + (Number(f(r)) || 0), 0);
   // Los cálculos viven en calc-helpers.js (de entrada); el guard solo evita un ReferenceError si alguien carga este archivo suelto.
   const _saldoDeudor = r => (typeof getDeudorSaldo === 'function' ? getDeudorSaldo(r) : 0);

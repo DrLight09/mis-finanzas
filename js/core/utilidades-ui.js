@@ -157,7 +157,7 @@ export async function pedirPinAntesDe(motivo) {
   if (!hayPin) return true;
   if (typeof window._pinVerificar !== 'function') return false;
   const ok = await window._pinVerificar(motivo);
-  if (!ok && typeof toast === 'function') toast('Acción cancelada', 'info');
+  if ((!ok)) toast('Acción cancelada', 'info');
   return ok;
 }
 

@@ -1118,8 +1118,8 @@ Events.registerAll('personas', {
 
 Ui.pantalla('personas', () => {
   _inyectarPersonaSheets();
-  if (typeof _renderListaPersonas === 'function') _renderListaPersonas();
-  if (typeof _actualizarMasPersonasSub === 'function') _actualizarMasPersonasSub();
+  _renderListaPersonas();
+  _actualizarMasPersonasSub();
 }, { key: 'personas-render' });
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.

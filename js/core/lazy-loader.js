@@ -93,7 +93,7 @@ export const Loader = (function () {
     // pasa a ser lazy de verdad, y los 3 puntos en spotify.js (más 2 en
     // movimientos.js: tcEliminarCompraInterna/tcEliminarPagoInterna) ya esperan
     // Loader.ensure('tarjetas') antes de usar esas funciones — ver
-    // js/modules/spotify.js (_spotifyEnsureTC) y js/core/movimientos.js.
+    // js/core/movimientos.js.
     // #screen-tarjetas y #mas-tarjetas ya eran HTML estático (mismo caso que
     // Mesada/Configuración). Sí requirió 2 cambios reales dentro del propio
     // archivo (ver su header): el wiring de botones que esperaba
@@ -289,8 +289,8 @@ export const Loader = (function () {
       // (renderAttencion) la lee para no comparar/guardar el fingerprint de
       // "Necesita atención" antes de ese punto (ver changelog/sheets-ui.md).
       window._appFullyLoaded = true;
-      if (typeof refresh === 'function') refresh();
-      if (typeof applyModulos === 'function') applyModulos();
+      refresh();
+      applyModulos();
     });
   }
 

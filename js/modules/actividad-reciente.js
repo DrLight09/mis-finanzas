@@ -195,7 +195,7 @@ import { Refresh } from '../core/refresh.js';
     // (_esExtraIngreso / _esDiferencialEncargo) y el "Dinero extra encontrado en alcancía" del
     // destape. Antes el saldo subía sin ninguna fila en Actividad reciente. Ojo: _normEncargos
     // solo lee enc.movimientos, y estas filas viven en S.movimientos, así que no hay duplicado.
-    var fl = (typeof fuenteLabel === 'function') ? fuenteLabel : function(v){ return v || ''; };
+    var fl = fuenteLabel;
     var espejoDeudores = _espejosDeudores(S);
     var items = (S.movimientos || [])
       .filter(function(m){

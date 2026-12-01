@@ -130,7 +130,7 @@ export function _ctxReglas(){
     calendarioCaja:calcCalendarioCaja,
     saldosNegativos:()=>saldosNegativosEnEstado(S),
   };
-  if(typeof ingresoFijoEstadoMes==='function'){
+  {
     api.ingresosFijosAtrasados=()=>{
       const out=[];
       (S.ingresosFijos||[]).forEach(ingreso=>{
@@ -143,10 +143,10 @@ export function _ctxReglas(){
       return out;
     };
   }
-  if(typeof getDeudorSaldo==='function'){
+  {
     api.deudas=tipo=>Deudas.lista(tipo).map(d=>({nombre:Personas.nombre(d.personaId),saldo:getDeudorSaldo(d)}));
   }
-  if(S.modulos&&S.modulos.mesada&&typeof getMesadaData==='function'){
+  if((S.modulos&&S.modulos.mesada)){
     api.mesadaPendientes=()=>{
       const out=[];
       ['papa','mama'].forEach(parent=>{
@@ -156,7 +156,7 @@ export function _ctxReglas(){
       return out;
     };
   }
-  if(typeof tcCupoUsadoPct==='function') api.tcCupoUsadoPct=tcCupoUsadoPct;
+  api.tcCupoUsadoPct=tcCupoUsadoPct;
   return { hoy:hoyStr, mes, S, fmt, umbrales:UMBRALES, situacion:_situacion(), api };
 }
 
@@ -353,7 +353,7 @@ export function calcHealthScore(sit){
   const S = window.S || {};
   if(!S.cajitas) return null;
   sit = sit || _situacion(); // renderHealthScore pasa la suya: una sola lectura de la situación por render
-  const mes = window.mesActual ? window.mesActual() : '';
+  const mes = mesActual ? mesActual() : '';
   const U = UMBRALES.salud;
   const _gMes = Periodo.gastosDelMes(mes);
   const ingresosMes = Periodo.ingresosDelMes(mes).total;
@@ -361,7 +361,7 @@ export function calcHealthScore(sit){
   const gastoRef = Periodo.gastoPromedioPrevio(mes, U.mesesReferencia).promedio;
   const e = {
     patrimonio: calcPatrimonioVisible(), gastoVariableMes: _gMes.gastoVariableTotal, gastosMes: _gMes.total,
-    deudaTC: typeof calcDeudaTcPropia==='function' ? calcDeudaTcPropia() : 0,
+    deudaTC: calcDeudaTcPropia(),
     // Ingreso de REFERENCIA: el mayor entre lo de este mes y el típico de los últimos 3 meses con ingreso (ver Salud.puntaje).
     ingresoRef: Math.max(ingresosMes, Periodo.ingresoPromedioPrevio(mes, 3).promedio),
     liquidez: calcLiquidez(), gastoRef,
@@ -477,10 +477,10 @@ export function renderHealthScore(){
 export function _deudasPropias(){
   const out = [];
   (S.tarjetasCredito || []).forEach(tc => {
-    const saldo = typeof calcDeudaTcPropiaDeTarjeta === 'function' ? calcDeudaTcPropiaDeTarjeta(tc) : 0;
+    const saldo = calcDeudaTcPropiaDeTarjeta(tc);
     if(saldo > 0) out.push({ id: tc.id, nombre: tc.nombre, tipo: 'tarjeta', saldo, tasaEA: tc.tasaEA > 0 ? tc.tasaEA : null });
   });
-  if(typeof Deudas !== 'undefined' && typeof getDeudorSaldo === 'function'){
+  if((typeof Deudas !== 'undefined')){
     Deudas.lista('contra').forEach(d => { const saldo = getDeudorSaldo(d); if(saldo > 0) out.push({ id: d.id, nombre: Personas.nombre(d.personaId), tipo: 'persona', saldo, tasaEA: d.tasaEA > 0 ? d.tasaEA : null }); });
   }
   return out;
@@ -560,10 +560,10 @@ export function renderProyeccion(){
   // de donde sale la tendencia. Esta card muestra un número puntual en cada render; con el total crudo, depositar en la alcancía
   // haría saltar 3m/6m/12m por el monto exacto del depósito y delataría la sorpresa. Cuando se destape, esa plata entra a una
   // cuenta real y el patrimonio visible sube solo.
-  const patrimonio = (typeof calcPatrimonioVisible==='function') ? calcPatrimonioVisible() : 0;
+  const patrimonio = calcPatrimonioVisible();
   // «Sin datos» = no hay ningún activo visible ni deuda (la alcancía no cuenta: está oculta a propósito y no debe delatarse). Un patrimonio
   // EXACTAMENTE cero con cuentas y deudas es un caso real (todo gastado, o cuentas compensadas con deuda), no «sin datos».
-  const _dp = (typeof calcPatrimonioDesglose==='function') ? calcPatrimonioDesglose() : null;
+  const _dp = calcPatrimonioDesglose();
   const sinNada = _dp ? ((_dp.activos - _dp.alcancia) === 0 && _dp.pasivos === 0) : !patrimonio;
   if(sinNada){
     el.innerHTML = emptyState(
@@ -657,7 +657,7 @@ export function renderProyeccion(){
   // Deuda de tarjeta descontada del patrimonio: el patrimonio resta la deuda TOTAL (incluida la parte de encargos y préstamos), así que el
   // texto muestra el total y, si difiere, cuánto de eso es propio. Antes decía «Deuda TC propia: $400.000 ya descontada» cuando se
   // descontaban $1.000.000.
-  const deudaTCPropia = typeof calcDeudaTcPropia==='function' ? calcDeudaTcPropia() : 0;
+  const deudaTCPropia = calcDeudaTcPropia();
   const deudaTCTotal = _dp ? _dp.deudaTC : deudaTCPropia;
   const deudaInfo = deudaTCTotal > 0
     ? `<div class="inicio-proy-deuda">Deuda TC: ${fmt(deudaTCTotal)}${Math.abs(deudaTCTotal - deudaTCPropia) > 0.5 ? ' (propia ' + fmt(deudaTCPropia) + ')' : ''} ya descontada del patrimonio</div>` : '';
@@ -677,7 +677,7 @@ export function renderProyeccion(){
   }
   // Cuánto aguanta tu plata disponible si el patrimonio sigue bajando a este ritmo (solo con tendencia negativa y liquidez positiva).
   let runwayInfo = '';
-  if(!historialInsuficiente && tendenciaMensual < 0 && typeof calcLiquidez==='function'){
+  if((!historialInsuficiente && tendenciaMensual < 0)){
     const ln = calcLiquidez().neta;
     if(ln > 0){
       const ag = Salud.fechaAgotamiento(ln, tendenciaMensual, hoy());

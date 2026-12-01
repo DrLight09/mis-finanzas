@@ -932,7 +932,7 @@ export function abrirDetalleTCSheet(tcId){
   // Si tc.cajitaId apunta a una cajita que ya no existe (la borraron), el
   // find() no encuentra nada y simplemente no se muestra el widget — no rompe.
   const cajitaVinc = tc.cajitaId ? (S.cajitas||[]).find(c=>c.id===tc.cajitaId) : null;
-  if(cajitaVinc && typeof calcC==='function'){
+  if(cajitaVinc){
     // Otras tarjetas que comparten la misma cajita también cuentan para la cobertura.
     // Deuda TOTAL (no solo la propia): el banco cobra el 100% del corte sin importar
     // si una parte viene de un encargo/préstamo — la cajita necesita cubrir la plata
@@ -1206,7 +1206,7 @@ Ui.en('fuente-alerta', function(prefix){
 
 
 // Sin esta rama, la primera vez que el grupo lazy termina de cargar la pantalla quedaba visible pero vacía.
-Ui.pantalla('tarjetas', () => { if (typeof renderTCScreen === 'function') renderTCScreen(); }, { key: 'tarjetas-render' });
+Ui.pantalla('tarjetas', () => { renderTCScreen(); }, { key: 'tarjetas-render' });
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
 exponerGlobales({ TC_ESTADOS, TC_MOTIVOS_CARGO, _origenLibroTc, _consultaPcTC, btnGuardarTC, btnCompraTC, btnCargoEspecialTC, btnPagarTC, ptcFuente, ptcMonto });

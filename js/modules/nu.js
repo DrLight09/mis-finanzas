@@ -255,7 +255,7 @@ export async function guardarChequeoNu(){
       return;
     }
   }
-  if(lecturas.length===0){if(window.toast)toast('No pusiste ningún saldo para chequear.','err',3000);return;}
+  if(lecturas.length===0){if(toast)toast('No pusiste ningún saldo para chequear.','err',3000);return;}
 
   // 2) Aviso previo: si algún saldo se aleja mucho de lo calculado, pedir confirmación ANTES de
   //    guardar. Un cambio de tasa mueve el saldo unos pesos por mes; una diferencia grande casi
@@ -312,7 +312,7 @@ export async function guardarChequeoNu(){
     _abrirConfirmarTasaNu(r,cuentaId);
   }else{
     _chequeoNuUndo=null;
-    if(window.toast)toast('Chequeo guardado — saldo corregido con lo que anotaste.','ok',3000);
+    if(toast)toast('Chequeo guardado — saldo corregido con lo que anotaste.','ok',3000);
   }
 }
 
@@ -336,7 +336,7 @@ export function corregirChequeoNu(){
     const inp=document.getElementById('chq-'+l.cajitaId);
     if(inp)inp.value=l.texto;
   });
-  if(window.toast)toast('Chequeo deshecho — corrige los saldos y vuelve a guardar.','ok',3500);
+  if(toast)toast('Chequeo deshecho — corrige los saldos y vuelve a guardar.','ok',3500);
 }
 
 // Guarda temporalmente la sugerencia de cambio de tasa detectada en guardarChequeoNu()
@@ -365,7 +365,7 @@ export function confirmarCambioTasaNu(){
   const tasaEditada=tasaDesdeTexto(tasaInput?tasaInput.value:'');
   const fechaEditada=(fechaInput&&fechaInput.value)?fechaInput.value:_tasaNuPendiente.desde;
   if(tasaEditada==null){
-    if(window.toast)toast('Pon una tasa válida: solo números, con coma o punto decimal (mayor que 0 y hasta 100).','err',3500);
+    if(toast)toast('Pon una tasa válida: solo números, con coma o punto decimal (mayor que 0 y hasta 100).','err',3500);
     return;
   }
   const cuentaPend=getCuenta(_tasaNuPendiente.cuentaId);
@@ -376,7 +376,7 @@ export function confirmarCambioTasaNu(){
   cuentaPend.tasaEA=tasaEditada;
   save();refresh();
   closeSheet('confirmar-tasa-nu');
-  if(window.toast)toast('Tasa actualizada a '+tasaEditada+'% desde '+fechaEditada,'ok',4000);
+  if(toast)toast('Tasa actualizada a '+tasaEditada+'% desde '+fechaEditada,'ok',4000);
   _tasaNuPendiente=null;
   _chequeoNuUndo=null;
 }
@@ -1373,7 +1373,7 @@ export function confirmarNuMovimiento() {
   }
 
   // Materializar intereses antes de tocar el saldo
-  if (typeof materializarIntereses === 'function') materializarIntereses(cajita);
+  materializarIntereses(cajita);
 
   if (_nuMovimientoTipo === 'entrada') {
     const descFinal = registrarEntradaConApertura(_nuMovimientoCajitaSel, v, fecha, desc, esApertura, nota);
@@ -1566,7 +1566,7 @@ Events.registerAll('nu', {
 })();
 
 Ui.hoja('chequeo-nu', () => { poblarChequeoNu(); }, { key: 'nu-chequeo' });
-Ui.pantalla('cuentas', () => { if (typeof renderCajitas === 'function') renderCajitas(); }, { key: 'nu-cajitas-render' });
+Ui.pantalla('cuentas', () => { renderCajitas(); }, { key: 'nu-cajitas-render' });
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
 exponerGlobales({ _CFG_CHEQUEO, btnCDTConf, btnCobrarConf, btnGuardarMeta, btnQuitarMeta, btnAddMetaAporte, btnNuEntro, btnNuSalio, btnNuMovimientoConf, btnAddCajita });

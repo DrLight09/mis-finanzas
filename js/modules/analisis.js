@@ -114,7 +114,7 @@ export function renderAnalisis(){
     const sinMovimientos=sinIngresos&&gastosTotalMes<0.005;
     // Sin base (usuario nuevo) el balance del mes no es una conclusión: los ingresos pueden estar a medio anotar o el gasto salir de un saldo
     // inicial (que no es ingreso). Se muestra el dato, en tono neutro y sin juicio. Mismo criterio que la tarjeta de Salud de Inicio.
-    const sinBase=typeof calcSinBase==='function'&&calcSinBase();
+    const sinBase=calcSinBase();
     // Gastos sin ningún ingreso anotado: falta información, no un déficit. Nunca rojo ni «−$X».
     const estado=(sinMovimientos||sinIngresos||sinBase)?'neu':_cero?'neu':balance>0?'pos':'neg';
     const claseTono={pos:'c-green',neg:'c-red',neu:'an-t-muted'}[estado];
@@ -133,7 +133,7 @@ export function renderAnalisis(){
       <div class="an-hero-lbl ${claseTono}">${raw(icono)} Balance de ${mes2d}</div>
       <div class="an-hero-monto ${claseTono}">${monto}</div>
       <div class="an-hero-msg">${mensaje}</div>
-      ${(typeof calcEstadoSituacion==='function'&&(()=>{const e=calcEstadoSituacion();return e&&e.serio;})())?html`<div class="an-hero-rend">Tu situación está en ${calcEstadoSituacion().etiqueta.toLowerCase()}: antes de mirar el detalle, prioriza deudas y gastos fijos.</div>`:''}
+      ${((()=>{const e=calcEstadoSituacion();return e&&e.serio;})())?html`<div class="an-hero-rend">Tu situación está en ${calcEstadoSituacion().etiqueta.toLowerCase()}: antes de mirar el detalle, prioriza deudas y gastos fijos.</div>`:''}
       ${(!sinIngresos&&_rendNu>0.5)?raw(`<div class="an-hero-rend">Incluye ${fmt(_rendNu)} de rendimientos de Nu <span class="an-opaco">(intereses de cajitas y CDT)</span></div>`):''}
       ${(_bal.ingresosExtra>0.5)?html`<div class="an-hero-rend">Incluye ${fmt(_bal.ingresosExtra)} de ingresos extraordinarios <span class="an-opaco">· sin ellos, tu balance del mes fue ${(_bal.balanceRecurrente>=0?'+':'')+fmt(_bal.balanceRecurrente)}</span></div>`:''}
       ${(!sinIngresos&&_bal.extraordinarios>0.5)?html`<div class="an-hero-rend">Incluye ${fmt(_bal.extraordinarios)} en ${_bal.gastos.extraordinarios.length===1?'una compra grande':'compras grandes'} (${_bal.gastos.extraordinarios.slice(0,2).map(g=>g.desc||'sin nombre').join(', ')}) <span class="an-opaco">· sin ${_bal.gastos.extraordinarios.length===1?'ella':'ellas'}, tu balance del mes fue ${(_bal.balanceRecurrente>=0?'+':'')+fmt(_bal.balanceRecurrente)}</span></div>`:''}
@@ -541,7 +541,7 @@ export function renderSimulador(){
   if(typeof _situacion!=='function'||typeof Salud==='undefined'||!Salud.simular){ el.innerHTML=''; return; }
   const m=_situacion();
   if(!m||m.sinDatos||!(m.gastoTipico>0||m.ingresoTipico>0)){ el.innerHTML=''; return; }
-  m.costoDeuda=(typeof _deudasPropias==='function'&&typeof PlanDeudas!=='undefined')?_deudasPropias().reduce((a,d)=>a+PlanDeudas.costoMensual(d.saldo,d.tasaEA),0):0;
+  m.costoDeuda=((typeof PlanDeudas!=='undefined'))?_deudasPropias().reduce((a,d)=>a+PlanDeudas.costoMensual(d.saldo,d.tasaEA),0):0;
   const maxIngreso=Math.max(100000,Math.round((m.ingresoTipico||m.gastoTipico)*0.5/50000)*50000);
   const maxPago=Math.max(0,Math.round(m.deudaPropia));
   const fila=(id,etq,min,max,paso,val)=>`<label class="an-sim-fila"><span class="an-sim-etq">${etq}</span><input type="range" class="an-sim-rng" id="${id}" min="${min}" max="${max}" step="${paso}" value="${val}"><span class="an-sim-val" id="${id}-v"></span></label>`;
@@ -848,7 +848,7 @@ export function abrirPresupuestos(){
   // numérico (S.presupuestos[cat]), pero con html`` deja de depender de que siga
   // siendo siempre así.
   // Sugerencia por categoría: lo que sueles gastar (promedio de 3 meses, sin compras grandes), redondeado a la decena de miles.
-  const tipico = Periodo.gastoPromedioPorCategoria(window.mesActual ? window.mesActual() : '', 3);
+  const tipico = Periodo.gastoPromedioPorCategoria(mesActual ? mesActual() : '', 3);
   const sugerido = cat => { const v = Math.round((tipico.cats[cat] || 0) / 10000) * 10000; return v > 0 ? v : 0; };
   lista.innerHTML = html`${cats.map((cat, i) => {
     // Se muestra con puntos de miles (500.000); lo guardado sigue siendo el número (500000).
@@ -884,7 +884,7 @@ export function abrirPresupuestos(){
     });
   });
 
-  if(window.openSheet) window.openSheet('presupuestos');
+  if(openSheet) openSheet('presupuestos');
 }
 
 export function renderPresupuestos(){
@@ -895,7 +895,7 @@ export function renderPresupuestos(){
   // (cambiar de pantalla, guardar, etc.), así que resetear acá hacía que el
   // toast de "80%+" reapareciera en cada refresh mientras la categoría
   // siguiera entre 80% y 100%. Ver CHANGELOG.md / auditoria-tecnica.md.
-  const mesPresup = window.mesActual ? window.mesActual() : '';
+  const mesPresup = mesActual ? mesActual() : '';
   // Los avisos ya mostrados se guardan también en localStorage (clave categoría_mes): en memoria solos, cada recarga de la página
   // volvía a avisar lo mismo. Solo se conservan los del mes en curso.
   if(!window._presupWarnedKeys){
@@ -911,7 +911,7 @@ export function renderPresupuestos(){
   const presup = S.presupuestos || {};
   const cats = Object.keys(presup);
   if(!cats.length){ el.innerHTML=emptyInline('Sin presupuestos configurados. Toca "Editar" para definirlos.',{centro:true}); return; }
-  const mes = window.mesActual ? window.mesActual() : '';
+  const mes = mesActual ? mesActual() : '';
 
   // Gasto por categoría este mes (periodo.js: mismo criterio que el resto de la pantalla)
   const gastoCat = Periodo.gastoPorCategoria(mes);
@@ -936,10 +936,10 @@ export function renderPresupuestos(){
     const tono = pctReal >= 100 ? 'red' : pctReal >= 80 ? 'amber' : 'accent';
     const warnKey = cat+'_'+mes;
     if(pctReal >= 80 && pctReal < 100 && avisarUnaVez(warnKey)) {
-      if(window.toast) window.toast(`¡Atención! Llevas ${pct}% del presupuesto de ${cat}`,'info',4000);
+      if(toast) toast(`¡Atención! Llevas ${pct}% del presupuesto de ${cat}`,'info',4000);
     } else if(pctReal >= 100 && avisarUnaVez(warnKey+'_sobre')) {
       // Antes el aviso solo existía entre 80 % y 99 %: al SUPERAR el presupuesto no avisaba nada.
-      if(window.toast) window.toast(`Superaste el presupuesto de ${cat}${exceso>0?' por '+fmt(exceso):''}`,'warn',4500);
+      if(toast) toast(`Superaste el presupuesto de ${cat}${exceso>0?' por '+fmt(exceso):''}`,'warn',4500);
     }
     return html`<div class="presup-row">
       <div class="presup-label-row">
@@ -985,7 +985,7 @@ if (_btnGuardarIngresoFijo) _btnGuardarIngresoFijo.addEventListener('click', gua
   ['btn-add-split-row-cb','click',()=>splitAgregarRow('cb')],
 ].forEach(([id,evt,fn])=>{const el=document.getElementById(id);if(el)el.addEventListener(evt,fn);});
 
-Ui.pantalla('analisis', () => { if (typeof renderAnalisis === 'function') renderAnalisis(); }, { key: 'analisis-render' });
+Ui.pantalla('analisis', () => { renderAnalisis(); }, { key: 'analisis-render' });
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
 exponerGlobales({ _btnGuardarIngresoFijo });

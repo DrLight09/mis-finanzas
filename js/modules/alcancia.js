@@ -179,7 +179,7 @@ let _alcanciaSplitMode = false; // true = "Dividir" activo (varios orígenes)
 
 function _alcanciaNombreFuente(f){
   if(!f) return '';
-  if(typeof fuenteLabel === 'function'){ try { const l = fuenteLabel(f); if(l) return l; } catch(e){} }
+  { try { const l = fuenteLabel(f); if(l) return l; } catch(e){} }
   if(Fuente.esCajita(f)){ const c=(window.S&&window.S.cajitas||[]).find(x=>x.id===f.split(':')[1]); return c?c.nombre:'Cajita'; }
   if(esFuenteCuenta(f)){ const c=getCuentaDeFuente(f); return c?c.nombre:'Cuenta'; }
   return f;
@@ -199,7 +199,7 @@ function _alcanciaOrigenOptsHtml(selected, conDeuda){
       let extra = '<optgroup label="Sin cuenta">'
         + Object.keys(_ALCANCIA_ORIGENES_SIN_CUENTA).map(v => `<option value="${v}">${_ALCANCIA_ORIGENES_SIN_CUENTA[v].label}</option>`).join('')
         + '</optgroup>';
-      if(conDeuda && Deudas.lista('favor').some(d => typeof getDeudorSaldo === 'function' && getDeudorSaldo(d) > 0.5)){
+      if(conDeuda && Deudas.lista('favor').some(d => (getDeudorSaldo(d) > 0.5))){
         extra += `<optgroup label="Deudas"><option value="${_ALCANCIA_VALOR_DEUDA}">Me pagaron una deuda</option></optgroup>`;
       }
       return extra;
@@ -226,8 +226,8 @@ function _alcanciaOrigenActualizar(){
   const hint = document.getElementById('alc_dep_saldo_hint');
   if(hint){
     if(!_alcanciaSplitMode && v && v.charAt(0) !== '@'){
-      const s = (typeof getSaldoFuente === 'function') ? getSaldoFuente(v) : 0;
-      hint.textContent = 'Saldo disponible: ' + (typeof fmt === 'function' ? fmt(s) : s);
+      const s = getSaldoFuente(v);
+      hint.textContent = 'Saldo disponible: ' + (fmt(s));
       hint.style.color = s > 0 ? 'var(--accent)' : 'var(--red)';
     } else {
       hint.textContent = '';
@@ -245,11 +245,11 @@ function _alcanciaOrigenActualizar(){
 function _alcanciaSplitPreview(){
   _alcanciaOrigenActualizar();
   if(!_alcanciaSplitMode) return;
-  const filas = (typeof splitGetData === 'function') ? splitGetData('alcancia') : [];
+  const filas = splitGetData('alcancia');
   const total = Math.round(filas.reduce((t, f) => t + f.monto, 0) * 100) / 100;
   const hint = document.getElementById('alc_split_total_hint');
   if(hint){
-    hint.textContent = total > 0 ? 'Total: ' + (typeof fmt === 'function' ? fmt(total) : total) : '';
+    hint.textContent = total > 0 ? 'Total: ' + (fmt(total)) : '';
     hint.style.color = 'var(--amber)';
   }
   const montoInput = document.getElementById('alc_dep_monto');
@@ -258,8 +258,8 @@ function _alcanciaSplitPreview(){
   }
 }
 
-window.alcanciaToggleDividir = function(){ if(typeof splitToggle === 'function') splitToggle('alcancia'); };
-window.alcanciaAgregarOrigen = function(){ if(typeof splitAgregarRow === 'function') splitAgregarRow('alcancia'); };
+window.alcanciaToggleDividir = function(){ splitToggle('alcancia'); };
+window.alcanciaAgregarOrigen = function(){ splitAgregarRow('alcancia'); };
 
 /* ─── COBRO DE DEUDA: selector de deudor/grupo dentro de Depositar ───────
    Espejo simplificado de _initMovimientoGrupoSelector (prestado.js): si la
@@ -420,22 +420,22 @@ function _inyectarAlcanciaSheets(){
     const panel = sh.querySelector('.sheet');
     if(panel && typeof makeSwipeable === 'function'){
       const sid = sh.getAttribute('data-sheet-id');
-      makeSwipeable(panel, ()=>{ if(typeof closeSheet==='function') closeSwipeSheet(sid, sh); });
+      makeSwipeable(panel, ()=>{ closeSwipeSheet(sid, sh); });
     }
     sh.querySelectorAll('[data-close-sheet]').forEach(btn => {
       const sid = btn.getAttribute('data-close-sheet');
-      btn.addEventListener('click', ()=>{ if(typeof closeSheet==='function') closeSheet(sid); });
+      btn.addEventListener('click', ()=>{ closeSheet(sid); });
     });
     sh.addEventListener('click', e => {
       if(e.target === sh){
         const sid = sh.getAttribute('data-sheet-id');
-        if(typeof closeSheet==='function') closeSheet(sid);
+        closeSheet(sid);
       }
     });
   });
 
   /* ---------- Motor de "Dividir" (js/core/split.js) ---------- */
-  if(typeof crearSplitWidget === 'function'){
+  {
     crearSplitWidget('alcancia', {
       simpleId: 'alc_origen_simple', splitId: 'alc_origen_split', toggleId: 'alc_split_toggle', rowsId: 'alc_split_rows',
       getModo: () => _alcanciaSplitMode,
@@ -463,14 +463,13 @@ function _inyectarAlcanciaSheets(){
 }
 
 function closeSwipeSheet(sid, el){
-  if(typeof closeSheet==='function') closeSheet(sid);
+  closeSheet(sid);
 }
 
 function _getMoneyVal(id){
   const el = document.getElementById(id);
   if(!el) return 0;
-  if(typeof parseMoney === 'function') return parseMoney(el.value) || 0;
-  return parseFloat((el.value||'').replace(/\./g,'').replace(',','.')) || 0;
+  return parseMoney(el.value) || 0;
 }
 
 /* ─── "WRAPPED" DE ALCANCÍA: progreso de ahorro entre ciclos ──────────────
@@ -564,10 +563,10 @@ function _actualizarDiferenciaHint(){
     hint.textContent = 'Todo el dinero estaba registrado.';
   } else if(diferencial > 0){
     hint.style.color = 'var(--accent)';
-    hint.textContent = '+ ' + (typeof fmt==='function'?fmt(diferencial):diferencial) + ' encontrados sin registro y se suman al patrimonio.';
+    hint.textContent = '+ ' + (fmt(diferencial)) + ' encontrados sin registro y se suman al patrimonio.';
   } else {
     hint.style.color = 'var(--red)';
-    hint.textContent = '− ' + (typeof fmt==='function'?fmt(Math.abs(diferencial)):Math.abs(diferencial)) + ' de diferencia y se restan del patrimonio.';
+    hint.textContent = '− ' + (fmt(Math.abs(diferencial))) + ' de diferencia y se restan del patrimonio.';
   }
 }
 
@@ -583,7 +582,7 @@ Ui.hoja('alcancia-depositar', function(){
       const desc = document.getElementById('alc_dep_desc');
       if(desc) desc.value = '';
       // Reset de orígenes: salir del modo dividido, vaciar filas y repoblar el selector
-      if(_alcanciaSplitMode && typeof splitToggle === 'function') splitToggle('alcancia');
+      if(_alcanciaSplitMode) splitToggle('alcancia');
       const splitRows = document.getElementById('alc_split_rows');
       if(splitRows) splitRows.innerHTML = '';
       const splitHint = document.getElementById('alc_split_total_hint');
@@ -594,7 +593,7 @@ Ui.hoja('alcancia-depositar', function(){
       const deudorSelReset = document.getElementById('alc_dep_deudor');
       if(deudorSelReset){
         const deudoresConSaldo = Deudas.lista('favor')
-          .filter(d => typeof getDeudorSaldo === 'function' && getDeudorSaldo(d) > 0.5);
+          .filter(d => (getDeudorSaldo(d) > 0.5));
         deudorSelReset.innerHTML = '<option value="">Seleccionar persona</option>'
           + deudoresConSaldo.map(d => `<option value="${d.id}">${escHtml(Personas.nombre(d.personaId))} (${fmt(getDeudorSaldo(d))})</option>`).join('');
       }
@@ -633,7 +632,7 @@ Ui.hoja('alcancia-destapar', function(){
             </div>
             <div class="row">
               <span class="alc-prog-txt">Saldo esperado (registrado)</span>
-              <span class="alc-act-val-mono">${typeof fmt==='function'?fmt(a.saldoRegistrado||0):'$'+a.saldoRegistrado}</span>
+              <span class="alc-act-val-mono">${fmt(a.saldoRegistrado||0)}</span>
             </div>
           </div>`;
       }
@@ -751,8 +750,8 @@ window.renderAlcancia = function(){
         listaEl.innerHTML = [...historial].reverse().map((h,i) => {
           const diferencial = (h.saldoReal||0) - (h.saldoRegistrado||0);
           const diferencialFmt = Math.abs(diferencial) < 1 ? 'Exacto'
-            : diferencial > 0 ? '+' + (typeof fmt==='function'?fmt(diferencial):diferencial)
-            : '−' + (typeof fmt==='function'?fmt(Math.abs(diferencial)):Math.abs(diferencial));
+            : diferencial > 0 ? '+' + (fmt(diferencial))
+            : '−' + (fmt(Math.abs(diferencial)));
           const diferencialColor = Math.abs(diferencial) < 1 ? 'alc-c-text3' : diferencial > 0 ? 'alc-c-accent' : 'alc-c-red';
           const historialIdx = historial.length - i; // número de alcancía (1-based, más reciente = mayor)
           const desgloseId = 'alc-hist-desglose-' + historialIdx;
@@ -773,11 +772,11 @@ window.renderAlcancia = function(){
             </div>
             <div class="row alc-fila-mb4">
               <span class="alc-mov-fecha">Registrado</span>
-              <span class="alc-hist-saldo-amber">${typeof fmt==='function'?fmt(h.saldoRegistrado||0):'$'+h.saldoRegistrado}</span>
+              <span class="alc-hist-saldo-amber">${fmt(h.saldoRegistrado||0)}</span>
             </div>
             <div class="row alc-fila-mb4">
               <span class="alc-mov-fecha">Real encontrado</span>
-              <span class="alc-hist-saldo">${typeof fmt==='function'?fmt(h.saldoReal||0):'$'+h.saldoReal}</span>
+              <span class="alc-hist-saldo">${fmt(h.saldoReal||0)}</span>
             </div>
             <div class="row">
               <span class="alc-mov-fecha">Diferencia</span>
@@ -811,11 +810,11 @@ window.alcanciaIniciarNueva = function(){
   if(!a.historial) a.historial = [];
   delete a._destapada;
   _setSaldoOfuscado(0);
-  if(typeof save==='function') save();
-  if(typeof closeSheet==='function') closeSheet('alcancia-resultado');
+  save();
+  closeSheet('alcancia-resultado');
   window.renderAlcancia();
-  if(typeof showScreen==='function') showScreen('alcancia');
-  if(typeof toast==='function') toast('Alcancía iniciada', 'ok');
+  showScreen('alcancia');
+  toast('Alcancía iniciada', 'ok');
 };
 
 /* Confirmar depósito
@@ -829,15 +828,15 @@ window.alcanciaIniciarNueva = function(){
    Un único origen guarda el mismo registro de siempre (tipo yo_cuenta/yo_directo/...);
    varios orígenes guardan tipo multi con partes[]. */
 window.alcanciaConfirmarDeposito = function(){
-  const fecha  = (document.getElementById('alc_dep_fecha')||{}).value  || (typeof hoy==='function'?hoy():'');
+  const fecha  = (document.getElementById('alc_dep_fecha')||{}).value  || (hoy());
   const descEl = document.getElementById('alc_dep_desc');
   const descVal = (descEl ? descEl.value.trim() : '') || '';
-  const err = m => { if(typeof toast==='function') toast(m, 'err'); };
+  const err = m => { toast(m, 'err'); };
 
   /* ── 1. Armar las partes ── */
   let partes = [];
   if(_alcanciaSplitMode){
-    const filas = (typeof splitGetData === 'function') ? splitGetData('alcancia') : [];
+    const filas = splitGetData('alcancia');
     if(!filas.length){ err('Ingresa cuánto viene de cada origen'); return; }
     if(filas.some(f => !f.fuente)){ err('Elige el origen de cada monto'); return; }
     partes = filas.map(f => _alcanciaParteDesdeValor(f.fuente, f.monto));
@@ -872,14 +871,14 @@ window.alcanciaConfirmarDeposito = function(){
     }
     const saldoDisp = cobroGrupoId ? getGrupoSaldo(dCheck, cobroGrupoId) : getDeudorSaldo(dCheck);
     if(monto > saldoDisp + 0.5){
-      err(`${dCheck.nombre} solo debe ${typeof fmt==='function'?fmt(saldoDisp):saldoDisp}`); return;
+      err(`${dCheck.nombre} solo debe ${fmt(saldoDisp)}`); return;
     }
   }
 
   /* ── 3. Crear los movimientos espejo ── */
   _initA();
   const a = window.S.alcancia;
-  const uidF = () => typeof uid==='function' ? uid() : Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const uidF = () => uid();
   const entryId = uidF();
   partes.forEach((p, i) => { p.movimientoId = i === 0 ? entryId : uidF(); }); // la 1ª parte comparte id con la entrada (como siempre)
 
@@ -906,7 +905,7 @@ window.alcanciaConfirmarDeposito = function(){
         _secundario: true, _origenSeccion: 'Alcancía',
         ts: Date.now()
       });
-      if(typeof descontarFuente === 'function') descontarFuente(p.fuente, p.monto, _origenLibroAlcancia(p.movimientoId));
+      descontarFuente(p.fuente, p.monto, _origenLibroAlcancia(p.movimientoId));
     } else if(p.origen !== 'deuda'){
       const info = _ALCANCIA_INFO_ORIGEN[p.origen];
       window.S.movimientos = window.S.movimientos || [];
@@ -987,11 +986,11 @@ window.alcanciaConfirmarDeposito = function(){
   a.movimientos.push(movimientoEntry);
   _setSaldoOfuscado(a.saldoRegistrado);
 
-  if(typeof save==='function') save();
-  if(typeof closeSheet==='function') closeSheet('alcancia-depositar');
-  if(typeof refresh==='function') refresh();
+  save();
+  closeSheet('alcancia-depositar');
+  refresh();
   window.renderAlcancia();
-  if(typeof toast==='function') toast('Guardado en la alcancía', 'ok');
+  toast('Guardado en la alcancía', 'ok');
 };
 
 /* Confirmar destapar */
@@ -1000,10 +999,10 @@ window.alcanciaConfirmarDestapar = function(){
   const destino   = (document.getElementById('alc_destino')||{}).value || '';
 
   if(saldoReal <= 0){
-    if(typeof toast==='function') toast('Ingresa el monto real encontrado', 'err'); return;
+    toast('Ingresa el monto real encontrado', 'err'); return;
   }
   if(!destino){
-    if(typeof toast==='function') toast('Selecciona una cuenta destino', 'err'); return;
+    toast('Selecciona una cuenta destino', 'err'); return;
   }
 
   _initA();
@@ -1018,7 +1017,7 @@ window.alcanciaConfirmarDestapar = function(){
   if(saldoRegistrado > 0){
     window.S.movimientos = window.S.movimientos || [];
     window.S.movimientos.push({
-      id: typeof uid==='function' ? uid() : Date.now().toString(36),
+      id: uid(),
       tipo: 'transferencia',
       fuente: destino,
       monto: saldoRegistrado,
@@ -1038,7 +1037,7 @@ window.alcanciaConfirmarDestapar = function(){
   if(diferencial > 1){
     window.S.movimientos = window.S.movimientos || [];
     window.S.movimientos.push({
-      id: typeof uid==='function' ? uid() : Date.now().toString(36),
+      id: uid(),
       tipo: 'entrada',
       fuente: destino,
       monto: diferencial,
@@ -1058,7 +1057,7 @@ window.alcanciaConfirmarDestapar = function(){
     const absDiferencial = Math.abs(diferencial);
     window.S.gastosVar = window.S.gastosVar || [];
     window.S.gastosVar.push({
-      id: typeof uid==='function' ? uid() : Date.now().toString(36),
+      id: uid(),
       clase: 'gasto',
       desc: 'Ajuste alcancía — faltante',
       monto: absDiferencial,
@@ -1177,7 +1176,7 @@ window.alcanciaConfirmarDestapar = function(){
   // ── Sincronizar DOM antes de save() ─────────────────────────────────────
   // Nequi, Efectivo y las personalizadas guardan su saldo en S.cuentas y save() ya no lo relee
   // del DOM: no hay nada que sincronizar. Las cajitas Nu sí siguen espejadas en su input.
-  if(typeof fmtInput === 'function'){
+  {
     // Si el destino fue una cajita, sincronizar su input de saldo
     if(destino && Fuente.esCajita(destino)){
       const _cajitaId = destino.split(':')[1];
@@ -1187,10 +1186,10 @@ window.alcanciaConfirmarDestapar = function(){
     }
   }
 
-  if(typeof save==='function') save();
-  if(typeof closeSheet==='function') closeSheet('alcancia-destapar');
-  setTimeout(()=>{ if(typeof openSheet==='function') openSheet('alcancia-resultado'); }, 200);
-  if(typeof refresh==='function') refresh();
+  save();
+  closeSheet('alcancia-destapar');
+  setTimeout(()=>{ openSheet('alcancia-resultado'); }, 200);
+  refresh();
   window.renderAlcancia();
 };
 
@@ -1241,7 +1240,7 @@ window.alcanciaToggleMontoDeposito = function(movimientoId, el){
     _initA();
     const a = window.S.alcancia;
     const entry = a && (a.movimientos || []).find(m => m.id === movimientoId);
-    montoEl.textContent = entry ? '+' + (typeof fmt==='function'?fmt(entry.monto):entry.monto) : '?';
+    montoEl.textContent = entry ? '+' + (fmt(entry.monto)) : '?';
     montoEl.dataset.shown = '1';
     montoEl.style.color = 'var(--amber)';
   }
@@ -1263,7 +1262,7 @@ window.alcanciaEliminarDeposito = async function(movimientoId){
   const a = window.S.alcancia;
   if(!a || !a.movimientos) return;
   const idx = a.movimientos.findIndex(m => m.id === movimientoId);
-  if(idx === -1){ if(typeof toast==='function') toast('No se encontró ese depósito', 'err'); return; }
+  if(idx === -1){ toast('No se encontró ese depósito', 'err'); return; }
   const entry = a.movimientos[idx];
 
   // Protección por antigüedad — ver docs/proteccion-antiguedad-movimientos.md.
@@ -1278,14 +1277,14 @@ window.alcanciaEliminarDeposito = async function(movimientoId){
   if(entry.tipo === TIPO_ALCANCIA.cobroDeuda && entry._prestamoDeudorId){
     deudorParaAviso = Deudas.lista('favor').find(x => x.id === entry._prestamoDeudorId) || null;
   }
-  if(typeof nivelAntiguedadMovimiento === 'function'){
+  {
     const operacionesPosteriores = entry.fecha ? (a.movimientos||[]).filter(m => m.id!==entry.id && m.fecha && m.fecha>entry.fecha).length : 0;
     const nivel = nivelAntiguedadMovimiento(entry.fecha, operacionesPosteriores, 'alcancia');
     if(nivel === 'bloqueado'){
-      if(typeof avisarMovimientoBloqueado === 'function') await avisarMovimientoBloqueado();
+      await avisarMovimientoBloqueado();
       return;
     }
-    if(nivel === 'viejo' && typeof confirmarBorrarMovimientoViejo === 'function'){
+    if((nivel === 'viejo')){
       let nombreCuenta, direccion;
       if(entry.tipo === TIPO_ALCANCIA.yoCuenta && entry.fuenteOrigen){ nombreCuenta = fuenteLabel(entry.fuenteOrigen); direccion = 'sube'; }
       else if(entry.tipo === TIPO_ALCANCIA.multi && (entry.partes||[]).some(pt => pt.origen === 'cuenta')){ nombreCuenta = entry.partes.filter(pt => pt.origen === 'cuenta').map(pt => _alcanciaNombreFuente(pt.fuente)).join(' y '); direccion = 'sube'; }
@@ -1319,13 +1318,13 @@ async function _alcanciaEjecutarEliminarDeposito(a, idx, entry){
   // Revertir el/los registro(s) reales según el tipo
   if(entry.tipo === TIPO_ALCANCIA.yoCuenta){
     _alcanciaQuitarMirrorCuenta(entry.id);
-    if(entry.fuenteOrigen && typeof sumarFuente === 'function') sumarFuente(entry.fuenteOrigen, entry.monto, _origenLibroAlcancia(entry.id, true));
+    if(entry.fuenteOrigen) sumarFuente(entry.fuenteOrigen, entry.monto, _origenLibroAlcancia(entry.id, true));
   } else if(entry.tipo === TIPO_ALCANCIA.multi){
     // Varios orígenes: cada parte tiene su propio movimiento espejo (partes[].movimientoId).
     (entry.partes || []).forEach(pt => {
       if(pt.origen === 'cuenta'){
         _alcanciaQuitarMirrorCuenta(pt.movimientoId);
-        if(pt.fuente && typeof sumarFuente === 'function') sumarFuente(pt.fuente, pt.monto, _origenLibroAlcancia(pt.movimientoId || entry.id, true));
+        if(pt.fuente) sumarFuente(pt.fuente, pt.monto, _origenLibroAlcancia(pt.movimientoId || entry.id, true));
       } else {
         window.S.movimientos = (window.S.movimientos || []).filter(x => x.id !== pt.movimientoId);
       }
@@ -1351,10 +1350,10 @@ async function _alcanciaEjecutarEliminarDeposito(a, idx, entry){
   a.depositos = Math.max(0, (a.depositos || 0) - 1);
   _setSaldoOfuscado(a.saldoRegistrado);
 
-  if(typeof save==='function') save();
-  if(typeof refresh==='function') refresh();
+  save();
+  refresh();
   window.renderAlcancia();
-  if(typeof toast==='function') toast('Depósito eliminado', 'ok');
+  toast('Depósito eliminado', 'ok');
 }
 
 /* Quita SOLO el lado de la alcancía de un depósito 'cobro_deuda', sin tocar
@@ -1384,8 +1383,8 @@ window._alcanciaQuitarPorCobroDeuda = function(alcanciaMovimientoId){
    `window` — se mantienen colgadas de window por compatibilidad, Events
    solo agrega la forma de dispararlas desde el HTML sin onclick inline. */
 Events.registerAll('alcancia', {
-  abrirDepositar:     function(){ if(typeof openSheet === 'function') openSheet('alcancia-depositar'); },
-  abrirDestapar:      function(){ if(typeof openSheet === 'function') openSheet('alcancia-destapar'); },
+  abrirDepositar:     function(){ openSheet('alcancia-depositar'); },
+  abrirDestapar:      function(){ openSheet('alcancia-destapar'); },
   iniciarNueva:       window.alcanciaIniciarNueva,
   confirmarDeposito:  window.alcanciaConfirmarDeposito,
   confirmarDestapar:  window.alcanciaConfirmarDestapar,
@@ -1438,7 +1437,7 @@ function _inyectarMasMenuItem(){
       const mn = document.getElementById('mas-menu');
       if(ov) ov.style.display='none'; if(mn) mn.style.display='none';
     }
-    if(typeof showScreen==='function'){
+    {
       showScreen('alcancia');
       window.renderAlcancia();
     }

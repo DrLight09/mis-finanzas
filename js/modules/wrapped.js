@@ -244,14 +244,14 @@ function _wrappedLogDebug(S){
 function _wrappedDebugPanelHtml(S, debugInfo){
   const warnings = _wrappedValidarDatos(S);
   const warnHtml = warnings.length
-    ? warnings.map(w => `<div class="wrapped-debug-warn"><i class="fa-solid fa-triangle-exclamation"></i> ${escHtml2(w)}</div>`).join('')
+    ? warnings.map(w => `<div class="wrapped-debug-warn"><i class="fa-solid fa-triangle-exclamation"></i> ${escHtml(w)}</div>`).join('')
     : `<div class="wrapped-debug-ok"><i class="fa-solid fa-circle-check"></i> Sin advertencias — la forma de los datos pasó las validaciones básicas.</div>`;
 
   const info = debugInfo || {};
   const insights = info.candidatosInsights || [];
   const insightsRows = insights.map(c => `<tr>
       <td class="${c.elegido ? 'wrapped-debug-sel' : 'wrapped-debug-unsel'}">${c.elegido ? '<i class="fa-solid fa-check"></i>' : '—'}</td>
-      <td>${escHtml2(c.label)}</td>
+      <td>${escHtml(c.label)}</td>
       <td>${Math.round(c.score)}</td>
       <td>${[c.esRecord && 'récord', c.esCambioComportamiento && 'cambio', c.involucraMeta && 'meta', c.involucraPersona && 'persona'].filter(Boolean).join(', ') || '—'}</td>
     </tr>`).join('');
@@ -262,8 +262,8 @@ function _wrappedDebugPanelHtml(S, debugInfo){
         const esTop = c.tipo === pers.elegido, esSec = c.tipo === pers.secundario;
         return `<tr>
           <td class="${esTop ? 'wrapped-debug-top' : (esSec ? 'wrapped-debug-sel' : 'wrapped-debug-unsel')}">${esTop ? '<i class="fa-solid fa-star"></i> principal' : (esSec ? 'secundario' : '—')}</td>
-          <td>${escHtml2(c.tipo)}</td>
-          <td>${escHtml2(c.evidencia)}</td>
+          <td>${escHtml(c.tipo)}</td>
+          <td>${escHtml(c.evidencia)}</td>
         </tr>`;
       }).join('')
     : '';
@@ -275,7 +275,7 @@ function _wrappedDebugPanelHtml(S, debugInfo){
     <table>
       <tr><td>Slides totales</td><td>${info.totalSlides != null ? info.totalSlides : '—'}</td></tr>
       <tr><td>Candidatos de insights</td><td>${insights.length} (entraron ${insights.filter(c=>c.elegido).length} de ${WRAPPED_MAX_INSIGHTS_POOL} posibles)</td></tr>
-      <tr><td>Personalidad</td><td>${pers ? escHtml2(pers.elegido) + (pers.secundario ? ' + ' + escHtml2(pers.secundario) : '') : 'sin señal clara este año'}</td></tr>
+      <tr><td>Personalidad</td><td>${pers ? escHtml(pers.elegido) + (pers.secundario ? ' + ' + escHtml(pers.secundario) : '') : 'sin señal clara este año'}</td></tr>
     </table>
     <h4>Candidatos de insights (<i class="fa-solid fa-check"></i> = entró a la historia final)</h4>
     ${insights.length ? `<table><tr><th></th><th>label</th><th>puntaje</th><th>señales</th></tr>${insightsRows}</table>` : '<div class="wrapped-debug-ok">Sin candidatos este año.</div>'}
@@ -283,16 +283,6 @@ function _wrappedDebugPanelHtml(S, debugInfo){
     ${pers ? `<table><tr><th></th><th>tipo</th><th>evidencia</th></tr>${persRows}</table>` : '<div class="wrapped-debug-ok">Ninguno aplicó este año.</div>'}
   `;
 }
-/* `escHtml2`: mismo criterio de §3 (todo texto derivado de un dato del
-   usuario pasa por escape antes de interpolarse) aplicado también al
-   panel de debug — usa `escHtml` real si el núcleo ya cargó, y una
-   versión mínima propia si no, para que el panel nunca dependa de un
-   guard `typeof` distinto al resto del archivo. */
-function escHtml2(s){
-  if(typeof escHtml === 'function') return escHtml(s);
-  return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-}
-
 /* Agrupa una lista ya filtrada de gastos (variables + fijos pagados) por
    categoría y devuelve la líder por MONTO — pero también, si es distinta,
    la líder por FRECUENCIA (cantidad de movimientos). Una compra de
@@ -443,7 +433,7 @@ function _wrappedItemsRealesPeriodo(S, tipo, mesK, anioK){
   // Pagos de gastos fijos: normalizados por Periodo.pagosFijos (mapa u array, con categoría y el
   // monto realmente pagado). Pertenecen al mes que cubre el pago (su clave), igual que en Análisis.
   const pagosFijos = Periodo.pagosFijos(S);
-  const esGastoNoReal = typeof _esGastoVarNoReal === 'function' ? _esGastoVarNoReal : (()=>false);
+  const esGastoNoReal = _esGastoVarNoReal;
   return {
     gastosVarPeriodo: gastosVar.filter(g => _wrappedEnRango(g.fecha, tipo, mesK, anioK) && !esGastoNoReal(g)),
     pagosFijosPeriodo: pagosFijos.filter(p => _wrappedEnRango(p.mes + '-01', tipo, mesK, anioK))
@@ -455,9 +445,7 @@ function _wrappedItemsRealesPeriodo(S, tipo, mesK, anioK){
 // trabaja sobre el `S` que le pasan, no necesariamente el global.
 function _wrappedEntradasIngreso(S){
   // Sin el núcleo cargado (tests/demos aisladas) se mantiene el comportamiento anterior sin filtro.
-  return typeof entradasIngresoReal === 'function'
-    ? entradasIngresoReal(S)
-    : ((S && S.movimientos) || []).filter(m => m && m.tipo==='entrada');
+  return entradasIngresoReal(S);
 }
 
 function _wrappedCalcularPeriodo(S, tipo, mesK, anioK){
@@ -1097,7 +1085,7 @@ function _wrappedGuardar(S, anioK, slides){
   if(slides.some(slide => slide.id === 'insuf-titular')) throw new Error('El mensaje «no alcanzó el tiempo» no se guarda');
   if(!S.wrappedAnios) S.wrappedAnios = {};
   S.wrappedAnios[anioK] = _wrappedSnapshotDe(slides);
-  if(typeof save === 'function') save();
+  save();
 }
 
 // Las diapositivas guardadas listas para pintar: aquí sí se aplica la preferencia actual de ocultar saldos.
@@ -1962,7 +1950,7 @@ function _wrappedCambioDeHabitos(S, anioK, mesMax){
 
   const gastosVar = S.gastosVar || [];
   const pagosFijos = Periodo.pagosFijos(S);
-  const esGastoNoReal = typeof _esGastoVarNoReal === 'function' ? _esGastoVarNoReal : (()=>false);
+  const esGastoNoReal = _esGastoVarNoReal;
 
   const { enPrimera, enSegunda } = _wrappedCorteMitadAnio(anioK, mesMax);
 
@@ -2596,7 +2584,7 @@ function _wrappedPersonalidad(S, anioK){
    ya ganó "el más grande" — sería repetir el mismo dato con otro marco. */
 function _wrappedGastoMasRandom(S, tipo, mesK, anioK, gastoMasGrande){
   const gastosVar = S.gastosVar || [];
-  const esGastoNoReal = typeof _esGastoVarNoReal === 'function' ? _esGastoVarNoReal : (()=>false);
+  const esGastoNoReal = _esGastoVarNoReal;
   const periodo = gastosVar.filter(g => _wrappedEnRango(g.fecha, tipo, mesK, anioK) && !esGastoNoReal(g));
   if(periodo.length < 5) return null; // muy poca base para que un "z-score" signifique algo
 
@@ -3928,7 +3916,7 @@ function _wrappedCerrar(){
   // negra" que se veía al cerrar.
   const overlay = document.getElementById('wrapped-overlay');
   if(overlay) overlay.remove();
-  if(typeof showScreen === 'function') showScreen('config');
+  showScreen('config');
 }
 
 /* El overlay es `position:fixed`, y por spec un elemento fixed siempre
@@ -3952,13 +3940,13 @@ function _wrappedAlGuardar(boton, contexto){
     _wrappedGuardar(window.S || {}, contexto.anioK, contexto.slides);
   }catch(e){
     console.warn('[wrapped] No se pudo guardar el Wrapped:', e);
-    if(typeof toast === 'function') toast('No se pudo guardar el Wrapped.', 'err', 4000);
+    toast('No se pudo guardar el Wrapped.', 'err', 4000);
     return;
   }
   const marca = document.createElement('div');
   marca.innerHTML = _WRAPPED_BTN_GUARDADO;
   boton.replaceWith(marca.firstChild);
-  if(typeof toast === 'function') toast('Wrapped guardado. Lo encuentras en Configuración, en la sección Mis Wrapped.', 'ok', 4000);
+  toast('Wrapped guardado. Lo encuentras en Configuración, en la sección Mis Wrapped.', 'ok', 4000);
 }
 
 function _wrappedSetupNav(overlay, fmt2, contexto){
@@ -4066,8 +4054,8 @@ window.renderWrapped = function(anioOpt){
   // otro camino (deep link viejo, showScreen('wrapped') a mano desde la consola) vuelve a Configuración — ver wrapped.md §7decies.
   const generable = anioK === objetivo && !(typeof window._wrappedDisponible === 'function' && !window._wrappedDisponible());
   if(!guardado && !generable){
-    if(typeof toast === 'function') toast('Tu resumen del año vuelve en enero.', 'info', 4000);
-    if(typeof showScreen === 'function') showScreen('config');
+    toast('Tu resumen del año vuelve en enero.', 'info', 4000);
+    showScreen('config');
     return;
   }
 

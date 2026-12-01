@@ -394,7 +394,7 @@ export async function _reemplazarDatos(data,motivoPin,msgOk){
   // Repintar YA la pantalla activa con los datos recién importados — sin esto,
   // S ya tiene los datos nuevos pero la UI sigue mostrando lo que había antes
   // de importar hasta que el location.reload() de más abajo confirme el guardado.
-  if (typeof refresh === 'function') refresh();
+  refresh();
   // Marcar timestamp ANTES del debounce de guardado
   const _impTs = Date.now();
   window._lastSavedAt = _impTs;
@@ -711,7 +711,7 @@ if (_importFileInput) _importFileInput.addEventListener('change', leerArchivoImp
 });
 
 Ui.pantalla('config', () => {
-  if (typeof renderCatsConfig === 'function') renderCatsConfig();
+  renderCatsConfig();
   if (typeof window._pinRenderBtn === 'function') window._pinRenderBtn();
 }, { key: 'config-render' });
 

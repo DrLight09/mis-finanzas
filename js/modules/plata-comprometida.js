@@ -158,7 +158,7 @@ function _injectMasItem(){
     if(typeof closeMas === 'function') closeMas();
     _injectScreen();
     _injectSheet();
-    if(typeof showScreen === 'function') showScreen('comprometida');
+    showScreen('comprometida');
   });
 }
 
@@ -418,7 +418,7 @@ function _plataComprometidaPoblarPersonas(selId){
   const deudores = Deudas.lista('favor');
   // Solo mostrar personas que realmente me deben plata (saldo > 0)
   const conDeuda = deudores.filter(d => {
-    const saldo = typeof getDeudorSaldo === 'function' ? getDeudorSaldo(d) : 0;
+    const saldo = getDeudorSaldo(d);
     return saldo > 0;
   });
   sel.innerHTML = '<option value="">Seleccionar persona</option>';
@@ -430,7 +430,7 @@ function _plataComprometidaPoblarPersonas(selId){
     sel.appendChild(opt);
   } else {
     conDeuda.forEach(d => {
-      const saldo = typeof getDeudorSaldo === 'function' ? getDeudorSaldo(d) : 0;
+      const saldo = getDeudorSaldo(d);
       const opt = document.createElement('option');
       opt.value = d.id;
       opt.textContent = Personas.nombre(d.personaId) + ' — te debe ' + fmt(saldo);
@@ -719,7 +719,7 @@ function _plataComprometidaGuardar(){
   if(!desc){ toast('Escribe de qué plata es','err'); return; }
 
   const montoStr = document.getElementById('cp-monto-total').value||'';
-  const monto = typeof parseMoney === 'function' ? parseMoney(montoStr) : parseFloat(montoStr.replace(/\./g,'').replace(',','.'));
+  const monto = parseMoney(montoStr);
   if(!monto || monto <= 0){ toast('Ingresa el monto total','err'); return; }
 
   const fecha = document.getElementById('cp-fecha-llegada').value;
@@ -767,7 +767,7 @@ function _plataComprometidaGuardar(){
   );
 
   // Agregar a "Necesita atención" si llega pronto
-  if(typeof renderAttencion === 'function') renderAttencion();
+  renderAttencion();
 };
 
 /* ── DESTINOS TEMPORALES ─────────────────────────────────────────── */
@@ -959,7 +959,7 @@ function _destinoNuevoConfirmar(){
   if(!desc){ toast('Describe para qué es','err'); return; }
 
   const montoStr = document.getElementById('cpd-monto').value||'';
-  const monto = typeof parseMoney === 'function' ? parseMoney(montoStr) : parseFloat(montoStr.replace(/\./g,'').replace(',','.'));
+  const monto = parseMoney(montoStr);
   if(!monto || monto <= 0){ toast('Ingresa el monto','err'); return; }
 
   const deudorId = document.getElementById('cpd-persona') ? document.getElementById('cpd-persona').value : '';
@@ -995,7 +995,7 @@ function _destinoNuevoConfirmar(){
   if(!_vSalida.ok){ toast(_vSalida.motivo, 'err', 3500); return; }
 
   // Si ya adelantó plata de una cajita (reposicion)
-  if(yaSaque && cuentaId && typeof sumarFuente === 'function'){
+  if((yaSaque && cuentaId)){
     try {
       if(Fuente.esCajita(cuentaId)){
         const cajitaId = cuentaId.split(':')[1];
@@ -1006,7 +1006,7 @@ function _destinoNuevoConfirmar(){
       if(!S.movimientos) S.movimientos = [];
       S.movimientos.push({ id:uid(), tipo:'salida', fuente:cuentaId, monto, fecha:hoy(), desc:'Adelanto comprometido: '+desc });
       if(window.logCambio) logCambio('Adelantaste plata de '+fuenteTexto(cuentaId), fmt(monto)+' — será repuesto al llegar el ingreso', monto, 'gasto');
-      if(typeof refresh === 'function') refresh();
+      refresh();
     } catch(e){ toast('No se pudo descontar el saldo: '+e.message,'err'); }
   }
 
@@ -1022,7 +1022,7 @@ function _destinoNuevoConfirmar(){
   // _plataComprometidaGuardarMarcados() para la transición false→true, sin comparar
   // contra un estado viejo porque acá no lo hay: el destino recién nace.
   if(tipo === 'gasto' && yaPague){
-    if(gastoOrigen === 'cajita' && gastoCajita && typeof descontarFuente === 'function'){
+    if((gastoOrigen === 'cajita' && gastoCajita)){
       try {
         const cajitaId2 = Fuente.esCajita(gastoCajita) ? gastoCajita.split(':')[1] : null;
         const cajita2 = cajitaId2 ? (S.cajitas||[]).find(x=>x.id===cajitaId2) : null;
@@ -1031,7 +1031,7 @@ function _destinoNuevoConfirmar(){
         if(!S.movimientos) S.movimientos = [];
         S.movimientos.push({ id:uid(), tipo:'salida', fuente:gastoCajita, monto, fecha:hoy(), desc:'Pago: '+desc });
         if(window.logCambio) logCambio('Pagaste '+desc, fmt(monto)+' de '+fuenteTexto(gastoCajita), monto, 'gasto');
-        if(typeof refresh === 'function') refresh();
+        refresh();
       } catch(e){ toast('No se pudo descontar el saldo: '+e.message,'err'); }
     } else if(gastoOrigen === 'tc' && gastoTcId){
       try {
@@ -1042,7 +1042,7 @@ function _destinoNuevoConfirmar(){
             _desdePlataComprometida:true, _esFavor:true});
           _tcCompraIdInicial = _compraTc.id;
           if(window.logCambio) logCambio('Gasto cargado a '+tc.nombre+' (plata comprometida — favor)', fmt(monto)+' sumado a la deuda', monto, 'gasto');
-          if(typeof refresh === 'function') refresh();
+          refresh();
         }
       } catch(e){ toast('No se pudo cargar el gasto a la tarjeta: '+e.message,'err'); }
     }
@@ -1125,7 +1125,7 @@ function _plataComprometidaRenderDestinosTmp(){
   // Preview balance
   if(balEl){
     const montoStr = document.getElementById('cp-monto-total') ? document.getElementById('cp-monto-total').value : '';
-    const total = typeof parseMoney === 'function' ? parseMoney(montoStr)||0 : 0;
+    const total = (parseMoney(montoStr)||0);
     const comp = _plataComprometidaDestinosTmp.reduce((a,d)=>a+(d.monto||0),0);
     const ganancia = total - comp;
     if(total > 0){
@@ -1324,7 +1324,7 @@ function _plataComprometidaConfirmarRecibir(){
         // Repone la cajita/cuenta — SOLO si no la había adelantado antes (evitar doble conteo)
         if(!d.yaSaque){
           const cuenta = d.cuentaId || item.cuentaDestino;
-          if(cuenta && typeof sumarFuente === 'function'){
+          if(cuenta){
             if(Fuente.esCajita(cuenta)){
               const cajitaId = cuenta.split(':')[1];
               const cajita = (S.cajitas||[]).find(x=>x.id===cajitaId);
@@ -1339,7 +1339,7 @@ function _plataComprometidaConfirmarRecibir(){
         } else {
           // Ya fue adelantada: la plata ya estaba descontada, ahora entra el arriendo y repone
           const cuenta = d.cuentaId || item.cuentaDestino;
-          if(cuenta && typeof sumarFuente === 'function'){
+          if(cuenta){
             if(Fuente.esCajita(cuenta)){
               const cajitaId = cuenta.split(':')[1];
               const cajita = (S.cajitas||[]).find(x=>x.id===cajitaId);
@@ -1380,7 +1380,7 @@ function _plataComprometidaConfirmarRecibir(){
             }
             // Llevar la plata a la cajita que el usuario eligió (gastoTcCajita)
             const destinoCajita = d.gastoTcCajita;
-            if(destinoCajita && typeof sumarFuente === 'function'){
+            if(destinoCajita){
               if(Fuente.esCajita(destinoCajita)){
                 const cajitaId = destinoCajita.split(':')[1];
                 const cajita = (S.cajitas||[]).find(x=>x.id===cajitaId);
@@ -1395,7 +1395,7 @@ function _plataComprometidaConfirmarRecibir(){
           }
         } else if(d.gastoOrigen === 'cajita' && d.gastoCajita){
           // Gasto de cajita: reponer esa cajita con el ingreso
-          if(typeof sumarFuente === 'function'){
+          {
             if(Fuente.esCajita(d.gastoCajita)){
               const cajitaId = d.gastoCajita.split(':')[1];
               const cajita = (S.cajitas||[]).find(x=>x.id===cajitaId);
@@ -1424,7 +1424,7 @@ function _plataComprometidaConfirmarRecibir(){
   const sobranteCuenta = (sobranteCuentaEl && sobranteCuentaEl.value) ? sobranteCuentaEl.value : item.cuentaDestino;
   if(ganancia > 0.99 && sobranteCuenta){
     try {
-      if(typeof sumarFuente === 'function'){
+      {
         if(Fuente.esCajita(sobranteCuenta)){
           const cajitaId = sobranteCuenta.split(':')[1];
           const cajita = (S.cajitas||[]).find(x=>x.id===cajitaId);
@@ -1449,7 +1449,7 @@ function _plataComprometidaConfirmarRecibir(){
   item.fechaRecibido = fecha;
 
   save();
-  if(typeof refresh === 'function') refresh();
+  refresh();
   closeSheet('cp-recibir');
   _plataComprometidaRenderLista();
   _plataComprometidaRecibirId = null;
@@ -1463,7 +1463,7 @@ function _plataComprometidaConfirmarRecibir(){
     toast(html`¡Plata distribuida! <i class="fa-solid fa-check cp-ico-l3"></i>${gananciaMsg}`,'ok');
   }
 
-  if(typeof renderAttencion === 'function') renderAttencion();
+  renderAttencion();
 };
 
 /* ── MARCAR PAGOS INDIVIDUALES ───────────────────────────────────── */
@@ -1561,7 +1561,7 @@ function _plataComprometidaToggleMarcar(i, val){
 function _plataComprometidaGuardarMarcados(){
   const id = _plataComprometidaMarcarId;
   const item = _plataComprometidaData().find(i=>i.id===id);
-  if(!item){ if(typeof closeSheet==='function') closeSheet('cp-marcar'); return; }
+  if(!item){ closeSheet('cp-marcar'); return; }
 
   // Saldo suficiente ANTES de tocar nada (todo o nada): suma por fuente lo que sale en las transiciones false→true.
   const _filasSalida = [];
@@ -1584,7 +1584,7 @@ function _plataComprometidaGuardarMarcados(){
     if(dNuevo.tipo==='reposicion' && !dViejo.yaSaque && dNuevo.yaSaque){
       // Descontar el saldo ahora
       const cuentaId = dNuevo.cuentaId || item.cuentaDestino;
-      if(cuentaId && typeof sumarFuente === 'function'){
+      if(cuentaId){
         try {
           if(Fuente.esCajita(cuentaId)){
             const cajitaId = cuentaId.split(':')[1];
@@ -1606,7 +1606,7 @@ function _plataComprometidaGuardarMarcados(){
         const cajita2 = cajitaId2 ? (S.cajitas||[]).find(x=>x.id===cajitaId2) : null;
         if(cajita2 && typeof materializarIntereses==='function') materializarIntereses(cajita2);
         if(typeof descontarFuente==='function') descontarFuente(dNuevo.gastoCajita, dNuevo.monto, _origenLibroPlataComprometida(dNuevo.id));
-        else if(typeof sumarFuente==='function') sumarFuente(dNuevo.gastoCajita, -dNuevo.monto, _origenLibroPlataComprometida(dNuevo.id));
+        else sumarFuente(dNuevo.gastoCajita, -dNuevo.monto, _origenLibroPlataComprometida(dNuevo.id));
         if(!S.movimientos) S.movimientos = [];
         S.movimientos.push({id:uid(), tipo:'salida', fuente:dNuevo.gastoCajita, monto:dNuevo.monto,
           fecha:hoy(), desc:'Pago: '+dNuevo.desc});
@@ -1619,7 +1619,7 @@ function _plataComprometidaGuardarMarcados(){
         const cajitaId3 = Fuente.esCajita(dNuevo.gastoCajita) ? dNuevo.gastoCajita.split(':')[1] : null;
         const cajita3 = cajitaId3 ? (S.cajitas||[]).find(x=>x.id===cajitaId3) : null;
         if(cajita3 && typeof materializarIntereses==='function') materializarIntereses(cajita3);
-        if(typeof sumarFuente==='function') sumarFuente(dNuevo.gastoCajita, dNuevo.monto, _origenLibroPlataComprometida(dNuevo.id, true));
+        sumarFuente(dNuevo.gastoCajita, dNuevo.monto, _origenLibroPlataComprometida(dNuevo.id, true));
         if(S.movimientos) S.movimientos = S.movimientos.filter(m=>!(
           m.tipo==='salida' && m.fuente===dNuevo.gastoCajita && m.monto===dNuevo.monto &&
           (m.desc||'').startsWith('Pago: '+dNuevo.desc)
@@ -1660,8 +1660,8 @@ function _plataComprometidaGuardarMarcados(){
 
   item.destinos = JSON.parse(JSON.stringify(_plataComprometidaMarcarTmp));
   save();
-  if(typeof refresh === 'function') refresh();
-  if(typeof closeSheet==='function') closeSheet('cp-marcar');
+  refresh();
+  closeSheet('cp-marcar');
   _plataComprometidaRenderLista();
   toast(html`Estados actualizados <i class="fa-solid fa-check"></i>`,'ok');
 };
@@ -1733,16 +1733,16 @@ async function _plataComprometidaEliminar(id){
         if(Fuente.esTC(c)){
           const tc=(S.tarjetasCredito||[]).find(x=>x.id===c.slice(3));
           if(tc && typeof _tcOperacionesPosteriores==='function') operaciones=_tcOperacionesPosteriores(tc,fechaRef,null);
-        } else if(typeof _cuentaOperacionesPosteriores==='function'){
+        } else {
           operaciones=_cuentaOperacionesPosteriores(c,fechaRef,null);
         }
         if(operaciones>operacionesPosteriores)operacionesPosteriores=operaciones;
       });
     }
-    if(fechaRef && typeof nivelAntiguedadMovimiento==='function'){
+    if(fechaRef){
       const nivel=nivelAntiguedadMovimiento(fechaRef,operacionesPosteriores,'plataComprometida');
       if(nivel==='bloqueado'){
-        if(typeof avisarMovimientoBloqueado==='function') await avisarMovimientoBloqueado();
+        await avisarMovimientoBloqueado();
         return;
       }
       if(nivel==='viejo'){
@@ -1786,7 +1786,7 @@ async function _plataComprometidaEliminar(id){
         try {
           if(d.tipo==='reposicion'){
             const cuenta = d.cuentaId || item.cuentaDestino;
-            if(cuenta && typeof descontarFuente==='function'){
+            if(cuenta){
               if(Fuente.esCajita(cuenta)){
                 const cajita=(S.cajitas||[]).find(x=>x.id===cuenta.split(':')[1]);
                 if(cajita && typeof materializarIntereses==='function') materializarIntereses(cajita);
@@ -1800,7 +1800,7 @@ async function _plataComprometidaEliminar(id){
               const _compraVieja=tcBuscarCompraPorId(tc, d._tcCompraId);
               if(_compraVieja) tcEliminarCompraInterna(tc, _compraVieja.id);
               // También revertir la cajita a la que se movió la plata para pagar TC
-              if(d.gastoTcCajita && typeof descontarFuente==='function'){
+              if(d.gastoTcCajita){
                 if(Fuente.esCajita(d.gastoTcCajita)){
                   const cajita=(S.cajitas||[]).find(x=>x.id===d.gastoTcCajita.split(':')[1]);
                   if(cajita && typeof materializarIntereses==='function') materializarIntereses(cajita);
@@ -1810,7 +1810,7 @@ async function _plataComprometidaEliminar(id){
             }
           } else if(d.tipo==='gasto' && d.gastoOrigen==='cajita' && d.gastoCajita){
             // Revertir la reposición del gasto de cajita
-            if(typeof descontarFuente==='function'){
+            {
               if(Fuente.esCajita(d.gastoCajita)){
                 const cajita=(S.cajitas||[]).find(x=>x.id===d.gastoCajita.split(':')[1]);
                 if(cajita && typeof materializarIntereses==='function') materializarIntereses(cajita);
@@ -1850,7 +1850,7 @@ async function _plataComprometidaEliminar(id){
         try {
           if(d.tipo==='reposicion' && d.yaSaque){
             const cuenta = d.cuentaId || item.cuentaDestino;
-            if(cuenta && typeof sumarFuente==='function'){
+            if(cuenta){
               if(Fuente.esCajita(cuenta)){
                 const cajita=(S.cajitas||[]).find(x=>x.id===cuenta.split(':')[1]);
                 if(cajita && typeof materializarIntereses==='function') materializarIntereses(cajita);
@@ -1882,7 +1882,7 @@ async function _plataComprometidaEliminar(id){
   // ── Eliminar el registro ─────────────────────────────────────────
   S.plataComprometida = S.plataComprometida.filter(i=>i.id!==id);
   save();
-  if(typeof refresh==='function') refresh();
+  refresh();
   _plataComprometidaRenderLista();
   toast(html`Ingreso eliminado y efectos revertidos <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="cp-svg-warn"><polyline points="20 6 9 17 4 12"/></svg>`,'ok');
 };
@@ -1921,7 +1921,7 @@ async function _plataComprometidaEliminar(id){
         chip.style.marginBottom='7px';
         chip.style.cursor='pointer';
         chip.innerHTML = html`<div class="cp-aviso-amber">${txt}</div>`;
-        chip.onclick = ()=>{ if(typeof showScreen==='function') showScreen('comprometida'); setTimeout(_plataComprometidaRenderLista,100); };
+        chip.onclick = ()=>{ showScreen('comprometida'); setTimeout(_plataComprometidaRenderLista,100); };
         list.appendChild(chip);
       }
     });
@@ -1946,7 +1946,7 @@ async function _plataComprometidaEliminar(id){
           chipG.style.cursor='pointer';
           chipG.style.borderColor = tipoG==='red' ? 'rgba(240,104,104,.4)' : '';
           chipG.innerHTML = html`<div class="cp-fs12 cp-c-${raw(tipoG)}">${txtG}</div>`;
-          chipG.onclick = ()=>{ if(typeof showScreen==='function') showScreen('comprometida'); setTimeout(_plataComprometidaRenderLista,100); };
+          chipG.onclick = ()=>{ showScreen('comprometida'); setTimeout(_plataComprometidaRenderLista,100); };
           list.appendChild(chipG);
         }
       });
@@ -2036,7 +2036,7 @@ Events.registerAll('plata-comprometida', {
   // Cierre del sheet dinámico "cp-marcar" — no tenía addEventListener
   // propio (se crea después de que _plataComprometidaInit ya conectó los data-close-sheet
   // estáticos), así que antes dependía por completo del onclick inline.
-  cerrarMarcar:     ()=>{ if(typeof closeSheet==='function') closeSheet('cp-marcar'); },
+  cerrarMarcar:     ()=>{ closeSheet('cp-marcar'); },
 });
 
 // Arrancar: esperar a que la app esté lista

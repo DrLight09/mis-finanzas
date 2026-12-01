@@ -32,7 +32,7 @@ function entorno() {
   app.S.config = { proteccionAntiguedad: { diasAviso: 99999, diasBloqueo: 99999 } };
   app.Libro.hidratar(app.S);
   const campos = {};
-  ['pgf-fuente', 'pgf-fecha', 'pgf-nota', 'pgf-title', 'pgf-monto', 'pgf-cat-badge', 'pgf-saldo-info', 'gv_desc', 'gv_monto', 'gv_fecha', 'gv_cat', 'gv_nota', 'gv_fuente', 'ptc_monto', 'ptc_fuente', 'ptc_fecha', 'ptc_nota', 'ptc-preview', 'ptc-deuda-total', 'ptc-fuente-saldo', 'pagar-tc-title']
+  ['pgf-fuente', 'pgf-fecha', 'pgf-nota', 'pgf-title', 'pgf-monto', 'pgf-monto-fijo', 'pgf-cat-badge', 'pgf-saldo-info', 'gv_desc', 'gv_monto', 'gv_fecha', 'gv_cat', 'gv_nota', 'gv_fuente', 'ptc_monto', 'ptc_fuente', 'ptc_fecha', 'ptc_nota', 'ptc-preview', 'ptc-deuda-total', 'ptc-fuente-saldo', 'pagar-tc-title']
     .forEach(id => { campos[id] = { value: '', textContent: '', innerHTML: '', style: {} }; });
   campos['pgf-error'] = { value: '', textContent: '', style: {} };
   const dom = createFakeDom(campos);
@@ -172,4 +172,26 @@ test('compatibilidad: un pago creado ANTES de `mesCubre` se desmarca por el mes 
   const g = app.S.gastosVar[0]; delete g.mesCubre; // simula un pago viejo
   await app.eliminarMovimiento(boton('gasto', g.id, 'cuenta:nequi', 600000, HOY));
   assert.deepEqual(Object.keys(app.S.pagosGastosFijos), []);
+});
+
+test('el monto de un pago se puede cambiar solo para ese pago (recibos que varían): el gasto fijo no cambia', async () => {
+  const { app, dom } = entorno();
+  app.abrirPagarGastoFijo('f2'); // Internet, fijo 90.000
+  assert.notEqual(dom.document.getElementById('pgf-monto').value, '', 'viene precargado con el monto fijo');
+  campo(dom, 'pgf-fuente', 'cuenta:nequi'); campo(dom, 'pgf-monto', '123.500');
+  app.confirmarPagarGastoFijo();
+  const pago = app.S.pagosGastosFijos['f2_' + app.mesActual()];
+  assert.equal(pago.monto, 123500);
+  assert.equal(app.S.gastosVar[0].monto, 123500);
+  assert.equal(app.getSaldoFuente('cuenta:nequi'), INICIAL - 123500, 'la cuenta baja lo realmente pagado');
+  assert.equal(app.S.gastosFijos.find(f => f.id === 'f2').monto, 90000, 'el gasto fijo sigue igual para los meses siguientes');
+});
+
+test('pagar un gasto fijo sin monto (o en cero) se rechaza sin tocar nada', async () => {
+  const { app, dom } = entorno();
+  app.abrirPagarGastoFijo('f2'); campo(dom, 'pgf-fuente', 'cuenta:nequi');
+  for (const v of ['', '0']) { campo(dom, 'pgf-monto', v); app.confirmarPagarGastoFijo(); }
+  assert.equal(app.S.gastosVar.length, 0);
+  assert.deepEqual(app.S.pagosGastosFijos, {});
+  assert.equal(app.getSaldoFuente('cuenta:nequi'), INICIAL);
 });

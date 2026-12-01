@@ -741,7 +741,8 @@ export function abrirPagarGastoFijo(id) {
   if (!gastoFijo) return;
   pgfIdActual = id;
   document.getElementById('pgf-title').textContent = 'Pagar: ' + gastoFijo.nombre;
-  document.getElementById('pgf-monto').textContent = fmt(gastoFijo.monto);
+  document.getElementById('pgf-monto-fijo').textContent = fmt(gastoFijo.monto);
+  document.getElementById('pgf-monto').value = fmtInput(gastoFijo.monto); // editable solo para ESTE pago: recibos que varían (luz, agua) sin cambiar el gasto fijo
   document.getElementById('pgf-cat-badge').textContent = gastoFijo.cat;
   document.getElementById('pgf-fecha').value = hoy();
   document.getElementById('pgf-error').style.display = 'none';
@@ -760,8 +761,7 @@ export function pgfActualizarSaldo() {
   const fuente = document.getElementById('pgf-fuente').value;
   const info = document.getElementById('pgf-saldo-info');
   if (!fuente) { info.textContent = ''; return; }
-  const gastoFijo = (S.gastosFijos || []).find(x => x.id === pgfIdActual);
-  const monto = gastoFijo ? gastoFijo.monto : 0;
+  const monto = parseMoney(document.getElementById('pgf-monto').value) || 0;
   // Pagar con tarjeta de crédito es un CARGO (sube la deuda de la tarjeta), no un
   // retiro de saldo — mismo criterio que addGastoVar() (tcCrearCompra) y
   // confirmarPagarSpotify() (spotify.js). Antes este preview trataba la TC como
@@ -798,36 +798,38 @@ export function confirmarPagarGastoFijo() {
   if (S.pagosGastosFijos[gastoFijo.id + '_' + mesActual()]) {
     errEl.textContent = 'Este gasto ya fue pagado este mes.'; errEl.style.display = 'block'; return;
   }
+  const monto = parseMoney(document.getElementById('pgf-monto').value) || 0;
+  if (!(monto > 0)) { errEl.textContent = 'Ingresa el monto a pagar.'; errEl.style.display = 'block'; return; }
   const nota = document.getElementById('pgf-nota') ? document.getElementById('pgf-nota').value.trim() : '';
   if (!S.gastosVar) S.gastosVar = [];
-  const gastoObj = { id: uid(), desc: 'Pago de ' + gastoFijo.nombre, monto: gastoFijo.monto, fecha, cat: gastoFijo.cat, fuente, nota: nota || 'Pago de gasto fijo', clase: 'neutro', esPagoGastoFijo: true, gastoFijoId: gastoFijo.id, mesCubre: mesActual() }; // neutro: el pago ya cuenta en Periodo.gastosFijosDelMes
+  const gastoObj = { id: uid(), desc: 'Pago de ' + gastoFijo.nombre, monto: monto, fecha, cat: gastoFijo.cat, fuente, nota: nota || 'Pago de gasto fijo', clase: 'neutro', esPagoGastoFijo: true, gastoFijoId: gastoFijo.id, mesCubre: mesActual() }; // neutro: el pago ya cuenta en Periodo.gastosFijosDelMes
   if (Fuente.esTC(fuente)) {
     // Cargar el pago a la tarjeta (sube tc.deuda) en vez de descontar saldo de una
     // cuenta — misma ruta que addGastoVar() usa para un gasto variable con TC.
     const tcId = fuente.split(':')[1];
     const tc = (S.tarjetasCredito || []).find(x => x.id === tcId);
     if (!tc) { errEl.textContent = 'Tarjeta no encontrada.'; errEl.style.display = 'block'; return; }
-    const vTc = Plata.validarSalida('tc:' + tcId, gastoFijo.monto);
+    const vTc = Plata.validarSalida('tc:' + tcId, monto);
     if (!vTc.ok) { errEl.textContent = vTc.motivo; errEl.style.display = 'block'; return; }
-    const compra = tcCrearCompra(tc, { desc: 'Pago de ' + gastoFijo.nombre, monto: gastoFijo.monto, fecha, cat: gastoFijo.cat, nota: nota || 'Pago de gasto fijo' });
+    const compra = tcCrearCompra(tc, { desc: 'Pago de ' + gastoFijo.nombre, monto: monto, fecha, cat: gastoFijo.cat, nota: nota || 'Pago de gasto fijo' });
     gastoObj._esCompraTC = true;
     gastoObj._tcId = tcId;
     gastoObj._tcCompraId = compra.id;
     S.gastosVar.push(gastoObj);
   } else {
-    const vSal = Plata.validarSalida(fuente, gastoFijo.monto);
+    const vSal = Plata.validarSalida(fuente, monto);
     if (!vSal.ok) { errEl.textContent = vSal.motivo; errEl.style.display = 'block'; return; }
-    descontarFuente(fuente, gastoFijo.monto, _origenLibroGastoVariable(gastoObj.id));
+    descontarFuente(fuente, monto, _origenLibroGastoVariable(gastoObj.id));
     S.gastosVar.push(gastoObj);
   }
   // Registrar pago del mes
   if (!S.pagosGastosFijos) S.pagosGastosFijos = {};
   // cat/nombre se guardan en el pago: si el gasto fijo se elimina después, el pago (plata que ya salió)
   // sigue contando en los análisis con su categoría.
-  S.pagosGastosFijos[gastoFijo.id + '_' + mesActual()] = { fecha, fuente, monto: gastoFijo.monto, cat: gastoFijo.cat, nombre: gastoFijo.nombre };
+  S.pagosGastosFijos[gastoFijo.id + '_' + mesActual()] = { fecha, fuente, monto: monto, cat: gastoFijo.cat, nombre: gastoFijo.nombre };
   save(); refresh();
   closeSheet('pagar-gasto-fijo');
-  if (window.logCambio) { const _pgfg = (S.gastosFijos || []).find(x => x.id === pgfIdActual); if (_pgfg) logCambio('Pagaste ' + _pgfg.nombre, '', _pgfg.monto, 'gasto_fijo'); }
+  if (window.logCambio) { const _pgfg = (S.gastosFijos || []).find(x => x.id === pgfIdActual); if (_pgfg) logCambio('Pagaste ' + _pgfg.nombre, '', monto, 'gasto_fijo'); }
   toast('Pago registrado correctamente', 'salida');
 }
 
@@ -862,6 +864,8 @@ export const _gBtnPGFConfirm = document.getElementById('btn-confirmar-pagar-gf')
 if (_gBtnPGFConfirm) _gBtnPGFConfirm.addEventListener('click', confirmarPagarGastoFijo);
 export const _gPgfFuenteSel = document.getElementById('pgf-fuente');
 if (_gPgfFuenteSel) _gPgfFuenteSel.addEventListener('change', pgfActualizarSaldo);
+const _gPgfMontoInp = document.getElementById('pgf-monto');
+if (_gPgfMontoInp) _gPgfMontoInp.addEventListener('input', pgfActualizarSaldo);
 
 // gv_fuente: llama al helper compartido mostrarAlertaFuente() (núcleo,
 // también lo usa Cuentas con el prefijo 'mov') — el elemento es propio
@@ -926,8 +930,8 @@ Ui.hoja('gasto-var', () => {
 
 Ui.pantalla('gastos', () => {
   // renderMesFiltros() ya dispara renderGastosVar(); alcanza con estas dos (funciones puras de render).
-  if (typeof renderMesFiltros === 'function') renderMesFiltros();
-  if (typeof renderGastosFijos === 'function') renderGastosFijos();
+  renderMesFiltros();
+  renderGastosFijos();
 }, { key: 'gastos-render' });
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.

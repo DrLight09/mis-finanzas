@@ -16,11 +16,8 @@
    Pagar Spotify con una tarjeta de crédito (fuente 'tc:<id>') es un CARGO a la
    tarjeta, no un descuento de saldo — usa getTCById/tcCupoDisponible/tcRecalcular
    de js/modules/tarjetas-credito.js, igual que Encargos/Préstamos (S.tcMovimientos
-   con tipo 'cargo_*'). No se asume que tarjetas-credito.js ya esté cargado (ver
-   auditoria-tecnica.md, acoplamiento spotify↔tarjetas-credito): los 3 puntos que
-   usan esas funciones pasan primero por _spotifyEnsureTC(), que llama a
-   Loader.ensure('tarjetas') si hace falta — ver ese helper, arriba de
-   openSheet_pagarSpotify().
+   con tipo 'cargo_*'). tarjetas-credito.js se importa de forma estática, así que
+   sus funciones ya están disponibles cuando este módulo corre.
    ═══════════════════════════════════════════════════════════════ */
 
 import { exponerGlobales, exponerVariables } from '../core/puente.js';
@@ -40,11 +37,10 @@ import { Personas } from '../core/personas-core.js';
 import { Events } from '../core/events.js';
 import { medirPatrimonioParaHistorial, purgarEfectoEnHistorial } from '../core/patrimonio.js';
 import { borrarMovimientoEspejo, registrarMovimientoEspejo } from '../core/cuenta-efectos.js';
-import { Loader } from '../core/lazy-loader.js';
 import { PersonaPicker } from './personas.js';
 import { Ui } from '../core/ui.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _spotifyProporcionarSplits, getSpotifyFuente, getSpotifyFuenteSaldo, abrirElegirFuenteSpotify, guardarFuenteSpotify, spotifyPeriodosVencidos, spotifyCicloCobrosActual, spotifySumarDias, spotifyTramosDeCobro, spotifyMontoAntesDe, spotifyAsignarPeriodos, spotifyResumenCicloActual, spotifyCostoValido, abrirPagarSpotify, renderSpotify, renderSpotifyHistorial, renderSpotifyStats, deleteSpotifyHistorial, _borrarSpotifyHistorial, deshacerAbonoPendienteSpotify, marcarPagoSpotify, selSpotifyMeses, _syncSpotifyDebeWrap, _spotifyExtraOpts, _syncSpotifyExtraWrap, actualizarSpotifyDestinoPreview, confirmarSpotifyDestino, resolverPendienteSpotifyHistorial, actualizarSpotifyResolverPreview, confirmarSpotifyResolverPendiente, _spotifyEnsureTC, openSheet_pagarSpotify, actualizarSpotifyPagarPreview, confirmarPagarSpotify, addSpotify, deleteSpotify, editarSpotify, guardarEditarSpotify, _spotifyPintarAvatares });
+exponerGlobales({ _spotifyProporcionarSplits, getSpotifyFuente, getSpotifyFuenteSaldo, abrirElegirFuenteSpotify, guardarFuenteSpotify, spotifyPeriodosVencidos, spotifyCicloCobrosActual, spotifySumarDias, spotifyTramosDeCobro, spotifyMontoAntesDe, spotifyAsignarPeriodos, spotifyResumenCicloActual, spotifyCostoValido, abrirPagarSpotify, renderSpotify, renderSpotifyHistorial, renderSpotifyStats, deleteSpotifyHistorial, _borrarSpotifyHistorial, deshacerAbonoPendienteSpotify, marcarPagoSpotify, selSpotifyMeses, _syncSpotifyDebeWrap, _spotifyExtraOpts, _syncSpotifyExtraWrap, actualizarSpotifyDestinoPreview, confirmarSpotifyDestino, resolverPendienteSpotifyHistorial, actualizarSpotifyResolverPreview, confirmarSpotifyResolverPendiente, openSheet_pagarSpotify, actualizarSpotifyPagarPreview, confirmarPagarSpotify, addSpotify, deleteSpotify, editarSpotify, guardarEditarSpotify, _spotifyPintarAvatares });
 
 /* ---- SPOTIFY ---- */
 export let spotifyDestinoIdx=null;
@@ -793,10 +789,8 @@ export async function _borrarSpotifyHistorial(i,h){
         // tarjetas-credito.js falle o tarde — así el estado no queda a medias.
         // Solo tcRecalcular() (una función real del módulo) espera la carga.
         movimiento.eliminado=true;
-        if(await _spotifyEnsureTC()){
-          const tc=getTCById(movimiento.tcId);
-          if(tc)tcRecalcular(tc);
-        }
+        const tc=getTCById(movimiento.tcId);
+        if(tc)tcRecalcular(tc);
       }
     } else if(h.splits&&h.splits.length){
       h.splits.forEach(s=>{ if(s.fuente)sumarFuente(s.fuente,s.monto||0,_origenLibroSpotify(h.id,true)); });
@@ -1226,25 +1220,6 @@ export function confirmarSpotifyResolverPendiente(){
   toast(h.pendiente>0?('Abono registrado — todavía debe '+fmt(h.pendiente)):'¡Pendiente saldado!','ok',3000);
 }
 
-// FIX (auditoria-tecnica.md — acoplamiento spotify↔tarjetas-credito): las 3
-// llamadas a getTCById/tcCupoDisponible/tcRecalcular de este archivo asumían
-// que tarjetas-credito.js ya estaba cargado porque hasta ahora cargaba eager.
-// Este helper asegura la carga bajo demanda con Loader.ensure('tarjetas')
-// antes de usarlas — funciona igual si tarjetas-credito.js sigue cargando
-// eager (typeof ya es 'function', Loader.ensure ni se llama) que si en el
-// futuro se vuelve un grupo lazy real. Si la descarga falla (sin conexión),
-// avisa con un toast en vez de dejar la acción muda.
-export async function _spotifyEnsureTC(){
-  if(typeof getTCById==='function') return true;
-  try{
-    await Loader.ensure('tarjetas');
-    return true;
-  }catch(err){
-    toast('No se pudo cargar Tarjetas de Crédito. Revisa tu conexión e intenta de nuevo.','err',4000);
-    return false;
-  }
-}
-
 export function openSheet_pagarSpotify(){
   const costo=S.spotify.costo||0;
   // Resetear split (mismo patrón que abrirRegistrarMesada en mesada.js)
@@ -1302,7 +1277,6 @@ export async function actualizarSpotifyPagarPreview(){
   // retiro de saldo de una cuenta/cajita — por eso se muestra aparte, igual que en
   // ptcActualizarPreview() (tarjetas-credito.js) para el flujo inverso de "Pagar TC".
   if(fuente&&Fuente.esTC(fuente)){
-    if(!(await _spotifyEnsureTC())){ fuenteInfo.textContent=''; prev.textContent=''; return; }
     const tc=getTCById(fuente.slice(3));
     if(tc){
       const cupoDisp=tc.cupo?tcCupoDisponible(tc):null;
@@ -1368,7 +1342,6 @@ export async function confirmarPagarSpotify(){
   } else {
     fuente=document.getElementById('spPagarFuente').value;
     if(fuente&&Fuente.esTC(fuente)){
-      if(!(await _spotifyEnsureTC())) return;
       // Pagar con tarjeta de crédito es un CARGO: sube la deuda de la tarjeta, no
       // descuenta el saldo de una cuenta/cajita. Mismo patrón que Encargos/Préstamos
       // (ver tcRecalcular en tarjetas-credito.js, que suma S.tcMovimientos con
@@ -1703,7 +1676,7 @@ Events.registerAll('spotify', {
 /* ── Ciclo de vida de la UI (antes ramas dentro de openSheet/showScreen, navegacion.js) ───────────────────── */
 Ui.hoja('pagar-spotify', () => { save(); openSheet_pagarSpotify(); }, { key: 'spotify-pagar' });
 Ui.hoja('spotify', () => { const fd = document.getElementById('sp_fecha_ingreso'); if (fd && !fd.value) fd.value = hoy(); }, { key: 'spotify-fecha' });
-Ui.pantalla('spotify', () => { if (typeof renderSpotify === 'function') renderSpotify(); }, { key: 'spotify-render' });
+Ui.pantalla('spotify', () => { renderSpotify(); }, { key: 'spotify-render' });
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
 exponerGlobales({ _origenLibroSpotify, _spotify_spc, _spotify_spp, SPOTIFY_PERIODO_DIAS, SPOTIFY_EMPATE_PERIODOS, _spotifyBtnAdd, _spotifyBtnPagar, _spotifyBtnSave, _spotifyBtnDestino, _spotifyMesesSelect, _spotifyMontoRecibido, _mSpotifyDebeWrap, _mSpotifyQuedaDebiendo, _spotifyBtnResConf, _spotifyResMonto, _spotifyBtnPagarConf, _spotifyPagarFuente, _spotifyPagarMonto, _spotifyCobSplitToggle, _spotifyCobBtnAddRow, _spotifyPagarSplitToggle, _spotifyPagarBtnAddRow, _spotifyPicker, _spotifyEditPicker });

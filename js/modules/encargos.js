@@ -641,7 +641,7 @@ export function renderEncargoParts(encargo) {
         <div class="enc-usada-desc">${p.desc}</div>
         <div class="enc-fila-g6">
           <span class="enc-usada-monto"><s>${fmt(p.monto)}</s></span>
-          ${raw(typeof _diferencialRenderHistorialParte === 'function' ? _diferencialRenderHistorialParte(p) : '')}
+          ${raw(_diferencialRenderHistorialParte(p))}
           <button type="button" ${raw(Events.attr('encargos:eliminarParte', encargo.id, p.id))} class="enc-usada-x">&#x2715;</button>
         </div>
       </div>
@@ -700,7 +700,7 @@ export function guardarParte() {
   const desc = (document.getElementById('parte-desc').value || '').trim();
   if (!desc) { toast('Escribe para qué es', 'err'); return; }
   const montoStr = document.getElementById('parte-monto').value || '';
-  const monto = typeof parseMoney === 'function' ? parseMoney(montoStr) : parseFloat(montoStr.replace(/\./g, '').replace(',', '.'));
+  const monto = parseMoney(montoStr);
   if (!monto || monto <= 0) { toast('Ingresa el monto', 'err'); return; }
   const fecha = document.getElementById('parte-fecha').value || '';
 
@@ -895,7 +895,7 @@ export const _spotify_miaEntra = crearSplitWidget('miaEntra', {
 // cobrado. La diferencia (margen) la maneja el diferencial como ganancia tuya; si
 // acá también se usara el monto total, ese margen se contaría dos veces.
 export function _miaMontoEfectivo(montoCampo) {
-  if (typeof diffEstaAbierto === 'function' && diffEstaAbierto('movenc')) {
+  if (diffEstaAbierto('movenc')) {
     const c = diffCalcular('movenc');
     if (c && c.real > 0 && c.real < montoCampo) return c.real;
   }
@@ -1976,7 +1976,7 @@ export async function deleteMovimientoEncargo(encargoId, movimientoId) {
   // Salida creada por un pago de Mesada: su efecto real vive en Mesada (suma a la cuenta destino y
   // deja un movimiento espejo). Borrarla desde acá devolvería la plata al encargo pero dejaría el
   // pago de mesada contándola y la cuenta destino inflada — se borra desde Mesada, que revierte todo.
-  const _origenMesada = typeof mesadaOrigenDeMovimientoEncargo === 'function' ? mesadaOrigenDeMovimientoEncargo(movimientoId) : null;
+  const _origenMesada = mesadaOrigenDeMovimientoEncargo(movimientoId);
   if (_origenMesada) {
     toast('Esta salida viene de la mesada de ' + (_origenMesada.parent === 'papa' ? 'papá' : 'mamá') + ' (' + _mesNombreDeKey(_origenMesada.key) + '). Para deshacerla, bórrala desde Mesada.', 'info', 4500);
     return;
@@ -3457,7 +3457,7 @@ export function _encargoDetallePersona(encargo) {
   }
 }
 
-Ui.pantalla('encargos', () => { if (typeof renderEncargosList === 'function') renderEncargosList(); if (typeof _abrirEncargoPorDefecto === 'function') _abrirEncargoPorDefecto(); }, { key: 'encargos-render' });
+Ui.pantalla('encargos', () => { renderEncargosList(); _abrirEncargoPorDefecto(); }, { key: 'encargos-render' });
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
 exponerGlobales({ _origenLibroEncargo, _PANELES_ENCARGOS, _consultaPcEncargos, _diferencial_movimientoEncargo, _spotify_movimientoEncargoDiferencialMi, _spotify_miaSale, _spotify_miaEntra, _usarParteMi, _diferencial_usarParte, _spotify_usarParte, _spotify_movimientoEncargo, _spotify_moverenc, _origNavEncargos, _compraConTcMi, _diferencial_compraConTc, _encargoPicker });

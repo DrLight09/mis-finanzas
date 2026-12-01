@@ -220,7 +220,7 @@ export function calcLiquidez(){
   // cuentas la Salud decía «tus ahorros están en CDTs» aunque ya se podían cobrar (Inicio sí avisa «venció — ¡libera tu plata!»).
   const ahora=new Date();
   const cdtsVencidos=(S.cajitas||[]).reduce((a,c)=>a+(c.cdts||[]).reduce((b,cdt)=>b+(cdtVencido(cdt,ahora)?calcCDT(cdt).val:0),0),0);
-  const tcPropia=typeof calcDeudaTcPropia==='function'?calcDeudaTcPropia():0;
+  const tcPropia=calcDeudaTcPropia();
   const obligaciones=tcPropia+d.yoDebo+d.ajeno;
   const neta=libre+cdtsVencidos-obligaciones;
   // Peor caso: la deuda de tarjeta COMPLETA (incluye la parte ajena: el banco cobra el 100 %, y la app no sabe si ya te devolvieron esa plata).

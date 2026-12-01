@@ -59,7 +59,7 @@ for (const m of res.messages) {
   if (m.ruleId === 'no-undef' && enWindow.has((m.message.match(/'(.+?)'/) || [])[1])) continue;
   const donde = `${archivoDe(m.line)}:${lineaEn(m.line)}`;
   if (m.severity === 2) { errores++; console.log(`ERROR ${donde}  ${m.ruleId}: ${m.message}`); }
-  else avisos++;
+  else { avisos++; if (process.env.VER_AVISOS) console.log('AVISO ' + donde + '  ' + m.ruleId + ': ' + m.message); }
 }
 // ── Comprobación en modo MÓDULO (M6) ──────────────────────────────────────────────────────────────────────────────────────────
 // Unir los archivos en un script (arriba) no ve un fallo que SÍ ocurre en el navegador: un módulo que usa «por nombre» una variable

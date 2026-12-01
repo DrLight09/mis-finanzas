@@ -410,7 +410,7 @@ export function _renderListaDeudas(dir) {
   if (!el) return;
   // Mayor a menor: a quien más le debes / quien más te debe primero; saldados y a favor de la otra parte, después.
   const list = [...Deudas.lista(dir)].sort((a, b) => Deudas.saldo(b) - Deudas.saldo(a));
-  if (dir === 'favor' && typeof _actualizarMasPersonasSub === 'function') _actualizarMasPersonasSub();
+  if ((dir === 'favor')) _actualizarMasPersonasSub();
   // El estado vacío ya trae su botón: el de pie solo aparece cuando hay personas.
   mostrarSi(document.getElementById(ui.btnPie), list.length > 0);
   // Lo mismo con el título de la sección: sin personas, el estado vacío ya explica de qué va; el título aparece al agregar la primera.
@@ -714,7 +714,7 @@ export async function eliminarDeudorActual() {
 // pantalla en la sesión. Un abono registrado con "Guardar en la alcancía →
 // cobro de deuda" puede borrarse desde Prestado sin haber visitado nunca
 // Alcancía, así que hay que asegurar la carga antes de poder revertir su
-// mitad del depósito (mismo patrón que _spotifyEnsureTC() en spotify.js).
+// mitad del depósito.
 export async function _prEnsureAlcancia() {
   if (typeof window._alcanciaQuitarPorCobroDeuda === 'function') return true;
   if (typeof Loader === 'undefined' || typeof Loader.ensure !== 'function') return false;
@@ -2780,7 +2780,7 @@ export function _irAMiDeuda(miDeudaId) {
   setTimeout(() => {
     showScreen('prestamos');
     cambiarTabPrestamos('yo-debo');
-    if (typeof abrirMiDeuda === 'function') setTimeout(() => abrirMiDeuda(miDeudaId), 60);
+    setTimeout(() => abrirMiDeuda(miDeudaId), 60);
   }, 180);
 }
 
@@ -2797,7 +2797,7 @@ export function editarMiDeudaActual() {
   const inpTasa = document.getElementById('md_edit_tasa');
   if (inpTasa) inpTasa.value = d.tasaEA > 0 ? String(d.tasaEA).replace('.', ',') : '';
   _renderColorPicker('md_edit_colores', '_miDeudaEditColor');
-  if (typeof openSheet === 'function') openSheet('editar-mi-deuda');
+  openSheet('editar-mi-deuda');
 }
 
 export function guardarEditarMiDeuda() {
@@ -2805,21 +2805,21 @@ export function guardarEditarMiDeuda() {
   const d = Deudas.lista('contra').find(x => x.id === miDeudaActualId);
   if (!d) return;
   const nombre = (document.getElementById('md_edit_nombre').value || '').trim();
-  if (!nombre) { if (typeof toast === 'function') toast('Ingresa el nombre', 'err'); return; }
+  if (!nombre) { toast('Ingresa el nombre', 'err'); return; }
   const nuevoColor = window._miDeudaEditColor || Personas.color(d.personaId);
   // Tasa E.A. opcional (P2): vacío = sin intereses conocidos. Entre 0 y 100 %.
   const tasaTxt = ((document.getElementById('md_edit_tasa') || {}).value || '').trim().replace(',', '.');
   const tasaEA = tasaTxt === '' ? null : Number(tasaTxt);
-  if (tasaEA !== null && (!isFinite(tasaEA) || tasaEA < 0 || tasaEA > 100)) { if (typeof toast === 'function') toast('La tasa E.A. debe estar entre 0 y 100', 'err'); return; }
+  if (tasaEA !== null && (!isFinite(tasaEA) || tasaEA < 0 || tasaEA > 100)) { toast('La tasa E.A. debe estar entre 0 y 100', 'err'); return; }
   // Nombre y color son de la persona (única fuente): se cambian ahí. Un nombre que ya tiene otra persona se rechaza antes de tocar nada.
   const _ed = Personas.editar(d.personaId, { nombre, color: nuevoColor });
   if (!_ed.ok) { toast(_ed.error === 'duplicado' ? 'Ya existe «' + _ed.persona.nombre + '». Si es otra persona, añade un apellido o apodo.' : 'No se pudo guardar el nombre', 'err', 4200); return; }
   if (tasaEA > 0) d.tasaEA = tasaEA; else delete d.tasaEA;
-  if (typeof save === 'function') save();
-  if (typeof refresh === 'function') refresh();
+  save();
+  refresh();
   abrirMiDeuda(miDeudaActualId);
-  if (typeof closeSheet === 'function') closeSheet('editar-mi-deuda');
-  if (typeof toast === 'function') toast(nombre + ' actualizado', 'ok');
+  closeSheet('editar-mi-deuda');
+  toast(nombre + ' actualizado', 'ok');
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -2921,9 +2921,9 @@ Ui.pantalla('*', nombre => {
   _mostrarPanelPrestamos(prestamosTabActiva === 'yo-debo' ? 'misDeudasView' : 'deudoresView');
 }, { key: 'prestado-reset' });
 Ui.pantalla('prestamos', () => {
-  if (prestamosTabActiva === 'yo-debo') { if (typeof renderMisDeudasList === 'function') renderMisDeudasList(); }
-  else if (typeof renderDeudoresList === 'function') renderDeudoresList();
-  if (typeof renderMisDeudasList === 'function' && prestamosTabActiva !== 'yo-debo') renderMisDeudasList(); // se deja pintada la otra lista: al cambiar de pestaña (PC) ya está al día
+  if (prestamosTabActiva === 'yo-debo') { renderMisDeudasList(); }
+  else renderDeudoresList();
+  if ((prestamosTabActiva !== 'yo-debo')) renderMisDeudasList(); // se deja pintada la otra lista: al cambiar de pestaña (PC) ya está al día
   _abrirPersonaPorDefectoPrestamos();
 }, { key: 'prestado-render' });
 

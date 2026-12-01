@@ -104,16 +104,16 @@ export async function _obtenerTokenPush(messaging, swRegistration) {
 export let _activandoPush = false;
 export async function activarNotificaciones() {
   if (!('Notification' in window) || !('serviceWorker' in navigator)) {
-    if (typeof toast === 'function') toast('Este navegador no soporta notificaciones', 'err');
+    toast('Este navegador no soporta notificaciones', 'err');
     return;
   }
   if (!window._firebaseUser) {
-    if (typeof toast === 'function') toast('Inicia sesión primero', 'err');
+    toast('Inicia sesión primero', 'err');
     return;
   }
   // Ya activadas en este dispositivo: no se vuelve a registrar ni a mostrar «Activando…»; solo se avisa.
   if (_pushYaActivo(window._firebaseUser.uid)) {
-    if (typeof toast === 'function') toast('Las notificaciones ya están activadas en este dispositivo', 'info');
+    toast('Las notificaciones ya están activadas en este dispositivo', 'info');
     return;
   }
   if (_activandoPush) return; // otro toque mientras ya está registrando: se ignora (antes lanzaba otro registro en paralelo)
@@ -127,7 +127,7 @@ export async function activarNotificaciones() {
     const permiso = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
     if (permiso !== 'granted') {
       _estadoPush(null);
-      if (typeof toast === 'function') toast(permiso === 'denied'
+      toast(permiso === 'denied'
         ? _mensajePushError({ code: 'messaging/permission-blocked' }) : 'Permiso de notificaciones no concedido', 'err', 7000);
       return;
     }
@@ -151,11 +151,11 @@ export async function activarNotificaciones() {
     // máximo de 3 s: si pasa ese tiempo sin error, se da por activado (un fallo tardío se avisa igual).
     const pendiente = Symbol('pendiente');
     const r = await Promise.race([guardado.then(() => 'ok'), new Promise((res) => setTimeout(() => res(pendiente), 3000))]);
-    if (r === pendiente) guardado.catch((e) => { console.error('Guardado tardío del token falló:', e); if (typeof toast === 'function') toast('No se pudo guardar el aviso en la nube: ' + (e.message || e), 'err'); });
+    if (r === pendiente) guardado.catch((e) => { console.error('Guardado tardío del token falló:', e); toast('No se pudo guardar el aviso en la nube: ' + (e.message || e), 'err'); });
 
     try { localStorage.setItem('mf_push_ok', window._firebaseUser.uid); } catch (_) {}
     _estadoPush('Activadas en este dispositivo');
-    if (typeof toast === 'function') toast('Notificaciones activadas', 'ok');
+    toast('Notificaciones activadas', 'ok');
   } catch (e) {
     console.error('Error activando notificaciones:', e);
     _estadoPush(null);
@@ -164,7 +164,7 @@ export async function activarNotificaciones() {
       brave: !!(navigator.brave && typeof navigator.brave.isBrave === 'function' && await navigator.brave.isBrave().catch(() => false)),
       ios: /iPad|iPhone|iPod/.test(navigator.userAgent || ''),
     };
-    if (typeof toast === 'function') toast(_mensajePushError(e, ent), 'err', 9000);
+    toast(_mensajePushError(e, ent), 'err', 9000);
   } finally {
     _activandoPush = false;
     if (fila) fila.removeAttribute('aria-busy');

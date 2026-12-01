@@ -59,6 +59,7 @@ import './core/gastos-fijos-progress.js';
 import './core/saldos-ocultos.js';
 import './core/arranque-ui.js';
 import './core/formularios-ui.js';
+import './core/exportar-csv.js';
 import './core/busqueda.js';
 import './core/busqueda-global.js';
 import './core/personas-init.js';

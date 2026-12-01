@@ -50,7 +50,7 @@ export function _closeDialog(val){
     fn(val);
   }
 }
-export function dialogo(titulo, msg, btnOk='Confirmar', peligro=false){
+export function dialogo(titulo, msg, btnOk='Confirmar', peligro=false, btnCancelar='Cancelar'){
   return new Promise(res=>{
     // Un solo diálogo a la vez: si ya hay uno abierto se cancela (resuelve en false) en vez de perder su resolvedor, que dejaba
     // la función que lo esperaba colgada para siempre y, con un doble disparo, una acción pendiente que nunca se cancelaba.
@@ -60,6 +60,7 @@ export function dialogo(titulo, msg, btnOk='Confirmar', peligro=false){
     document.getElementById('dialog-msg').textContent=msg;
     const btn=document.getElementById('dialog-confirm');
     btn.textContent=btnOk;
+    document.getElementById('dialog-cancel').textContent=btnCancelar;
     btn.classList.toggle('dialog-ok-peligro',!!peligro);
     btn.classList.toggle('dialog-ok-normal',!peligro);
     document.getElementById('dialog-overlay').classList.add('open');

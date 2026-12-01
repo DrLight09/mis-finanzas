@@ -41,7 +41,8 @@ import { SCHEMA_BASE, SCHEMA_VERSION_ACTUAL, aplicarMigraciones, save } from '..
 import { Loader } from '../core/lazy-loader.js';
 import { refresh } from '../core/refresh.js';
 import { _esGastoVarNoReal } from '../core/ingresos.js';
-import { fuenteLabel } from '../core/cuentas-fuentes.js';
+import { fuenteLabel, fuenteTexto } from '../core/cuentas-fuentes.js';
+import { aCSV, descargarCSV, filasLibro } from '../core/exportar-csv.js';
 import { Periodo } from '../core/periodo.js';
 import { saldosNegativosEnEstado } from '../core/calc-helpers.js';
 import { Fecha } from '../core/fecha.js';
@@ -49,7 +50,7 @@ import { applyModulos } from '../core/modulos-activos.js';
 import { showScreen } from '../core/navegacion.js';
 import { Ui } from '../core/ui.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _textoImpacto, verContenidoRespaldo, eliminarRespaldo, renderCatsConfig, renderMisWrapped, eliminarWrapped, renderTamanoDatos, renderErroresRecientes, renderCierrePeriodos, cerrarPeriodosAntiguos, agregarCat, eliminarCat, exportarJSON, importarJSON, _validarEstructuraJSON, _reemplazarDatos, leerArchivoImport, _respFechaLarga, _respDescripcion, renderRespaldos, _respBotonVer, verRespaldos, restaurarRespaldo, exportarCSV, toggleModulo, borrarTodo });
+exponerGlobales({ _textoImpacto, verContenidoRespaldo, eliminarRespaldo, renderCatsConfig, renderMisWrapped, eliminarWrapped, renderTamanoDatos, renderErroresRecientes, renderCierrePeriodos, cerrarPeriodosAntiguos, agregarCat, eliminarCat, exportarJSON, importarJSON, _validarEstructuraJSON, _reemplazarDatos, leerArchivoImport, _respFechaLarga, _respDescripcion, renderRespaldos, _respBotonVer, verRespaldos, restaurarRespaldo, exportarCSV, exportarCSVMovimientos, toggleModulo, borrarTodo });
 
 /* ---- CATEGORÍAS PERSONALIZADAS ---- */
 // Migrado a html`` (js/core/html-tag.js, ver auditoria-tecnica.md "Auditoría
@@ -592,12 +593,14 @@ export function exportarCSV(){
   Object.keys(S.resumenMeses||{}).sort().reverse().forEach(mes=>{
     Object.entries(S.resumenMeses[mes].porCategoria||{}).forEach(([cat,v])=>rows.push([mes+'-01','Resumen del mes cerrado (ya incluye las filas de ese mes)',cat,-v,'Resumen','']));
   });
-  const csv = rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
-  const blob = new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href=url; a.download=`gastos-${Fecha.mes()}.csv`;
-  a.click(); URL.revokeObjectURL(url);
+  // Todo el historial (no solo el mes actual): el nombre lleva la fecha de la descarga, no un mes.
+  descargarCSV(`gastos-historial-${hoy()}.csv`,aCSV(rows,[3]));
+  toast('CSV exportado','ok');
+}
+
+/* ---- EXPORTAR CSV (movimientos de todas las cuentas, desde el libro) ---- */
+export function exportarCSVMovimientos(){
+  descargarCSV(`movimientos-cuentas-${hoy()}.csv`,aCSV(filasLibro(S,fuenteTexto),[4]));
   toast('CSV exportado','ok');
 }
 
@@ -620,6 +623,12 @@ export async function borrarTodo(){
   const ok=await confirmarEliminar({titulo:'Borrar todos los datos',verbo:'Borrar',etiqueta:'Borrar todo',objeto:'TODOS tus datos',detalle:'Perderás toda tu información financiera, incluidos los respaldos automáticos.'});
   if(!ok)return;
   if(!await pedirPinAntesDe('Para borrar todos los datos'))return;
+  // Los respaldos automáticos se borran junto con los datos: esta es la última forma de conservar algo. Si se pide la copia y no se puede
+  // descargar, NO se borra (borrar sin la copia que la persona pidió sería peor que no borrar).
+  if(await dialogo('Antes de borrar','¿Quieres descargar una copia de tus datos (archivo JSON)? Después de borrar no se podrá recuperar nada, ni siquiera los respaldos automáticos.','Descargar copia',false,'Borrar sin copia')){
+    try{exportarJSON();}
+    catch(err){toast('No se pudo descargar la copia, así que no se borró nada: '+err.message,'err',6000);return;}
+  }
   window._borrandoTodo = true; // el listener de firebase-sync no debe tratar el eco de este borrado como «lo borró otro dispositivo»
   const _overlay = document.getElementById('fb-loading-screen');
   if(_overlay) _overlay.style.display = 'flex';
@@ -688,6 +697,8 @@ export const _btnImportarJSON = document.getElementById('btn-importar-json');
 if (_btnImportarJSON) _btnImportarJSON.addEventListener('click', importarJSON);
 export const _btnExportarCSV = document.getElementById('btn-exportar-csv');
 if (_btnExportarCSV) _btnExportarCSV.addEventListener('click', exportarCSV);
+export const _btnExportarCSVMovimientos = document.getElementById('btn-exportar-csv-movimientos');
+if (_btnExportarCSVMovimientos) _btnExportarCSVMovimientos.addEventListener('click', exportarCSVMovimientos);
 export const _btnBorrarTodo = document.getElementById('btn-borrar-todo');
 if (_btnBorrarTodo) _btnBorrarTodo.addEventListener('click', borrarTodo);
 export const _importFileInput = document.getElementById('importFileInput');
@@ -705,4 +716,4 @@ Ui.pantalla('config', () => {
 }, { key: 'config-render' });
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
-exponerGlobales({ _MESES_RESP, _btnExportarJSON, _btnImportarJSON, _btnExportarCSV, _btnBorrarTodo, _importFileInput });
+exponerGlobales({ _MESES_RESP, _btnExportarJSON, _btnImportarJSON, _btnExportarCSV, _btnExportarCSVMovimientos, _btnBorrarTodo, _importFileInput });

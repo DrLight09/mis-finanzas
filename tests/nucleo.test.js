@@ -1302,7 +1302,7 @@ describe('borrar-todo-pin', () => {
     app.document = dom.document;
     const ls = app.localStorage;
     ls.setItem('mf_pin', '1234'); ls.setItem('mf_bio_enabled', 'true'); ls.setItem('mf_bio_cred', 'credencial'); ls.setItem('mf_auth_hint', '1');
-    app.dialogo = async () => true; app.confirmarEliminar = async () => true; app.toast = () => {}; app.setTimeout = f => f();
+    app.dialogo = async titulo => !/Antes de borrar/.test(titulo); app.confirmarEliminar = async () => true; app.toast = () => {}; app.setTimeout = f => f();
     app.pedirPinAntesDe = async () => true; // el PIN de confirmación se escribió bien (pedirPinAntesDe vive en core-state.js, ver pin-confirmar-acciones-destructivas)
     app._firebaseUser = { uid: 'u1' };
     app._firebase = { db: {}, doc: () => ({}), setDoc: async () => { if (!nubeOk) throw new Error('sin conexión'); } };
@@ -1326,6 +1326,31 @@ describe('borrar-todo-pin', () => {
     // Tras recargar, el punto de entrada ya no encuentra PIN: lanza la app sin abrir la pantalla de PIN.
     app._pinGate();
     assert.deepEqual(lanzados, ['app']);
+  });
+
+  test('antes de borrar se ofrece descargar una copia: si se pide, se descarga y recién ahí se borra', async () => {
+    const { app, ls } = entorno();
+    const orden = [];
+    app.dialogo = async titulo => { orden.push('dialogo:' + titulo); return true; };
+    app.save = () => {}; app.hoy = () => '2026-12-01';
+    app.Blob = function (partes) { this.partes = partes; };
+    app.URL = { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} };
+    app.document.createElement = () => ({ click() { orden.push('descarga'); } });
+    app._firebase.setDoc = async () => { orden.push('borrado'); };
+    await app.borrarTodo();
+    assert.deepEqual(orden, ['dialogo:Antes de borrar', 'descarga', 'borrado']);
+    assert.equal(ls.getItem('mf_pin'), null);
+  });
+
+  test('si se pidió la copia y no se puede descargar, NO se borra nada', async () => {
+    const { app, ls } = entorno();
+    app.dialogo = async () => true; app.save = () => {}; app.hoy = () => '2026-12-01';
+    app.Blob = function () { throw new Error('sin espacio'); };
+    let tocoNube = false; app._firebase.setDoc = async () => { tocoNube = true; };
+    await app.borrarTodo();
+    assert.equal(tocoNube, false);
+    assert.equal(ls.getItem('mf_pin'), '1234');
+    assert.notEqual(app.__recargado, true);
   });
 
   test('si el borrado en la nube falla, el PIN se conserva (los datos viejos pueden volver)', async () => {

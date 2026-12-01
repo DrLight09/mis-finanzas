@@ -1,122 +1,81 @@
 /* ================================================================
-   BÚSQUEDA GLOBAL — js/core/busqueda-global.js
+   BÚSQUEDA GLOBAL (pantalla) — js/core/busqueda-global.js
 
-   Extraído de index.html (auditoria-tecnica.md, punto 3) el 2026-07-26.
-   Vive en js/core/ y no en js/modules/ porque es transversal por
-   naturaleza: busca sobre S.gastosVar, S.gastosFijos, S.deudores,
-   S.cajitas, S.cuentas, S.encargos, S.personas,
-   S.misDeudas, S.spotify.integrantes/S.spotify.historial y S.movimientos —
-   no pertenece a un solo dominio.
-
-   Personas: UNA entrada por persona (con sus relaciones, que abren su perfil); Préstamos, Yo debo, Encargos y Spotify ya no se buscan por
-   nombre porque ese nombre es el de la persona (Personas.nombre, js/core/personas-core.js). Quedan sus movimientos y notas.
-
-   Sin dependencia real de orden de carga: no llama a ninguna función
-   de un módulo de dominio en el momento en que este script se parsea.
-   Cada navegación a un módulo específico (abrirDeudor, abrirEncargoDetalle,
-   abrirCuenta, abrirMiDeuda, abrirDetalleCajita, abrirPerfilPersona) se resuelve en tiempo de click vía
-   `typeof X === 'function'`, igual que ya hacía en index.html — por eso
-   no hizo falta partir el archivo en dos ni reordenar ningún <script src>
-   existente: se carga en el mismo punto donde antes vivía el IIFE.
-
-   Depende de núcleo compartido ya definido antes de este punto: S, escHtml,
-   showScreen, cambiarTabPrestamos, window.fmt, window.calcC,
-   window.getDeudorSaldo, window.getMiDeudaSaldo.
+   Extraído de index.html (auditoria-tecnica.md, punto 3). Vive en js/core/ porque es transversal: busca en casi todo el estado.
+   Qué se busca y cómo se ordena está en busqueda.js (`buscar`, pura y probada); acá solo está la pantalla:
+   · Escribir (con espera de 150 ms) → resultados agrupados por tipo, 8 por grupo y «Ver los N» para el resto.
+   · Teclado y lector de pantalla: diálogo modal con nombre, resultados como botones en una lista, ↑/↓ para moverse,
+     Enter para abrir, Esc para cerrar y devolver el foco al botón de buscar.
+   · Abrir un resultado: cambia de pantalla, ESPERA a que cargue el módulo de esa pantalla (Loader) y recién ahí abre el detalle.
    ================================================================ */
-import { exponerGlobales, exponerVariables } from './puente.js';
 import { showScreen } from './navegacion.js';
+import { Loader } from './lazy-loader.js';
 import { abrirPerfilPersona } from '../modules/personas.js';
 import { colorCuenta, cuentasTodas, esCuentaAhorro, esFuenteCuenta, fuenteDeCuenta, fuenteTexto } from './cuentas-fuentes.js';
 import { ahorroTotal } from './nu-calc.js';
 import { Personas } from './personas-core.js';
 import { Deudas, encargoSaldo } from './calc-helpers.js';
 import { escHtml } from './estado.js';
+import { buscar, agruparResultados, MIN_CARACTERES } from './busqueda.js';
 
 (function(){
-  /* ====================================================
-     2. BÚSQUEDA GLOBAL
-  ==================================================== */
   const busquedaOverlay = document.getElementById('busqueda-overlay');
   const busquedaInput = document.getElementById('busqueda-input');
   const busquedaResultados = document.getElementById('busqueda-resultados');
+  const botonAbrir = document.getElementById('btn-buscar-global');
+  const POR_GRUPO = 8;
+  const ESPERA_MS = 150;
+  let resultadosActuales = [];
+  const grupoAbierto = new Set(); // grupos expandidos con «Ver los N» (se reinicia al cambiar el texto)
 
-  document.getElementById('btn-buscar-global').addEventListener('click', () => {
+  function _cerrar(devolverFoco) {
+    busquedaOverlay.classList.remove('open');
+    busquedaInput.value = '';
+    busquedaResultados.innerHTML = '';
+    resultadosActuales = [];
+    if (devolverFoco) botonAbrir.focus();
+  }
+  botonAbrir.addEventListener('click', () => {
     busquedaOverlay.classList.add('open');
-    setTimeout(() => busquedaInput.focus(), 100);
+    busquedaInput.focus();
   });
-  document.getElementById('btn-cerrar-busqueda').addEventListener('click', () => {
-    busquedaOverlay.classList.remove('open');
-    busquedaInput.value = '';
-    busquedaResultados.innerHTML = '';
+  document.getElementById('btn-cerrar-busqueda').addEventListener('click', () => _cerrar(true));
+  document.addEventListener('keydown', e => {
+    if (!busquedaOverlay.classList.contains('open')) return;
+    if (e.key === 'Escape') { e.preventDefault(); _cerrar(true); return; }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const filas = [...busquedaResultados.querySelectorAll('button.busqueda-item, button.busqueda-ver-mas')];
+    if (!filas.length) return;
+    e.preventDefault();
+    const i = filas.indexOf(document.activeElement);
+    const sig = e.key === 'ArrowDown' ? i + 1 : i - 1;
+    if (sig < 0) busquedaInput.focus(); else filas[Math.min(sig, filas.length - 1)].focus();
   });
 
-  // ── Función para cerrar búsqueda y navegar ──────────────────────────────
-  function _busquedaNavegar(r) {
-    // Cerrar overlay
-    busquedaOverlay.classList.remove('open');
-    busquedaInput.value = '';
-    busquedaResultados.innerHTML = '';
+  // Pantalla y módulo (grupo lazy) de cada destino. `abrir` se llama cuando el módulo ya cargó.
+  const DESTINOS = {
+    cajita: { pantalla: 'cuentas', abrir: r => window.abrirDetalleCajita(r.navId) },
+    encargo: { pantalla: 'encargos', abrir: r => window.abrirEncargoDetalle(r.navId) },
+    encargo_movimiento: { pantalla: 'encargos', abrir: r => window.abrirEncargoDetalle(r.navId) },
+    'mi-deuda': { pantalla: 'prestamos', abrir: r => { window.cambiarTabPrestamos('yo-debo'); window.abrirMiDeuda(r.navId); } },
+    prestamo_movimiento: { pantalla: 'prestamos', abrir: r => window.abrirDeudor(r.navId) },
+    cuenta: { pantalla: 'cuentas', abrir: r => window.abrirCuenta(r.navId) },
+    movimiento_general: { pantalla: 'cuentas', abrir: r => { if (r.navId) window.abrirCuenta(r.navId); } },
+    gastos: { pantalla: 'gastos' },
+    spotify: { pantalla: 'spotify' },
+    alcancia: { pantalla: 'alcancia' },
+    persona: { abrir: r => abrirPerfilPersona(r.navId) },
+  };
 
-    // Navegar según tipo
-    if (r.navTipo === 'cajita') {
-      showScreen('cuentas');
-      setTimeout(() => {
-        if (typeof abrirDetalleCajita === 'function') abrirDetalleCajita(r.navId);
-      }, 80);
-    } else if (r.navTipo === 'encargo') {
-      showScreen('encargos');
-      setTimeout(() => {
-        if (typeof abrirEncargoDetalle === 'function') abrirEncargoDetalle(r.navId);
-      }, 80);
-    } else if (r.navTipo === 'mi-deuda') {
-      showScreen('prestamos');
-      cambiarTabPrestamos('yo-debo');
-      setTimeout(() => {
-        if (typeof abrirMiDeuda === 'function') abrirMiDeuda(r.navId);
-      }, 80);
-    } else if (r.navTipo === 'prestamo_movimiento') {
-      // Navegar al deudor dueño del préstamo
-      showScreen('prestamos');
-      setTimeout(() => {
-        if (typeof abrirDeudor === 'function') abrirDeudor(r.navId);
-      }, 80);
-    } else if (r.navTipo === 'encargo_movimiento') {
-      showScreen('encargos');
-      setTimeout(() => {
-        if (typeof abrirEncargoDetalle === 'function') abrirEncargoDetalle(r.navId);
-      }, 80);
-    } else if (r.navTipo === 'cuenta') {
-      showScreen('cuentas');
-      setTimeout(() => {
-        if (typeof abrirCuenta === 'function') abrirCuenta(r.navId);
-      }, 80);
-    } else if (r.navTipo === 'gastos') {
-      showScreen('gastos');
-    } else if (r.navTipo === 'persona') {
-      // Abrir perfil de persona directamente
-      setTimeout(() => {
-        if (typeof abrirPerfilPersona === 'function') abrirPerfilPersona(r.navId);
-      }, 80);
-    } else if (r.navTipo === 'spotify') {
-      // Ir directo a la pantalla real de Spotify
-      showScreen('spotify');
-    } else if (r.navTipo === 'alcancia') {
-      // Ir directo a la pantalla de Alcancía (sin detalle de fila puntual: el
-      // monto oculto no tiene una vista individual a la que navegar)
-      showScreen('alcancia');
-    } else if (r.navTipo === 'movimiento_general') {
-      // Movimiento de cuenta personalizada o general → ir a cuentas
-      if (r.navId) {
-        showScreen('cuentas');
-        setTimeout(() => {
-          if (typeof abrirCuenta === 'function') abrirCuenta(r.navId);
-        }, 80);
-      } else {
-        showScreen('cuentas');
-      }
-    } else {
-      // fallback: solo cerrar
-    }
+  async function _busquedaNavegar(r) {
+    const d = DESTINOS[r.navTipo];
+    _cerrar(false);
+    if (!d) return;
+    if (d.pantalla) showScreen(d.pantalla);
+    if (!d.abrir) return;
+    // Los módulos de Préstamos, Encargos y Cuentas se descargan la primera vez que se entra: sin esperar, la función no existe todavía.
+    if (d.pantalla && Loader.GROUPS[d.pantalla]) await Loader.ensure(d.pantalla);
+    d.abrir(r);
   }
 
   // ── Ícono por tipo de resultado ──────────────────────────────────────────
@@ -140,196 +99,73 @@ import { escHtml } from './estado.js';
   // ── Flecha de navegación SVG ─────────────────────────────────────────────
   const _arrowRight = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" class="busqueda-flecha"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`;
 
-  busquedaInput.addEventListener('input', function(){
-    const q = this.value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-    if(q.length < 2){ busquedaResultados.innerHTML = '<div class="busqueda-aviso">Escribe al menos 2 caracteres</div>'; return; }
-    const S = window.S || {};
-    const resultados = [];
-    // Ícono (SVG inline) que reemplaza al monto de los depósitos de Alcancía. `meta` se escapa con escHtml(),
-    // así que el ícono viaja aparte en `metaHtml` (el texto va escapado dentro de él).
-    const _iconoOculto = '<svg xmlns="http://www.w3.org/2000/svg" width="26" height="5" viewBox="0 0 26 5" fill="currentColor" role="img" aria-label="Monto oculto" class="busqueda-oculto"><circle cx="1.6" cy="2.5" r="1.6"/><circle cx="9.2" cy="2.5" r="1.6"/><circle cx="16.8" cy="2.5" r="1.6"/><circle cx="24.4" cy="2.5" r="1.6"/></svg>';
+  const _iconoOculto = '<svg xmlns="http://www.w3.org/2000/svg" width="26" height="5" viewBox="0 0 26 5" fill="currentColor" role="img" aria-label="Monto oculto" class="busqueda-oculto"><circle cx="1.6" cy="2.5" r="1.6"/><circle cx="9.2" cy="2.5" r="1.6"/><circle cx="16.8" cy="2.5" r="1.6"/><circle cx="24.4" cy="2.5" r="1.6"/></svg>';
+  const _fondoIcono = c => c.replace('var(--red)','rgba(240,104,104,.12)').replace('var(--amber)','rgba(240,184,64,.12)').replace('var(--blue)','rgba(96,176,240,.12)').replace('var(--nu-light)','rgba(192,96,240,.12)').replace('var(--accent)','rgba(200,240,96,.12)').replace('#ff4da6','rgba(255,77,166,.12)').replace('#1db954','rgba(29,185,84,.12)');
 
-    // Gastos variables
-    (S.gastosVar||[]).forEach(g => {
-      if((g.desc||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q) || (g.cat||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q) || (g.nota||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)){
-        const montoTxt = window.fmt?window.fmt(g.monto):'';
-        const restoMeta = ' · ' + (g.cat||'') + ' · ' + (g.fecha||'');
-        resultados.push({ tipo:'Gasto variable', desc:g.desc||'Sin descripción', meta: montoTxt + restoMeta, metaHtml: null, color: 'var(--red)', navTipo:'gastos', navId:null });
-      }
+  function _htmlItem(r) {
+    const hint = `<div class="busqueda-nav-hint"><span>Ir ahí</span>${_arrowRight}</div>`;
+    const cuerpo = `
+          <div class="busqueda-fila">
+            <div class="busqueda-icono" style="background:${_fondoIcono(r.color)};">${_busquedaIcono(r.navTipo, r.color)}</div>
+            <div class="busqueda-cuerpo">
+              <div class="busqueda-tipo" style="color:${r.color};">${escHtml(r.tipo)}</div>
+              <div class="busqueda-desc-fila"><div class="busqueda-desc busqueda-desc-elipsis">${escHtml(r.desc)}</div></div>
+              <div class="busqueda-meta">${r.oculto ? _iconoOculto + escHtml(r.restoOculto) : escHtml(r.meta)}</div>
+              ${hint}
+            </div>
+            <div class="busqueda-ir">${_arrowRight}</div>
+          </div>`;
+    return `<button type="button" class="busqueda-item" role="option" data-bidx="${r._idx}">${cuerpo}</button>`;
+  }
+
+  function _pintar() {
+    const q = busquedaInput.value.trim();
+    if (q.length < MIN_CARACTERES) { resultadosActuales = []; busquedaResultados.innerHTML = '<div class="busqueda-aviso">Escribe al menos 2 caracteres</div>'; return; }
+    resultadosActuales = buscar(window.S || {}, q, {
+      fmt: window.fmt, calcC: window.calcC, cuentas: cuentasTodas(), ahorroTotal, colorCuenta, fuenteDeCuenta, esCuentaAhorro, esFuenteCuenta, fuenteTexto, Personas, Deudas, encargoSaldo,
     });
-
-    // Gastos fijos
-    (S.gastosFijos||[]).forEach(g => {
-      if((g.nombre||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)){
-        resultados.push({ tipo:'Gasto fijo', desc:g.nombre, meta: (window.fmt?window.fmt(g.monto):'') + ' / mes · ' + (g.cat||''), color:'var(--amber)', navTipo:'gastos', navId:null });
-      }
-    });
-
-    // Cajitas
-    (S.cajitas||[]).forEach(c => {
-      if((c.nombre||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)){
-        const k = window.calcC ? window.calcC(c) : {val:c.saldo||0};
-        resultados.push({ tipo:'Cajita', desc:c.nombre, meta: window.fmt?window.fmt(k.val):'', color:'var(--nu-light)', navTipo:'cajita', navId:c.id });
-      }
-    });
-
-    // Cuentas
-    cuentasTodas().forEach(c => {
-      if((c.nombre||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)){
-        const total = esCuentaAhorro(c) ? ahorroTotal(c.id) : (c.saldo||0);
-        resultados.push({ tipo:c.archivada?'Cuenta archivada':'Cuenta', desc:c.nombre, meta: window.fmt?window.fmt(total):'', color:colorCuenta(c), navTipo:'cuenta', navId:fuenteDeCuenta(c.id) });
-      }
-    });
-
-    // Encargos
-    (S.encargos||[]).forEach(e => {
-      if((e.nota||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)){
-        resultados.push({ tipo:'Encargo', desc:e.nota, meta: Personas.nombre(e.personaId) + ' · ' + (window.fmt?window.fmt(encargoSaldo(e)):''), color:'var(--blue)', navTipo:'encargo', navId:e.id });
-      }
-      // Movimientos de encargos
-      (e.movimientos||[]).forEach(m => {
-        if((m.desc||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)||(m.nota||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)){
-          resultados.push({ tipo:'Mov. encargo', desc:(m.desc||e.nota||Personas.nombre(e.personaId)), meta:(window.fmt?window.fmt(m.monto):'')+(m.fecha?' · '+m.fecha:''), color:'var(--blue)', navTipo:'encargo_movimiento', navId:e.id });
-        }
-      });
-    });
-
-    // Préstamos individuales
-    Deudas.lista('favor').forEach(d => {
-      (d.abonos||[]).forEach(a => {
-        if((a.nota||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)){
-          resultados.push({ tipo:'Abono · '+Personas.nombre(d.personaId), desc:a.nota||'Abono', meta:(window.fmt?window.fmt(a.monto):'')+(a.fecha?' · '+a.fecha:''), color:'var(--accent)', navTipo:'prestamo_movimiento', navId:d.id });
-        }
-      });
-      // También buscar en movimientos unificados del deudor
-      (d.movimientos||[]).forEach(m => {
-        if((m.concepto||m.nota||m.desc||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)){
-          const already = resultados.find(r => r.navTipo==='prestamo_movimiento' && r.navId===d.id && r.desc===(m.concepto||m.nota||m.desc||''));
-          if(!already) resultados.push({ tipo:'Mov. · '+Personas.nombre(d.personaId), desc:m.concepto||m.nota||m.desc||'Movimiento', meta:(window.fmt?window.fmt(m.monto):'')+(m.fecha?' · '+m.fecha:''), color:'var(--blue)', navTipo:'prestamo_movimiento', navId:d.id });
-        }
-      });
-    });
-
-    // (Los movimientos de cuentas personalizadas viven en S.movimientos: salen en la búsqueda de más abajo.)
-
-    // Personas
-    (S.personas||[]).forEach(p => {
-      if(p.archivada) return; // las archivadas no salen en la búsqueda: se encuentran con «Ver archivadas» en Personas
-      if((p.nombre||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)||(p.alias||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)||(p.notas||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)){
-        // Una sola entrada por persona; abre su perfil, que tiene una sección por relación (Préstamos, Encargos, Spotify, Le debo…).
-        const relaciones = Personas.relaciones(p.id).map(r => (r.resumen ? r.resumen.tag : r.etiqueta)).join(' · ');
-        resultados.push({ tipo:'Persona', desc:p.nombre, meta:[relaciones, p.alias ? '@'+p.alias : '', p.notas || ''].filter(Boolean).join(' · ') || 'Sin actividad', color:p.color||'var(--blue)', navTipo:'persona', navId:p.id });
-      }
-    });
-
-    // Mis Deudas (Yo debo)
-    Deudas.lista('contra').forEach(d => {
-      (d.movimientos||[]).forEach(m => {
-        if((m.nota||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)){
-          resultados.push({ tipo:'Mov. · '+Personas.nombre(d.personaId), desc:m.nota||'Movimiento', meta:(window.fmt?window.fmt(m.monto):'')+(m.fecha?' · '+m.fecha:''), color:'var(--red)', navTipo:'mi-deuda', navId:d.id });
-        }
-      });
-    });
-
-    // Spotify — historial de cobros y pagos
-    (S.spotify.historial||[]).forEach(h => {
-      const texto = h.tipo==='pago' ? 'Pago a Spotify' : 'Cobro de '+(h.nombre||'');
-      if(texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)||(h.nota||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)){
-        resultados.push({ tipo:'Mov. Spotify', desc:texto, meta:(window.fmt?window.fmt(h.monto||0):'')+(h.fecha?' · '+h.fecha:''), color:'#1db954', navTipo:'spotify', navId:null });
-      }
-    });
-
-    // Movimientos generales de cuentas (S.movimientos)
-    // Ingresos neto-cero de Alcancía (`_esAlcanciaIngreso`): mismo criterio que los depósitos con cuenta
-    // de origen (arriba, S.transferencias) — se agrupan como "Ahorro", monto oculto, y navegan a la
-    // pantalla de Alcancía (su `fuente` es 'alcancia', no una cuenta: no hay historial de cuenta al que ir).
-    // Los movimientos del destape (`_esAlcancia` en S.movimientos) NO se ocultan: el total ya se reveló al destapar.
-    (S.movimientos||[]).forEach(m => {
-      if((m.desc||m.nota||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)){
-        const esAlcanciaIngreso = !!m._esAlcanciaIngreso;
-        const fuente = (!esAlcanciaIngreso && m.fuente) ? ' · '+fuenteTexto(m.fuente) : '';
-        const montoTxt = esAlcanciaIngreso ? '' : (window.fmt?window.fmt(m.monto):'');
-        const restoMeta = esAlcanciaIngreso ? ' · Ahorro · '+(m.fecha||'') : (m.fecha?' · '+m.fecha:'')+fuente;
-        resultados.push({
-          tipo: esAlcanciaIngreso ? 'Ahorro' : 'Movimiento',
-          desc: m.desc||m.nota||'Movimiento',
-          meta: montoTxt+restoMeta,
-          metaHtml: esAlcanciaIngreso ? _iconoOculto + escHtml(restoMeta) : null,
-          color:'var(--accent)',
-          navTipo: esAlcanciaIngreso ? 'alcancia' : (esFuenteCuenta(m.fuente) ? 'cuenta' : 'movimiento_general'),
-          navId: esAlcanciaIngreso ? null : (m.fuente||null)
-        });
-      }
-    });
-
-    // Depósitos a la alcancía desde una cuenta real (S.transferencias, destino:'alcancia').
-    // Desde el 2026-09-27 viven acá en vez de en S.gastosVar (ver CHANGELOG.md) —
-    // mismo criterio de monto oculto que ya aplicaba antes del cambio (ver alcancia.md §3).
-    (S.transferencias||[]).forEach(t => {
-      if(t.destino !== 'alcancia') return;
-      if(((t.desc||'')+' '+(t.nota||'')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)){
-        const restoMeta = ' · Ahorro · ' + (t.fecha||'');
-        resultados.push({ tipo:'Ahorro', desc:t.desc||'Depósito en alcancía', meta:restoMeta, metaHtml: _iconoOculto + escHtml(restoMeta), color:'var(--accent)', navTipo:'alcancia', navId:null });
-      }
-    });
-
-    if(!resultados.length){
+    window._busquedaResultados = resultadosActuales;
+    if (!resultadosActuales.length) {
       busquedaResultados.innerHTML = '<div class="busqueda-sin-resultados"><div class="busqueda-sin-resultados-icono"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div><div class="busqueda-sin-resultados-txt">Sin resultados para <b>"'+escHtml(q)+'"</b></div></div>';
       return;
     }
+    busquedaResultados.innerHTML = '<div role="listbox" aria-label="Resultados">' + agruparResultados(resultadosActuales).map(g => {
+      const todos = grupoAbierto.has(g.titulo);
+      const visibles = todos ? g.items : g.items.slice(0, POR_GRUPO);
+      const verMas = (!todos && g.items.length > POR_GRUPO)
+        ? `<button type="button" class="busqueda-ver-mas" data-grupo="${escHtml(g.titulo)}">Ver los ${g.items.length}</button>` : '';
+      return `<div role="group" aria-label="${escHtml(g.titulo)}"><div class="busqueda-section-title">${escHtml(g.titulo)} (${g.items.length})</div>${visibles.map(_htmlItem).join('')}${verMas}</div>`;
+    }).join('') + '</div>';
+  }
 
-    // Guardar resultados para acceso por índice
-    window._busquedaResultados = resultados;
+  // Un solo oyente de clic para los resultados y los «Ver los N» (los botones se recrean en cada búsqueda).
+  busquedaResultados.addEventListener('click', e => {
+    const mas = e.target.closest('.busqueda-ver-mas');
+    if (mas) {
+      const titulo = mas.getAttribute('data-grupo');
+      grupoAbierto.add(titulo); _pintar();
+      // El botón pulsado ya no existe: el foco pasa al primer resultado que apareció (el siguiente a los 8 ya vistos).
+      const grupo = [...busquedaResultados.querySelectorAll('[role="group"]')].find(g => g.getAttribute('aria-label') === titulo);
+      const nuevo = grupo && grupo.querySelectorAll('button.busqueda-item')[POR_GRUPO];
+      if (nuevo) nuevo.focus();
+      return;
+    }
+    const item = e.target.closest('.busqueda-item[data-bidx]');
+    if (!item) return;
+    const r = resultadosActuales[parseInt(item.getAttribute('data-bidx'), 10)];
+    if (r) _busquedaNavegar(r);
+  });
 
-    // Agrupar por tipo
-    const grupos = {};
-    resultados.forEach((r, idx) => {
-      const g = r.tipo.split(' · ')[0];
-      if(!grupos[g]) grupos[g] = [];
-      grupos[g].push({ ...r, _idx: idx });
-    });
-
-    let html = '';
-    Object.keys(grupos).forEach(g => {
-      const items = grupos[g];
-      html += `<div class="busqueda-section-title">${escHtml(g)} (${items.length})</div>`;
-      html += items.slice(0,8).map(r => {
-        const tieneNav = !!r.navTipo;
-        const iconoSvg = _busquedaIcono(r.navTipo, r.color);
-        const navHint = tieneNav
-          ? `<div class="busqueda-nav-hint">
-               <span>Ir ahí</span>${_arrowRight}
-             </div>`
-          : '';
-        return `
-        <div class="busqueda-item${tieneNav ? '' : ' busqueda-item-sin-nav'}" data-bidx="${r._idx}">
-          <div class="busqueda-fila">
-            <div class="busqueda-icono" style="background:${r.color.replace('var(--red)','rgba(240,104,104,.12)').replace('var(--amber)','rgba(240,184,64,.12)').replace('var(--blue)','rgba(96,176,240,.12)').replace('var(--nu-light)','rgba(192,96,240,.12)').replace('var(--accent)','rgba(200,240,96,.12)').replace('#ff4da6','rgba(255,77,166,.12)').replace('#1db954','rgba(29,185,84,.12)')};">${iconoSvg}</div>
-            <div class="busqueda-cuerpo">
-              <div class="busqueda-tipo" style="color:${r.color};">${escHtml(r.tipo)}</div>
-              <div class="busqueda-desc-fila">
-                <div class="busqueda-desc busqueda-desc-elipsis">${escHtml(r.desc)}</div>
-              </div>
-              <div class="busqueda-meta">${r.metaHtml || escHtml(r.meta)}</div>
-              ${navHint}
-            </div>
-            ${tieneNav ? `<div class="busqueda-ir">${_arrowRight}</div>` : ''}
-          </div>
-        </div>`;
-      }).join('');
-    });
-    busquedaResultados.innerHTML = html;
-
-    // Añadir listeners de navegación
-    busquedaResultados.querySelectorAll('.busqueda-item[data-bidx]').forEach(el => {
-      const idx = parseInt(el.getAttribute('data-bidx'), 10);
-      const r = window._busquedaResultados[idx];
-      if (r && r.navTipo) {
-        el.addEventListener('click', () => _busquedaNavegar(r));
-        // Feedback táctil visual
-        el.addEventListener('touchstart', () => el.style.background = 'var(--bg3)', {passive:true});
-        el.addEventListener('touchend', () => el.style.background = '', {passive:true});
-      }
-    });
+  let _espera = null;
+  busquedaInput.addEventListener('input', () => {
+    grupoAbierto.clear();
+    clearTimeout(_espera);
+    _espera = setTimeout(_pintar, ESPERA_MS);
+  });
+  // Enter en el campo abre el primer resultado.
+  busquedaInput.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    clearTimeout(_espera); _pintar();
+    if (resultadosActuales[0]) _busquedaNavegar(resultadosActuales[0]);
   });
 })();

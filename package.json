@@ -9,6 +9,7 @@
     "smoke:cierre": "node scripts/smoke-cierre.js",
     "navegador": "node scripts/pruebas-navegador.js",
     "saldos": "node scripts/pruebas-saldos.js",
+    "buscador": "node scripts/pruebas-buscador.js",
     "build": "node scripts/preparar-despliegue.js",
     "lint": "node scripts/lint-globales.js",
     "tipos": "tsc -p tsconfig.json",

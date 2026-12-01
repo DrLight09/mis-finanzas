@@ -35,6 +35,25 @@ const { abrir } = require('./lib/navegador.js');
       // ── Me deben: deuda ya saldada, cualquier abono sobra ──
       S.deudores[0].movimientos.push({ id: 'm1', tipo: 'abono', monto: 100000, fecha: '2026-11-02', destino: 'cuenta:nequi', grupoId: 'g0' });
       o.saldadaRechaza = !!abonar('1.000').error;
+      // ── Otras validaciones de «Me deben» (se rechazan sin tocar nada; la operación legítima pasa) ──
+      preparar(); const pv = nuevaPersona('Fabi');
+      S.deudores = [{ id: 'dv', personaId: pv, movimientos: [{ id: 'v0', tipo: 'prestamo', monto: 100000, fecha: '2026-11-01', fuente: 'cuenta:nequi', grupoId: 'g' }], grupos: [{ id: 'g', fecha: '2026-11-01' }] }];
+      abrirDeudor('dv');
+      const form = (monto, extra) => { document.getElementById('mov_monto').value = monto; document.getElementById('mov_fuente').value = 'cuenta:nequi'; document.getElementById('mov_destino').value = 'cuenta:nequi'; Object.assign(document.getElementById('mov_perdon') || {}, { checked: !!(extra && extra.perdon) }); return _planMovimiento(); };
+      _abrirSheetNuevoPrestamo();
+      o.prestamoSinFondos = !!form('300.000').error;      // la cuenta solo tiene 200.000
+      o.prestamoConFondos = !form('150.000').error;
+      closeSheet('registrar-movimiento');
+      _abrirSheetAbono();
+      o.perdonDeMas = !!form('100.001', { perdon: true }).error;
+      o.perdonParcial = !form('30.000', { perdon: true }).error;
+      o.perdonTodo = !form('100.000', { perdon: true }).error;
+      document.getElementById('mov_perdon').checked = false;
+      const extra = document.getElementById('mov_tiene_extra'); extra.checked = true; document.getElementById('mov_extra_monto').value = '';
+      o.extraSinMonto = !!form('10.000').error;
+      extra.checked = false;
+      o.sinTocarOtras = getDeudorSaldo(S.deudores[0]) === 100000 && S.cuentas[0].saldo === 200000;
+      closeSheet('registrar-movimiento');
       // ── Encargos: borrar lo que sostiene salidas ya hechas ──
       preparar(); const pe = nuevaPersona('Beto');
       const enc = (id, ini, movs) => ({ id, personaId: pe, nota: id, saldoInicial: ini, cuentaInicial: ini ? 'cuenta:nequi' : '', movimientos: movs });
@@ -96,10 +115,11 @@ const { abrir } = require('./lib/navegador.js');
     const esperado = { exceso: true, excesoPorPoco: true, abonoValido: true, pagoCompleto: true, sinTocar: true, saldadaRechaza: true, saldoIniBloqueado: true, entradaBloqueada: true, legitimoOk: true, saldoIniLibre: true,
       btnDeudaConSaldo: true, btnDeudaEnCero: true, btnYoDebo: true, btnYoDeboEnCero: true, btnEncargoVacio: true, btnEncargoConSaldo: true,
       importBueno: true, importDeudaNegativa: true, importMiDeudaNegativa: true, importEncargoNegativo: true,
+      prestamoSinFondos: true, prestamoConFondos: true, perdonDeMas: true, perdonParcial: true, perdonTodo: true, extraSinMonto: true, sinTocarOtras: true,
       hojaRelee: true, atencionNegativo: true, atencionLimpia: true };
     Object.keys(esperado).forEach(k => { if (r[k] !== esperado[k]) fallos.push(`${k}: esperado ${esperado[k]}, obtuve ${r[k]}`); });
     h.errores.filter(e => /pageerror/.test(e)).forEach(e => fallos.push(e));
   } finally { await h.cerrar(); }
   if (fallos.length) { console.error('✖ saldos no negativos — FALLÓ:\n  ' + fallos.join('\n  ')); process.exit(1); }
-  console.log('✔ saldos no negativos: 23 comprobaciones OK');
+  console.log('✔ saldos no negativos: 30 comprobaciones OK');
 })().catch(e => { console.error(e); process.exit(1); });

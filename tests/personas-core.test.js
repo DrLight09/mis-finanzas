@@ -397,16 +397,17 @@ describe('Perfil y lista de Personas sobre relaciones', () => {
 
 describe('Búsqueda global: una entrada por persona', () => {
   const { JSDOM } = require('jsdom');
-  const buscar = (estado, texto) => {
+  const buscar = async (estado, texto) => {
     // busqueda-global.js es un IIFE que se engancha al DOM al cargar: se evalúa en el mismo contexto, con un DOM real, después del núcleo.
-    const app = loadApp([path.join(RAIZ, 'js/core/core-state.js'), path.join(RAIZ, 'js/core/calc-helpers.js')]);
+    const app = loadApp(['core-state.js', 'nu-calc.js', 'calc-helpers.js'].map(f => path.join(RAIZ, 'js/core', f)));
     const ventana = new JSDOM('<!doctype html><body><div id="busqueda-overlay"></div><input id="busqueda-input"><div id="busqueda-resultados"></div><button id="btn-buscar-global"></button><button id="btn-cerrar-busqueda"></button></body>').window;
     app.document = ventana.document;
-    require('node:vm').runInContext(require('../scripts/modulos-a-clasico').aClasico(require('node:fs').readFileSync(path.join(RAIZ, 'js/core/busqueda-global.js'), 'utf8')), app);
+    ['busqueda.js', 'busqueda-global.js'].forEach(f => require('node:vm').runInContext(require('../scripts/modulos-a-clasico').aClasico(require('node:fs').readFileSync(path.join(RAIZ, 'js/core', f), 'utf8')), app));
     Object.assign(app.S, plano(estado));
     const input = ventana.document.getElementById('busqueda-input');
     input.value = texto;
     input.dispatchEvent(new ventana.Event('input'));
+    await new Promise(r => setTimeout(r, 250)); // la búsqueda espera 150 ms tras la última tecla
     return plano(app._busquedaResultados || []);
   };
   const estado = () => ({
@@ -417,22 +418,22 @@ describe('Búsqueda global: una entrada por persona', () => {
     spotify: { integrantes: [{ id: 's1', personaId: 'ana' }], historial: [] },
   });
 
-  test('buscar por nombre devuelve UNA entrada (la persona), con sus relaciones, y no una por módulo', () => {
-    const r = buscar(estado(), 'ana');
+  test('buscar por nombre devuelve UNA entrada (la persona), con sus relaciones, y no una por módulo', async () => {
+    const r = await buscar(estado(), 'ana');
     assert.deepEqual(r.map(x => x.tipo), ['Persona']);
     assert.match(r[0].meta, /Préstamo · Encargo · Spotify · Le debo/);
     assert.equal(r[0].navTipo, 'persona');
   });
-  test('el alias también encuentra a la persona', () => {
-    assert.deepEqual(buscar(estado(), 'ani').map(x => x.tipo), ['Persona']);
+  test('el alias también encuentra a la persona', async () => {
+    assert.deepEqual((await buscar(estado(), 'ani')).map(x => x.tipo), ['Persona']);
   });
-  test('lo propio de cada módulo se sigue encontrando, con el nombre de la persona y el saldo real del encargo', () => {
-    const e = buscar(estado(), 'regalo');
+  test('lo propio de cada módulo se sigue encontrando, con el nombre de la persona y el saldo real del encargo', async () => {
+    const e = await buscar(estado(), 'regalo');
     assert.equal(e.length, 1);
     assert.equal(e[0].tipo, 'Encargo');
     assert.match(e[0].meta, /^Ana María · /);
     assert.match(e[0].meta, /5/, 'el saldo viene de encargoSaldo, no de un campo inexistente');
-    const m = buscar(estado(), 'almuerzo');
+    const m = await buscar(estado(), 'almuerzo');
     assert.equal(m[0].tipo, 'Mov. · Ana María');
   });
 });

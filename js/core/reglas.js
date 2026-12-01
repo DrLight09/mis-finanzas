@@ -181,6 +181,13 @@ export const Reglas = (() => {
     api.deudas('contra').forEach(d => { if (d.saldo > 0) out.push({ tipo: 'amber', texto: 'Le debes ' + f(d.saldo) + ' a ' + d.nombre, ir: 'prestamos' }); });
     return out;
   } });
+  // Una deuda o un encargo con saldo NEGATIVO no lo crea ninguna operación de la app (todas se rechazan antes). Solo puede salir de juntar
+  // cambios de dos dispositivos: el caso típico es un abono (o una salida de encargo) registrado dos veces porque un dispositivo no se había
+  // enterado del otro. La plata está duplicada hasta que se elimine el repetido: por eso es rojo, no ámbar.
+  registrar({ id: 'saldo-negativo', canales: A, evaluar(ctx) {
+    const api = ctx.api || {}; if (!api.saldosNegativos) return [];
+    return api.saldosNegativos().map(t => ({ tipo: 'red', texto: t + '. Suele ser un registro repetido desde dos dispositivos: ábrelo y elimina el que sobra', ir: 'prestamos' }));
+  } });
   registrar({ id: 'mesada-pendiente', canales: A, evaluar(ctx) {
     const api = ctx.api || {}; if (!api.mesadaPendientes) return [];
     const f = _fmt(ctx);

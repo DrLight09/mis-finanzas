@@ -1522,7 +1522,11 @@ test('los canales declarados: el push solo lleva las reglas basadas en S; Atenci
   const push = Reglas.lista('push').map(r => r.id);
   assert.deepEqual(push.filter(id => !id.startsWith('prueba')), ['gastos-fijos', 'spotify-vencido', 'cdt', 'encargos-comprometidos', 'wrapped-disponible']);
   const atn = Reglas.lista('atencion').map(r => r.id);
-  ['liquidez', 'patrimonio-negativo', 'patrimonio-cayendo', 'racha-deficit', 'gastos-fijos', 'gastos-fijos-sin-dia', 'ingresos-fijos', 'deudas-personas', 'mesada-pendiente', 'tarjetas', 'spotify-vencido', 'cdt', 'encargos-comprometidos'].forEach(id => assert.ok(atn.includes(id), id));
+  ['liquidez', 'patrimonio-negativo', 'patrimonio-cayendo', 'racha-deficit', 'gastos-fijos', 'gastos-fijos-sin-dia', 'ingresos-fijos', 'deudas-personas', 'saldo-negativo', 'mesada-pendiente', 'tarjetas', 'spotify-vencido', 'cdt', 'encargos-comprometidos'].forEach(id => assert.ok(atn.includes(id), id));
+  const neg = Reglas.evaluar('atencion', { hoy: '2026-11-30', S: {}, api: { saldosNegativos: () => ['Me deben · Ana: saldo negativo ($-100.000)'] } }).filter(i => i.regla === 'saldo-negativo');
+  assert.equal(neg.length, 1); assert.equal(neg[0].tipo, 'red'); assert.match(neg[0].texto, /Ana.*repetido desde dos dispositivos/);
+  assert.equal(Reglas.evaluar('atencion', { hoy: '2026-11-30', S: {}, api: { saldosNegativos: () => [] } }).filter(i => i.regla === 'saldo-negativo').length, 0);
+  assert.ok(!push.includes('saldo-negativo'), 'es solo de Atención');
   assert.ok(!atn.includes('wrapped-disponible'), 'el aviso de Wrapped es solo del push');
 });
 

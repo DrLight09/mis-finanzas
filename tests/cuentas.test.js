@@ -512,6 +512,14 @@ describe('cdt-campos', () => {
         assert.match(r.mensaje, /tasa/i);
       }
     });
+    test('tasa con tope: hasta 100 vale, y 925 (un 9,25 con la coma mal puesta) se rechaza igual que en Ahorro y Tarjetas', () => {
+      assert.equal(v({ tasa: '100' }).tasa, 100);
+      for (const tasa of ['925', '100,5', '101']) {
+        const r = v({ tasa });
+        assert.equal(r.ok, false, `tasa ${tasa}`);
+        assert.match(r.mensaje, /entre 0 y 100/);
+      }
+    });
     test('RTE: vacía usa el defecto, 0 se respeta, punto o coma valen', () => {
       assert.equal(v({ tasaRetencion: '' }).tasaRetencion, 4);
       assert.equal(v({ tasaRetencion: '', tasaRetencionDefecto: 7 }).tasaRetencion, 7);

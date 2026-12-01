@@ -697,8 +697,8 @@ export function validarCamposCDT(o,ahora){
   const err=mensaje=>({ok:false,mensaje});
   const txt=v=>(v==null?'':String(v)).trim();
   const tasaRaw=txt(o.tasa);
-  const tasa=tasaRaw===''?o.tasaDefecto:parsePct(tasaRaw);
-  if(!(tasa>0))return err('La tasa (EA) debe ser un número mayor que 0');
+  const tasa=tasaRaw===''?o.tasaDefecto:tasaDesdeTexto(tasaRaw); // la misma regla que Ahorro y Tarjetas: mayor que 0 y hasta 100
+  if(!(tasa>0&&tasa<=100))return err('La tasa (EA) debe estar entre 0 y 100');
   const retencionRaw=txt(o.tasaRetencion);
   if(retencionRaw!==''&&!/^\d+([.,]\d+)?$/.test(retencionRaw))return err('La retención (RTE) no es un número válido');
   const tasaRetencion=retencionRaw===''?o.tasaRetencionDefecto:parsePct(retencionRaw);
@@ -1492,13 +1492,17 @@ if (btnAddCajita) btnAddCajita.addEventListener('click', addCajita);
 document.addEventListener('input',function(e){
   if(!['cdt_monto','cdt_tasa','cdt_vence','cdt_rte'].includes(e.target.id))return;
   const monto=parseMoney(document.getElementById('cdt_monto').value)||0;
-  const tasa=parsePct(document.getElementById('cdt_tasa').value)||9.25;
+  const tasaTxt=(document.getElementById('cdt_tasa').value||'').trim();
+  const tasa=tasaTxt===''?9.25:tasaDesdeTexto(tasaTxt); // vacío = 9,25 (lo mismo que al guardar); inválido = null, no se inventa un valor
   const retencionTxt=(document.getElementById('cdt_rte').value||'').trim();
   const tasaRetencion=(retencionTxt===''?4:(parsePct(retencionTxt)||0))/100; // vacío = 4 (por defecto); 0 es válido
   const vence=document.getElementById('cdt_vence').value;
   const prev=document.getElementById('cdt_preview');
   if(!prev)return;
-  if(monto>=50000&&vence){
+  if(!(tasa>0)){
+    prev.textContent='La tasa (EA) debe estar entre 0 y 100';
+    prev.style.color='var(--red)';
+  } else if(monto>=50000&&vence){
     const dias=Math.max(0,Fecha.diasEntre(hoy(),vence));
     const tasaDiaria=Math.pow(1+tasa/100,1/365)-1;
     const tasaDiariaNet=tasaDiaria*(1-tasaRetencion);

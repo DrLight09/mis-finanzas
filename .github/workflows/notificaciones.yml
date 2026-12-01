@@ -13,6 +13,10 @@ on:
 jobs:
   notificar:
     runs-on: ubuntu-latest
+    # `actions: write` solo para el último paso (mantener vivo el cron, ver abajo).
+    permissions:
+      contents: read
+      actions: write
     steps:
       - name: Descargar el repo
         uses: actions/checkout@v6
@@ -31,3 +35,11 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_KEY }}
         run: node run.js
+
+      # GitHub desactiva los workflows PROGRAMADOS de un repo público tras 60 días sin actividad, y las notificaciones dejarían de llegar sin
+      # ningún aviso. Volver a «habilitar» este workflow cada día reinicia ese plazo sin ensuciar el historial con commits.
+      - name: Mantener activo el horario diario
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable notificaciones.yml --repo "$GITHUB_REPOSITORY" || echo "No se pudo renovar el horario (no es grave)"

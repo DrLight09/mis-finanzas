@@ -87,3 +87,26 @@ test('uno revierte un abono y el otro hace uno nuevo', async () => {
   assert.deepEqual(saldos(M), [conAbono[1] - 40000, conAbono[2] + 15000]);
   verificar(M, 'revertir y abonar');
 });
+
+// El caso de un dispositivo DESACTUALIZADO: el abono ya lo registró A; B no se enteró, ve la deuda completa y lo registra otra vez (otros ids).
+// Los dos son altas válidas por separado, así que la fusión conserva ambos: la deuda queda en negativo y la plata entra dos veces. La fusión no puede
+// decidir cuál sobra (podría ser un abono legítimo a otra cuenta), pero el estado resultante nunca es válido y debe delatarse: es lo que lee la regla
+// «saldo-negativo» de Necesita atención. (La prevención es que la app relea la nube al abrir una hoja: ver navegacion.js.)
+test('el MISMO abono registrado desde dos dispositivos (uno desactualizado): la deuda queda en negativo y saldosNegativosEnEstado lo señala', async () => {
+  const d0 = partida(); const plano = clon(d0.S); const antes = [debe(d0), ...saldos(d0)];
+  await dormir(4);
+  const A = dispositivo(plano), B = dispositivo(plano);
+  abonar(A, 100000, 'cuenta:nequi'); await dormir(4); abonar(B, 100000, 'cuenta:nequi');
+  const M = await fusionar(plano, A, B);
+  assert.equal(debe(M), antes[0] - 200000, 'los dos abonos se conservan: la deuda queda en −100.000');
+  assert.equal(saldos(M)[0], antes[1] + 200000, 'y la cuenta recibió la plata dos veces');
+  const avisos = M.saldosNegativosEnEstado(clon(M.S));
+  assert.equal(avisos.length, 1);
+  assert.match(avisos[0], /^Me deben · .*saldo negativo/);
+  verificar(M, 'abono duplicado'); // el libro cuadra consigo mismo: por eso solo el saldo negativo lo delata
+  // Al eliminar el repetido todo vuelve a ser válido.
+  const repetido = M.S.deudores[0].movimientos.filter(m => m.tipo !== 'prestamo').pop();
+  revertir(M, repetido);
+  assert.equal(debe(M), 0); assert.equal(M.saldosNegativosEnEstado(clon(M.S)).length, 0);
+  assert.equal(saldos(M)[0], antes[1] + 100000);
+});

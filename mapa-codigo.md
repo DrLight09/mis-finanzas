@@ -610,7 +610,7 @@ Carga: lazy — grupo `spotify`
 
 Carga: lazy — grupo `tarjetas`
 
-**Funciones:** `_tcCerrarDetalle`, `_tcEsCargoExterno`, `_tcFechaCorta`, `_tcFila`, `_tcMarcarActiva`, `_tcOperacionesPosteriores`, `_tcPanelPc`, `_tcPoblarSelectCajita`, `abrirCargoEspecialTC`, `abrirCompraTC`, `abrirDetalleTCSheet`, `abrirEditarTC`, `abrirNuevaTarjeta`, `abrirPagarTC`, `confirmarCargoEspecialTC`, `confirmarCompraTC`, `confirmarPagarTC`, `eliminarCompraTC`, `eliminarPagoTC`, `eliminarTC`, `guardarTC`, `ptcActualizarPreview`, `ptcSetMonto`, `renderTCDashboard`, `renderTCScreen`, `tcBuscarCompraPorIdOMatch`, `tcCrearCompra`, `tcCrearPago`, `tcDeudaCalculada`, `tcDeudaTotal`, `tcEliminarCompraInterna`, `tcEliminarPagoInterna`, `tcEstadoInfo`, `tcNormalizarTarjetas`, `tcRecalcular`, `tcSelColor`
+**Funciones:** `_tcCerrarDetalle`, `_tcEsCargoExterno`, `_tcFechaCorta`, `_tcFila`, `_tcMarcarActiva`, `_tcOperacionesPosteriores`, `_tcPanelPc`, `_tcPoblarSelectCajita`, `abrirCargoEspecialTC`, `abrirCompraTC`, `abrirDetalleTCSheet`, `abrirEditarTC`, `abrirNuevaTarjeta`, `abrirPagarTC`, `confirmarCargoEspecialTC`, `confirmarCompraTC`, `confirmarPagarTC`, `eliminarCompraTC`, `eliminarPagoTC`, `eliminarTC`, `guardarTC`, `ptcActualizarPreview`, `ptcSetMonto`, `renderTCDashboard`, `renderTCScreen`, `tcBuscarCompraPorId`, `tcCrearCompra`, `tcCrearPago`, `tcDeudaCalculada`, `tcDeudaTotal`, `tcEliminarCompraInterna`, `tcEliminarPagoInterna`, `tcEstadoInfo`, `tcNormalizarTarjetas`, `tcRecalcular`, `tcSelColor`
 
 **Globales:** `TC_ESTADOS`, `TC_MOTIVOS_CARGO`
 
@@ -1798,7 +1798,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `tasaSanear` | `js/core/nu-calc.js` |
 | `TC_ESTADOS` | `js/modules/tarjetas-credito.js` |
 | `TC_MOTIVOS_CARGO` | `js/modules/tarjetas-credito.js` |
-| `tcBuscarCompraPorIdOMatch` | `js/modules/tarjetas-credito.js` |
+| `tcBuscarCompraPorId` | `js/modules/tarjetas-credito.js` |
 | `tcCrearCompra` | `js/modules/tarjetas-credito.js` |
 | `tcCrearPago` | `js/modules/tarjetas-credito.js` |
 | `tcCupoDisponible` | `js/core/calc-helpers.js` |

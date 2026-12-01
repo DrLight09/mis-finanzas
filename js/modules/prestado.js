@@ -1502,9 +1502,7 @@ export function _aplicarAbonoEncargo(p) {
 // entraría a la cuenta como plata propia sin contrapartida. Lo que pagó de más se registra con «¿Pagaron de más?» (extra).
 function _errAbonoExcedeSaldo(base) {
   if (!Deudas.excedeSaldo(base.monto, base.saldoAntes)) return null;
-  return base.saldoAntes <= Deudas.TOL_FINO
-    ? _planErr('Esta persona no te debe nada: no hay saldo al que abonar. Si te dio plata, regístrala como ingreso o con «¿Pagaron de más?».', 4500)
-    : _planErr(`Solo te debe ${fmt(base.saldoAntes)}. Si pagó de más, abona ${fmt(base.saldoAntes)} y registra el resto en «¿Pagaron de más?».`, 4500);
+  return _planErr(`Solo te debe ${fmt(Math.max(0, base.saldoAntes))}. Si pagó de más, abona lo que debe y registra el resto en «¿Pagaron de más?». (Si acabas de registrar este abono en otro dispositivo, ya está descontado.)`, 5000);
 }
 
 export function _planAbonoNormal(base) {

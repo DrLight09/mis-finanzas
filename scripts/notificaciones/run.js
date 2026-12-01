@@ -61,6 +61,9 @@ async function main() {
   // consola de Firebase sí los liste (ver README de esta carpeta).
   const usuariosRefs = await db.collection('usuarios').listDocuments();
   console.log(`usuarios encontrados: ${usuariosRefs.length}`);
+  // Los registros de GitHub Actions los puede leer cualquiera si el repo es público: nunca se imprimen textos de avisos (llevan nombres y montos)
+  // ni el uid completo; solo conteos y un prefijo del uid para poder seguir una ejecución.
+  const corto = id => String(id).slice(0, 6) + '…';
 
   for (const usuarioRef of usuariosRefs) {
     const uid = usuarioRef.id;
@@ -71,23 +74,23 @@ async function main() {
       ]);
 
       if (!finanzasSnap.exists) {
-        console.log(`uid=${uid}: no tiene documento data/finanzas, se salta`);
+        console.log(`usuario ${corto(uid)}: no tiene documento data/finanzas, se salta`);
         continue;
       }
       const tokens = notifSnap.exists ? notifSnap.data().fcmTokens || [] : [];
       if (!tokens.length) {
-        console.log(`uid=${uid}: sin tokens registrados, se salta`);
+        console.log(`usuario ${corto(uid)}: sin tokens registrados, se salta`);
         continue;
       }
 
       const S = JSON.parse(await decodificarPayload(finanzasSnap.data().payload));
       const items = ejecutarChecks(S, hoyStr);
       if (!items.length) {
-        console.log(`uid=${uid}: nada que avisar hoy`);
+        console.log(`usuario ${corto(uid)}: nada que avisar hoy`);
         continue;
       }
 
-      console.log(`uid=${uid}: ${items.length} item(s), mandando uno por uno...`);
+      console.log(`usuario ${corto(uid)}: ${items.length} item(s), mandando uno por uno...`);
       const tokensInvalidos = new Set();
 
       // Un push POR ITEM (no uno solo con todo junto), sin `tag` — así el
@@ -107,7 +110,7 @@ async function main() {
         };
 
         const resp = await admin.messaging().sendEachForMulticast(message);
-        console.log(`  [${i + 1}/${items.length}] "${item.texto}" — ${resp.successCount}/${tokens.length} tokens ok`);
+        console.log(`  [${i + 1}/${items.length}] aviso enviado — ${resp.successCount}/${tokens.length} tokens ok`);
 
         resp.responses.forEach((r, j) => {
           const code = r.error && r.error.code;
@@ -132,7 +135,7 @@ async function main() {
           .update({ fcmTokens: admin.firestore.FieldValue.arrayRemove(...tokensInvalidos) });
       }
     } catch (e) {
-      console.error(`Error procesando uid=${uid}:`, e);
+      console.error(`Error procesando al usuario ${corto(uid)}:`, e && e.code ? e.code : (e && e.message) || 'error');
     }
   }
 }

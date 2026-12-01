@@ -77,14 +77,29 @@ const { abrir } = require('./lib/navegador.js');
       o.importMiDeudaNegativa = _validarEstructuraJSON(negMiDeuda).length > 0;
       const negEnc = Object.assign(base(), { encargos: [{ id: 'e', personaId: 'pp', saldoInicial: 100, cuentaInicial: 'cuenta:nequi', movimientos: [{ id: 's', tipo: 'salida', monto: 300, cuenta: 'cuenta:nequi' }] }] });
       o.importEncargoNegativo = _validarEstructuraJSON(negEnc).length > 0;
+      // ── Dispositivos desactualizados ──
+      // (1) Abrir una hoja relee la nube (si otro dispositivo ya registró lo mismo, llega antes de que la persona decida).
+      let relecturas = 0; const original = window._refrescarDesdeServidor; window._refrescarDesdeServidor = () => { relecturas++; };
+      const hoja = document.querySelector('[id^="sheet-"]').id.replace('sheet-', '');
+      openSheet(hoja); closeSheet(hoja); window._refrescarDesdeServidor = original;
+      o.hojaRelee = relecturas === 1;
+      // (2) Si aun así dos dispositivos registran el mismo abono y se fusionan, la deuda en negativo aparece en rojo en «Necesita atención».
+      preparar(); const pc = nuevaPersona('Eli');
+      S.deudores = [{ id: 'dn', personaId: pc, movimientos: [{ id: 'q0', tipo: 'prestamo', monto: 100000, fecha: '2026-11-01', fuente: 'cuenta:nequi', grupoId: 'g' }, { id: 'q1', tipo: 'abono', monto: 100000, fecha: '2026-11-30', destino: 'cuenta:nequi', grupoId: 'g' }, { id: 'q2', tipo: 'abono', monto: 100000, fecha: '2026-11-30', destino: 'cuenta:nequi', grupoId: 'g' }], grupos: [{ id: 'g', nombre: 'P', fechaInicio: '2026-11-01', estado: 'abierto' }] }];
+      const { Reglas } = await import('/js/core/reglas.js');
+      const rojos = Reglas.evaluar('atencion', _ctxReglas()).filter(i => i.regla === 'saldo-negativo');
+      o.atencionNegativo = rojos.length === 1 && rojos[0].tipo === 'red' && /Eli/.test(rojos[0].texto);
+      S.deudores[0].movimientos.pop();
+      o.atencionLimpia = Reglas.evaluar('atencion', _ctxReglas()).filter(i => i.regla === 'saldo-negativo').length === 0;
       return o;
     });
     const esperado = { exceso: true, excesoPorPoco: true, abonoValido: true, pagoCompleto: true, sinTocar: true, saldadaRechaza: true, saldoIniBloqueado: true, entradaBloqueada: true, legitimoOk: true, saldoIniLibre: true,
       btnDeudaConSaldo: true, btnDeudaEnCero: true, btnYoDebo: true, btnYoDeboEnCero: true, btnEncargoVacio: true, btnEncargoConSaldo: true,
-      importBueno: true, importDeudaNegativa: true, importMiDeudaNegativa: true, importEncargoNegativo: true };
+      importBueno: true, importDeudaNegativa: true, importMiDeudaNegativa: true, importEncargoNegativo: true,
+      hojaRelee: true, atencionNegativo: true, atencionLimpia: true };
     Object.keys(esperado).forEach(k => { if (r[k] !== esperado[k]) fallos.push(`${k}: esperado ${esperado[k]}, obtuve ${r[k]}`); });
     h.errores.filter(e => /pageerror/.test(e)).forEach(e => fallos.push(e));
   } finally { await h.cerrar(); }
   if (fallos.length) { console.error('✖ saldos no negativos — FALLÓ:\n  ' + fallos.join('\n  ')); process.exit(1); }
-  console.log('✔ saldos no negativos: 20 comprobaciones OK');
+  console.log('✔ saldos no negativos: 23 comprobaciones OK');
 })().catch(e => { console.error(e); process.exit(1); });

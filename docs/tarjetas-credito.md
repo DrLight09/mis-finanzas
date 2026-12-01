@@ -16,7 +16,7 @@ Llevar el registro de las tarjetas de crédito propias: cuánto cupo tiene cada 
 ## 3. Reglas que nunca deben romperse
 
 - **`tc.deuda` nunca se edita a mano fuera de `tcRecalcular`.** Cualquier función que necesite cambiar la deuda debe hacerlo agregando/marcando un registro (compra, pago, saldo inicial) y llamando a `tcRecalcular(tc)` — nunca sumando o restando directo sobre `tc.deuda`. Como red de seguridad, `refresh()` recalcula la deuda de todas las tarjetas desde cero en cada ciclo (`tcNormalizarTarjetas` → `tcRecalcular`), así que cualquier mutación manual que quede suelta en otra parte del código queda pisada de inmediato — no rompe nada, pero es código muerto y confunde a quien lea después.
-- **Ningún registro se borra físicamente.** Compras y pagos se marcan `eliminado:true` y se excluyen de los cálculos — nunca se hace `.splice()` ni se filtra el array. Esto preserva el historial completo y permite que `tcBuscarCompraPorIdOMatch` siga encontrando compras viejas por descripción+monto cuando no hay un id vinculado (datos de antes de este refactor).
+- **Ningún registro se borra físicamente.** Compras y pagos se marcan `eliminado:true` y se excluyen de los cálculos — nunca se hace `.splice()` ni se filtra el array. Esto preserva el historial completo y permite que `tcBuscarCompraPorId` siga encontrando compras viejas por descripción+monto cuando no hay un id vinculado (datos de antes de este refactor).
 - **Un mismo camino para crear una compra, sin importar la pantalla de origen.** Tanto el botón "+ Compra" de este módulo como el flujo genérico de "Gasto variable" pasan por `tcCrearCompra()` — la misma validación de cupo debe aplicar en ambos lugares. Si se agrega una tercera forma de crear una compra en TC en el futuro, también debe pasar por `tcCrearCompra()` y repetir la validación de cupo, no reinventar el flujo.
 - **La tarjeta nunca es un destino de dinero que entra.** Los selectores de "fuente" que representan de dónde *sale* la plata sí incluyen tarjetas (`incluirTC=true` en `poblarFuente`); los que representan a dónde *entra* la plata (`getFuentesSinTC`) las excluyen siempre. Registrar dinero "hacia" una tarjeta no tiene sentido en este modelo — lo que existe es pagar (reducir deuda) o comprar (aumentarla). En Encargos (traspaso «Me lo regalaron», reubicación y destino de «Compra con TC») la regla vive en `FuentesFiltro.puedeRecibir()` / `receptoras()` y se aplica también al confirmar.
 - **Un pago cancela en este orden: primero el saldo inicial pendiente, luego la deuda ajena, y lo que sobra cancela la propia** (`calcSaldoInicialPendiente` → `calcDeudaAjenaDeTarjeta` → `calcDeudaTcPropiaDeTarjeta`). Esto evita que la deuda ajena o el saldo inicial calculados superen alguna vez a la deuda total.
@@ -89,7 +89,7 @@ Botón "+ Cargo especial" dentro del detalle de la tarjeta (`abrirDetalleTCSheet
 - **Cajita vinculada eliminada:** si `tc.cajitaId` apunta a una cajita que ya no existe, el widget de cobertura no se muestra en el dashboard general (se ignora en silencio); en el detalle de la tarjeta sí se avisa explícitamente, invitando a vincular una nueva desde "Editar tarjeta".
 - **Varias tarjetas comparten la misma cajita:** la cobertura se calcula agrupando todas las tarjetas con el mismo `cajitaId` y comparando el saldo de la cajita contra la suma de sus deudas — no contra la deuda de una sola tarjeta a la vez.
 - **Tarjeta sin cupo configurado (`tc.cupo` en 0):** no se valida ningún límite al registrar una compra; se trata como cupo infinito.
-- **Compra o cargo sin id vinculado (datos de antes de este refactor):** `tcBuscarCompraPorIdOMatch` cae de vuelta a un match por descripción + monto en vez de fallar silenciosamente.
+- **Compra o cargo sin id vinculado:** no existe en una app que nació limpia (todo lo que crea la app guarda `_tcCompraId`). `tcBuscarCompraPorId` busca SOLO por id: un emparejamiento por descripción + monto podía revertir otra compra idéntica (dos «Netflix» de 30.000 de meses distintos).
 - **Eliminar la tarjeta completa:** solo procede tras confirmación explícita; si tiene `tcMovimientos` vinculados (cargos de encargos/préstamos), se avisa que esas referencias se perderán. Al eliminar, se limpian también los gastos espejo (`S.gastosVar`) y los `tcMovimientos` que apuntaban a esa tarjeta — no quedan huérfanos apuntando a un id inexistente.
 
 ## 7. Decisiones de diseño
@@ -114,7 +114,7 @@ Botón "+ Cargo especial" dentro del detalle de la tarjeta (`abrirDetalleTCSheet
 | `tcCrearCompra(tc, datos)` / `tcEliminarCompraInterna(tc, id)` | Capa de datos de compras (incluye cargos especiales, ver abajo) |
 | `abrirCargoEspecialTC(tcId)` / `confirmarCargoEspecialTC()` | Sheet "Cargo especial a la tarjeta" (interés/comisión/otro) — no valida cupo, ver §3/§7 |
 | `TC_MOTIVOS_CARGO` | Labels de motivo para cargos especiales (`interes`/`comision`/`otro`) |
-| `tcBuscarCompraPorIdOMatch` | Fallback de búsqueda para datos legado sin id vinculado |
+| `tcBuscarCompraPorId` | Compra viva por id (solo por id: no adivina por descripción + monto) |
 | `tcCrearPago(tc, datos)` / `tcEliminarPagoInterna(tc, id)` | Capa de datos de pagos |
 | `abrirNuevaTarjeta` / `abrirEditarTC` / `guardarTC` / `eliminarTC` | CRUD de la tarjeta en sí |
 | `renderTCScreen` / `renderTCDashboard` | Pantalla completa de Tarjetas / resumen en Inicio |

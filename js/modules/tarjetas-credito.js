@@ -104,7 +104,7 @@ import { medirPatrimonioParaHistorial, purgarEfectoEnHistorial } from '../core/p
 import { abrirDetalleMovimiento } from '../core/movimientos.js';
 import { Ui } from '../core/ui.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _tcOperacionesPosteriores, tcDeudaTotal, tcEstadoInfo, _tcEsCargoExterno, tcDeudaCalculada, tcRecalcular, tcNormalizarTarjetas, tcCrearCompra, tcEliminarCompraInterna, tcBuscarCompraPorIdOMatch, tcCrearPago, tcEliminarPagoInterna, _tcPoblarSelectCajita, abrirNuevaTarjeta, abrirEditarTC, tcSelColor, guardarTC, eliminarTC, _tcPanelPc, _tcMarcarActiva, _tcCerrarDetalle, renderTCScreen, renderTCDashboard, abrirCompraTC, confirmarCompraTC, abrirCargoEspecialTC, confirmarCargoEspecialTC, abrirPagarTC, ptcSetMonto, ptcActualizarPreview, confirmarPagarTC, abrirDetalleTCSheet, eliminarCompraTC, eliminarPagoTC });
+exponerGlobales({ _tcOperacionesPosteriores, tcDeudaTotal, tcEstadoInfo, _tcEsCargoExterno, tcDeudaCalculada, tcRecalcular, tcNormalizarTarjetas, tcCrearCompra, tcEliminarCompraInterna, tcBuscarCompraPorId, tcCrearPago, tcEliminarPagoInterna, _tcPoblarSelectCajita, abrirNuevaTarjeta, abrirEditarTC, tcSelColor, guardarTC, eliminarTC, _tcPanelPc, _tcMarcarActiva, _tcCerrarDetalle, renderTCScreen, renderTCDashboard, abrirCompraTC, confirmarCompraTC, abrirCargoEspecialTC, confirmarCargoEspecialTC, abrirPagarTC, ptcSetMonto, ptcActualizarPreview, confirmarPagarTC, abrirDetalleTCSheet, eliminarCompraTC, eliminarPagoTC });
 
 export let _tcActualId = null;
 export let _tcCompraTcId = null;
@@ -279,15 +279,12 @@ export function tcEliminarCompraInterna(tc,compraId){
   return compra;
 }
 
-// Busca una compra por id; si no la encuentra (registros de antes de
-// este refactor no siempre tenían un id enlazado del lado del gasto),
-// cae de vuelta a un match por descripción+monto sin eliminar.
-export function tcBuscarCompraPorIdOMatch(tc,compraId,desc,monto){
-  if(compraId){
-    const porId=(tc.compras||[]).find(c=>c.id===compraId&&!c.eliminado);
-    if(porId) return porId;
-  }
-  return (tc.compras||[]).find(c=>!c.eliminado&&c.desc===desc&&Math.abs((c.monto||0)-(monto||0))<1);
+// Busca una compra viva por su id. SOLO por id: toda compra o cargo que crea la app guarda el id enlazado del lado del gasto o del destino, así
+// que no hay nada que adivinar. Un emparejamiento por descripción + monto podía devolver OTRA compra idéntica (dos «Netflix» de 30.000 de meses
+// distintos) y revertir la equivocada.
+export function tcBuscarCompraPorId(tc,compraId){
+  if(!compraId) return undefined;
+  return (tc.compras||[]).find(c=>c.id===compraId&&!c.eliminado);
 }
 
 // ── Pagos: capa de datos ──────────────────────────────────────────

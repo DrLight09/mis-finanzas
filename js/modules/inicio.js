@@ -46,7 +46,7 @@ import { mesActual } from '../core/ingresos.js';
 import { calcDeudaTcPropia, calcDeudaTcPropiaDeTarjeta, calcLiquidez, calcPatrimonioDesglose, calcPatrimonioVisible } from '../core/patrimonio.js';
 import { Periodo } from '../core/periodo.js';
 import { ingresoFijoEstadoMes } from '../core/cobros.js';
-import { Deudas, _mesNombreDeKey, getDeudorSaldo, getMesadaData, tcCupoUsadoPct } from '../core/calc-helpers.js';
+import { Deudas, _mesNombreDeKey, getDeudorSaldo, getMesadaData, saldosNegativosEnEstado, tcCupoUsadoPct } from '../core/calc-helpers.js';
 import { Personas } from '../core/personas-core.js';
 import { ahorroTotalGeneral, calcCDT } from '../core/nu-calc.js';
 import { Ui } from '../core/ui.js';
@@ -128,6 +128,7 @@ export function _ctxReglas(){
     gastosFijosProgramados:()=>[...Periodo.gastosFijosProgramados(mes,hoyStr),...Periodo.gastosFijosProgramados(Periodo.mesDesplazado(mes,1),hoyStr)],
     gastosFijosSinDia:()=>Periodo.gastosFijosSinDia(mes),
     calendarioCaja:calcCalendarioCaja,
+    saldosNegativos:()=>saldosNegativosEnEstado(S),
   };
   if(typeof ingresoFijoEstadoMes==='function'){
     api.ingresosFijosAtrasados=()=>{

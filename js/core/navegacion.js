@@ -41,6 +41,9 @@ export function _sheetAccesible(overlay, id){
 }
 
 export function openSheet(id){
+  // Antes de que la persona decida algo (registrar un abono, un gasto…) se relee la nube sin esperar: si otro dispositivo ya lo registró y este
+  // no se enteró (canal suspendido, red caída un rato), llega ahora y no se registra dos veces. Tiene su propio freno de 3 s y no bloquea la hoja.
+  if (typeof window._refrescarDesdeServidor === 'function') window._refrescarDesdeServidor();
   // Ganchos registrados por los módulos (Ui.hoja, fase 'antes'). Si alguno devuelve false, la hoja no se abre.
   if(Ui.antesDeAbrirHoja(id)===false) return;
   // Si ya estaba en la pila, sacarlo para reposicionarlo al tope

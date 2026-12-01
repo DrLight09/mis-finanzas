@@ -1649,7 +1649,7 @@ function _plataComprometidaGuardarMarcados(){
         if(tc){
           // Preferir el id exacto guardado al crear la compra; si no existe
           // (registros de antes de este cambio) caer de vuelta a desc+monto.
-          const _compraVieja=tcBuscarCompraPorIdOMatch(tc, dViejo._tcCompraId, dNuevo.desc, dNuevo.monto);
+          const _compraVieja=tcBuscarCompraPorId(tc, dViejo._tcCompraId);
           if(_compraVieja) tcEliminarCompraInterna(tc, _compraVieja.id);
           delete dNuevo._tcCompraId;
           if(window.logCambio) logCambio('Revertiste cargo a '+tc.nombre+' (plata comprometida)', fmt(dNuevo.monto)+' quitado de la deuda', dNuevo.monto, 'ingreso');
@@ -1797,7 +1797,7 @@ async function _plataComprometidaEliminar(id){
             // Revertir deuda y compra de TC generada al recibir
             const tc=(S.tarjetasCredito||[]).find(x=>x.id===d.gastoTcId);
             if(tc){
-              const _compraVieja=tcBuscarCompraPorIdOMatch(tc, d._tcCompraId, d.desc, d.monto);
+              const _compraVieja=tcBuscarCompraPorId(tc, d._tcCompraId);
               if(_compraVieja) tcEliminarCompraInterna(tc, _compraVieja.id);
               // También revertir la cajita a la que se movió la plata para pagar TC
               if(d.gastoTcCajita && typeof descontarFuente==='function'){
@@ -1870,7 +1870,7 @@ async function _plataComprometidaEliminar(id){
           } else if(d.tipo==='gasto' && d.gastoOrigen==='tc' && d.gastoTcId && d.yaPague){
             const tc=(S.tarjetasCredito||[]).find(x=>x.id===d.gastoTcId);
             if(tc){
-              const _compraVieja=tcBuscarCompraPorIdOMatch(tc, d._tcCompraId, d.desc, d.monto);
+              const _compraVieja=tcBuscarCompraPorId(tc, d._tcCompraId);
               if(_compraVieja) tcEliminarCompraInterna(tc, _compraVieja.id);
             }
           }

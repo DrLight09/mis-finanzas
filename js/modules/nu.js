@@ -600,8 +600,6 @@ export function addCajita(){
   const nombre='Cajita '+(cajitasDeCuenta(cuentaId).length+1);
   S.cajitas.push({id:uid(),cuentaId,nombre,cdts:[]});Libro.hidratar(S);
   save();renderCajitas();
-  const _newId=S.cajitas[S.cajitas.length-1].id;
-  if(window.logCambio)logCambio('Creaste una cajita',nombre,0,'cajita',_newId);
 }
 
 export async function deleteCajita(id){
@@ -621,7 +619,6 @@ export async function deleteCajita(id){
   const esDeSpotify=!!(S.spotify&&S.spotify.fuenteId==='cajita:'+id);
   const ok=await confirmarEliminar({titulo:'Eliminar cajita',objeto:'"'+c.nombre+'"',detalle:[detalleCajita,esDeSpotify?'Es donde Spotify guarda su plata: tendrás que elegir otra desde Spotify.':''].filter(Boolean).join(' ')});
   if(!ok)return;
-  const nombreEl=c.nombre;
   S.cajitas=(S.cajitas||[]).filter(x=>x.id!==id);
   // Desvincular tarjetas que pagaban desde esta cajita — sin esto quedaban
   // apuntando a una cajita fantasma (mismo espíritu que eliminarTC con tcMovimientos).
@@ -629,7 +626,6 @@ export async function deleteCajita(id){
   if(S.spotify&&S.spotify.fuenteId==='cajita:'+id)S.spotify.fuenteId=''; // Spotify deja de apuntar a una cajita que ya no existe
   save();refresh();
   toast('Cajita eliminada','ok');
-  if(window.logCambio)logCambio('Eliminaste cajita "'+nombreEl+'"','',0,'eliminar');
 }
 
 export let _cdtCajitaId=null;
@@ -745,7 +741,6 @@ export function confirmarCrearCDT(){
   save();
   closeSheet('crear-cdt');
   refresh();
-  if(window.logCambio)logCambio('Invertiste en un CDT en "'+c.nombre+'"',fmt(montoFinal)+' al '+String(tasa).replace('.',',')+' % EA · vence '+vence,montoFinal,'ahorro',c.id);
   toast(`CDT creado por ${fmt(montoFinal)} al ${String(tasa).replace('.',',')}% EA — se libera el ${vence}`,'ok',4000);
 }
 
@@ -762,7 +757,6 @@ export async function liberarCDTManual(cajitaId,cdtId){
   c.fecha=hoy();
   c.cdts=(c.cdts||[]).filter(x=>x.id!==cdtId);
   refresh();save();
-  if(window.logCambio)logCambio('Cerraste CDT en "'+c.nombre+'"','Capital '+fmt(cdt.monto)+' + intereses acreditados',k.val,'ingreso',c.id);
   toast(`CDT cerrado — ${fmt(k.val)} acreditados a "${c.nombre}"`,'ok',4000);
 }
 
@@ -822,7 +816,6 @@ export async function confirmarCobrarCDT(){
   c.cdts=(c.cdts||[]).filter(x=>x.id!==cdtId);
   closeSheet('cobrar-cdt');
   refresh();save();
-  if(window.logCambio)logCambio('Cobraste CDT de "'+c.nombre+'"','Valor real acreditado a la cajita',valorReal,'ingreso',c.id);
   toast('CDT cobrado — '+fmt(valorReal)+' acreditados a "'+c.nombre+'"','ok',4000);
   // Si este CDT venía de la cola de vencimientos automáticos, sacarlo y seguir
   // con el siguiente pendiente (si hay más vencidos esperando confirmación).
@@ -890,7 +883,6 @@ export function guardarCDT(cajitaId,cdtId){
   save();
   closeSheet('crear-cdt');
   refresh();
-  if(window.logCambio)logCambio('Editaste CDT en "'+c.nombre+'"','Tasa o fechas modificadas',0,'editar',cajitaId);
   toast('CDT actualizado','ok',3000);
 }
 
@@ -1043,7 +1035,6 @@ export function _renderDetalleCajita(c){
       clearTimeout(_renameTimer);
       _renameTimer=setTimeout(()=>{
         if(nameInput.value&&nameInput.value!==_nombreAntes){
-          if(window.logCambio)logCambio('Renombraste cajita a "'+nameInput.value+'"',_nombreAntes?'antes: '+_nombreAntes:'',0,'editar',c.id);
           _nombreAntes=nameInput.value;
         }
       },1200);
@@ -1376,12 +1367,10 @@ export function confirmarNuMovimiento() {
   materializarIntereses(cajita);
 
   if (_nuMovimientoTipo === 'entrada') {
-    const descFinal = registrarEntradaConApertura(_nuMovimientoCajitaSel, v, fecha, desc, esApertura, nota);
-    if (window.logCambio) logCambio('Agregaste dinero en ' + (cajita.nombre || 'cajita'), descFinal, v, 'ingreso', cid);
+    registrarEntradaConApertura(_nuMovimientoCajitaSel, v, fecha, desc, esApertura, nota);
     toast(fmt(v) + (esApertura ? ' registrado como saldo inicial en ' : ' agregado a ') + (cajita.nombre || 'cajita'), 'ok');
   } else {
     registrarSalida(_nuMovimientoCajitaSel, v, fecha, desc, nota);
-    if (window.logCambio) logCambio('Retiraste dinero de ' + (cajita.nombre || 'cajita'), desc, v, 'gasto', cid);
     toast('− ' + fmt(v) + ' de ' + (cajita.nombre || 'cajita') + ' — ' + desc, 'salida');
   }
 

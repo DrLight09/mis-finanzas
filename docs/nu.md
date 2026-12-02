@@ -97,8 +97,8 @@ S.cajitas = [
         // CDT — al cobrarlo (`confirmarCobrarCDT`), el valor real se
         // acredita directo a `c.saldo` y el CDT se saca del array con
         // `c.cdts = c.cdts.filter(x=>x.id!==cdtId)`. Un CDT "cobrado" no
-        // queda registrado como tal en ningún lado del modelo — el único
-        // rastro es la entrada de `logCambio` ("Cobraste CDT de...").
+        // queda registrado como tal en ningún lado del modelo — en el modelo
+        // no queda ninguna marca de que se cobró.
       }
     ]
   }

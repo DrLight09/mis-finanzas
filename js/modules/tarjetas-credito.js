@@ -872,7 +872,6 @@ export function confirmarPagarTC(){
 
   closeSheet('pagar-tc');
   save();refresh();renderTCScreen();
-  if(window.logCambio)logCambio('Pagaste tarjeta '+tc.nombre,'',monto,'abono');
   toast('Pago registrado — deuda restante: '+fmt(tc.deuda),'ok',3000);
 }
 

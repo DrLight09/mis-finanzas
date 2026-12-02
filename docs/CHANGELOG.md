@@ -33,6 +33,18 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-02 — Limpieza de código muerto y una sola rehidratación del estado
+
+**Probado: `node --test` (1372), lint (0 errores, 18 avisos como antes), `tsc`, los tres humos, `npm run navegador` (Chromium real, axe incluido), `saldos`, `buscador`, `archivar`, 56 escenarios y su coherencia. NO probado en celular ni con Firebase real.**
+
+- **Una persona archivada que recibía plata no se reabría en la app real.** La reapertura vivía dentro de `setEstado`, que solo usa `conEstadoAislado` (estados temporales); cargar, importar un respaldo y fusionar con la nube reemplazaban `S` sin pasar por ahí. Ahora `hidratarEstado(estado)` (`js/core/persistencia.js`) hace las dos cosas —derivar el saldo del libro y reabrir archivadas con saldo— y lo llaman los cuatro caminos reales (`load`, `_reemplazarDatos`, `_aplicarFusion`, `_applyCloudData`). `setEstado` ya no reabre nada en un estado temporal. `scripts/pruebas-archivar.js` comprobaba la reapertura con `setEstado` (por eso nunca avisó del fallo): ahora usa `hidratarEstado`. Pruebas nuevas en `tests/personas-core.test.js`.
+- **`logCambio` eliminado.** Era un no-op definido en un módulo lazy; había 43 bloques que construían textos para un feed que ya lee `S`. Quitados con el analizador de sintaxis, y con ellos 5 variables que solo servían para el log.
+- **`entrarEnCuenta`/`sacarDeCuenta`** (`js/core/cuenta-efectos.js`): Mesada e Ingresos fijos tenían la misma pareja espejo + entrada del libro copiada; ahora es una sola. Préstamos y Spotify no se tocaron (su libro apunta al id del movimiento y el orden varía; ver `docs/libro-de-movimientos.md` §7).
+- **`S.transferencias`** declarada en el estado inicial (se creaba de forma perezosa en dos archivos).
+- **Un solo códec del payload:** `scripts/notificaciones/run.js` carga `js/core/payload-codec.js` (la copia en CommonJS se borró). La prueba de paridad pasó a comprobar que el runner usa ese archivo y que la copia no existe.
+- **`lazy-loader.js`:** de 330 a 135 líneas; los comentarios dicen cómo es hoy, no cómo se llegó.
+- **Renombre:** la variable `spotify` en los repartos de gastos entre cuentas pasó a `parte` (`cuentas.js`, `movimientos.js`).
+
 ## 2026-11-30 — Pruebas que dependían del día en que se corrían
 
 **Probado: suite completa con el reloj simulado en 6 fechas (30 nov desde las 7 p. m. hora Colombia, 31 dic, 1 ene, 28 feb 2027, 1 mar 2027 y 29 feb 2028): 1338 de 1338 en las cinco primeras; la sexta destapó `secuencias-libro` y quedó arreglada (16 de 16).**

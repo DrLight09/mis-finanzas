@@ -17,7 +17,7 @@
    toast, dialogo, openSheet, closeSheet, showScreen, sumarFuente,
    descontarFuente, getFuentesSinTC, getFuentes, fuenteLabel,
    fuenteBadgeClass, poblarFuente, opcionesCuenta,
-   abrirDetalleMovimiento, logCambio, Formulario, calcC — y del motor
+   abrirDetalleMovimiento, Formulario, calcC — y del motor
    genérico de diferencial (diffRegistrarInstancia/diffToggle/
    diffResumen/diffReset/diffEstaAbierto/diffCalcular/diffAplicar) y
    de split (crearSplitWidget/splitToggle/splitAgregarRow/splitGetData/
@@ -55,7 +55,7 @@ import { abrirDetalleMovimiento } from '../core/movimientos.js';
 import { mostrarAlertaFuente } from '../core/formularios-ui.js';
 import { Ui } from '../core/ui.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _prestMontoSalida, _updatePrestSplitResumen, _deudaCuentasDe, _deudaOperacionesPosteriores, _deudaTieneCuentaAfectada, _verificarIntegridadSaldoDeudor, _revertirDestinoAbono, _revertirDestinosAbono, _getOrCrearHistorico, getGrupoSaldo, _gruposAbiertos, _autoCerrarGruposEnCero, _crearGrupoDeudor, _autoGrupoIdMovimiento, _resolverGrupoIdMovimiento, _resolverGrupoIdSel, _colorDeuda, _renderListaDeudas, renderDeudoresList, renderMisDeudasList, _htmlHistorialPorGrupos, _pintarEncabezadoDeuda, _mostrarPanelPrestamos, _marcarPersonaActivaEnListas, _abrirPersonaPorDefectoPrestamos, abrirDeudor, _abrirPerfilDesdeDeudor, volverDeudores, eliminarDeudorActual, _prEnsureAlcancia, _revertirMovimientoDeudor, _revertirMovimientoDeudorImpl, eliminarMovimientoDeudor, initMovimientoSheet, _movimientoTieneEncargoVinculado, _movimientoEsPerdon, toggleMovimientoPerdon, _initMovimientoGrupoSelector, _initGrupoSelector, confirmarMovimiento, _planErr, _errMonto, _errSumaCuentas, _errFilaSinCuenta, _mostrarErrorPlan, _planMovimiento, _aplicarMovimiento, _aplicarPerdon, _planPrestamo, _aplicarPrestamo, _planExtra, _aplicarExtraPartes, _planAbonoEncargo, _aplicarAbonoEncargo, _planAbonoNormal, _aplicarAbonoNormal, _confirmarMovimientoInterno, toggleDesdeEncargo, onChangeMovimiento_encargo_sel, onChangeMovimiento_encargo_cuenta, _actualizarEncargoPreview, _onMovimientoMontoInput, abonoSplitResumen, toggleExtraSection, extAddParte, extDelParte, extSetTipo, extSetMonto, extSetCuenta, extSetDesc, extSetQuien, extRenderPartes, extResumenPartes, _pintarTabPrestamos, cambiarTabPrestamos, abrirMiDeuda, volverMisDeudas, _misDeudasEl, _misDeudasEsPerdon, _misDeudasExtra, _misDeudasTotalCuentas, _updateMisDeudasSplitResumen, _misDeudasTitulo, toggleMisDeudasExtra, toggleMisDeudasPerdon, abrirMovimientoMiDeuda, _planMovimientoMiDeuda, _aplicarMovimientoMiDeuda, confirmarMovimientoMiDeuda, _revertirMovimientoMiDeuda, _revertirMovimientoMiDeudaImpl, eliminarMovimientoMiDeuda, eliminarMiDeuda, _actualizarBtnPrestamoTC, abrirSheetPrestamoTC, confirmarPrestamoTC, _resetEncargoCuentaSplitToggleStyle, _abonoEncargoCuentaSplitPreview, editarDeudorActual, _abrirSheetNuevaPersona, _abrirPerfilDesdeDeudorActual, _abrirSheetNuevoPrestamo, _abrirSheetAbono, _abrirSheetPagoCompleto, _abrirSheetNuevaDeuda, _abrirMovimientoMiDeudaRecibido, _abrirMovimientoMiDeudaPago, _confirmarMovimientoConGuard, _irADeudor, _abrirPerfilDesdeMiDeuda, _abrirPerfilDesdeMiDeudaActual, _irAMiDeuda, editarMiDeudaActual, guardarEditarMiDeuda, _onSelPersonaMeDeben, _onSelPersonaYoDebo });
+exponerGlobales({ _alternarArchivadosDeudas, _prestMontoSalida, _updatePrestSplitResumen, _deudaCuentasDe, _deudaOperacionesPosteriores, _deudaTieneCuentaAfectada, _verificarIntegridadSaldoDeudor, _revertirDestinoAbono, _revertirDestinosAbono, _getOrCrearHistorico, getGrupoSaldo, _gruposAbiertos, _autoCerrarGruposEnCero, _crearGrupoDeudor, _autoGrupoIdMovimiento, _resolverGrupoIdMovimiento, _resolverGrupoIdSel, _colorDeuda, _renderListaDeudas, renderDeudoresList, renderMisDeudasList, _htmlHistorialPorGrupos, _pintarEncabezadoDeuda, _mostrarPanelPrestamos, _marcarPersonaActivaEnListas, _abrirPersonaPorDefectoPrestamos, abrirDeudor, _abrirPerfilDesdeDeudor, volverDeudores, eliminarDeudorActual, _prEnsureAlcancia, _revertirMovimientoDeudor, _revertirMovimientoDeudorImpl, eliminarMovimientoDeudor, initMovimientoSheet, _movimientoTieneEncargoVinculado, _movimientoEsPerdon, toggleMovimientoPerdon, _initMovimientoGrupoSelector, _initGrupoSelector, confirmarMovimiento, _planErr, _errMonto, _errSumaCuentas, _errFilaSinCuenta, _mostrarErrorPlan, _planMovimiento, _aplicarMovimiento, _aplicarPerdon, _planPrestamo, _aplicarPrestamo, _planExtra, _aplicarExtraPartes, _planAbonoEncargo, _aplicarAbonoEncargo, _planAbonoNormal, _aplicarAbonoNormal, _confirmarMovimientoInterno, toggleDesdeEncargo, onChangeMovimiento_encargo_sel, onChangeMovimiento_encargo_cuenta, _actualizarEncargoPreview, _onMovimientoMontoInput, abonoSplitResumen, toggleExtraSection, extAddParte, extDelParte, extSetTipo, extSetMonto, extSetCuenta, extSetDesc, extSetQuien, extRenderPartes, extResumenPartes, _pintarTabPrestamos, cambiarTabPrestamos, abrirMiDeuda, volverMisDeudas, _misDeudasEl, _misDeudasEsPerdon, _misDeudasExtra, _misDeudasTotalCuentas, _updateMisDeudasSplitResumen, _misDeudasTitulo, toggleMisDeudasExtra, toggleMisDeudasPerdon, abrirMovimientoMiDeuda, _planMovimientoMiDeuda, _aplicarMovimientoMiDeuda, confirmarMovimientoMiDeuda, _revertirMovimientoMiDeuda, _revertirMovimientoMiDeudaImpl, eliminarMovimientoMiDeuda, eliminarMiDeuda, _actualizarBtnPrestamoTC, abrirSheetPrestamoTC, confirmarPrestamoTC, _resetEncargoCuentaSplitToggleStyle, _abonoEncargoCuentaSplitPreview, editarDeudorActual, _abrirSheetNuevaPersona, _abrirPerfilDesdeDeudorActual, _abrirSheetNuevoPrestamo, _abrirSheetAbono, _abrirSheetPagoCompleto, _abrirSheetNuevaDeuda, _abrirMovimientoMiDeudaRecibido, _abrirMovimientoMiDeudaPago, _confirmarMovimientoConGuard, _irADeudor, _abrirPerfilDesdeMiDeuda, _abrirPerfilDesdeMiDeudaActual, _irAMiDeuda, editarMiDeudaActual, guardarEditarMiDeuda, _onSelPersonaMeDeben, _onSelPersonaYoDebo });
 
 /* ---- PRÉSTAMO CON ORIGEN DIVIDIDO ----
    Migrado al motor genérico de split.js (crearSplitWidget/splitToggle/
@@ -404,19 +404,31 @@ export const _UI_LISTA = {
 // Color de una deuda: sale de la persona (Personas.color); la deuda no guarda copia.
 export function _colorDeuda(d) { return Personas.color(d.personaId); }
 
+// Las personas archivadas se ocultan de estas listas (como en Personas) SOLO si están en cero: archivar exige cero, pero un respaldo o
+// un movimiento llegado de otro dispositivo puede dejar plata a una persona archivada, y plata nunca se esconde.
+const _verArchivados = { favor: false, contra: false };
+const _estaArchivada = d => { const p = Personas.obtener(d.personaId); return !!(p && p.archivada) && Math.abs(Deudas.saldo(d)) < Deudas.TOL_FINO; };
+export function _alternarArchivadosDeudas(dir) { _verArchivados[dir] = !_verArchivados[dir]; _renderListaDeudas(dir); }
+
 export function _renderListaDeudas(dir) {
   const ui = _UI_LISTA[dir];
   const el = document.getElementById(ui.el);
   if (!el) return;
+  const todas = Deudas.lista(dir);
+  const archivadas = todas.filter(_estaArchivada);
+  const activas = todas.filter(d => !_estaArchivada(d));
   // Mayor a menor: a quien más le debes / quien más te debe primero; saldados y a favor de la otra parte, después.
-  const list = [...Deudas.lista(dir)].sort((a, b) => Deudas.saldo(b) - Deudas.saldo(a));
+  const list = [...activas, ...(_verArchivados[dir] ? archivadas : [])].sort((a, b) => Deudas.saldo(b) - Deudas.saldo(a));
   if ((dir === 'favor')) _actualizarMasPersonasSub();
   // El estado vacío ya trae su botón: el de pie solo aparece cuando hay personas.
-  mostrarSi(document.getElementById(ui.btnPie), list.length > 0);
+  mostrarSi(document.getElementById(ui.btnPie), todas.length > 0);
   // Lo mismo con el título de la sección: sin personas, el estado vacío ya explica de qué va; el título aparece al agregar la primera.
-  mostrarSi(document.getElementById(ui.titulo), list.length > 0);
+  mostrarSi(document.getElementById(ui.titulo), todas.length > 0);
+  const botonArchivados = archivadas.length
+    ? html`<button type="button" class="btn btn-ghost" ${raw(Events.attr('prestado:alternarArchivados', dir))}>${_verArchivados[dir] ? 'Ocultar archivados' : 'Ver archivados (' + archivadas.length + ')'}</button>`
+    : '';
   if (!list.length) {
-    el.innerHTML = emptyState(ui.vacioIcono, ui.vacioTitulo, ui.vacio, 'Agregar persona', { action: ui.btnAccion });
+    el.innerHTML = (activas.length || archivadas.length ? '' : emptyState(ui.vacioIcono, ui.vacioTitulo, ui.vacio, 'Agregar persona', { action: ui.btnAccion })) + botonArchivados;
     return;
   }
   el.innerHTML = html`${list.map(d => {
@@ -436,14 +448,14 @@ export function _renderListaDeudas(dir) {
             <div class="row-amount ${raw(ui.claseMonto(saldo))}">${ui.monto(saldo)}</div>
           </div>
           <div class="pr-fila-sb pr-mt-3">
-            <div class="row-sub">${ui.sub(saldo)}</div>
+            <div class="row-sub">${_estaArchivada(d) ? 'Archivada · ' : ''}${ui.sub(saldo)}</div>
             ${ultimoMovimiento ? html`<span class="pr-fecha">${ultimoMovimiento.fecha}</span>` : ''}
           </div>
         </div>
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2" stroke-linecap="round" class="pr-chevron" ${raw(Events.attr(ui.abrir, d.id))}><polyline points="9 18 15 12 9 6"/></svg>
       </div>
     </div>`;
-  })}`;
+  })}${botonArchivados}`;
 }
 export function renderDeudoresList() { _renderListaDeudas('favor'); }
 export function renderMisDeudasList() { _renderListaDeudas('contra'); }
@@ -1563,15 +1575,11 @@ export function _confirmarMovimientoInterno() {
   const plan = _planMovimiento();
   if (plan.silencio) return;
   if (plan.error) { _mostrarErrorPlan(plan.error); return; }
-  const { d, monto, perdon, tipo, encargo, extraMonto } = plan;
+  const { d, monto, perdon, encargo, extraMonto } = plan;
   const perdonTodo = perdon && Math.abs(monto - plan.saldoAntes) <= Deudas.TOL_FINO;
   _aplicarMovimiento(plan);
 
   // Log cambio
-  if (window.logCambio) {
-    if (encargo) logCambio(`Abono de ${escHtml(Personas.nombre(d.personaId))} vía encargo de ${escHtml(Personas.nombre(encargo.personaId))}`, Personas.nombre(d.personaId), monto, 'abono');
-    else logCambio(tipo === 'prestamo' ? 'Prestaste a ' + Personas.nombre(d.personaId) : (perdon ? (perdonTodo ? 'Perdonaste la deuda de ' : 'Perdonaste parte de la deuda de ') + Personas.nombre(d.personaId) : 'Registraste abono de ' + Personas.nombre(d.personaId)), Personas.nombre(d.personaId), monto, tipo === 'prestamo' ? 'prestamo' : 'abono');
-  }
   _autoCerrarGruposEnCero(d);
   _verificarIntegridadSaldoDeudor(d, plan.saldoAntes, plan.deltaEsperado);
   save(); refresh(); closeSheet('registrar-movimiento');
@@ -2644,6 +2652,7 @@ Events.registerAll('prestado', {
   // Me deben
   cambiarTabPrestamos: cambiarTabPrestamos,
   abrirDeudor: abrirDeudor,
+  alternarArchivados: _alternarArchivadosDeudas,
   abrirPerfilDeudor: _abrirPerfilDesdeDeudor,
   abrirPerfilDeudorActual: _abrirPerfilDesdeDeudorActual,
   volverDeudores: volverDeudores,

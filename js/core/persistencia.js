@@ -9,7 +9,7 @@ import { S, hoy, setEstado } from './estado.js';
 import { Libro, _cuentasArr } from './cuentas-fuentes.js';
 import { Personas } from './personas-core.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ fmtInput, setMoneyInput, claseEfectivaMovimiento, movimientosSinClase, aplicarMigraciones, _ensureSpotify, registrarSonda, conEstadoAislado, load, parseMoney, parsePct, save });
+exponerGlobales({ fmtInput, setMoneyInput, claseEfectivaMovimiento, movimientosSinClase, aplicarMigraciones, _ensureSpotify, registrarSonda, conEstadoAislado, hidratarEstado, load, parseMoney, parsePct, save });
 
 /* ---- LOAD / SAVE ---- */
 export function fmtInput(n){
@@ -127,6 +127,13 @@ export function conEstadoAislado(estado, fn){
   return r;
 }
 
+// Único punto de «el contenido de S acaba de cambiar de golpe» (cargar, importar, restaurar, fusionar con la nube): deriva el saldo del
+// libro y reabre a las personas archivadas que traen plata pendiente. Devuelve los ids de las personas reabiertas.
+export function hidratarEstado(estado){
+  Libro.hidratar(estado);
+  return Personas.reabrirConPendientes(estado);
+}
+
 export function load(){
   // Firebase version: datos ya cargados en S por _firebaseLoadData()
   // Solo inicializamos campos faltantes y sincronizamos el DOM
@@ -138,7 +145,7 @@ export function load(){
   if(!S.movimientos)S.movimientos=[];
   if(!Array.isArray(S.libro))S.libro=[];
   _cuentasArr(); // garantiza que S.cuentas sea un arreglo (ver "CUENTAS: MODELO ÚNICO")
-  Libro.hidratar(S); // el saldo de cuentas y cajitas se deriva del libro (no se guarda)
+  hidratarEstado(S); // el saldo de cuentas y cajitas se deriva del libro (no se guarda)
   if(!S.catsVar)S.catsVar=[];
   if(!S.catsFijo)S.catsFijo=[];
   if(!S.patrimonioHistorial)S.patrimonioHistorial=[];

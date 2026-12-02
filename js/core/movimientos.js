@@ -739,7 +739,7 @@ export async function _eliminarMovimientoImpl(btn) {
       } else if (g.splits && g.splits.length) {
         // Gasto dividido entre varias cuentas (`fuente` vacío): se devuelve cada parte a su cuenta, igual que deleteGastoVar() en
         // gastos.js. Antes esta rama no las devolvía y la plata se perdía al borrar desde la cuenta o desde el feed.
-        g.splits.forEach(spotify => { if (spotify.fuente) sumarFuente(spotify.fuente, spotify.monto || 0, _origenLibroMovimiento(movimientoId, true)); });
+        g.splits.forEach(parte => { if (parte.fuente) sumarFuente(parte.fuente, parte.monto || 0, _origenLibroMovimiento(movimientoId, true)); });
       }
       // Bug fix: si era pago de gasto fijo, desmarcar como pagado
       if(g.esPagoGastoFijo && g.gastoFijoId){

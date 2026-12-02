@@ -66,6 +66,9 @@ jobs:
       - name: Buscador global (navegador real)
         run: npm run buscador
 
+      - name: Archivar personas (navegador real)
+        run: npm run archivar
+
       # Escenarios de Inicio en la página real (56 estados generados con la fecha de hoy) y coherencia de la conciliación de Análisis.
       - name: Escenarios de Inicio (navegador real)
         run: npm run escenarios

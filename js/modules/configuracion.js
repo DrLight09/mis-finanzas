@@ -37,7 +37,7 @@ import { CATS_FIJO_DEFAULT, CATS_VAR_DEFAULT, S, fmt, getCatsFijo, getCatsVar, h
 import { compararResumenes, resumirDatos } from '../core/resumen-datos.js';
 import { _fechaSafe, avisarNoSePuede, confirmarEliminar, dialogo, toast } from '../core/dialogos.js';
 import { botonEliminarFila, pedirPinAntesDe } from '../core/utilidades-ui.js';
-import { SCHEMA_BASE, SCHEMA_VERSION_ACTUAL, aplicarMigraciones, save } from '../core/persistencia.js';
+import { SCHEMA_BASE, SCHEMA_VERSION_ACTUAL, aplicarMigraciones, hidratarEstado, save } from '../core/persistencia.js';
 import { Loader } from '../core/lazy-loader.js';
 import { refresh } from '../core/refresh.js';
 import { _esGastoVarNoReal } from '../core/ingresos.js';
@@ -390,7 +390,7 @@ export async function _reemplazarDatos(data,motivoPin,msgOk){
   // Reemplazar CONTENIDO de S sin romper la referencia de window.S
   Object.keys(S).forEach(k => delete S[k]);
   Object.assign(S, data);
-  Libro.hidratar(S); // un respaldo viejo con `saldo` guardado queda explicado en el libro (ajuste «Saldo importado»)
+  hidratarEstado(S); // un respaldo viejo con `saldo` guardado queda explicado en el libro (ajuste «Saldo importado»); una persona archivada con plata se reabre
   // Repintar YA la pantalla activa con los datos recién importados — sin esto,
   // S ya tiene los datos nuevos pero la UI sigue mostrando lo que había antes
   // de importar hasta que el location.reload() de más abajo confirme el guardado.

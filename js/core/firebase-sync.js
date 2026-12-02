@@ -276,7 +276,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
     const f = JSON.parse(textoFusionado);
     Object.keys(window.S).forEach(k => { if (!(k in f)) delete window.S[k]; });
     Object.assign(window.S, f);
-    if (window.Libro) window.Libro.hidratar(window.S); // el saldo no viaja en el estado: sale del libro ya fusionado
+    if (window.hidratarEstado) window.hidratarEstado(window.S); // el saldo no viaja en el estado: sale del libro ya fusionado (y reabre personas archivadas con plata)
     window._lastSavedPayload = JSON.stringify(JSON.parse(remotoTxt));
   }
   // Tras fusionar: si el estado resultante tiene un cierre de períodos y algún lado no lo tenía, ese lado pudo crear registros de meses ya
@@ -845,7 +845,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
           estado = 'empty';
         } else {
           Object.assign(window.S, cloudData);
-          if (window.Libro) window.Libro.hidratar(window.S);
+          if (window.hidratarEstado) window.hidratarEstado(window.S);
           // La migración y auto-sanación de tarjetas de crédito ahora vive en
           // tcNormalizarTarjetas(), que se ejecuta en cada refresh() — no hace
           // falta un parche puntual aquí.

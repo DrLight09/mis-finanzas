@@ -38,8 +38,8 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import { exponerGlobales, exponerVariables } from './puente.js';
-import { Libro, descontarFuente, sumarFuente } from './cuentas-fuentes.js';
-import { borrarMovimientoEspejo, registrarMovimientoEspejo } from './cuenta-efectos.js';
+import { Libro } from './cuentas-fuentes.js';
+import { entrarEnCuenta, sacarDeCuenta } from './cuenta-efectos.js';
 import { S, hoy, uid } from './estado.js';
 import { mesActual } from './ingresos.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
@@ -51,17 +51,11 @@ export const _origenLibroCobro = Libro.origen('ingreso-fijo');
 export const COBRO_MES_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 export function _cobroEntrar(destino, monto, fecha, desc) {
-  if (!destino || !monto) return null;
-  // El espejo se crea primero para que el libro apunte a su id (el orden no afecta al saldo).
-  const movimientoId = registrarMovimientoEspejo({ cuenta: destino, flujo: 'entrada', monto, fecha, desc, origen: 'Ingreso fijo' });
-  sumarFuente(destino, monto, _origenLibroCobro(movimientoId || undefined));
-  return movimientoId;
+  return entrarEnCuenta({ cuenta: destino, monto, fecha, desc, origen: 'Ingreso fijo', origenLibro: _origenLibroCobro });
 }
 
 export function _cobroSacar(destino, monto, movimientoId) {
-  if (!destino) return;
-  descontarFuente(destino, monto, _origenLibroCobro(movimientoId, true));
-  borrarMovimientoEspejo(destino, movimientoId);
+  sacarDeCuenta({ cuenta: destino, monto, movimientoId, origenLibro: _origenLibroCobro });
 }
 
 export function ingresoFijoPorId(id, estado) {

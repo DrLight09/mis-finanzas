@@ -340,7 +340,6 @@ export async function crearCuenta(){
   save();refresh();
   closeSheet('nueva-cuenta');
   toast(`Cuenta "${nombre}" creada`,'ok');
-  if(window.logCambio)logCambio('Creaste cuenta "'+nombre+'"','',saldo||0,'cajita');
   // Primer uso: lo normal es tener más de una (banco + efectivo…), así que se ofrece seguir sin tener que buscar el botón.
   if(eraLaPrimera){
     const otra=await dialogo('Cuenta creada','¿Quieres agregar otra cuenta ahora? (por ejemplo tu efectivo u otro banco)','Agregar otra',false);
@@ -577,7 +576,6 @@ export async function archivarCuenta(id){
   save();refresh();
   volverSelector();
   toast(`Cuenta "${c.nombre}" archivada`,'ok');
-  if(window.logCambio)logCambio('Archivaste cuenta "'+c.nombre+'"','',0,'editar');
 }
 
 export function reactivarCuenta(id){
@@ -651,7 +649,6 @@ export function editarCuenta(id){
       // Volver a abrir la cuenta con datos actualizados
       abrirCuenta(fuenteDeCuenta(id));
       toast(`Cuenta "${nombre}" actualizada`,'ok');
-      if(window.logCambio)logCambio('Editaste cuenta "'+nombre+'"','',0,'editar');
       // Resetear estado del sheet
       _resetSheetNuevaCuenta();
     };
@@ -811,10 +808,10 @@ export function getMovimientosCuenta(tipo) {
     // Gasto dividido entre varias cuentas: `g.fuente` queda vacío (ver addGastoVar en gastos.js) y cada parte salió de su cuenta,
     // así que cada cuenta muestra SU parte (con las otras cuentas en el detalle). Antes no coincidía con ninguna y no se veía en ninguna.
     if (!g.fuente && g.splits && g.splits.length) {
-      g.splits.forEach(spotify => {
-        if (!spotify.fuente || !spotify.monto || !coincide(spotify.fuente)) return;
-        const otras = g.splits.filter(o => o !== spotify && o.fuente).map(o => ({ fuente: o.fuente, monto: -o.monto }));
-        movimientos.push({ tipo: 'gasto', fecha: g.fecha, desc: g.desc, monto: -spotify.monto, cat: g.cat, fuente: spotify.fuente, nota: g.nota, _idx: _idx++, _movimientoId: g.id, _fuenteOrigen: spotify.fuente, _origen: 'Gastos', _otrasCuentas: otras.length ? otras : null, _secundario: false, _origenSeccion: '', _alcanciaOculto: false });
+      g.splits.forEach(parte => {
+        if (!parte.fuente || !parte.monto || !coincide(parte.fuente)) return;
+        const otras = g.splits.filter(o => o !== parte && o.fuente).map(o => ({ fuente: o.fuente, monto: -o.monto }));
+        movimientos.push({ tipo: 'gasto', fecha: g.fecha, desc: g.desc, monto: -parte.monto, cat: g.cat, fuente: parte.fuente, nota: g.nota, _idx: _idx++, _movimientoId: g.id, _fuenteOrigen: parte.fuente, _origen: 'Gastos', _otrasCuentas: otras.length ? otras : null, _secundario: false, _origenSeccion: '', _alcanciaOculto: false });
       });
       return;
     }
@@ -1227,7 +1224,6 @@ export function confirmarAgregarDinero(){
   save();
   closeSheet('agregar-dinero');
   refresh();
-  if(window.logCambio){const _fLabel=fuenteLabel(agregarDineroFuente);const _accion=esApertura?'Saldo inicial en '+_fLabel:'Agregaste dinero en '+_fLabel;const _cjId=agregarDineroFuente&&Fuente.esCajita(agregarDineroFuente)?agregarDineroFuente.split(':')[1]:null;logCambio(_accion,descFinal||'',v,'ingreso',_cjId);}
   agregarDineroFuente='';
 toast(fmt(v) + (esApertura?' registrado como saldo inicial':' agregado — ' + descFinal), 'ok');
 }
@@ -1282,7 +1278,6 @@ export function confirmarAgregarDineroMenu(){
   save();
   closeSheet('agregar-dinero-menu');
   refresh();
-  if(window.logCambio){const _fLabel=fuenteLabel(fuente);const _cjId2=fuente&&Fuente.esCajita(fuente)?fuente.split(':')[1]:null;logCambio('Agregaste dinero en '+_fLabel,desc,v,'ingreso',_cjId2);}
   toast(fmt(v) + ' agregado — ' + desc, 'ok');
 }
 
@@ -1456,7 +1451,6 @@ export function confirmarRestarDinero(){
   registrarSalida(rdFuente,v,fecha,desc,nota);
   save();refresh();
   closeSheet('restar-dinero');
-  if(window.logCambio){const _fLabel=fuenteLabel(rdFuente);const _cjId3=rdFuente&&Fuente.esCajita(rdFuente)?rdFuente.split(':')[1]:null;logCambio('Retiraste dinero de '+_fLabel,desc,v,'gasto',_cjId3);}
   rdFuente='';
   toast('− '+fmt(v)+' retirado — '+desc,'salida');
 }

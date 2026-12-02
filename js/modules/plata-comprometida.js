@@ -762,9 +762,6 @@ function _plataComprometidaGuardar(){
   _plataComprometidaEditId = null;
   _plataComprometidaDestinosTmp = [];
 
-  if(window.logCambio) logCambio(
-    (_plataComprometidaEditId?'Editaste':'Registraste')+' plata comprometida: "'+desc+'"', '', monto, 'ingreso'
-  );
 
   // Agregar a "Necesita atención" si llega pronto
   renderAttencion();
@@ -1005,7 +1002,6 @@ function _destinoNuevoConfirmar(){
       sumarFuente(cuentaId, -monto, _origenLibroPlataComprometida(destinoId));
       if(!S.movimientos) S.movimientos = [];
       S.movimientos.push({ id:uid(), tipo:'salida', fuente:cuentaId, monto, fecha:hoy(), desc:'Adelanto comprometido: '+desc });
-      if(window.logCambio) logCambio('Adelantaste plata de '+fuenteTexto(cuentaId), fmt(monto)+' — será repuesto al llegar el ingreso', monto, 'gasto');
       refresh();
     } catch(e){ toast('No se pudo descontar el saldo: '+e.message,'err'); }
   }
@@ -1030,7 +1026,6 @@ function _destinoNuevoConfirmar(){
         descontarFuente(gastoCajita, monto, _origenLibroPlataComprometida(destinoId));
         if(!S.movimientos) S.movimientos = [];
         S.movimientos.push({ id:uid(), tipo:'salida', fuente:gastoCajita, monto, fecha:hoy(), desc:'Pago: '+desc });
-        if(window.logCambio) logCambio('Pagaste '+desc, fmt(monto)+' de '+fuenteTexto(gastoCajita), monto, 'gasto');
         refresh();
       } catch(e){ toast('No se pudo descontar el saldo: '+e.message,'err'); }
     } else if(gastoOrigen === 'tc' && gastoTcId){
@@ -1041,7 +1036,6 @@ function _destinoNuevoConfirmar(){
             cat:'Plata comprometida', nota:'Favor — cubierto por ingreso comprometido',
             _desdePlataComprometida:true, _esFavor:true});
           _tcCompraIdInicial = _compraTc.id;
-          if(window.logCambio) logCambio('Gasto cargado a '+tc.nombre+' (plata comprometida — favor)', fmt(monto)+' sumado a la deuda', monto, 'gasto');
           refresh();
         }
       } catch(e){ toast('No se pudo cargar el gasto a la tarjeta: '+e.message,'err'); }
@@ -1334,7 +1328,6 @@ function _plataComprometidaConfirmarRecibir(){
             if(!S.movimientos) S.movimientos = [];
             // _esReposicionPlataComprometida:true → excluido del análisis de tendencia (no es ingreso nuevo, es devolución)
             S.movimientos.push({id:uid(), tipo:'entrada', fuente:cuenta, monto:d.monto, fecha, desc:'Reposición: '+item.desc, clase:'neutro', _esReposicionPlataComprometida:true, _plataComprometidaItemId:item.id});
-            if(window.logCambio) logCambio('Reposición en '+fuenteTexto(cuenta), fmt(d.monto)+' de "'+item.desc+'"', d.monto, 'ingreso');
           }
         } else {
           // Ya fue adelantada: la plata ya estaba descontada, ahora entra el arriendo y repone
@@ -1349,7 +1342,6 @@ function _plataComprometidaConfirmarRecibir(){
             if(!S.movimientos) S.movimientos = [];
             // _esReposicionPlataComprometida:true → excluido del análisis de tendencia (devolución de plata que ya salió)
             S.movimientos.push({id:uid(), tipo:'entrada', fuente:cuenta, monto:d.monto, fecha, desc:'Reposición (adelantada): '+item.desc, clase:'neutro', _esReposicionPlataComprometida:true, _plataComprometidaItemId:item.id});
-            if(window.logCambio) logCambio('Reposición (ya adelantada) en '+fuenteTexto(cuenta), fmt(d.monto)+' repuesto', d.monto, 'ingreso');
           }
         }
       }
@@ -1358,7 +1350,6 @@ function _plataComprometidaConfirmarRecibir(){
         if(deu){
           if(!deu.movimientos) deu.movimientos = [];
           deu.movimientos.push({id:uid(), tipo:'abono', monto:d.monto, fecha, nota:'Abono desde: '+item.desc, ts:Date.now()});
-          if(window.logCambio) logCambio('Registraste abono de '+Personas.nombre(deu.personaId), fmt(d.monto)+' de plata comprometida', d.monto, 'abono');
         }
       }
       else if(d.tipo === 'gasto'){
@@ -1376,7 +1367,6 @@ function _plataComprometidaConfirmarRecibir(){
                 _desdePlataComprometida:true, _esFavor:true
               });
               d._tcCompraId=_compraTc.id;
-              if(window.logCambio) logCambio('Gasto con TC "'+tc.nombre+'" registrado (favor)', fmt(d.monto)+' sumado a la deuda — cubierto por "'+item.desc+'"', d.monto, 'gasto');
             }
             // Llevar la plata a la cajita que el usuario eligió (gastoTcCajita)
             const destinoCajita = d.gastoTcCajita;
@@ -1390,7 +1380,6 @@ function _plataComprometidaConfirmarRecibir(){
               if(!S.movimientos) S.movimientos = [];
               // _esReposicionPlataComprometida:true → excluido del análisis de tendencia (es plata del ingreso comprometido, no tuya)
               S.movimientos.push({id:uid(), tipo:'entrada', fuente:destinoCajita, monto:d.monto, fecha, desc:'Para pagar TC ('+d.desc+'): '+item.desc, clase:'neutro', _esReposicionPlataComprometida:true, _plataComprometidaItemId:item.id});
-              if(window.logCambio) logCambio('Plata para pagar TC en '+fuenteTexto(destinoCajita), fmt(d.monto)+' por "'+d.desc+'"', d.monto, 'ingreso');
             }
           }
         } else if(d.gastoOrigen === 'cajita' && d.gastoCajita){
@@ -1405,7 +1394,6 @@ function _plataComprometidaConfirmarRecibir(){
             if(!S.movimientos) S.movimientos = [];
             // _esReposicionPlataComprometida:true → excluido del análisis de tendencia (repone cajita, no es ingreso nuevo)
             S.movimientos.push({id:uid(), tipo:'entrada', fuente:d.gastoCajita, monto:d.monto, fecha, desc:'Reposición gasto: '+d.desc, clase:'neutro', _esReposicionPlataComprometida:true, _plataComprometidaItemId:item.id});
-            if(window.logCambio) logCambio('Repuesto gasto en '+fuenteTexto(d.gastoCajita), fmt(d.monto)+' por "'+d.desc+'"', d.monto, 'ingreso');
           }
         }
         // si no tiene origen definido: solo registro, sin efecto
@@ -1435,11 +1423,6 @@ function _plataComprometidaConfirmarRecibir(){
         if(!S.movimientos) S.movimientos = [];
         S.movimientos.push({id:uid(), tipo:'entrada', fuente:sobranteCuenta, monto:ganancia, fecha,
           desc:'Ingreso libre: '+item.desc, clase:'ingreso', _esSobrante:true, _plataComprometidaItemId:item.id});
-        if(window.logCambio) logCambio(
-          '<i class="fa-solid fa-sack-dollar cp-ico-r4"></i>¡Ingreso libre de "'+item.desc+'"!',
-          fmt(ganancia)+' en '+fuenteTexto(sobranteCuenta),
-          ganancia, 'ingreso'
-        );
       }
     } catch(e){ errores.push('Sobrante'); }
   }
@@ -1594,7 +1577,6 @@ function _plataComprometidaGuardarMarcados(){
           sumarFuente(cuentaId, -dNuevo.monto, _origenLibroPlataComprometida(dNuevo.id));
           if(!S.movimientos) S.movimientos = [];
           S.movimientos.push({id:uid(),tipo:'salida',fuente:cuentaId,monto:dNuevo.monto,fecha:hoy(),desc:'Adelanto comprometido: '+dNuevo.desc});
-          if(window.logCambio) logCambio('Adelantaste plata de '+fuenteTexto(cuentaId), fmt(dNuevo.monto)+' — será repuesto al llegar el ingreso', dNuevo.monto, 'gasto');
         } catch(e){}
       }
     }
@@ -1610,7 +1592,6 @@ function _plataComprometidaGuardarMarcados(){
         if(!S.movimientos) S.movimientos = [];
         S.movimientos.push({id:uid(), tipo:'salida', fuente:dNuevo.gastoCajita, monto:dNuevo.monto,
           fecha:hoy(), desc:'Pago: '+dNuevo.desc});
-        if(window.logCambio) logCambio('Pagaste '+dNuevo.desc, fmt(dNuevo.monto)+' de '+fuenteTexto(dNuevo.gastoCajita), dNuevo.monto, 'gasto');
       } catch(e){ console.warn('[CP] Error descontando cajita al marcar pago:', e); }
     }
     // Detectar si un gasto de cajita pasó de true→false (desmarcó — revertir el descuento)
@@ -1624,7 +1605,6 @@ function _plataComprometidaGuardarMarcados(){
           m.tipo==='salida' && m.fuente===dNuevo.gastoCajita && m.monto===dNuevo.monto &&
           (m.desc||'').startsWith('Pago: '+dNuevo.desc)
         ));
-        if(window.logCambio) logCambio('Revertiste pago de '+dNuevo.desc, fmt(dNuevo.monto)+' devuelto a '+fuenteTexto(dNuevo.gastoCajita), dNuevo.monto, 'ingreso');
       } catch(e){ console.warn('[CP] Error revirtiendo pago cajita:', e); }
     }
     // Detectar si un gasto con TC pasó de false→true (acaba de marcar "ya lo cargué a la TC")
@@ -1638,7 +1618,6 @@ function _plataComprometidaGuardarMarcados(){
             cat:'Plata comprometida', nota:'Favor — cubierto por ingreso comprometido',
             _desdePlataComprometida:true, _esFavor:true});
           dNuevo._tcCompraId=_compraTc.id;
-          if(window.logCambio) logCambio('Gasto cargado a '+tc.nombre+' (plata comprometida — favor)', fmt(dNuevo.monto)+' sumado a la deuda', dNuevo.monto, 'gasto');
         }
       } catch(e){}
     }
@@ -1652,7 +1631,6 @@ function _plataComprometidaGuardarMarcados(){
           const _compraVieja=tcBuscarCompraPorId(tc, dViejo._tcCompraId);
           if(_compraVieja) tcEliminarCompraInterna(tc, _compraVieja.id);
           delete dNuevo._tcCompraId;
-          if(window.logCambio) logCambio('Revertiste cargo a '+tc.nombre+' (plata comprometida)', fmt(dNuevo.monto)+' quitado de la deuda', dNuevo.monto, 'ingreso');
         }
       } catch(e){}
     }

@@ -11,7 +11,7 @@ const { loadApp } = require('./support/load-app');
 const RAIZ = path.join(__dirname, '..');
 const plano = x => JSON.parse(JSON.stringify(x));
 function entorno(estado) {
-  const ctx = loadApp([path.join(RAIZ, 'js/core/core-state.js')]);
+  const ctx = loadApp([path.join(RAIZ, 'js/core/core-state.js'), path.join(RAIZ, 'js/core/calc-helpers.js')]);
   Object.assign(ctx.S, plano(estado || {}));
   return ctx;
 }
@@ -32,6 +32,61 @@ describe('Personas: lectura', () => {
     assert.equal(c.Personas.buscarPorNombre('  jose   perez ').id, 'p1');
     assert.equal(c.Personas.buscarPorNombre('otro'), undefined);
     assert.equal(c.Personas.buscarPorNombre(''), undefined);
+  });
+});
+
+describe('Personas: solo se archiva en cero', () => {
+  const base = extra => entorno({ personas: [P('ana', 'Ana'), P('beto', 'Beto')], ...extra });
+  test('con plata en cualquier relación NO se archiva y dice qué falta', () => {
+    const c = base({
+      deudores: [{ id: 'd1', personaId: 'ana', movimientos: [{ tipo: 'prestamo', monto: 100000 }] }],
+      misDeudas: [{ id: 'm1', personaId: 'beto', movimientos: [{ tipo: 'recibido', monto: 20000 }] }],
+      encargos: [{ id: 'e1', personaId: 'beto', nota: 'Regalo', saldoInicial: 5000, movimientos: [] }],
+    });
+    const a = plano(c.Personas.archivar('ana'));
+    assert.equal(a.error, 'pendiente');
+    assert.match(a.pendientes[0], /Te debe .*100\.000/);
+    const b = plano(c.Personas.archivar('beto'));
+    assert.equal(b.pendientes.length, 2);
+    assert.ok(b.pendientes.some(t => /Le debes/.test(t)) && b.pendientes.some(t => /Regalo/.test(t)));
+    assert.equal(c.Personas.obtener('ana').archivada, undefined);
+  });
+  test('en el plan de Spotify tampoco; saldada y fuera del plan sí', () => {
+    const c = base({ spotify: { integrantes: [{ id: 's1', personaId: 'ana' }], historial: [] }, deudores: [{ id: 'd1', personaId: 'beto', movimientos: [{ tipo: 'prestamo', monto: 50 }, { tipo: 'abono', monto: 50 }] }] });
+    assert.equal(c.Personas.archivar('ana').error, 'pendiente');
+    assert.equal(c.Personas.archivar('beto').ok, true, 'un préstamo ya saldado no impide archivar');
+    c.S.spotify.integrantes = [];
+    assert.equal(c.Personas.archivar('ana').ok, true);
+  });
+  test('una archivada que recibe un saldo (otro dispositivo, importación) vuelve sola a la lista', () => {
+    const c = base({ deudores: [{ id: 'd1', personaId: 'ana', movimientos: [] }] });
+    assert.equal(c.Personas.archivar('ana').ok, true);
+    c.S.deudores[0].movimientos.push({ tipo: 'prestamo', monto: 70000 });
+    assert.deepEqual(plano(c.Personas.reabrirConPendientes()), ['ana']);
+    assert.equal(c.Personas.obtener('ana').archivada, undefined);
+    assert.deepEqual(plano(c.Personas.reabrirConPendientes()), [], 'sin nada más que reabrir');
+  });
+  test('hidratarEstado (el camino real de cargar, importar y fusionar) reabre a la archivada con saldo', () => {
+    const c = base({ deudores: [{ id: 'd1', personaId: 'ana', movimientos: [] }] });
+    assert.equal(c.Personas.archivar('ana').ok, true);
+    c.S.deudores[0].movimientos.push({ tipo: 'prestamo', monto: 70000 });
+    assert.deepEqual(plano(c.hidratarEstado(c.S)), ['ana']);
+    assert.equal(c.Personas.obtener('ana').archivada, undefined);
+  });
+  test('conEstadoAislado no reabre nada en el estado real ni en el temporal', () => {
+    const c = base({ deudores: [{ id: 'd1', personaId: 'ana', movimientos: [] }] });
+    c.Personas.archivar('ana');
+    c.S.deudores[0].movimientos.push({ tipo: 'prestamo', monto: 70000 });
+    c.conEstadoAislado(plano(c.S), () => 1);
+    assert.equal(c.Personas.obtener('ana').archivada, true, 'seguía archivada: la reapertura solo ocurre al cargar el estado');
+  });
+  test('si su nombre ya lo tomó otra persona, no se reabre (y no se rompe nada)', () => {
+    const c = base({ deudores: [{ id: 'd1', personaId: 'ana', movimientos: [] }] });
+    c.Personas.archivar('ana');
+    c.Personas.crear({ nombre: 'Ana' });
+    c.S.deudores[0].movimientos.push({ tipo: 'prestamo', monto: 70000 });
+    assert.deepEqual(plano(c.Personas.reabrirConPendientes()), []);
+    assert.equal(c.Personas.obtener('ana').archivada, true);
   });
 });
 
@@ -355,6 +410,8 @@ describe('Perfil y lista de Personas sobre relaciones', () => {
     });
     test('archivar saca a la persona de la lista, «Ver archivadas» la muestra y el perfil ofrece restaurar', async () => {
       const app = quieta(montar(estado()));
+      app.S.spotify.integrantes = []; // en el plan de Spotify no se archiva: primero se saca
+      app.S.deudores.push({ id: 'd2', personaId: 'beto', movimientos: [{ tipo: 'prestamo', monto: 10 }, { tipo: 'abono', monto: 10 }] }); // historial saldado: se archiva, no se elimina
       await app._archivarPersona('beto');
       const nombres = () => [...app.document.querySelectorAll('.pe-fila .pe-nombre')].map(e => e.textContent);
       assert.deepEqual(nombres(), ['Ana', 'Sola']);
@@ -570,5 +627,22 @@ describe('Mesada: Papá y Mamá se pueden vincular (opcional) a una persona', ()
     const js = fs.readFileSync(path.join(RAIZ, 'js/modules/mesada.js'), 'utf8');
     assert.match(js, /vincularPersona: vincularMesadaPersona/);
     assert.match(js, /desvincularPersona: desvincularMesadaPersona/);
+  });
+});
+
+describe('Archivar desde la pantalla con plata pendiente', () => {
+  test('avisa qué falta y no pregunta ni archiva', async () => {
+    const { JSDOM } = require('jsdom');
+    const f = r => path.join(RAIZ, r);
+    const app = loadApp([f('js/core/html-tag.js'), f('js/core/events.js'), f('js/core/core-state.js'), f('js/core/calc-helpers.js'), f('js/modules/personas.js')], { permissive: true });
+    app.document = new JSDOM('<!doctype html><body><div id="lista-personas-body"></div></body>').window.document;
+    Object.assign(app.S, plano({ personas: [P('ana', 'Ana')], deudores: [{ id: 'd1', personaId: 'ana', movimientos: [{ tipo: 'prestamo', monto: 100000 }] }] }));
+    let preguntó = false, aviso = '';
+    app.dialogo = async () => { preguntó = true; return true; };
+    app.avisarNoSePuede = async (t, m) => { aviso = t + ' | ' + m; };
+    await app._archivarPersona('ana');
+    assert.equal(preguntó, false);
+    assert.match(aviso, /No se puede archivar \| Ana todavía tiene pendiente: Te debe .*100\.000/);
+    assert.equal(app.Personas.obtener('ana').archivada, undefined);
   });
 });

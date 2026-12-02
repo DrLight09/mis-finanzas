@@ -943,6 +943,11 @@ export function _trasCambioDePersonas(abrirId) {
 export async function _archivarPersona(personaId) {
   const p = Personas.obtener(personaId);
   if (!p) return;
+  const pend = Personas.pendientes(personaId);
+  if (pend.length) {
+    await avisarNoSePuede('No se puede archivar', p.nombre + ' todavía tiene pendiente: ' + pend.join('; ') + '. Archívala cuando todo esté en cero, así ninguna cifra desaparece de tus totales.');
+    return;
+  }
   const ok = await dialogo('Archivar a ' + p.nombre, 'Deja de aparecer en la lista y en los selectores. Sus préstamos, encargos y movimientos no cambian y se siguen viendo en su módulo. La puedes restaurar cuando quieras.', 'Archivar');
   if (!ok) return;
   Personas.archivar(personaId);

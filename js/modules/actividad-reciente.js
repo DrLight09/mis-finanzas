@@ -513,9 +513,6 @@ import { Refresh } from '../core/refresh.js';
   // con el texto correcto — no se toca aquí para evitar mostrar totales brutos.
   Refresh.registrar('actividad-feed', function() { renderFeedActividad(); }, { pantalla: 'historial' });
 
-  // logCambio sigue existiendo como no-op para no romper el código que lo llama
-  window.logCambio = function(){ /* no-op: el feed ahora lee de S directamente */ };
-
   // Render inicial tras carga de datos
   document.addEventListener('DOMContentLoaded', function() {
     setTimeout(renderFeedActividad, 600);

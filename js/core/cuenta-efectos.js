@@ -37,11 +37,11 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import { exponerGlobales, exponerVariables } from './puente.js';
-import { Fuente, esFuenteCuenta, getCuentaDeFuente } from './cuentas-fuentes.js';
+import { Fuente, descontarFuente, esFuenteCuenta, getCuentaDeFuente, sumarFuente } from './cuentas-fuentes.js';
 import { S, uid } from './estado.js';
 import { _claseValida } from './ingresos.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _espejoLista, registrarMovimientoEspejo, borrarMovimientoEspejo });
+exponerGlobales({ _espejoLista, registrarMovimientoEspejo, borrarMovimientoEspejo, entrarEnCuenta, sacarDeCuenta });
 
 // Resuelve dónde vive el espejo de esa cuenta (siempre S.movimientos) y el 'tipo' que corresponde al flujo.
 // crear=true crea la lista si no existe. Devuelve null si la cuenta no es rastreable (vacía, tipo desconocido o ya no existe).
@@ -87,4 +87,21 @@ export function borrarMovimientoEspejo(cuenta, id) {
   // La lista se reasigna en su dueño (como hacía el código original), no se muta en sitio.
   S.movimientos = destino.lista.filter(x => !(x.id === id && x.fuente === cuenta));
   return true;
+}
+
+// Entrar plata a una cuenta dejando su espejo y su entrada del libro. El espejo se crea PRIMERO para que la entrada del libro apunte a su
+// id (regla 8 de docs/libro-de-movimientos.md): el orden queda impuesto aquí y no por la memoria de cada módulo.
+// `origenLibro(ref, rev?)` es la fábrica de origen del módulo (`Libro.origen('modulo')`). Devuelve el id del espejo (null si no hay cuenta rastreable).
+export function entrarEnCuenta({ cuenta, monto, fecha, desc, origen, origenLibro }) {
+  if (!cuenta || !monto) return null;
+  const movimientoId = registrarMovimientoEspejo({ cuenta, flujo: 'entrada', monto, fecha, desc, origen });
+  sumarFuente(cuenta, monto, origenLibro(movimientoId || undefined));
+  return movimientoId;
+}
+
+// Inverso de entrarEnCuenta. `descontar: false` solo borra el espejo (el saldo ya se devolvió por otro camino).
+export function sacarDeCuenta({ cuenta, monto, movimientoId, origenLibro, descontar = true }) {
+  if (!cuenta) return;
+  if (descontar) descontarFuente(cuenta, monto, origenLibro(movimientoId, true));
+  borrarMovimientoEspejo(cuenta, movimientoId);
 }

@@ -16,7 +16,7 @@
      I3. Los ids de S.personas son únicos y los nombres de las personas NO archivadas también (ignorando mayúsculas, tildes y espacios).
      I4. Como máximo un registro vivo por (persona, relación) en las relaciones `unica`.
 
-   Ciclo de vida: archivar/restaurar (la persona deja de ofrecerse y de listarse, pero sus registros siguen intactos), eliminar (solo si no
+   Ciclo de vida: archivar (solo en cero) / restaurar (la persona deja de ofrecerse y de listarse en TODOS los módulos, pero sus registros siguen intactos), eliminar (solo si no
    tiene ninguna relación: con historial se archiva, nunca se borra).
 
    Qué NO hace todavía (ver docs/personas-modelo-unico.md): vincular el diferencial y la mesada.
@@ -41,6 +41,7 @@ export const Personas = (() => {
        unica      true = a lo más un registro por persona (I4).
        pantalla   pantalla del módulo (para «ver en el módulo»).
        saldo(r)   aporte del registro a la posición neta con la persona: positivo = te deben, negativo = le debes. Sin `saldo` no aporta.
+       pendiente(registros, d) → arreglo de textos con lo que IMPIDE archivar a la persona por esta relación (vacío = no impide nada).
        resumen(registros, saldo) → { tag, cab, corto: {texto, tono}, pc }: lo que muestran la lista y la cabecera del perfil.
                   tag = etiqueta corta; cab = texto de la cabecera del perfil; corto = línea de la lista en celular (tono: 'ambar' |
                   'rojo' | 'ok' | ''); pc = texto de la lista en PC ('' si no dice nada).
@@ -69,6 +70,7 @@ export const Personas = (() => {
     id: 'me-deben', etiqueta: 'Me debe', unica: true, pantalla: 'prestamos',
     coleccion: d => _arr(d.deudores),
     saldo: _saldoDeudor,
+    pendiente: regs => { const t = _suma(regs, _saldoDeudor); return Math.abs(t) >= Deudas.TOL_FINO ? ['Te debe ' + _fmt(t) + ' (Me deben)'] : []; },
     resumen: (regs, saldo) => ({
       tag: 'Préstamo', cab: 'Préstamos',
       corto: saldo !== 0 ? { texto: _fmt(saldo) + ' pendiente', tono: 'ambar' } : { texto: 'Al día', tono: 'ok' },
@@ -80,17 +82,21 @@ export const Personas = (() => {
     coleccion: d => _arr(d.encargos),
     // Sin `saldo`: el saldo de un encargo NO entra en la posición neta. Es plata suya que solo administras, no una deuda a tu favor ni en
     // tu contra (mismo criterio que Préstamos e Inicio).
+    // Un encargo con plata guardada es plata suya a tu cargo: antes de archivarla hay que entregarla o reubicarla.
+    pendiente: regs => regs.filter(e => Math.abs(encargoSaldo(e)) >= Deudas.TOL_FINO).map(e => 'Encargo «' + (e.nota || 'sin nombre') + '»: ' + _fmt(encargoSaldo(e)) + ' guardados'),
     resumen: regs => { const t = _plural(regs.length, 'encargo', 'encargos'); return { tag: 'Encargo', cab: t, corto: { texto: t, tono: '' }, pc: t }; },
   });
   registrarRelacion({
     id: 'spotify', etiqueta: 'Spotify', unica: true, pantalla: 'spotify',
     coleccion: d => _arr(d.spotify && d.spotify.integrantes),
+    pendiente: regs => (regs.length ? ['Sigue en el plan de Spotify (sácala del plan primero)'] : []),
     resumen: () => ({ tag: 'Spotify', cab: 'Spotify', corto: { texto: 'Spotify', tono: '' }, pc: 'Spotify' }),
   });
   registrarRelacion({
     id: 'yo-debo', etiqueta: 'Yo debo', unica: true, pantalla: 'prestamos',
     coleccion: d => _arr(d.misDeudas),
     saldo: r => -_saldoMiDeuda(r),
+    pendiente: regs => { const t = _suma(regs, _saldoMiDeuda); return Math.abs(t) >= Deudas.TOL_FINO ? ['Le debes ' + _fmt(t) + ' (Yo debo)'] : []; },
     resumen: (regs, saldo) => ({
       tag: 'Le debo', cab: 'Le debo',
       corto: saldo < 0 ? { texto: 'Le debes ' + _fmt(-saldo), tono: 'rojo' } : { texto: 'Deuda saldada', tono: 'ok' },
@@ -192,9 +198,18 @@ export const Personas = (() => {
   /* ── Ciclo de vida ────────────────────────────────────────── */
   // Archivar no toca ningún registro: la persona deja de ofrecerse en los selectores y de salir en la lista, y sus préstamos, encargos y
   // demás siguen donde están (se siguen viendo en su módulo con su nombre).
+  // Una persona solo se archiva EN CERO: sin plata pendiente en ninguna relación (cada relación declara qué la impide con `pendiente`).
+  // Así archivar nunca esconde una cifra que cuenta en los totales.
+  function pendientes(id, d) {
+    const est = _d(d), out = [];
+    _relaciones.forEach(rel => { if (typeof rel.pendiente === 'function') out.push(...rel.pendiente(registros(id, rel.id, est), est)); });
+    return out;
+  }
   function archivar(id, d) {
-    const p = obtener(id, _d(d));
+    const est = _d(d), p = obtener(id, est);
     if (!p) return { ok: false, error: 'no-existe' };
+    const pend = pendientes(id, est);
+    if (pend.length) return { ok: false, error: 'pendiente', pendientes: pend };
     p.archivada = true;
     return { ok: true, persona: p };
   }
@@ -206,6 +221,17 @@ export const Personas = (() => {
     if (otra && otra.id !== id) return { ok: false, error: 'duplicado', persona: otra };
     delete p.archivada;
     return { ok: true, persona: p };
+  }
+  // Una persona archivada que tiene plata pendiente (un movimiento que llegó por otro dispositivo, una importación o un respaldo hecho con
+  // la regla vieja) vuelve sola a la lista: no puede quedar un saldo escondido. Si su nombre lo tomó otra persona, no se puede restaurar sin
+  // renombrar; en ese caso queda archivada y los módulos la siguen mostrando mientras tenga saldo. Devuelve las que reabrió.
+  function reabrirConPendientes(d) {
+    const est = _d(d), reabiertas = [];
+    lista(est).forEach(p => {
+      if (!p || !p.archivada || !pendientes(p.id, est).length) return;
+      if (restaurar(p.id, est).ok) reabiertas.push(p.id);
+    });
+    return reabiertas;
   }
   // Solo una persona SIN ninguna relación se borra (I5). Con préstamos, encargos o Spotify (aunque estén en cero) queda su historial:
   // se archiva.
@@ -259,7 +285,7 @@ export const Personas = (() => {
     return out;
   }
 
-  return { COLOR_DEFECTO, norm, registrarRelacion, declaradas, relaciones, registros, posicionNeta, lista, activas, obtener, nombre, color, buscarPorNombre, crear, editar, archivar, restaurar, eliminar, huerfanos, verificar };
+  return { COLOR_DEFECTO, norm, registrarRelacion, declaradas, relaciones, registros, posicionNeta, lista, activas, obtener, nombre, color, buscarPorNombre, crear, editar, archivar, pendientes, restaurar, reabrirConPendientes, eliminar, huerfanos, verificar };
 })();
 if (typeof window !== 'undefined') window.Personas = Personas; // los tests lo leen como ctx.Personas
 

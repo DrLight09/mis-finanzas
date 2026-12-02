@@ -148,7 +148,6 @@ Carga lazy del módulo → render inmediato al final del archivo
 | `_labelFecha(f)` | "Hoy", "Ayer", "12 sep" o "Sin fecha". |
 | `ICONOS` | Diccionario de SVG + fondo por `tipo`. |
 | `MAX_ITEMS` | 50. |
-| `window.logCambio` | No-op, se conserva por compatibilidad. |
 | Wrap de `window.refresh` | Repinta el feed si la pantalla activa es `screen-historial`. |
 
 **Ids del DOM:** `screen-historial`, `feed-historial` (contenedor), `feed-historial-count` (texto "últimos 50"), `cfg-historial-row` / `cfg-historial-sub` (fila y subtítulo en Configuración), `mas-historial-sub`.
@@ -159,7 +158,6 @@ Carga lazy del módulo → render inmediato al final del archivo
 
 **Sin uso / desactualizado (anotado, no eliminado)**
 - `#mas-historial-sub` no existe en el HTML; el código escribe en él con guard `if`, así que no falla, pero no hace nada.
-- `window.logCambio`: sin llamadores en los archivos revisados.
 - Si algún día se agrega un acceso directo desde el nav o el menú "Más", hay que sumar su selector al listener de clic.
 
 **Sin verificar:** en navegador real, ni con `html\`\`` / `raw()` reales simulando payloads maliciosos (la migración se hizo sin `html-tag.js` a la vista; ver `changelog/actividad-reciente.md`).

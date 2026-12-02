@@ -948,7 +948,6 @@ window.alcanciaConfirmarDeposito = function(){
         ts: Date.now()
       });
       if(typeof _autoCerrarGruposEnCero === 'function') _autoCerrarGruposEnCero(d);
-      if(typeof logCambio === 'function') logCambio('Abono de ' + escHtml(Personas.nombre(d.personaId)) + ' guardado directo en la alcancía', Personas.nombre(d.personaId), monto, 'abono');
     }
   }
 

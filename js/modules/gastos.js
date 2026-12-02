@@ -285,7 +285,6 @@ export function guardarBien() {
   }
   _bienEditId = null; _bienOrigenId = null;
   save(); refresh(); closeSheet('bien');
-  if (window.logCambio) logCambio(editando ? 'Editaste un bien' : 'Registraste un bien', nombre, valor, 'bien');
   toast(editando ? 'Bien actualizado' : 'Bien registrado: va aparte de tu plata disponible', 'ok');
 }
 
@@ -561,12 +560,10 @@ export function addGastoVar() {
     S.gastosVar.push(gastoObj);
     splits.forEach(s => descontarFuente(s.fuente, s.monto, _origenLibroGastoVariable(gastoObj.id)));
     toast('Gasto registrado — dividido entre ' + splits.length + ' cuentas', 'salida');
-    if (window.logCambio) { const _gvd = document.getElementById('gv_desc'); logCambio('Registraste un gasto', _gvd ? _gvd.value : '', monto, 'gasto'); }
   } else {
     S.gastosVar.push(gastoObj);
     descontarFuente(fuente, monto, _origenLibroGastoVariable(gastoObj.id));
     toast('Gasto registrado', 'salida');
-    if (window.logCambio) { const _gvd = document.getElementById('gv_desc'); const _gvm = parseMoney(document.getElementById('gv_monto').value); logCambio('Registraste un gasto', _gvd ? _gvd.value : '', _gvm, 'gasto'); }
   }
   document.getElementById('gv_desc').value = '';
   document.getElementById('gv_monto').value = '';
@@ -634,7 +631,6 @@ export async function deleteGastoVar(id) {
   if (g) purgarEfectoEnHistorial(_historialAntes, g);
   save(); refresh();
   toast('Gasto eliminado', 'ok');
-  if (window.logCambio && g) logCambio('Eliminaste un gasto', g.desc || '', g.monto, 'eliminar');
 }
 
 /* ---- GASTOS FIJOS ---- */
@@ -720,7 +716,6 @@ export function addGastoFijo() {
   if (document.getElementById('gf_d')) document.getElementById('gf_d').value = '';
   save(); refresh(); closeSheet('gasto-fijo');
   // El nombre y el monto se leen ANTES de limpiar el formulario (antes se leían después y el registro de cambios guardaba vacío).
-  if (window.logCambio) logCambio(editando ? 'Editaste gasto fijo' : 'Agregaste gasto fijo', n, m, 'gasto_fijo');
   toast(editando ? 'Gasto fijo actualizado' : 'Gasto fijo agregado', 'ok');
 }
 
@@ -829,7 +824,6 @@ export function confirmarPagarGastoFijo() {
   S.pagosGastosFijos[gastoFijo.id + '_' + mesActual()] = { fecha, fuente, monto: monto, cat: gastoFijo.cat, nombre: gastoFijo.nombre };
   save(); refresh();
   closeSheet('pagar-gasto-fijo');
-  if (window.logCambio) { const _pgfg = (S.gastosFijos || []).find(x => x.id === pgfIdActual); if (_pgfg) logCambio('Pagaste ' + _pgfg.nombre, '', monto, 'gasto_fijo'); }
   toast('Pago registrado correctamente', 'salida');
 }
 

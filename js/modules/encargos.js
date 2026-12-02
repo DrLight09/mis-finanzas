@@ -64,7 +64,7 @@ import { FuentesFiltro } from '../core/fuentes-filtro.js';
 import { PersonaPicker, abrirPerfilPersona } from './personas.js';
 import { Ui } from '../core/ui.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ editarEncargoActual, guardarEditarEncargo, renderEncargosEnCuenta, abrirEncargoDesdeCuenta, getEncargo, renderEncargosList, _pintarEncargosList, _mostrarPanelEncargos, _marcarEncargoActivoEnLista, _abrirEncargoPorDefecto, abrirEncargoDetalle, _pintarEncargoDetalle, renderEncargoParts, abrirNuevaParte, editarParte, _actualizarPartePreview, cerrarPartSheet, guardarParte, usarParte, eliminarParte, _encargoDetallePartes, volverEncargosLista, crearEncargo, _diferencialMiSplitPreview, _movimientoEncargoMiaToggle, _miaMontoEfectivo, _miaLeerCuentas, _miaResumenLado, _movimientoEncargoMiaPreview, _validarMovimientoEncargoMia, _procesarMovimientoEncargoMia, _procesarDiferencial, _crearSplitSobrante, _usarParteMiSplitToggle, _usarParteMiAgregarRow, _usarParteFuentes, _usarParteFuentePreview, _confirmarUsarParte, abrirUsarParteSheet, _diferencialRenderHistorialParte, abrirMovimientoEncargo, _actualizarMovimientoEncargoCuentaHint, _movimientoEncargoSplitPreview, _getEncargoSaldoPorCuenta, _getEncargoSaldoSinCuenta, _getEncargoSaldoEnCuenta, _encargoSplitKey, _encargoGrupoSplit, _encargoSplitCarrier, confirmarMovimientoEncargo, _movimientoEncargoActualizarFaltante, _movimientoEncargoFaltanteCuentaHint, _movimientoEncargoConfirmarPrestarFaltante, deleteMovimientoEncargo, eliminarEncargoActual, abrirSalidaEncargoMenu, _salidaEncargoMenuIr, abrirTraspasoEncargo, _actualizarTraspasoOrigenHint, _actualizarTraspasoHint, _actualizarTraspasoPreview, confirmarTraspasoEncargo, abrirMoverEntreCuentasEncargo, _actualizarMoverEncargoOrigenHint, _actualizarMoverEncargoDestinoHint, _moverEncargoGetFuentesOptions, _moverEncargoSplitToggle, _moverEncargoSplitPreview, _actualizarMoverEncargoPreview, _confirmarMoverEncargoCuentasSplit, confirmarMoverEncargoCuentas, abrirTransferenciaEncargo, _actualizarTransfEncargoPreview, confirmarTransferenciaEncargo, abrirNuevoEncargo, _compraConTcMiSplitToggle, _compraConTcMiAgregarRow, abrirCompraConTC, _compraConTcActualizarCuentaEncargoHint, _compraConTcActualizarDestinoHint, _compraConTcActualizarPreview, confirmarCompraConTC, _irAEncargo, _encargoDetallePersona });
+exponerGlobales({ _alternarEncargosArchivados, editarEncargoActual, guardarEditarEncargo, renderEncargosEnCuenta, abrirEncargoDesdeCuenta, getEncargo, renderEncargosList, _pintarEncargosList, _mostrarPanelEncargos, _marcarEncargoActivoEnLista, _abrirEncargoPorDefecto, abrirEncargoDetalle, _pintarEncargoDetalle, renderEncargoParts, abrirNuevaParte, editarParte, _actualizarPartePreview, cerrarPartSheet, guardarParte, usarParte, eliminarParte, _encargoDetallePartes, volverEncargosLista, crearEncargo, _diferencialMiSplitPreview, _movimientoEncargoMiaToggle, _miaMontoEfectivo, _miaLeerCuentas, _miaResumenLado, _movimientoEncargoMiaPreview, _validarMovimientoEncargoMia, _procesarMovimientoEncargoMia, _procesarDiferencial, _crearSplitSobrante, _usarParteMiSplitToggle, _usarParteMiAgregarRow, _usarParteFuentes, _usarParteFuentePreview, _confirmarUsarParte, abrirUsarParteSheet, _diferencialRenderHistorialParte, abrirMovimientoEncargo, _actualizarMovimientoEncargoCuentaHint, _movimientoEncargoSplitPreview, _getEncargoSaldoPorCuenta, _getEncargoSaldoSinCuenta, _getEncargoSaldoEnCuenta, _encargoSplitKey, _encargoGrupoSplit, _encargoSplitCarrier, confirmarMovimientoEncargo, _movimientoEncargoActualizarFaltante, _movimientoEncargoFaltanteCuentaHint, _movimientoEncargoConfirmarPrestarFaltante, deleteMovimientoEncargo, eliminarEncargoActual, abrirSalidaEncargoMenu, _salidaEncargoMenuIr, abrirTraspasoEncargo, _actualizarTraspasoOrigenHint, _actualizarTraspasoHint, _actualizarTraspasoPreview, confirmarTraspasoEncargo, abrirMoverEntreCuentasEncargo, _actualizarMoverEncargoOrigenHint, _actualizarMoverEncargoDestinoHint, _moverEncargoGetFuentesOptions, _moverEncargoSplitToggle, _moverEncargoSplitPreview, _actualizarMoverEncargoPreview, _confirmarMoverEncargoCuentasSplit, confirmarMoverEncargoCuentas, abrirTransferenciaEncargo, _actualizarTransfEncargoPreview, confirmarTransferenciaEncargo, abrirNuevoEncargo, _compraConTcMiSplitToggle, _compraConTcMiAgregarRow, abrirCompraConTC, _compraConTcActualizarCuentaEncargoHint, _compraConTcActualizarDestinoHint, _compraConTcActualizarPreview, confirmarCompraConTC, _irAEncargo, _encargoDetallePersona });
 
 // ── Libro (js/core/cuentas-fuentes.js): origen de cada cambio de saldo ────────────────────────────────────────────────
 // _origenLibroEncargo(ref, rev): cada sumar/descontarFuente deja en el libro { modulo:'encargos', ref:<id del movimiento del encargo> }.
@@ -295,12 +295,24 @@ registrarSonda('encargos', estadoActual => {
 export function renderEncargosList() {
   _pintarEncargosList();
 }
+// Los encargos de una persona archivada se ocultan SOLO si están en cero (con plata guardada siempre se ven: plata nunca se esconde).
+let _verEncargosArchivados = false;
+const _encargoArchivado = e => { const p = e.personaId ? Personas.obtener(e.personaId) : null; return !!(p && p.archivada) && Math.abs(encargoSaldo(e)) < Deudas.TOL_FINO; };
+export function _alternarEncargosArchivados() { _verEncargosArchivados = !_verEncargosArchivados; _pintarEncargosList(); }
+const _encargosVisibles = () => (S.encargos || []).filter(e => !_encargoArchivado(e));
+
 export function _pintarEncargosList() {
   const el = document.getElementById('encargosList');
-  const encargos = S.encargos||[];
+  const todos = S.encargos||[];
+  const archivados = todos.filter(_encargoArchivado);
+  const encargos = _verEncargosArchivados ? todos : _encargosVisibles();
+  const botonArchivados = archivados.length
+    ? html`<button type="button" class="btn btn-ghost" ${raw(Events.attr('encargos:alternarArchivados'))}>${_verEncargosArchivados ? 'Ocultar archivados' : 'Ver archivados (' + archivados.length + ')'}</button>`
+    : '';
   // El estado vacío ya trae «Crear encargo»: el botón de pie solo aparece con encargos.
-  mostrarSi(document.getElementById('btn-nuevo-encargo'), encargos.length > 0);
+  mostrarSi(document.getElementById('btn-nuevo-encargo'), todos.length > 0);
   if (!encargos.length) {
+    if (archivados.length) { el.innerHTML = botonArchivados; return; }
     el.innerHTML = emptyState(
       '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-4 0v2"/><line x1="12" y1="12" x2="12" y2="17"/><line x1="9.5" y1="14.5" x2="14.5" y2="14.5"/></svg>',
       'Sin encargos',
@@ -327,7 +339,7 @@ export function _pintarEncargosList() {
           ${avatar}
           <div>
             <div class="row-name">${Personas.nombre(encargo.personaId)}</div>
-            <div class="row-sub">${(encargo.movimientos||[]).length} movimiento${(encargo.movimientos||[]).length!==1?'s':''} · ${encargo.nota||'Encargo'}</div>
+            <div class="row-sub">${_encargoArchivado(encargo) ? 'Archivado · ' : ''}${(encargo.movimientos||[]).length} movimiento${(encargo.movimientos||[]).length!==1?'s':''} · ${encargo.nota||'Encargo'}</div>
           </div>
         </div>
         <div class="enc-txt-der">
@@ -337,7 +349,7 @@ export function _pintarEncargosList() {
         </div>
       </div>
     </div>`;
-  })}`;
+  })}${botonArchivados}`;
 }
 
 /* ── Paneles de la pantalla: uno a la vez en celular; en PC la lista siempre se ve y el detalle va a la derecha (css/pc.css) ──────────
@@ -364,7 +376,7 @@ export function _abrirEncargoPorDefecto() {
   if (!_consultaPcEncargos || !_consultaPcEncargos.matches) return;
   const pantalla = document.getElementById('screen-encargos');
   if (!pantalla || pantalla.dataset.panelActivo !== 'encargosListView') return;
-  const primero = (S.encargos || [])[0];
+  const primero = _encargosVisibles()[0];
   if (!primero) return; // sin encargos: la lista queda a todo el ancho con su estado vacío
   abrirEncargoDetalle(primero.id);
   if (pantalla.dataset.panelActivo !== 'encargosListView') _seleccionAutomaticaEncargos = true;
@@ -769,7 +781,6 @@ export function crearEncargo() {
   if (!pId) { toast('Selecciona una persona', 'err'); return; }
   const persona = Personas.obtener(pId);
   if (!persona) { toast('No se encontró la persona', 'err'); return; }
-  const nombre = persona.nombre;
   const saldoIni = parseMoney(document.getElementById('enc_saldo').value)||0;
   const cuentaIni = document.getElementById('enc_cuenta_ini').value || '';
   const nota = document.getElementById('enc_nota').value.trim();
@@ -791,7 +802,6 @@ export function crearEncargo() {
   _encargoPicker().limpiar();
   save(); renderEncargosList();
   closeSheet('nuevo-encargo');
-  if(window.logCambio) logCambio('Creaste un encargo',nombre,'','editar');
   toast('Encargo creado', 'ok');
 }
 
@@ -2172,7 +2182,6 @@ export async function eliminarEncargoActual() {
   S.encargos = (S.encargos||[]).filter(e=>e.id!==encargoActualId);
   save();
   volverEncargosLista();
-  if(window.logCambio)logCambio('Eliminaste un encargo','','','eliminar');
   toast('Encargo eliminado', 'ok');
 }
 
@@ -3248,14 +3257,6 @@ export function confirmarCompraConTC() {
   }
 
   // ── 6. Registrar en historial de cambios
-  if (window.logCambio) {
-    logCambio(
-      `Compra TC encargo ${escHtml(Personas.nombre(encargo.personaId))}`,
-      fmt(monto),
-      tc ? tc.nombre : tcId,
-      'tc_encargo'
-    );
-  }
 
   save();
   refresh();
@@ -3364,6 +3365,7 @@ Events.registerAll('encargos', {
   confirmarUsarParte:     (...args) => _confirmarUsarParte(...args),
   compraConTcDiferencialToggle:           (...args) => _diferencial_compraConTc.toggle(...args),
   // Con argumentos dinámicos (id de encargo / movimiento / parte):
+  alternarArchivados:     () => _alternarEncargosArchivados(),
   abrirDetalle:           (...args) => abrirEncargoDetalle(...args),       // (encargoId)
   abrirDesdeCuenta:       (...args) => abrirEncargoDesdeCuenta(...args),   // (encargoId)
   deleteMovimiento:              (...args) => deleteMovimientoEncargo(...args),         // (encargoId, movimientoId)

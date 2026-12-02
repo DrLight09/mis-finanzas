@@ -20,7 +20,7 @@
      - El núcleo compartido: S, save, refresh, escHtml, fmt, fmtInput,
        parseMoney, hoy, uid, toast, openSheet, closeSheet, dialogo,
        opcionesCuenta, fuenteLabel, fuenteBadgeClass, getSaldoFuente,
-       sumarFuente, descontarFuente, MC, nivelAntiguedadMovimiento,
+       MC, nivelAntiguedadMovimiento,
        avisarMovimientoBloqueado, confirmarBorrarMovimientoViejo, html/raw.
      - js/core/calc-helpers.js: _ensureMesadas, getMesadaData, _getCuotaAnio,
        _mesNombreDeKey, mesadaOrigenDeMovimientoEncargo.
@@ -38,11 +38,11 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import { exponerGlobales, exponerVariables } from '../core/puente.js';
-import { Libro, descontarFuente, fuenteBadgeClass, fuenteLabel, getSaldoFuente, opcionesCuenta, sumarFuente } from '../core/cuentas-fuentes.js';
+import { Libro, fuenteBadgeClass, fuenteLabel, getSaldoFuente, opcionesCuenta } from '../core/cuentas-fuentes.js';
 import { _ensureMesadas, _getCuotaAnio, _mesNombreDeKey, encargoSaldo, getMesadaData } from '../core/calc-helpers.js';
 import { MC, S, escHtml, fmt, hoy, uid } from '../core/estado.js';
 import { Personas } from '../core/personas-core.js';
-import { borrarMovimientoEspejo, registrarMovimientoEspejo } from '../core/cuenta-efectos.js';
+import { entrarEnCuenta, sacarDeCuenta } from '../core/cuenta-efectos.js';
 import { html, raw } from '../core/html-tag.js';
 import { fmtInput, parseMoney, save, setMoneyInput } from '../core/persistencia.js';
 import { Events } from '../core/events.js';
@@ -213,18 +213,12 @@ export function mesadaEncargosDelParent(parent) {
 // Sube el saldo de la cuenta y deja el movimiento espejo. Devuelve el id del espejo
 // (null si no hay cuenta rastreable).
 export function _mesadaEntrar(destino, monto, fecha, desc) {
-  if (!destino || !monto) return null;
-  // El espejo se crea primero para que el libro apunte a su id (el orden no afecta al saldo).
-  const movimientoId = registrarMovimientoEspejo({ cuenta: destino, flujo: 'entrada', monto, fecha, desc, origen: 'Mesada' });
-  sumarFuente(destino, monto, _origenLibroMes(movimientoId || undefined));
-  return movimientoId;
+  return entrarEnCuenta({ cuenta: destino, monto, fecha, desc, origen: 'Mesada', origenLibro: _origenLibroMes });
 }
 
 // Inverso de _mesadaEntrar. `descontar=false` solo borra el espejo (ver mesadaRevertirAbono).
 export function _mesadaSacar(destino, monto, movimientoSecId, descontar) {
-  if (!destino) return;
-  if (descontar) descontarFuente(destino, monto, _origenLibroMes(movimientoSecId, true));
-  borrarMovimientoEspejo(destino, movimientoSecId);
+  sacarDeCuenta({ cuenta: destino, monto, movimientoId: movimientoSecId, origenLibro: _origenLibroMes, descontar });
 }
 
 export function _mesadaCrearSalidaEncargo(encargo, monto, cuentaSel, fecha, desc, nota) {

@@ -542,7 +542,7 @@ export function getFuentesSinTC(){return _listaFuentes(false);}
      Fuente.parsear(val) → { tipo: 'vacia'|'alcancia'|'ganancia'|'cuenta'|'cajita'|'tc'|'otra', id }
      Fuente.esCuenta / esCajita / esTC(val) · Fuente.id(val) (la parte tras «:») · Fuente.de(tipo, id) (arma el código)
    Etiquetas (contrato explícito, ya no depende del contexto):
-     fuenteTexto(val) → SIEMPRE texto plano. Usar con textContent, toast, logCambio o dentro de html`` (que lo escapa).
+     fuenteTexto(val) → SIEMPRE texto plano. Usar con textContent, toast o dentro de html`` (que lo escapa).
      fuenteHtml(val)  → SIEMPRE HTML seguro (texto escapado; 'ganancia' lleva su ícono). Solo para armar strings de HTML a mano
                         o dentro de raw(); en html`` usar ${raw(fuenteHtml(v))}.
      fuenteLabel(val) → alias de fuenteTexto (compatibilidad). */

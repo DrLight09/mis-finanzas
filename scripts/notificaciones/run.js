@@ -26,7 +26,7 @@
 
 const admin = require('firebase-admin');
 const { ejecutarChecks } = require('./checks');
-const { decodificarPayload } = require('./payload-codec');
+const { decodificarPayload } = require('../../js/core/payload-codec.js');
 
 // Dónde vive la app (con la barra final). Se cambia con la variable de entorno APP_BASE_URL del workflow si el repo o el dominio cambian.
 const APP_BASE_URL = (process.env.APP_BASE_URL || 'https://drlight09.github.io/mis-finanzas/').replace(/\/?$/, '/');

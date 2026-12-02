@@ -47,6 +47,7 @@ export let S={
   gastosVar:[],
   encargos:[],
   movimientos:[],
+  transferencias:[], // traslados entre cuentas y depósitos a la alcancía: {id, origen, destino, monto, fecha, desc?, nota?}
   libro:[],
   modulos:{mesada:true,spotify:true},
   catsVar:[],

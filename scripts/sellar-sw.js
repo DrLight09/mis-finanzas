@@ -29,7 +29,7 @@ const CARPETAS = ['css', 'js', 'icons'];
 const TEXTO = /\.(html|css|js|json|webmanifest|svg|md|txt)$/i;
 // Archivos que nunca se despliegan aunque estén dentro de css/, js/ o icons/ (p. ej. un js.zip armado para compartir): si entraran al PRECACHE
 // darían 404 en GitHub Pages y el precaché atómico impediría instalar la versión nueva.
-const IGNORAR = /\.zip$/i;
+const IGNORAR = /\.(zip|map)$/i; // .map: mapas de código de la minificación (se publican para depurar, pero no se precachean)
 
 function listar(dir, acc) {
   if (!fs.existsSync(dir)) return acc;

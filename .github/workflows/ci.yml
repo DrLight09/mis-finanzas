@@ -102,7 +102,11 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      # Copia solo index.html, manifest, css/, js/, icons/ y sw.js a dist/ y sella ahí el Service Worker (BUILD + PRECACHE).
+      # esbuild (devDependency) minifica el código al armar dist/. --ignore-scripts: no corre scripts de instalación de terceros.
+      - name: Instalar dependencias
+        run: npm ci --ignore-scripts
+
+      # Copia solo index.html, manifest, css/, js/, icons/ y sw.js a dist/, minifica js/ y css/ y sella ahí el Service Worker (BUILD + PRECACHE).
       - name: Armar dist/
         run: node scripts/preparar-despliegue.js dist
 

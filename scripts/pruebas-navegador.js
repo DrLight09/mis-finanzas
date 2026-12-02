@@ -14,6 +14,8 @@ const { cargarApp, generar } = require(path.join(RAIZ, 'tests', 'support', 'dato
 const { chromium } = require('playwright');
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const FACTOR = process.argv.includes('--lento') ? 3 : 1;
+// APP_ROOT=<carpeta> prueba esa carpeta (p. ej. el dist/ minificado) en vez del código fuente; los datos sintéticos siguen saliendo del código fuente.
+const RAIZ_WEB = path.resolve(process.env.APP_ROOT || RAIZ);
 
 const PRESUPUESTO = { pintarListaMs: 80 * FACTOR, nodosLista: 4000, armarFilasMs: 150 * FACTOR };
 const PANTALLAS = ['inicio', 'cuentas', 'gastos', 'tarjetas', 'historial', 'alcancia', 'comprometida', 'prestamos', 'mesada', 'spotify', 'encargos', 'analisis'];
@@ -22,7 +24,7 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 function servir() {
   return new Promise(res => {
     const srv = http.createServer((q, r) => {
-      let f = path.join(RAIZ, decodeURIComponent(q.url.split('?')[0]));
+      let f = path.join(RAIZ_WEB, decodeURIComponent(q.url.split('?')[0]));
       if (f.endsWith(path.sep)) f = path.join(f, 'index.html');
       fs.readFile(f, (e, b) => { if (e) { r.statusCode = 404; r.end(); return; } r.setHeader('content-type', MIME[path.extname(f)] || 'application/octet-stream'); r.end(b); });
     }).listen(0, () => res(srv));

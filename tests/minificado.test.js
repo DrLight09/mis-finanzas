@@ -1,0 +1,57 @@
+// El despliegue minifica cada .js y .css archivo por archivo (scripts/preparar-despliegue.js, esbuild, sin empaquetar).
+// Aquí se comprueba lo que podría romperse sin que ninguna otra prueba lo vea: que de verdad se minifique, que los mapas existan y NO se
+// precacheen, y que ningún import del dist apunte a un archivo que ya no está.
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+
+const raiz = path.resolve(__dirname, '..');
+const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'mf-minificado-'));
+const armado = spawnSync(process.execPath, [path.join(raiz, 'scripts', 'preparar-despliegue.js'), dist], { encoding: 'utf8' });
+test.after(() => fs.rmSync(dist, { recursive: true, force: true }));
+
+const listar = (dir, acc = []) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); e.isDirectory() ? listar(p, acc) : acc.push(p); } return acc; };
+const rel = (base, f) => path.relative(base, f).split(path.sep).join('/');
+
+test('el despliegue se arma y el código sale minificado (menos de la mitad del tamaño del fuente)', () => {
+  assert.equal(armado.status, 0, armado.stdout + armado.stderr);
+  const peso = (base, ext) => listar(path.join(base, 'js')).filter(f => f.endsWith(ext)).reduce((s, f) => s + fs.statSync(f).size, 0);
+  assert.ok(peso(dist, '.js') < peso(raiz, '.js') * 0.55, 'el JS del dist debería pesar menos de ~55 % del fuente');
+  const css = f => fs.statSync(path.join(dist, 'css', f)).size < fs.statSync(path.join(raiz, 'css', f)).size;
+  assert.ok(css('styles.css') && css('pc.css'), 'el CSS también sale minificado');
+});
+
+test('cada .js del dist trae su mapa y se publica, pero ningún .map entra al precaché del Service Worker', () => {
+  const js = listar(path.join(dist, 'js')).filter(f => f.endsWith('.js'));
+  assert.ok(js.length > 50);
+  for (const f of js) {
+    assert.ok(fs.existsSync(f + '.map'), 'falta el mapa de ' + rel(dist, f));
+    assert.match(fs.readFileSync(f, 'utf8'), /\/\/# sourceMappingURL=[^\n]+\.js\.map\n?$/, 'sin sourceMappingURL en ' + rel(dist, f));
+  }
+  const sw = fs.readFileSync(path.join(dist, 'sw.js'), 'utf8');
+  const precache = JSON.parse(/const PRECACHE = (\[[\s\S]*?\]);/.exec(sw)[1]);
+  assert.equal(precache.filter(p => p.endsWith('.map')).length, 0, 'un .map está en el PRECACHE (daría 404 o inflaría la instalación)');
+  for (const f of js) assert.ok(precache.includes(rel(dist, f)), rel(dist, f) + ' no está en el PRECACHE');
+});
+
+test('todo import relativo del dist (estático o import()) apunta a un archivo que existe', () => {
+  const re = /(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g;
+  let revisados = 0;
+  for (const f of listar(path.join(dist, 'js')).filter(x => x.endsWith('.js'))) {
+    const src = fs.readFileSync(f, 'utf8');
+    for (const m of src.matchAll(re)) {
+      revisados++;
+      assert.ok(fs.existsSync(path.resolve(path.dirname(f), m[1])), `${rel(dist, f)} importa ${m[1]} y no existe`);
+    }
+  }
+  assert.ok(revisados > 100, 'se esperaba revisar muchos imports, se revisaron ' + revisados);
+});
+
+test('el código minificado conserva las globales que usa el HTML y las pruebas (las llaves de exponerGlobales no se renombran)', () => {
+  const src = fs.readFileSync(path.join(dist, 'js', 'core', 'persistencia.js'), 'utf8');
+  for (const nombre of ['hidratarEstado', 'conEstadoAislado', 'aplicarMigraciones']) assert.ok(src.includes(nombre + ':'), nombre + ' perdió su nombre al minificar');
+});

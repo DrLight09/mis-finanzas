@@ -33,6 +33,24 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-02 — Dependencias de desarrollo al día (ESLint 10, 0 vulnerabilidades)
+
+**Probado: `npm ci` desde cero, `node --test` (1 376), lint (0 errores, mismos 18 avisos), `tsc`, `npm audit` (0) y esbuild instalado con `--ignore-scripts` (como en CI).**
+
+- `npm audit fix` en la raíz: `cross-spawn` (crítica, inyección de comandos en Windows al lanzar `.bat`) y `ws` (alta, denegación de servicio) eran dependencias transitivas de ESLint y jsdom; ninguna llega a `dist/`.
+- ESLint 9.39 → 10.16 (la 9.x quedó en mantenimiento). `engines.node` pasa a `^20.19.0 || ^22.13.0 || >=24`, lo que exige ESLint 10.
+- `npm warn allow-scripts … esbuild (postinstall)`: es un aviso de npm 12; esbuild funciona sin ese script (el binario viene como dependencia opcional), así que no se aprueba.
+- `scripts/notificaciones`: `npm audit fix` corrigió `node-forge`. Queda `uuid` (moderada: solo se explota si se le pasa un buffer propio, que ahí no ocurre); su arreglo exige subir `firebase-admin` a la 14, un cambio mayor que no se puede probar sin FCM real.
+
+## 2026-12-02 — El despliegue minifica el código (esbuild, archivo por archivo)
+
+**Probado: `node --test` (con `tests/minificado.test.js` nuevo), y contra el `dist/` minificado en Chromium real: `navegador` (axe, 66 botones), `saldos`, `buscador`, `archivar` y 56 escenarios. NO probado en GitHub Pages ni en celular.**
+
+- `scripts/preparar-despliegue.js` minifica cada `.js` y `.css` de `dist/` con esbuild (devDependency): 2 600 KB → 1 274 KB sin gzip. No empaqueta: nombres de archivo, grafo de imports, `index.html`, manifest, cargador lazy y Service Worker quedan como estaban. Cada `.js` sale con su `.js.map` (se publica para leer errores de producción; `sellar-sw.js` lo excluye del precaché y de la huella).
+- Se descartó Vite: obligaba a mover manifest e iconos, reescribir el HTML y el cargador lazy, y no se puede probar el despliegue real desde aquí; la ganancia extra (un solo paquete) es pequeña con el precaché del Service Worker.
+- CI: el job `deploy` ahora corre `npm ci --ignore-scripts` antes de armar `dist/` (necesita esbuild).
+- `scripts/pruebas-navegador.js` acepta `APP_ROOT=<carpeta>` para probar el `dist/` (ya lo aceptaban las otras pruebas de navegador).
+
 ## 2026-12-02 — Limpieza de código muerto y una sola rehidratación del estado
 
 **Probado: `node --test` (1372), lint (0 errores, 18 avisos como antes), `tsc`, los tres humos, `npm run navegador` (Chromium real, axe incluido), `saldos`, `buscador`, `archivar`, 56 escenarios y su coherencia. NO probado en celular ni con Firebase real.**

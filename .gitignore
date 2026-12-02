@@ -4,6 +4,7 @@
 # Documentos y archivos locales que no quiero subir
 *.zip
 /*.md
+!/mapa-codigo.md
 /subir.sh
 /laboratorio-cajitas-nu.html
 /Mis Finanzas PC — Prototipo.html

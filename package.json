@@ -11,6 +11,7 @@
     "saldos": "node scripts/pruebas-saldos.js",
     "buscador": "node scripts/pruebas-buscador.js",
     "archivar": "node scripts/pruebas-archivar.js",
+    "teclado": "node scripts/pruebas-teclado.js",
     "build": "node scripts/preparar-despliegue.js",
     "lint": "node scripts/lint-globales.js",
     "tipos": "tsc -p tsconfig.json",

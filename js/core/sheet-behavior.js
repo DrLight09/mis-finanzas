@@ -1,320 +1,25 @@
 // js/core/sheet-behavior.js
 //
-// Comportamiento de un `.sheet`/`.overlay` ya abierto, pensado para celular.
-// Tres responsabilidades, cada una con UNA sola fuente de verdad:
+// Gesto de cierre hacia abajo de un `.sheet`/`.overlay` y del menú «Más», pensado para celular.
+// Máquina de estados explícita (reposo → armado → arrastrando → asentando) con:
+//   · zona de agarre (handle + franja superior) que controla el gesto desde el primer píxel;
+//   · en el cuerpo del sheet, solo si NADA debajo del dedo puede seguir scrolleando hacia arriba (ni el sheet ni una lista interna,
+//     como la de "¿De quién es la plata?");
+//   · seguimiento 1:1 del dedo, escritura por rAF, velocidad medida sobre ~100 ms, cierre/rebote con duración proporcional al
+//     recorrido y fondo (backdrop) que se atenúa sin tocar el sheet.
+// Con el teclado abierto el gesto del cuerpo del sheet no arranca (el dedo es para scrollear el formulario).
 //
-//   1. TECLADO. El .overlay NUNCA cambia de tamaño por el teclado. Lo único que se
-//      mueve es el .sheet, con una transición CSS (`translate`), a partir de UNA
-//      variable: --kb (altura del teclado que tapa la pantalla), escrita acá.
-//      Por qué así (ver docs/guia-estilo-sheets.md §4):
-//        · El teclado se anima por su cuenta (~300 ms) y el navegador le avisa a la
-//          página de golpe. Si el sheet «sigue» al layout (resize, visualViewport,
-//          márgenes por JS) se teletransporta al valor final mientras el teclado aún
-//          está en camino: salto, hueco, y al cerrar lo contrario.
-//        · Con --kb el sheet recibe el valor final UNA vez y se desliza hasta él con
-//          la misma curva que el teclado: movimiento único, monótono, sin saltos.
-//          Si llega otro valor a mitad de camino, la transición se redirige sola.
-//      Dos fuentes de --kb, según el navegador (las dos miden «cuánto del layout tapa
-//      el teclado»):
-//        · VirtualKeyboard API (Chrome/Edge/Samsung, Android): mientras haya un sheet
-//          abierto la página pasa a modo «overlays-content» (el teclado se dibuja
-//          ENCIMA, el layout no se achica y el contenido de fondo no se reacomoda) y
-//          --kb sale de navigator.virtualKeyboard.boundingRect. Fuera de los sheets
-//          el navegador se comporta como siempre.
-//        · visualViewport (iOS Safari, Firefox, el resto): --kb = innerHeight -
-//          visualViewport.height, solo con un campo de texto enfocado. El desplazamiento
-//          del viewport visual (offsetTop, iOS) va en --pan y mueve el overlay entero,
-//          SIN transición, para que no se note.
-//
-//   2. CAMPO ENFOCADO VISIBLE. Si el campo con foco queda tapado (por el
-//      teclado o por el borde del sheet) se scrollea el .sheet lo mínimo, sin
-//      animación, y solo si hace falta, cuando el sheet ya está quieto. Nunca
-//      mientras hay un dedo apoyado.
-//
-//   3. GESTO DE CIERRE hacia abajo (sheets y menú "Más"). Máquina de estados
-//      explícita (reposo → armado → arrastrando → asentando) con:
-//        · zona de agarre (handle + franja superior) que controla el gesto
-//          desde el primer píxel;
-//        · en el cuerpo del sheet, solo si NADA debajo del dedo puede seguir
-//          scrolleando hacia arriba (ni el sheet ni una lista interna, como
-//          la de "¿De quién es la plata?");
-//        · seguimiento 1:1 del dedo, escritura por rAF, velocidad medida
-//          sobre ~100 ms, cierre/rebote con duración proporcional al
-//          recorrido y fondo (backdrop) que se atenúa sin tocar el sheet.
-//
-// Depende de closeSheet (navegacion.js, carga antes). Expone:
+// El TECLADO (subir el sheet, mostrar el campo enfocado, focusSheetField) vive en js/core/sheet-teclado.js; ver docs/sheets-teclado.md.
+// Depende de closeSheet (navegacion.js) y de kbVisible (sheet-teclado.js). Expone:
 //   window._makeSheetSwipeable(overlayEl)  — para overlays inyectados después
 //   window.makeSwipeable(panel, closeFn)   — para paneles sueltos (Alcancía)
-//   window.focusSheetField(idOEl, opts)    — enfocar el primer campo de un sheet recién
-//                                            abierto (sin timers sueltos en cada módulo)
 
 import { exponerGlobales, exponerVariables } from './puente.js';
 import { closeSheet } from './navegacion.js';
+import { estadoTeclado, kbVisible } from './sheet-teclado.js';
 
 (function(){
   'use strict';
-
-  var root = document.documentElement;
-
-  // ── DEDOS APOYADOS ────────────────────────────────────────────────────────
-  // Solo se usa para no mover el scroll del sheet bajo un dedo. Si un touchend
-  // se pierde, un dedo "apoyado" sin eventos durante STALE_MS deja de contar.
-  var STALE_MS = 4000;
-  var fingers = 0, lastTouchEvt = 0;
-
-  function trackTouch(e){
-    fingers = e.touches ? e.touches.length : 0;
-    lastTouchEvt = Date.now();
-  }
-  ['touchstart','touchmove','touchend','touchcancel'].forEach(function(t){
-    document.addEventListener(t, trackTouch, {capture:true, passive:true});
-  });
-  function fingerDown(){
-    return fingers > 0 && Date.now() - lastTouchEvt < STALE_MS;
-  }
-
-  // ── TECLADO ───────────────────────────────────────────────────────────────
-  var KB_ENTER_PX = 60;              // (fuente visualViewport) diferencia mínima para dar por abierto el teclado
-  var KB_EXIT_PX = 30;               // por debajo de esto se da por cerrado (histéresis)
-  var KB_SETTLE_MS = 340;            // --kb-ms (280, styles.css) + margen: pasado esto el sheet ya está quieto
-  var LAYOUT_KB_PX = 100;            // el layout se achicó al menos esto = el navegador resolvió el teclado solo
-  var tecladoVirtual = navigator.virtualKeyboard || null;
-  var vv = window.visualViewport || null;
-  var kbH = 0, kbPan = 0;            // lo publicado en --kb / --pan
-  var tecladoVirtualOverlays = false;            // ¿la página está en modo overlays-content ahora mismo?
-  var lastChange = 0;                // última vez que cambió --kb / --pan / el layout
-  var kbListeners = [];
-  var raf = 0;
-  var focusAt = 0, kbLatency = -1;   // diagnóstico: ms entre el foco y el primer --kb > 0
-
-  // Mayor alto de layout visto con esta orientación (sin teclado). Una barra de
-  // direcciones que aparece/desaparece mueve ~56 px; un teclado, bastante más.
-  var restInner = window.innerHeight, restW = window.innerWidth;
-  function noteRest(){
-    if(window.innerWidth !== restW){ restW = window.innerWidth; restInner = window.innerHeight; }
-    else if(window.innerHeight > restInner) restInner = window.innerHeight;
-  }
-  function layoutShrunk(){ noteRest(); return restInner - window.innerHeight > LAYOUT_KB_PX; }
-
-  // Tipos de <input> que no abren el teclado de texto.
-  var NO_KEYBOARD_TYPES = ['checkbox','radio','range','button','submit','reset',
-    'color','file','image','hidden','date','time','datetime-local','month','week'];
-
-  function needsKeyboard(el){
-    if(!el || el.readOnly || el.disabled) return false;
-    if(el.tagName === 'TEXTAREA') return true;
-    if(el.tagName !== 'INPUT') return false;   // <select> usa su selector nativo
-    return NO_KEYBOARD_TYPES.indexOf((el.type || 'text').toLowerCase()) === -1;
-  }
-
-  // Campo de texto enfocado Y visible (uno dentro de un overlay oculto no cuenta).
-  function focusedTextField(){
-    var el = document.activeElement;
-    if(!needsKeyboard(el) || !el.getClientRects().length) return null;
-    return el;
-  }
-
-  function zoomed(){ return !!(vv && vv.scale && vv.scale > 1.02); }   // el pellizco también achica el viewport
-
-  // ¿Hay un teclado en pantalla ahora mismo? (lo usa el gesto de cierre)
-  function keyboardVisible(){
-    if(!focusedTextField() || zoomed()) return false;
-    return kbH > 0 || layoutShrunk();
-  }
-
-  // ── Modo del navegador (solo VirtualKeyboard API) ──
-  // Con un sheet abierto el teclado se dibuja ENCIMA y el layout no se achica; sin
-  // sheets, comportamiento normal del navegador (inputs sueltos en pantallas, login).
-  function sheetOpen(){ return !!document.querySelector('.overlay.open .sheet'); }
-  function tecladoVirtualRectH(){ try{ return tecladoVirtual ? Math.round(tecladoVirtual.boundingRect.height || 0) : 0; }catch(_){ return 0; } }
-  function setOverlays(on){
-    if(!tecladoVirtual || tecladoVirtualOverlays === on) return;
-    try{ tecladoVirtual.overlaysContent = on; tecladoVirtualOverlays = on; }catch(_){}
-  }
-  // Seguir en overlays mientras haya un sheet, o mientras el teclado de un sheet que
-  // ya se cerró siga bajando (soltar el modo en ese momento achicaría el layout de
-  // golpe, con el teclado aún en pantalla). Si el teclado que queda es de un campo
-  // de la pantalla, se suelta ya: ahí manda el navegador.
-  function wantOverlays(){
-    if(sheetOpen()) return true;
-    return tecladoVirtualOverlays && tecladoVirtualRectH() > 0 && !focusedTextField();
-  }
-
-  // ── Medir y publicar ──
-  // Devuelve [alto del teclado que tapa el layout, desplazamiento del viewport visual].
-  function measure(){
-    var k = 0, pan = 0;
-    if(tecladoVirtual && tecladoVirtualOverlays) k = tecladoVirtualRectH();
-    if(!k && vv && !zoomed() && focusedTextField()){
-      var d = window.innerHeight - vv.height;
-      if(d > (kbH > 0 ? KB_EXIT_PX : KB_ENTER_PX)){ k = d; pan = vv.offsetTop || 0; }
-    }
-    return [k, pan];
-  }
-
-  function publish(k, pan){
-    k = Math.max(0, Math.round(k)); pan = Math.max(0, Math.round(pan));
-    var changed = false;
-    if(k !== kbH){
-      kbH = k;
-      root.style.setProperty('--kb', k + 'px');
-      root.classList.toggle('kb-open', k > 0);
-      if(k > 0 && kbLatency < 0 && focusAt) kbLatency = Date.now() - focusAt;
-      changed = true;
-    }
-    if(pan !== kbPan){ kbPan = pan; root.style.setProperty('--pan', pan + 'px'); root.classList.toggle('kb-pan', pan > 0); changed = true; }
-    if(changed){ lastChange = Date.now(); kbListeners.forEach(function(fn){ fn(); }); }
-  }
-
-  function sync(){
-    raf = 0;
-    // Un campo enfocado dentro de algo que se acaba de ocultar (muchos sheets se
-    // abren/cierran con classList directo) se suelta ya: así el teclado se cierra
-    // junto con el sheet y no cuando el navegador decida limpiar el foco.
-    var elementoActivo = document.activeElement;
-    if(elementoActivo && elementoActivo !== document.body && elementoActivo !== document.documentElement &&
-       !elementoActivo.getClientRects().length && typeof elementoActivo.blur === 'function'){
-      try{ elementoActivo.blur(); }catch(_){}
-    }
-    setOverlays(wantOverlays());
-    var m = measure();
-    publish(m[0], m[1]);
-  }
-  function schedule(){ if(!raf) raf = requestAnimationFrame(sync); }
-
-  // Cambió el layout (giro, barra del navegador, navegador que sí lo achica): el ajuste
-  // de scroll del campo enfocado espera a que se calme.
-  function onLayoutEvent(){
-    lastChange = Date.now();
-    if(focusEl){ clearTimeout(kbSettleTimer); kbSettleTimer = setTimeout(ensureFocusedVisible, KB_SETTLE_MS); }
-    schedule();
-  }
-
-  if(tecladoVirtual) tecladoVirtual.addEventListener('geometrychange', schedule);
-  if(vv){ vv.addEventListener('resize', schedule); vv.addEventListener('scroll', schedule); }
-  window.addEventListener('resize', onLayoutEvent);
-  window.addEventListener('orientationchange', schedule);
-  window.addEventListener('pageshow', schedule);
-  // El foco manda: al enfocar/soltar un campo se re-evalúa en el siguiente frame
-  // (así un cambio campo→campo, que dispara focusout y focusin seguidos, no parpadea).
-  document.addEventListener('focusin', schedule, {capture:true, passive:true});
-  document.addEventListener('focusout', schedule, {capture:true, passive:true});
-  // Overlays que se abren/cierran con classList directo (Personas, Plata comprometida...).
-  // El modo se activa YA (en el microtask), antes de que nadie pueda enfocar un campo.
-  new MutationObserver(function(recs){
-    for(var i = 0; i < recs.length; i++){
-      if(recs[i].target.classList && recs[i].target.classList.contains('overlay')){
-        if(sheetOpen()) setOverlays(true);
-        schedule();
-        return;
-      }
-    }
-  }).observe(document.body || document.documentElement, {attributes:true, attributeFilter:['class'], subtree:true});
-  schedule();
-
-  // ── ENFOCAR EL CAMPO DE UN SHEET RECIÉN ABIERTO ───────────────────────────
-  // Un solo lugar para esto (antes cada módulo tenía su setTimeout(…focus, 200)):
-  //   · con VirtualKeyboard API el foco va en el siguiente frame, así el teclado y la
-  //     animación de entrada del sheet arrancan JUNTOS (como en una app nativa);
-  //   · sin ella (iOS) se espera a que termine la entrada: enfocar un campo mientras su
-  //     sheet aún está fuera de pantalla hace que Safari desplace la página;
-  //   · si ya hay un teclado abierto (pasar de un sheet a otro: «Nueva persona», «Volver»)
-  //     el foco pasa en el acto y el teclado NO se cierra ni se vuelve a abrir.
-  // opts.select: seleccionar el contenido.
-  function focusSheetField(target, opts){
-    var tries = 0;
-    function attempt(){
-      var el = typeof target === 'string' ? document.getElementById(target) : target;
-      if(!el || !el.isConnected) return;
-      if(!el.getClientRects().length){            // su sheet todavía no se muestra
-        if(++tries < 8) setTimeout(attempt, 50);
-        return;
-      }
-      if(sheetOpen()) setOverlays(true);
-      try{ el.focus({preventScroll:true}); }catch(_){ el.focus(); }
-      if(opts && opts.select && typeof el.select === 'function') el.select();
-    }
-    if(needsKeyboard(document.activeElement)) attempt();
-    else if(tecladoVirtual) requestAnimationFrame(attempt);
-    else setTimeout(attempt, 200);
-  }
-
-  // ── CAMPO ENFOCADO SIEMPRE VISIBLE ────────────────────────────────────────
-  var focusEl = null, focusTimers = [], ensureRaf = 0, kbSettleTimer = 0;
-
-  // Borde inferior de lo visible, en coordenadas del layout (las de getBoundingClientRect).
-  function visibleBottom(){
-    if(tecladoVirtual && tecladoVirtualOverlays) return window.innerHeight - kbH;
-    return vv ? vv.offsetTop + vv.height : window.innerHeight;
-  }
-
-  function ensureFocusedVisible(){
-    var el = focusEl;
-    if(!el || !el.isConnected || document.activeElement !== el) return;
-    var sheet = el.closest('.sheet');
-    if(!sheet) return;
-    var overlay = sheet.closest('.overlay');
-    if(overlay && !overlay.classList.contains('open')) return;
-    if(sheet.scrollHeight <= sheet.clientHeight + 1) return;   // nada que scrollear
-    if(fingerDown()){ queueEnsure(100); return; }              // nunca bajo un dedo
-    // Mientras el teclado/sheet todavía se mueve, medir daría posiciones a medio
-    // camino y el scroll corregiría de más. Se espera a que se quede quieto.
-    var sinceChange = Date.now() - lastChange;
-    if(sinceChange < KB_SETTLE_MS){ queueEnsure(KB_SETTLE_MS - sinceChange + 10); return; }
-
-    var viewTop = vv ? vv.offsetTop : 0;
-    var viewBottom = visibleBottom();
-    var s = sheet.getBoundingClientRect();
-    var r = el.getBoundingClientRect();
-    var MARGIN = 16;
-    var topLimit = Math.max(viewTop, s.top) + MARGIN;
-    var bottomLimit = Math.min(viewBottom, s.bottom) - MARGIN;
-
-    var delta = 0;
-    if(r.height > bottomLimit - topLimit) delta = r.top - topLimit;   // más alto que lo visible: alinear arriba
-    else if(r.bottom > bottomLimit)       delta = r.bottom - bottomLimit;
-    else if(r.top < topLimit)             delta = r.top - topLimit;
-    if(Math.abs(delta) < 2) return;       // ya se ve: no tocar nada
-    sheet.scrollTop += delta;
-  }
-
-  // Reevaluaciones baratas (si el campo ya se ve, no hacen nada).
-  function queueEnsure(delay){
-    var t = setTimeout(function(){
-      focusTimers = focusTimers.filter(function(x){ return x !== t; });
-      ensureFocusedVisible();
-    }, delay);
-    focusTimers.push(t);
-  }
-  function clearEnsure(){
-    focusTimers.forEach(clearTimeout);
-    focusTimers = [];
-    clearTimeout(kbSettleTimer);
-    if(ensureRaf){ cancelAnimationFrame(ensureRaf); ensureRaf = 0; }
-  }
-
-  // Cuando --kb cambia, el sheet ya lo sigue (CSS). El ajuste del scroll se pide una
-  // sola vez, cuando la transición terminó.
-  kbListeners.push(function(){
-    if(!focusEl) return;
-    clearTimeout(kbSettleTimer);
-    kbSettleTimer = setTimeout(ensureFocusedVisible, KB_SETTLE_MS);
-  });
-
-  document.addEventListener('focusin', function(e){
-    var el = e.target;
-    if(!needsKeyboard(el) || !el.closest('.sheet')) return;
-    focusEl = el;
-    focusAt = Date.now(); kbLatency = -1;
-    if(sheetOpen()) setOverlays(true);   // por si el foco llegó antes que el MutationObserver
-    clearEnsure();
-    ensureRaf = requestAnimationFrame(function(){ ensureRaf = 0; ensureFocusedVisible(); });
-    queueEnsure(KB_SETTLE_MS);
-    queueEnsure(KB_SETTLE_MS + 300);
-  });
-  document.addEventListener('focusout', function(e){
-    if(e.target === focusEl){ focusEl = null; clearEnsure(); }
-  });
 
   // ── CIERRE POR GESTO ──────────────────────────────────────────────────────
   var FIELD_SELECTOR = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]';
@@ -424,7 +129,7 @@ import { closeSheet } from './navegacion.js';
       // un deslizamiento hacia abajo desde la zona de agarre solo cierra el teclado,
       // y el siguiente cierra el sheet. Desde el cuerpo, el dedo scrollea.
       kbPull = false;
-      if(keyboardVisible()){
+      if(kbVisible()){
         if(!fromGrab){ disarm(); return; }
         kbPull = true;
       }
@@ -654,14 +359,13 @@ import { closeSheet } from './navegacion.js';
   else initAll();
 
   // ── DIAGNÓSTICO (solo con #sheetdebug en la URL) ──────────────────────────
-  // Panel diminuto, arriba a la izquierda, para saber QUÉ está corriendo de verdad en
-  // el celular (versión cargada, fuente del teclado, medidas en vivo) sin DevTools.
-  // Abrir:  https://…/mis-finanzas/#sheetdebug
-  //   fuente  vk = VirtualKeyboard API · vv = visualViewport · layout = el navegador achica solo
-  //   kb      --kb publicado y lo que mide cada fuente por separado
-  //   latencia ms entre enfocar un campo del sheet y el primer --kb > 0 (si es alta, el
-  //           navegador avisa tarde del teclado: ver docs/guia-estilo-sheets.md §4)
-  var BUILD = 'sheets-2026-11-01-v91';
+  // Panel diminuto, arriba a la izquierda, para saber QUÉ está corriendo de verdad en el celular (versión cargada, fuente del teclado,
+  // medidas en vivo) sin DevTools.   Abrir:  https://…/mis-finanzas/#sheetdebug
+  //   modo     vk = el navegador avisa con la VirtualKeyboard API · vv = solo visualViewport · sin VK en PC
+  //   kb       alto del teclado que tapa la pantalla; vk h = lo que informa el navegador
+  //   lift/pad cuánto sube el sheet abierto y cuánto queda tapado (se scrollea hasta ahí)
+  //   barra    alto de la barra del navegador aprendido · ajuste = corrección manual (SheetTeclado.ajustar)
+  var BUILD = 'sheets-2026-12-02-v16';
   window.__sheetBuild = BUILD;
   function initDebug(){
     if(document.getElementById('sheet-debug-panel')) return;
@@ -674,23 +378,18 @@ import { closeSheet } from './navegacion.js';
     var cacheName = '…';
     if(window.caches && caches.keys) caches.keys().then(function(k){ cacheName = k.join(','); render(); });
     function render(){
-      var elementoActivo = document.activeElement;
-      var src = tecladoVirtual ? (tecladoVirtualOverlays ? 'vk (overlays-content)' : 'vk (en espera)') : (vv ? 'vv' : 'ninguna');
-      if(layoutShrunk()) src += ' + layout achicado';
+      var e = estadoTeclado(), a = document.activeElement;
       el.textContent =
         'build ' + BUILD + '\n' +
         'cache ' + cacheName + '\n' +
-        'fuente: ' + src + '\n' +
-        'kb ' + kbH + 'px  pan ' + kbPan + 'px  (vk ' + tecladoVirtualRectH() + ')\n' +
-        'latencia teclado: ' + (kbLatency < 0 ? '-' : kbLatency + ' ms') + '\n' +
-        'innerH ' + window.innerHeight + '  rest ' + restInner + '\n' +
-        (vv ? 'vv.h ' + Math.round(vv.height) + '  vv.top ' + Math.round(vv.offsetTop) + '  scale ' + (vv.scale || 1).toFixed(2) + '\n' : '') +
-        'foco: ' + (elementoActivo && elementoActivo.tagName ? elementoActivo.tagName.toLowerCase() + (elementoActivo.id ? '#' + elementoActivo.id : '') : '-') +
-        '  tecladoVisible ' + keyboardVisible();
+        'modo: ' + (e.modoTecladoVirtual ? 'vk (overlays-content)' : (window.visualViewport ? 'vv' : 'ninguno')) + '  fuente ' + e.fuente + '\n' +
+        'kb ' + e.kb + 'px  (vk h ' + e.altoTecladoVirtual + ')  lift ' + (e.lift || '-') + '  pad ' + (e.pad || '-') + '\n' +
+        'innerH ' + e.inner + '  overlayH ' + e.ovh + '  barra ' + e.barra + '  ajuste ' + e.ajuste + '\n' +
+        'foco: ' + (a && a.tagName ? a.tagName.toLowerCase() + (a.id ? '#' + a.id : '') : '-') + '  tecladoVisible ' + kbVisible();
     }
-    ['resize','scroll'].forEach(function(t){ if(vv) vv.addEventListener(t, render); });
     window.addEventListener('resize', render);
-    if(tecladoVirtual) tecladoVirtual.addEventListener('geometrychange', render);
+    if(window.visualViewport) window.visualViewport.addEventListener('resize', render);
+    if(navigator.virtualKeyboard) navigator.virtualKeyboard.addEventListener('geometrychange', render);
     document.addEventListener('focusin', render, true);
     document.addEventListener('focusout', render, true);
     setInterval(render, 400);
@@ -705,5 +404,4 @@ import { closeSheet } from './navegacion.js';
   // comprometida, Alcancía...) piden el gesto con esta función.
   window._makeSheetSwipeable = bindOverlay;
   window.makeSwipeable = makeSwipeable;
-  window.focusSheetField = focusSheetField;
 })();

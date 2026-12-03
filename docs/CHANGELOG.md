@@ -33,6 +33,17 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-03 — Motor nuevo de sheets y teclado en celular (v16)
+
+**Probado: suite completa, lint, `tsc`, `npm run teclado` (nuevo: la app real en un Chromium que emula un celular, con un teclado virtual SIMULADO que imita `navigator.virtualKeyboard`) y todas las pruebas de navegador. NO probado: un teclado real dentro de la app, iOS, tabletas ≥ 900 px. El motor v16 sí se probó en un Android 10 real con un laboratorio aparte.**
+
+- **El teclado se dibuja encima y el layout nunca se achica** (`<meta viewport … interactive-widget=overlays-content>` + `virtualKeyboard.overlaysContent`). El sheet solo se mueve con `translate` (`--lift`), lo que queda tapado se compensa con `--pad`, y el alto del overlay y de `.app` es estable (`--ovh`, `--apph`), así que ya no brinca cuando la barra del navegador se esconde ni al cerrar el teclado. Reemplaza al motor anterior (alternaba entre modos y medía con `visualViewport`).
+- `js/core/sheet-teclado.js` (nuevo) es el motor y expone `focusSheetField`, que conserva lo que ya hacía (reintenta si el sheet aún se arma, `{select:true}`, no cierra el teclado al pasar de un campo a otro) y sigue soltando el foco de un campo cuyo sheet se oculta con `classList`. `sheet-behavior.js` conserva solo el gesto de cierre y el panel `#sheetdebug` (ahora muestra la fuente del teclado, `--kb`, `--lift`, `--pad`, barra aprendida y ajuste).
+- CSS: el bloque «Sheet y teclado: contrato» de `styles.css` se reemplazó; el fondo del overlay pasó a su `::before` (solo anima `opacity`) y se quitó el `backdrop-filter` de pantalla completa (estaba declarado dos veces). Con el teclado encima, el buscador global y los diálogos centrados (`#dialog-overlay`, `#del-account-overlay`) suben su `padding-bottom` con `--kb`.
+- **En PC (≥ 900 px) el modo «teclado encima» no se activa**: Chrome de escritorio también expone `navigator.virtualKeyboard` y fijar el alto del overlay habría dejado los modales con el fondo corto al agrandar la ventana. Cubierto por `npm run teclado`.
+- No se agregó `viewport-fit=cover` (la guía del paquete lo sugería): extiende la página bajo las muescas y exige zonas seguras en toda la app.
+- `docs/sheets-teclado.md` (nuevo) describe el estado actual, las reglas, el diagnóstico y los límites; `guia-estilo-sheets.md` §4 apunta ahí. La prueba falla si se rompe el buscador o el ascenso del sheet (comprobado quitando cada regla a propósito).
+
 ## 2026-12-02 — Dependencias de desarrollo al día (ESLint 10, 0 vulnerabilidades)
 
 **Probado: `npm ci` desde cero, `node --test` (1 376), lint (0 errores, mismos 18 avisos), `tsc`, `npm audit` (0) y esbuild instalado con `--ignore-scripts` (como en CI).**

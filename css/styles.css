@@ -41,7 +41,7 @@ body{font-family:'DM Sans',sans-serif;color:var(--text);}
 /* El backdrop del menú "Más" reusa la clase compartida .overlay (ver
    index.html: class="overlay mas-menu-overlay") en vez de duplicar
    background/blur/z-index a mano — ver reglas-visuales.md#backdrops-de-overlay.
-   .overlay ya aporta display/background/backdrop-filter; acá solo queda lo
+   .overlay ya aporta display y fondo (su ::before); acá solo queda lo
    propio del panel, con z-index por encima de los 1001 que .overlay.open
    le da a su propio backdrop cuando está abierto. */
 .mas-menu{position:fixed;bottom:0;left:0;right:0;margin-left:auto;margin-right:auto;width:100%;max-width:430px;background:var(--bg2);border-radius:22px 22px 0 0;border-top:1px solid var(--border2);padding:14px 16px max(28px,env(safe-area-inset-bottom));z-index:1002;}
@@ -171,53 +171,57 @@ textarea{resize:none;height:60px;}
    auditoria-tecnica.md #1 y CHANGELOG.md#infraestructura--seguridad. */
 .cajita-row-hover{border:1px solid var(--border2);}
 .cajita-row-hover:hover{border-color:rgba(192,96,240,.4);}
-/* --ov-k: intensidad del fondo (1 = normal). sheet-behavior.js la baja mientras se
-   arrastra un sheet para cerrarlo, así se atenúa SOLO el fondo y no el sheet
-   (antes se animaba la opacity del overlay entero, que arrastraba al sheet). */
+/* ═══ Sheets y teclado ═══ (motor: js/core/sheet-teclado.js; reglas y pruebas: docs/sheets-teclado.md)
+   Regla de oro: el teclado SOLO mueve el sheet con `translate` (compositor, sin relayout). Nada de transicionar max-height/height/padding/
+   margin/top/bottom: la caja del sheet no cambia de tamaño al subir el teclado. El teclado se dibuja ENCIMA (virtualKeyboard.overlaysContent
+   + <meta viewport … interactive-widget=overlays-content>): el layout no se achica nunca.
+   Variables que escribe el JS en <html>: --kb (px que tapa el teclado), --ovh y --apph (alto estable del overlay y de .app con VirtualKeyboard).
+   Y en cada .overlay abierto:  --lift cuánto sube el sheet (px) → translate · --pad lo que queda tapado → padding inferior (solo para poder
+   scrollear hasta ahí).
+   --ov-k: intensidad del fondo (1 = normal); sheet-behavior.js la baja mientras se arrastra un sheet para cerrarlo (se atenúa SOLO el fondo).
+   No usar 100vh/100dvh para el alto del overlay ni de .app. */
+:root{--kb:0px;--kb-d:220ms;--kb-e:cubic-bezier(.3,.7,.4,1);--sheet-in-ms:300ms;--sheet-gap:12px;}
 @property --ov-k{syntax:'<number>';inherits:false;initial-value:1;}
-.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,calc(.75 * var(--ov-k)));z-index:999;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px);overflow:hidden;}
-/* ── Sheet y teclado: contrato ──────────────────────────────────────────────
-   El .overlay NUNCA cambia de tamaño por el teclado. Lo único que se mueve es el .sheet.
-   js/core/sheet-behavior.js publica en <html>:
-     --kb   (px) cuánto del layout tapa el teclado (0 sin teclado)
-     --pan  (px) desplazamiento del viewport visual (solo iOS/Firefox; con la VirtualKeyboard
-                 API es 0), con la clase html.kb-pan mientras sea > 0. Mueve el overlay entero
-                 SIN transición para que el sheet no se mueva en pantalla cuando el navegador
-                 desplaza el viewport.
-   El teclado se anima por su cuenta (~300 ms) y el navegador avisa de golpe: por eso el sheet
-   no «sigue» al layout (saltaría al valor final antes que el teclado), sino que RECIBE el
-   valor final y se desliza hasta él con transición. `translate` (propiedad individual) compone
-   con el `transform` del gesto de cierre y de la pila de sheets, así que no se pisan.
-   El alto máximo baja con --kb para que un sheet alto quede entero sobre el teclado; con la
-   misma transición, su borde superior no se mueve durante el deslizamiento.
-   No poner `transition` en .sheet sin incluir `translate` y `max-height`, ni leer el teclado desde
-   otro sitio: ver docs/guia-estilo-sheets.md §4. */
-:root{--kb-ms:280ms;--kb-ease:cubic-bezier(.25,.46,.45,.94);--kb-ms-hide:240ms;--kb-ease-hide:cubic-bezier(.22,.8,.3,1);--sheet-in-ms:320ms;}
-html.kb-pan .overlay{translate:0 var(--pan,0px);}
+.overlay{display:none;position:fixed;inset:0;z-index:999;align-items:flex-end;justify-content:center;overflow:hidden;touch-action:none;}
+/* Fondo: capa propia que SOLO anima opacity (sin backdrop-filter: un blur a pantalla completa es caro mientras el teclado se mueve). */
+.overlay::before{content:'';position:absolute;inset:0;background:rgb(0 0 0);opacity:calc(.72 * var(--ov-k));pointer-events:none;}
 .overlay.open{display:flex;}
-/* Sheet stack: el overlay activo sube a z-index 1001; el enterrado queda en 999
-   con su sheet escalaodao/apagado y sin pointer-events */
+.overlay.open::before{animation:dim-in var(--sheet-in-ms) ease-out;}
+/* Pila de sheets: el overlay activo sube a z-index 1001; el enterrado queda en 999 con su sheet escalado/apagado y sin pointer-events. */
 .overlay.open:not(.sheet-background){z-index:1001;}
-.overlay.sheet-background{display:flex;z-index:999;background:rgba(0,0,0,.0) !important;backdrop-filter:none !important;pointer-events:none;}
-.overlay.sheet-background .sheet{transform:scale(0.93) translateY(-10px);opacity:0.3;pointer-events:none;will-change:transform,opacity;}
-.overlay.open:not(.sheet-background) .sheet{transform:scale(1) translateY(0);opacity:1;will-change:transform,opacity;}
-.sheet{background:var(--bg2);border-radius:22px 22px 0 0;padding:0 18px 38px;width:100%;max-width:430px;max-height:92%;max-height:calc(92svh - var(--kb,0px) * .92);translate:0 calc(var(--kb,0px) * -1);transition:translate var(--kb-ms-hide) var(--kb-ease-hide),max-height var(--kb-ms-hide) var(--kb-ease-hide);overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;}
-/* Entrada: el sheet sube desde abajo y el fondo se enciende (sin salida animada: cerrar es instantáneo,
-   salvo el gesto de arrastre, que anima su propio recorrido). Va en `.overlay.open` a secas, no en
-   `:not(.sheet-background)`: así volver al sheet de debajo (al cerrar el de encima) no la repite. Se
-   dispara sola al pasar el overlay de display:none a flex, venga el `open` de openSheet() o de un
-   classList directo. */
-/* Subida (teclado que llega) y bajada (teclado que se va) con curvas distintas: el teclado sale
-   rápido, y un sheet que lo sigue de cerca queda tapado por él; si fuera más lento dejaría un hueco. */
-html.kb-open .sheet{transition:translate var(--kb-ms) var(--kb-ease),max-height var(--kb-ms) var(--kb-ease);}
+.overlay.sheet-background{display:flex;z-index:999;pointer-events:none;}
+.overlay.sheet-background::before{opacity:0;}
+@keyframes dim-in{from{opacity:0;}}
 @keyframes sheet-in{from{transform:translateY(100%);}}
-@keyframes overlay-in{from{--ov-k:0;}}
-.overlay.open{animation:overlay-in var(--sheet-in-ms) ease-out;}
+.sheet{position:relative;background:var(--bg2);border-radius:22px 22px 0 0;width:100%;max-width:430px;
+  padding:0 18px calc(38px + var(--pad,0px));
+  max-height:calc(100% - var(--sheet-gap) - var(--lift,0px));
+  translate:0 calc(var(--lift,0px) * -1 + var(--flip,0px));
+  transition:translate var(--kb-d) var(--kb-e),transform 240ms cubic-bezier(.22,1,.36,1),opacity 240ms ease;
+  overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;pointer-events:all;}
+html.kb-open{--kb-d:280ms;--kb-e:cubic-bezier(.22,.9,.3,1);}   /* sube con la curva del teclado, baja un poco más rápido */
+/* Entrada: el sheet sube desde abajo y el fondo se enciende (sin salida animada: cerrar es instantáneo, salvo el gesto de arrastre).
+   Va en `.overlay.open` a secas: así volver al sheet de debajo (al cerrar el de encima) no la repite. */
 .overlay.open .sheet{animation:sheet-in var(--sheet-in-ms) cubic-bezier(.22,1,.36,1);}
-@media (prefers-reduced-motion:reduce){
-  .overlay.open,.overlay.open .sheet{animation:none;}
-  .sheet,html.kb-open .sheet{transition:none;}
-}
+.overlay.sheet-background .sheet{transform:scale(.93) translateY(-10px);opacity:.3;pointer-events:none;}
+/* iOS / sin VirtualKeyboard API: el navegador mueve el viewport visual por su cuenta → seguirlo sin transición. */
+html.kb-src-vv .sheet{transition:transform 240ms cubic-bezier(.22,1,.36,1),opacity 240ms ease;}
+/* Pantallas (fuera de sheets): el teclado se dibuja encima; el área scrolleable gana espacio para poder subir el campo. */
+html.kb-open .scroll-area{padding-bottom:calc(20px + var(--kb));}
+/* Lo que vive fuera de un .sheet y tiene un campo de texto: el buscador global (la lista de resultados llega hasta abajo) y los diálogos
+   centrados (confirmar con texto, eliminar cuenta). Sin transición a propósito: se reacomodan una vez, no siguen al teclado frame a frame. */
+html.kb-open #busqueda-overlay{padding-bottom:calc(16px + var(--kb));}   /* con #id: la regla base del buscador también lo usa y pesaría más */
+html.kb-open #dialog-overlay,html.kb-open #del-account-overlay{padding-bottom:var(--kb);}
+/* iOS Safari hace zoom al enfocar un campo con fuente < 16px: ese zoom mueve el viewport y se siente como temblor. */
+@supports (-webkit-touch-callout:none){ input[type=text],input[type=number],input[type=date],select,textarea{font-size:16px;} }
+@media (prefers-reduced-motion:reduce){ .sheet,html.kb-src-vv .sheet{transition:none;} .overlay.open::before,.overlay.open .sheet{animation:none;} }
+/* Con VirtualKeyboard el overlay mide SIEMPRE el alto estable (--ovh): la barra del navegador que se esconde un instante (784↔820) ya no lo
+   estira ni lo encoge, y el sheet no brinca al cerrar el teclado. `lift` se calcula contra este alto (acomodar() en sheet-teclado.js). */
+html.vk-svh .overlay{inset:0 0 auto 0;height:100vh;height:100svh;height:var(--ovh,100svh);}
+/* La barra de abajo (nav) va al fondo de .app: con VirtualKeyboard su alto es el estable (--apph), no el 100svh que sigue a la barra del navegador. */
+html.vk-svh .app{height:var(--apph,100svh);}
+/* FLIP (ventana que se achica de golpe): coloca el sheet donde estaba antes del cambio, sin transición; luego --flip vuelve a 0 y se anima. */
+.sheet.flip-ini{transition:none !important;}
 /* Handle unificado — una sola definición */
 .sheet-handle{position:relative;width:40px;height:5px;background:var(--border2);border-radius:3px;margin:14px auto 20px;cursor:grab;opacity:.7;touch-action:none;-webkit-user-select:none;user-select:none;}
 /* Zona de toque ampliada: el handle mide 5px de alto, imposible de acertar con el dedo. */
@@ -516,9 +520,6 @@ input.movs-search-input:focus{border-color:var(--accent);}
 /* Animación de entrada de pantalla */
 .screen.active { animation: screenIn .22s ease both; }
 @keyframes screenIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
-
-/* Overlay de sheet con mejor blur */
-.overlay { backdrop-filter: blur(6px); }
 
 /* Cards con hover sutil */
 .card, .stat, .gasto-item { transition: border-color .2s; }

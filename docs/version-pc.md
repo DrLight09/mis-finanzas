@@ -28,7 +28,7 @@ El modo lo decide **solo el CSS** (`@media`). No hay JS que elija entre celular 
 ## 4. Piezas
 
 - **Menú lateral** (`aside.menu-lateral` en `index.html`): mismos destinos que la barra inferior y el menú «Más» (`data-screen` → `showScreen`). Grupos: Mi plata / Con otras personas / Planear y entender; al pie, Configuración y el estado de sincronización (`lateral-sync-*`, lo actualiza `setSyncStatus` junto al de Configuración). Spotify y Mesada se ocultan según los módulos activos.
-- **Hojas:** en PC son ventanas modales centradas (hasta 520 px). El arrastre y el ajuste por teclado de `sheet-behavior.js` dependen de eventos táctiles y del teclado virtual, que en PC no se producen.
+- **Hojas:** en PC son ventanas modales centradas (hasta 520 px). El arrastre de `sheet-behavior.js` y el modo «teclado encima» de `sheet-teclado.js` dependen de eventos táctiles y del teclado virtual, que en PC no se producen (el motor no activa ese modo con ≥ 900 px).
 - **Atajo Ctrl/Cmd + K:** abre la búsqueda global (solo en PC).
 - **Reparto de columnas** (`disposicion-pc.js`): tabla `DISPOSICIONES`, pantalla → columnas → ids de bloque. Para sumar una pantalla se agrega una entrada y sus estilos en `pc.css`.
 

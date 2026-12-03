@@ -22,11 +22,14 @@ function servidor() {
 async function iniciar() {
   const srv = await servidor(); const url = 'http://localhost:' + srv.address().port + '/';
   const browser = await chromium.launch();
-  return { nueva: hoyISO => abrirEn(browser, url, hoyISO), cerrar: async () => { await browser.close(); srv.close(); } };
+  return { nueva: (hoyISO, opciones) => abrirEn(browser, url, hoyISO, opciones), cerrar: async () => { await browser.close(); srv.close(); } };
 }
-async function abrirEn(browser, url, hoyISO) {
-  const ctx = await browser.newContext({ viewport: { width: 420, height: 2400 }, timezoneId: 'America/Bogota' });
+// opciones.contexto: opciones de newContext que reemplazan a las de por defecto (p. ej. un celular emulado); opciones.initScripts: funciones que
+// corren en la página antes que la app (p. ej. un teclado simulado).
+async function abrirEn(browser, url, hoyISO, opciones = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 420, height: 2400 }, timezoneId: 'America/Bogota', ...(opciones.contexto || {}) });
   const page = await ctx.newPage();
+  for (const s of opciones.initScripts || []) await page.addInitScript(s);
   const errores = [];
   page.on('pageerror', e => errores.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errores.push('console: ' + m.text().slice(0, 200)); });
@@ -50,5 +53,5 @@ async function abrirEn(browser, url, hoyISO) {
   await page.evaluate(() => { if (window.__mf) Object.assign(window, window.__mf); });
   return { page, errores, cerrar: async () => { await ctx.close(); } };
 }
-async function abrir(hoyISO) { const b = await iniciar(); const h = await b.nueva(hoyISO); const c = h.cerrar; h.cerrar = async () => { await c(); await b.cerrar(); }; return h; }
+async function abrir(hoyISO, opciones) { const b = await iniciar(); const h = await b.nueva(hoyISO, opciones); const c = h.cerrar; h.cerrar = async () => { await c(); await b.cerrar(); }; return h; }
 module.exports = { abrir, iniciar, servidor, MIME, ROOT };

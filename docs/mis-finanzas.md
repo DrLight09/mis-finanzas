@@ -62,7 +62,8 @@ Todos viven en `js/core/` salvo que se indique lo contrario. Desde M6 **todos so
 | `navegacion.js` | módulo | Pila de hojas (`openSheet`/`closeSheet`) y `showScreen()` con carga lazy; lo que cada hoja/pantalla hace al abrirse lo registran los módulos con `Ui.hoja`/`Ui.pantalla`. |
 | `modulos-activos.js` | módulo | `applyModulos()`: refleja `S.modulos` (Spotify, Mesada, saldo inicial) en la UI y emite `Ui 'modulos'`. |
 | `eventos-base.js` | módulo | Eventos del esqueleto (nav inferior, botón +, diálogos) y enlace `data-s-bind` → `S`. |
-| `sheet-behavior.js` | módulo | Comportamiento de un sheet ya abierto: swipe-to-close, reposicionamiento con el teclado en Android (Visual Viewport) y mantener visible el campo enfocado. Los ajustes automáticos esperan a que no haya toques en curso, para no mover botones bajo el dedo. |
+| `sheet-behavior.js` | módulo | Gesto de cierre hacia abajo de un sheet y del menú «Más» (swipe-to-close) y panel de diagnóstico `#sheetdebug`. |
+| `sheet-teclado.js` | módulo | Motor de sheets + teclado en celular: sube el sheet sobre el teclado con `translate`, muestra el campo enfocado y expone `focusSheetField`. Ver `docs/sheets-teclado.md`. |
 | `wrapped-gate.js` | módulo | Decide si Wrapped está disponible en este momento (solo durante la ventana de enero, ver `wrapped.md`): muestra/oculta la tarjeta `#wrapped-promo` y le avisa a `Loader.ensureAll()` que no precargue el grupo lazy `wrapped` fuera de esa ventana, sin descargar el módulo real solo para saber si mostrarlo. |
 | `mas-menu.js` | módulo | Abrir/cerrar el menú "Más", navegación desde sus ítems, y mostrar/ocultar Spotify/Mesada en ese menú según los módulos activos. |
 | `gastos-fijos-progress.js` | módulo | Barra de progreso de "gastos fijos pagados este mes" en el panel de Gastos. |

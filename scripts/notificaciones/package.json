@@ -6,6 +6,6 @@
     "node": ">=20.19"
   },
   "dependencies": {
-    "firebase-admin": "^12.0.0"
+    "firebase-admin": "^14.5.1"
   }
 }

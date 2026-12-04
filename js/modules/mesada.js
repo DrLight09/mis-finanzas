@@ -49,7 +49,7 @@ import { Events } from '../core/events.js';
 import { crearSplitWidget, splitAgregarRow, splitGetData, splitReset, splitToggle } from '../core/split.js';
 import { closeSheet, openSheet } from '../core/navegacion.js';
 import { avisarMovimientoBloqueado, confirmarBorrarMovimientoViejo, confirmarEliminar, nivelAntiguedadMovimiento, toast } from '../core/dialogos.js';
-import { refresh } from '../core/refresh.js';
+import { Refresh, refresh } from '../core/refresh.js';
 import { SIN_DATO } from '../core/utilidades-ui.js';
 import { medirPatrimonioParaHistorial, purgarEfectoEnHistorial } from '../core/patrimonio.js';
 import { abrirSelPersona } from './personas.js';
@@ -1001,6 +1001,8 @@ Events.registerAll('mesada', {
 });
 
 Ui.pantalla('mesada', () => { renderMesada(); }, { key: 'mesada-render' });
+
+Refresh.registrar('mesada-pantalla', renderMesada, { pantalla: 'mesada' }); // refresh() la repinta con la pantalla activa
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
 exponerGlobales({ MESADA_PADRES, _origenLibroMes, _MESADA_CLAVES, _mesadaSumaSplits, _msEl, _msVal, _msFlujos, _msPickers, _MES_DOT_CLASE });

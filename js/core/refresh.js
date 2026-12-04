@@ -76,10 +76,9 @@ export function renderCuentasInicio(){
 }
 
 export function _refreshNucleo(){
-  // Auto-sanación de tarjetas de crédito: agrega campos nuevos, infiere el
-  // saldo inicial de tarjetas migradas y recalcula la deuda de cada una a
-  // partir de sus movimientos (regla de consistencia). Es idempotente.
-  if(typeof tcNormalizarTarjetas==='function') tcNormalizarTarjetas();
+  // Evento 'refresh-datos': antes de calcular, los módulos normalizan sus datos (Tarjetas de crédito: campos nuevos, saldo inicial y deuda
+  // recalculada desde sus movimientos; es idempotente).
+  Ui.emitir('refresh-datos');
   // NOTA: ya NO se resta plata de encargos guardada en las cuentas con saldo — mismo criterio y misma razón que en
   // calcPatrimonioTotal().
   const cuentasSaldo=saldoCuentas({soloActivas:true});
@@ -184,46 +183,8 @@ export function _refreshNucleo(){
   [['g-resumen-total',gastoFijoTotal+gastoVariableMes],['g-resumen-variables',gastoVariableMes],['g-resumen-fijos',gastoFijoTotal]].forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.textContent=fmtNoCents(v);});
   // El total de la cuenta de ahorro abierta y sus intereses de hoy los pinta su pantalla (nu.js, renderDetalleAhorro).
 
-  // Si hay una cuenta abierta, actualizar su detalle
-  // FIX (auditoria-tecnica.md #5): las llamadas de este bloque no tenían
-  // guard typeof — bloqueaban de raíz volver lazy cuentas/encargos/gastos/
-  // prestado/spotify/inicio/tarjetas-credito (ReferenceError en el primer
-  // refresh() tras cargar el módulo bajo demanda). Mismo patrón defensivo
-  // ya usado para renderMesada/_refreshCajitaDet/renderTCScreen — no cambia
-  // el comportamiento actual (todo sigue cargando de entrada).
-  // FIX: cuentaActual es una VARIABLE (no
-  // función) que vive en cuentas.js, grupo lazy — a diferencia de las
-  // llamadas de función de acá abajo (que sí tenían guard con
-  // typeof fn==='function'), estas se referenciaban bare (if(cuentaActual)),
-  // lo que también tira ReferenceError si cuentas.js no cargó. Mismo
-  // guard typeof!=='undefined' que ya usa este archivo para Events.
-  // Detalle de la cuenta abierta: renderDetalleCuenta() recibe su fuente ('cuenta:ID') y ya ignora una cuenta borrada.
-  if(typeof renderDetalleCuenta==='function' && typeof cuentaActual!=='undefined' && cuentaActual) renderDetalleCuenta(cuentaActual);
-  // Siempre actualizar el detalle/sub-pantallas de cajita si hay una abierta
-  if(typeof _refreshCajitaDet==='function') _refreshCajitaDet();
-  // Solo se repinta lo de la pantalla activa: al entrar a otra, showScreen() (navegacion.js) la repinta. Gastos se registra con
-  // Refresh.registrar (gastos.js) y Cuentas sigue acá. renderMesFiltros() dispara renderGastosVar().
-  const _screenCuentasActiva=document.getElementById('screen-cuentas')&&document.getElementById('screen-cuentas').classList.contains('active');
-  if(_screenCuentasActiva && !(typeof cuentaActual!=='undefined' && cuentaActual)){
-    if(typeof renderCajitas==='function') renderCajitas();
-  }
-  if(_screenCuentasActiva && typeof renderSelectorCuentas==='function') renderSelectorCuentas();
-  // Préstamos tiene DOS listas (Me deben / Yo debo) y las dos viven en el DOM aunque una esté oculta: se pintan
-  // las dos, así un cambio en una pestaña no deja la otra con datos viejos (antes solo se pintaba "Me deben" y
-  // "Yo debo" quedaba desactualizada hasta cambiar de pantalla).
-  if(document.getElementById('screen-prestamos') && document.getElementById('screen-prestamos').classList.contains('active')){
-    if(typeof renderDeudoresList==='function') renderDeudoresList();
-    if(typeof renderMisDeudasList==='function') renderMisDeudasList();
-  }
-  if(typeof renderMesada==='function' && document.getElementById('screen-mesada') && document.getElementById('screen-mesada').classList.contains('active')) renderMesada();
-  if(typeof renderSpotify==='function' && document.getElementById('screen-spotify') && document.getElementById('screen-spotify').classList.contains('active')) renderSpotify();
-  if(typeof renderTCDashboard==='function') renderTCDashboard();
-  // FIX: faltaba acá — la pantalla de Tarjetas (renderTCScreen) solo se
-  // actualizaba al crear/editar/eliminar una tarjeta. Si Firestore traía
-  // los datos DESPUÉS de haber entrado a la pantalla (o mientras estaba
-  // abierta), se quedaba pegada mostrando el estado vacío ("$0 · Agregar
-  // tarjeta de crédito") hasta que alguna acción la forzara a redibujar.
-  if(typeof renderTCScreen==='function' && document.getElementById('screen-tarjetas') && document.getElementById('screen-tarjetas').classList.contains('active')) renderTCScreen();
+  // Las pantallas lazy (Cuentas, Nu, Préstamos, Mesada, Spotify, Tarjetas) se repintan solas: cada módulo se registra con
+  // Refresh.registrar cuando carga, y solo corre mientras su pantalla está activa. Gastos e Inicio hacen lo mismo.
 }
 
 

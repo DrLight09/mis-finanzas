@@ -45,7 +45,7 @@ import { borrarMovimientoEspejo, registrarMovimientoEspejo } from '../core/cuent
 import { _actualizarMasPersonasSub, _inyectarPersonaSheets, _renderColorPicker, abrirEditarPersonaGlobal, abrirPerfilPersona, abrirSelPersona } from './personas.js';
 import { apagarBoton, emptyInline, emptyState, mostrarSi } from '../core/utilidades-ui.js';
 import { Events } from '../core/events.js';
-import { refresh } from '../core/refresh.js';
+import { Refresh, refresh } from '../core/refresh.js';
 import { Loader } from '../core/lazy-loader.js';
 import { medirPatrimonioParaHistorial, purgarEfectoEnHistorial } from '../core/patrimonio.js';
 import { FuentesFiltro } from '../core/fuentes-filtro.js';
@@ -2935,6 +2935,10 @@ Ui.pantalla('prestamos', () => {
   if ((prestamosTabActiva !== 'yo-debo')) renderMisDeudasList(); // se deja pintada la otra lista: al cambiar de pestaña (PC) ya está al día
   _abrirPersonaPorDefectoPrestamos();
 }, { key: 'prestado-render' });
+
+// Préstamos tiene DOS listas (Me deben / Yo debo) y las dos viven en el DOM aunque una esté oculta: refresh() pinta las dos con la pantalla activa.
+Refresh.registrar('prestamos-me-deben', renderDeudoresList, { pantalla: 'prestamos' });
+Refresh.registrar('prestamos-yo-debo', renderMisDeudasList, { pantalla: 'prestamos' });
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
 exponerGlobales({ _spotify_prest, _diferencial_prestamoDiferencial, _optGanancia, _origenLibro, _enReversion, _UI_LISTA, _PANELES_PRESTAMOS, _consultaPcPrestamos, _spotify_abonoDestino, _extTipos, _spotify_misDeudasSplit, _diferencial_prestamoConTc, _spotify_abonoEncargoCuenta, movimientoFuente });

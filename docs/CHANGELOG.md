@@ -33,6 +33,14 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-04 — El núcleo deja de llamar a las pantallas lazy; lint y tipos entran a `subir.sh` y al CI
+
+**Probado (entorno de Claude): suite completa 1 378/1 378 (con `firestore.rules`), lint 0 errores, `tsc`, humos, `navegador`, `saldos`, `buscador`, `archivar`, 56 escenarios. NO probado: celular real, Firebase real.**
+
+- `refresh()` ya no nombra 15 funciones de pantallas: Cuentas, Nu, Préstamos, Mesada, Spotify y Tarjetas se registran con `Refresh.registrar` al cargar (con `pantalla` donde solo cuentan activas) y Tarjetas normaliza datos por el evento `refresh-datos`. Referencias sueltas hacia módulos lazy 231 a 204.
+- `tests/modulos-es.test.js` vigila que `refresh.js` y `modulos-activos.js` no vuelvan a nombrar esas funciones y que cada pantalla registre su id.
+- `subir.sh` corre `npm run lint` y `npm run tipos` cuando cambia código; el CI también.
+
 ## 2026-12-04 — Cierre del puente global, pasos a y b: ciclos rotos y `main.js` derivado del grafo
 
 **Probado (entorno de Claude): suite completa (1 375 de 1 376; la que falla necesita `firestore.rules`, que ese entorno no tenía), lint 0 errores, `tsc`, `navegador` (axe) también contra `dist/` minificado, `saldos`, `buscador`, `archivar`, `teclado`, `smoke:wrapped`, `smoke:cierre`, 56 escenarios. NO probado: celular real, Firebase real, iOS, GitHub Pages.**

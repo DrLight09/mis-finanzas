@@ -28,7 +28,7 @@ import { S, escHtml, fmt, fmtInput, hoy, pintarAvatarPersona, uid } from '../cor
 import { closeSheet, openSheet } from '../core/navegacion.js';
 import { _fechaSafe, avisarMovimientoBloqueado, confirmarBorrarMovimientoViejo, confirmarEliminar, nivelAntiguedadMovimiento, toast } from '../core/dialogos.js';
 import { parseMoney, save } from '../core/persistencia.js';
-import { refresh } from '../core/refresh.js';
+import { Refresh, refresh } from '../core/refresh.js';
 import { Fecha } from '../core/fecha.js';
 import { getTCById, spotifyPersonaPagadaVigente, tcCupoDisponible } from '../core/calc-helpers.js';
 import { SIN_DATO, emptyInline, emptyState, mostrarSi } from '../core/utilidades-ui.js';
@@ -1677,6 +1677,8 @@ Events.registerAll('spotify', {
 Ui.hoja('pagar-spotify', () => { save(); openSheet_pagarSpotify(); }, { key: 'spotify-pagar' });
 Ui.hoja('spotify', () => { const fd = document.getElementById('sp_fecha_ingreso'); if (fd && !fd.value) fd.value = hoy(); }, { key: 'spotify-fecha' });
 Ui.pantalla('spotify', () => { renderSpotify(); }, { key: 'spotify-render' });
+
+Refresh.registrar('spotify-pantalla', renderSpotify, { pantalla: 'spotify' }); // refresh() la repinta con la pantalla activa
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
 exponerGlobales({ _origenLibroSpotify, _spotify_spc, _spotify_spp, SPOTIFY_PERIODO_DIAS, SPOTIFY_EMPATE_PERIODOS, _spotifyBtnAdd, _spotifyBtnPagar, _spotifyBtnSave, _spotifyBtnDestino, _spotifyMesesSelect, _spotifyMontoRecibido, _mSpotifyDebeWrap, _mSpotifyQuedaDebiendo, _spotifyBtnResConf, _spotifyResMonto, _spotifyBtnPagarConf, _spotifyPagarFuente, _spotifyPagarMonto, _spotifyCobSplitToggle, _spotifyCobBtnAddRow, _spotifyPagarSplitToggle, _spotifyPagarBtnAddRow, _spotifyPicker, _spotifyEditPicker });

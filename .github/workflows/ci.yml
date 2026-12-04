@@ -44,6 +44,12 @@ jobs:
       - name: Tests
         run: npm test
 
+      - name: Análisis estático (nombres que no existen)
+        run: npm run lint
+
+      - name: Tipos (módulos puros)
+        run: npm run tipos
+
       - name: Humo - página completa (jsdom)
         run: npm run smoke
 

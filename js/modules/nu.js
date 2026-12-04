@@ -37,7 +37,7 @@ import { html, raw } from '../core/html-tag.js';
 import { _fechaSafe, avisarNoSePuede, confirmarEliminar, dialogo, toast } from '../core/dialogos.js';
 import { closeSheet, openSheet } from '../core/navegacion.js';
 import { parseMoney, parsePct, save } from '../core/persistencia.js';
-import { refresh } from '../core/refresh.js';
+import { Refresh, refresh } from '../core/refresh.js';
 import { Events } from '../core/events.js';
 import { SIN_DATO, emptyInline, emptyState } from '../core/utilidades-ui.js';
 import { FuentesFiltro } from '../core/fuentes-filtro.js';
@@ -1557,6 +1557,11 @@ Events.registerAll('nu', {
 
 Ui.hoja('chequeo-nu', () => { poblarChequeoNu(); }, { key: 'nu-chequeo' });
 Ui.pantalla('cuentas', () => { renderCajitas(); }, { key: 'nu-cajitas-render' });
+
+// Con refresh() se repinta el detalle de la cajita abierta (si hay una).
+Refresh.registrar('nu-cajita-detalle', _refreshCajitaDet);
+// Las cajitas de la pantalla Cuentas, mientras no haya una cuenta abierta (cuentaActual vive en cuentas.js y llega por el puente).
+Refresh.registrar('nu-cajitas', () => { if (!window.cuentaActual) renderCajitas(); }, { pantalla: 'cuentas' });
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
 exponerGlobales({ _CFG_CHEQUEO, btnCDTConf, btnCobrarConf, btnGuardarMeta, btnQuitarMeta, btnAddMetaAporte, btnNuEntro, btnNuSalio, btnNuMovimientoConf, btnAddCajita });

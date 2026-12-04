@@ -93,7 +93,7 @@ import { closeSheet, openSheet, showScreen } from '../core/navegacion.js';
 import { Deudas, getTCById, tcCupoDisponible, tcCupoUsadoPct } from '../core/calc-helpers.js';
 import { marcarColorSeleccionado } from '../core/color-picker.js';
 import { avisarMovimientoBloqueado, confirmarBorrarMovimientoViejo, confirmarEliminar, dialogo, nivelAntiguedadMovimiento, toast } from '../core/dialogos.js';
-import { refresh } from '../core/refresh.js';
+import { Refresh, refresh } from '../core/refresh.js';
 import { botonEliminarFila, emptyState } from '../core/utilidades-ui.js';
 import { Events } from '../core/events.js';
 import { calcC } from '../core/nu-calc.js';
@@ -1207,6 +1207,11 @@ Ui.en('fuente-alerta', function(prefix){
 
 // Sin esta rama, la primera vez que el grupo lazy termina de cargar la pantalla quedaba visible pero vacía.
 Ui.pantalla('tarjetas', () => { renderTCScreen(); }, { key: 'tarjetas-render' });
+
+// Con refresh(): el panel de tarjetas de Inicio siempre y la pantalla Tarjetas si está activa (si Firestore trae datos con ella abierta, no se queda en el estado vacío).
+Ui.en('refresh-datos', tcNormalizarTarjetas, { key: 'tc-normalizar' });
+Refresh.registrar('tc-dashboard', renderTCDashboard);
+Refresh.registrar('tc-pantalla', renderTCScreen, { pantalla: 'tarjetas' });
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
 exponerGlobales({ TC_ESTADOS, TC_MOTIVOS_CARGO, _origenLibroTc, _consultaPcTC, btnGuardarTC, btnCompraTC, btnCargoEspecialTC, btnPagarTC, ptcFuente, ptcMonto });

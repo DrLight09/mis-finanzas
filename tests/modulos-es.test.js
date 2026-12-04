@@ -127,3 +127,35 @@ describe('módulos ES: el cargador de pantallas lazy', () => {
     assert.ok(RE_IMPORT.test("import { a, b } from './x.js';"));
   });
 });
+
+describe('módulos ES: el núcleo no llama pantallas por nombre', () => {
+  // refresh() no conoce las pantallas: cada una se registra con Refresh.registrar (y Ui.en para 'hero-estado' y 'refresh-datos') al cargar.
+  const REGISTROS = [
+    ['js/modules/gastos.js', ['gastos-fijos', 'gastos-filtros']],
+    ['js/modules/inicio.js', ['inicio-atencion']],
+    ['js/modules/cuentas.js', ['cuentas-detalle', 'cuentas-selector']],
+    ['js/modules/nu.js', ['nu-cajita-detalle', 'nu-cajitas']],
+    ['js/modules/prestado.js', ['prestamos-me-deben', 'prestamos-yo-debo']],
+    ['js/modules/mesada.js', ['mesada-pantalla']],
+    ['js/modules/spotify.js', ['spotify-pantalla']],
+    ['js/modules/tarjetas-credito.js', ['tc-dashboard', 'tc-pantalla']],
+  ];
+  test('refresh.js, modulos-activos.js y arranque-ui.js no nombran las funciones de pintado de las pantallas', () => {
+    const nombres = ['renderGastosFijos', 'renderMesFiltros', 'renderAttencion', 'renderHeroEstado', 'renderDetalleCuenta', '_refreshCajitaDet', 'renderCajitas',
+      'renderSelectorCuentas', 'renderDeudoresList', 'renderMisDeudasList', 'renderMesada', 'renderSpotify', 'renderTCDashboard', 'renderTCScreen', 'tcNormalizarTarjetas'];
+    for (const f of ['js/core/refresh.js', 'js/core/modulos-activos.js']) {
+      const t = sinComentarios(leer(f));
+      for (const n of nombres) assert.ok(!new RegExp('\\b' + n + '\\b').test(t), `${f} nombra ${n}: la pantalla debe registrarse con Refresh.registrar / Ui.en`);
+    }
+  });
+  test('cada pantalla se registra con el id esperado', () => {
+    for (const [f, ids] of REGISTROS) {
+      const t = leer(f);
+      for (const id of ids) assert.ok(t.includes(`Refresh.registrar('${id}'`), `${f} no registra «${id}» en Refresh`);
+    }
+    assert.ok(/Ui\.en\('hero-estado'/.test(leer('js/modules/inicio.js')) && /Ui\.en\('modulos'/.test(leer('js/modules/inicio.js')));
+    assert.ok(/Ui\.en\('refresh-datos'/.test(leer('js/modules/tarjetas-credito.js')));
+    assert.ok(/Ui\.emitir\('hero-estado'/.test(leer('js/core/refresh.js')) && /Ui\.emitir\('refresh-datos'/.test(leer('js/core/refresh.js')));
+  });
+});
+

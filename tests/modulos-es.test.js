@@ -15,6 +15,7 @@ const ordenMain = [...main.matchAll(/^import '\.\/([^']+)';/gm)].map(m => 'js/' 
 const html = leer('index.html').replace(/<!--[\s\S]*?-->/g, '');
 const clasicos = [...html.matchAll(/<script(?![^>]*type="module")[^>]*src="(js\/[^"]+)"/g)].map(m => m[1]);
 const lazy = (() => { const g = leer('js/core/lazy-loader.js').match(/const GROUPS = (\{[\s\S]*?\n  \});/)[1]; return [...new Set([...g.matchAll(/'(js\/[a-z/-]+\.js)'/g)].map(m => m[1]))]; })();
+const GRUPO = (() => { const g = {}; for (const m of leer('js/core/lazy-loader.js').matchAll(/(\w+): \[([^\]]*)\]/g)) for (const f of m[2].matchAll(/'(js\/[^']+)'/g)) g[f[1]] = m[1]; return g; })();
 const ES_DE_FUERA = ['js/core/firebase-init.js', 'js/core/firebase-sync.js', 'js/core/pin-bio.js', 'js/core/payload-codec.js', 'js/core/fusion.js', 'js/core/validar-estado.js', 'js/core/respaldos.js'];
 const LOGICA = ['js/core/umbrales.js', 'js/core/reglas.js', 'js/core/salud.js', 'js/core/plan-deudas.js'];
 const modulosApp = [...ordenMain, ...lazy.filter(f => !ordenMain.includes(f))];
@@ -69,10 +70,27 @@ describe('módulos ES: los imports', () => {
     const pos = Object.fromEntries(ordenMain.map((f, i) => [f, i]));
     for (const f of modulosApp) for (const { de } of importsDe(f)) {
       if (f === 'js/core/puente.js') continue;
-      assert.ok(!lazy.includes(de), `${f} importa de forma estática el módulo lazy ${de}: usa el puente global (nombre suelto con guardia typeof)`);
+      if (lazy.includes(de)) {
+        // Un módulo lazy solo lo importa otro módulo lazy (el núcleo nunca: cargaría de entrada lo que debe esperar). El grupo `cierre` (huella y cierre
+        // de períodos) solo baja con ensure('cierre'): desde fuera de su grupo no se importa.
+        assert.ok(lazy.includes(f), `${f} importa de forma estática el módulo lazy ${de}: el núcleo usa un registro (Refresh.registrar, Ui.en, registrarDueno) o el puente global`);
+        if (GRUPO[de] === 'cierre') assert.equal(GRUPO[f], 'cierre', `${f} importa ${de}, del grupo cierre, que solo se carga con ensure('cierre')`);
+        continue;
+      }
       assert.ok(pos[de] !== undefined, `${f} importa ${de}, que no está en main.js`);
       if (pos[f] !== undefined) assert.ok(pos[de] < pos[f], `${f} importa ${de}, que carga DESPUÉS: crearía un ciclo o cambiaría el orden. Usa el puente global (nombre suelto).`);
     }
+  });
+  test('entre módulos lazy los imports no forman ciclos', () => {
+    const visitando = new Set(), listo = new Set();
+    const visitar = f => {
+      if (listo.has(f)) return;
+      assert.ok(!visitando.has(f), `ciclo entre módulos lazy que pasa por ${f}`);
+      visitando.add(f);
+      for (const { de } of importsDe(f)) if (lazy.includes(de)) visitar(de);
+      visitando.delete(f); listo.add(f);
+    };
+    lazy.forEach(visitar);
   });
   test('los nombres de nivel superior son únicos en toda la app (requisito del puente global y del arnés de tests)', () => {
     const dueño = new Map();

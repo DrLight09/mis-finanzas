@@ -39,6 +39,7 @@ import { medirPatrimonioParaHistorial, purgarEfectoEnHistorial } from '../core/p
 import { borrarMovimientoEspejo, registrarMovimientoEspejo } from '../core/cuenta-efectos.js';
 import { PersonaPicker } from './personas.js';
 import { Ui } from '../core/ui.js';
+import { tcRecalcular } from './tarjetas-credito.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ _spotifyProporcionarSplits, getSpotifyFuente, getSpotifyFuenteSaldo, abrirElegirFuenteSpotify, guardarFuenteSpotify, spotifyPeriodosVencidos, spotifyCicloCobrosActual, spotifySumarDias, spotifyTramosDeCobro, spotifyMontoAntesDe, spotifyAsignarPeriodos, spotifyResumenCicloActual, spotifyCostoValido, abrirPagarSpotify, renderSpotify, renderSpotifyHistorial, renderSpotifyStats, deleteSpotifyHistorial, _borrarSpotifyHistorial, deshacerAbonoPendienteSpotify, marcarPagoSpotify, selSpotifyMeses, _syncSpotifyDebeWrap, _spotifyExtraOpts, _syncSpotifyExtraWrap, actualizarSpotifyDestinoPreview, confirmarSpotifyDestino, resolverPendienteSpotifyHistorial, actualizarSpotifyResolverPreview, confirmarSpotifyResolverPendiente, openSheet_pagarSpotify, actualizarSpotifyPagarPreview, confirmarPagarSpotify, addSpotify, deleteSpotify, editarSpotify, guardarEditarSpotify, _spotifyPintarAvatares });
 

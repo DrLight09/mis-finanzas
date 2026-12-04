@@ -33,6 +33,15 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-04 — Imports estáticos entre módulos lazy (sin ciclos)
+
+**Probado (entorno de Claude): suite completa 1 381/1 381, lint 0 errores, `tsc`, humos (incluido `smoke:cierre`: huella y cierre siguen cargando solo con `ensure('cierre')`), `navegador` (también contra `dist/` minificado), `saldos`, `buscador`, `archivar`, 56 escenarios. NO probado: celular real (orden y tiempo de carga de las pantallas lazy), Firebase real.**
+
+- Un módulo lazy puede importar a otro lazy si no forman ciclo; el núcleo sigue sin poder. 38 nombres pasan a `import`: `nu.js` toma de `cuentas.js` lo que usa, `alcancia.js` de `prestado.js`, `mesada.js` y `cuentas.js` de `encargos.js`, `plata-comprometida.js` de `nu.js` y `tarjetas-credito.js`, `spotify.js` de `tarjetas-credito.js`, `wrapped.js` de `nu.js`, `encargos.js` de `prestado.js`/`spotify.js`, `cierre.js` de `huella.js`. Referencias sueltas hacia módulos lazy 177 a 65 (total 158, 41 nombres).
+- Efecto en la carga: al cargar un grupo el navegador trae también los lazy que importa; `ensureAll()` ya los precargaba todos. El grupo `cierre` no se importa desde fuera (la prueba lo exige).
+- Sin importar por ciclo real: `encargos.js` ↔ `cuentas.js` (`cuentaActual`, `renderDetalleCuenta`) y `prestado.js` ↔ `encargos.js` (`_getEncargoSaldo*`).
+- `tests/modulos-es.test.js`: la regla «ningún import apunta a un lazy» pasa a «solo otro lazy lo importa, nunca el grupo `cierre` desde fuera», y hay una prueba nueva de ausencia de ciclos entre lazy.
+
 ## 2026-12-04 — `movimientos.js` deja de nombrar funciones de módulos lazy: registro `Duenos`
 
 **Probado (entorno de Claude): suite completa 1 380/1 380, lint 0 errores, `tsc`, humos, `navegador`, `saldos`, `buscador`, `archivar`, 56 escenarios; las pruebas unitarias de borrado (`borrar-desde-la-cuenta`, `yo-debo-eliminar`, secuencias) corren sobre el código real. NO probado: borrar movimientos en el celular real (préstamo, abono, encargo, mesada, compra y pago de tarjeta), Firebase real.**

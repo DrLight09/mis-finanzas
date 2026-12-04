@@ -90,6 +90,7 @@ import { Deudas } from '../core/calc-helpers.js';
 import { SIN_DATO } from '../core/utilidades-ui.js';
 import { showScreen } from '../core/navegacion.js';
 import { Ui } from '../core/ui.js';
+import { calcMetaProgreso } from './nu.js';
 
 (function(){
 'use strict';

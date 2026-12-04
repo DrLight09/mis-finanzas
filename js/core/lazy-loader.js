@@ -6,6 +6,8 @@
    (ver más abajo), porque el patrimonio, la salud y las alertas de Inicio usan funciones de cuentas, préstamos y encargos.
 
    Dentro de un grupo los archivos cargan en orden (uno puede registrar ganchos sobre otro); entre grupos no hay orden.
+   Un módulo lazy puede importar de forma estática a otro lazy mientras no formen ciclo (tests/modulos-es.test.js): al cargar el primero el navegador trae también el
+   segundo, y un ensure() posterior de ese grupo no lo vuelve a evaluar. El grupo `cierre` no se importa desde fuera: solo baja con ensure('cierre').
    Las pantallas que no aparecen en GROUPS cargan de entrada desde js/main.js.
    ═══════════════════════════════════════════════════════════════ */
 

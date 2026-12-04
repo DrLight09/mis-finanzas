@@ -32,6 +32,7 @@ import { conEstadoAislado, save } from './persistencia.js';
 import { Fecha } from './fecha.js';
 import { Periodo } from './periodo.js';
 import { Libro } from './cuentas-fuentes.js';
+import { Huella } from './huella.js';
 
 export const Cierre = (() => {
   const VERSION = 1;

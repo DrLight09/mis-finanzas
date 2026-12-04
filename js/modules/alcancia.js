@@ -31,6 +31,7 @@ import { emptyInline } from '../core/utilidades-ui.js';
 import { avisarMovimientoBloqueado, confirmarBorrarMovimientoViejo, confirmarEliminar, nivelAntiguedadMovimiento, toast } from '../core/dialogos.js';
 import { refresh } from '../core/refresh.js';
 import { waitFor } from '../core/wait-for.js';
+import { _autoCerrarGruposEnCero, _autoGrupoIdMovimiento, _gruposAbiertos, getGrupoSaldo } from './prestado.js';
 
 (function(){
 'use strict';

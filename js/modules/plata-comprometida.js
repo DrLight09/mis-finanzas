@@ -80,6 +80,8 @@ import { Refresh, refresh } from '../core/refresh.js';
 import { _cuentaOperacionesPosteriores } from '../core/movimientos.js';
 import { Ui } from '../core/ui.js';
 import { focusSheetField } from '../core/sheet-teclado.js';
+import { materializarIntereses } from './nu.js';
+import { _tcOperacionesPosteriores, tcBuscarCompraPorId, tcCrearCompra, tcEliminarCompraInterna } from './tarjetas-credito.js';
 
 (function(){
 'use strict';

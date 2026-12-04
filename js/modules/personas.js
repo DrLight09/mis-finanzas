@@ -36,6 +36,7 @@ import { Ui } from '../core/ui.js';
 import { Fecha } from '../core/fecha.js';
 import { showScreen } from '../core/navegacion.js';
 import { focusSheetField } from '../core/sheet-teclado.js';
+import { Duenos } from '../core/movimientos.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ _datosPersona, _inyectarPersonaSheets, _relacionPersonaPc, _pieTarjetaPersona, _abrirListaPersonas, _renderListaPersonas, _actualizarMasPersonasSub, abrirSelPersona, _selPersonaFiltrar, _selPersonaElegir, _selPersonaCrearDirecto, _abrirCrearPersonaGlobal, _volverASelPersona, _crearPersonaGlobal, abrirEditarPersonaGlobal, _guardarEditarPersonaGlobal, _esPcPersonas, _mostrarFichaPersona, _sincronizarFichaPersonas, _cerrarFichaPersonas, _alternarPerfilPersona, _pintarResumenPersonas, _perfilSeccionPrestamos, _perfilSeccionEncargos, _perfilSeccionSpotify, _perfilSeccionLeDebo, _perfilSeccionGenerica, _perfilBalanceNeto, _perfilAcciones, abrirPerfilPersona, _editarPersonaDesdePerfilSheet, _trasCambioDePersonas, _archivarPersona, _restaurarPersona, _eliminarPersona, _alternarArchivadas, _irASpotify, _renderColorPicker, _seleccionarColorPersona });
 
@@ -499,8 +500,8 @@ export function _guardarEditarPersonaGlobal() {
   }
   save(); refresh();
   _renderListaPersonas();
-  if (typeof renderEncargosList === 'function') renderEncargosList();
-  if (typeof renderMisDeudasList === 'function') renderMisDeudasList();
+  if (Duenos.encargos) Duenos.encargos.renderEncargosList();
+  if (Duenos.prestamos) Duenos.prestamos.renderMisDeudasList();
   document.getElementById('sheet-editar-persona-global').classList.remove('open');
   toast(nombre + ' actualizado', 'ok');
   // Si había perfil abierto, refrescar

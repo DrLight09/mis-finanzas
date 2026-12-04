@@ -57,6 +57,7 @@ import { saldoCuentas } from '../core/cuentas-fuentes.js';
 import { Refresh } from '../core/refresh.js';
 import { showScreen } from '../core/navegacion.js';
 import { Loader } from '../core/lazy-loader.js';
+import { Duenos } from '../core/movimientos.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ _diasDeUso, _situacion, calcSinBase, _ctxReglas, _fechaCorta, _eventosCaja, calcCalendarioCaja, renderAttencion, _pintarAtencion, _mesesCubiertos, _nivelRunway, _fmtMeses, calcImpactoCompra, calcHealthScore, renderHealthScore, _deudasPropias, calcEstadoHero, renderHeroEstado, calcEstadoSituacion, _ritmosPorTercio, _nombreTramo, renderProyeccion, _checkGastoAlto, _renderDispNetoTC, _irADestino });
 
@@ -928,8 +929,8 @@ export function _irADestino(destino){
   if (typeof showScreen !== 'function' || !document.getElementById('screen-' + pantalla)) return;
   const abrirDetalle = () => {
     if (!detalle) return;
-    if (pantalla === 'cuentas' && typeof abrirCuenta === 'function') abrirCuenta(detalle);
-    else if (pantalla === 'prestamos' && typeof cambiarTabPrestamos === 'function' && (detalle === 'me-deben' || detalle === 'yo-debo')) cambiarTabPrestamos(detalle);
+    if (pantalla === 'cuentas' && Duenos.cuentas) Duenos.cuentas.abrirCuenta(detalle);
+    else if (pantalla === 'prestamos' && Duenos.prestamos && (detalle === 'me-deben' || detalle === 'yo-debo')) Duenos.prestamos.cambiarTabPrestamos(detalle);
     else if (pantalla === 'analisis' && detalle === 'ingresos') { const e = document.getElementById('an-ingresos-fijos-list'); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'center' }); }
   };
   showScreen(pantalla);

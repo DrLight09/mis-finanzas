@@ -1565,5 +1565,9 @@ Refresh.registrar('nu-cajita-detalle', _refreshCajitaDet);
 // Las cajitas de la pantalla Cuentas, mientras no haya una cuenta abierta (cuentaActual vive en cuentas.js y llega por el puente).
 Refresh.registrar('nu-cajitas', () => { if (!window.cuentaActual) renderCajitas(); }, { pantalla: 'cuentas' });
 
+// El núcleo (cuentas-fuentes, nu-calc, firebase-sync) pide estas operaciones por evento; Nu es lazy y se suscribe al cargar.
+Ui.en('materializar-intereses', materializarIntereses, { key: 'nu-materializar' });
+Ui.en('vencimientos-cdt', verificarVencimientosCDT, { key: 'nu-vencimientos' });
+Ui.en('tasa-historial', registrarTasaHistorial, { key: 'nu-tasa-historial' });
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
 exponerGlobales({ _CFG_CHEQUEO, btnCDTConf, btnCobrarConf, btnGuardarMeta, btnQuitarMeta, btnAddMetaAporte, btnNuEntro, btnNuSalio, btnNuMovimientoConf, btnAddCajita });

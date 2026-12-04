@@ -1845,7 +1845,9 @@ Ui.pantalla('cuentas', () => {
 Refresh.registrar('cuentas-detalle', () => { if (cuentaActual) renderDetalleCuenta(cuentaActual); });
 Refresh.registrar('cuentas-selector', renderSelectorCuentas, { pantalla: 'cuentas' });
 
-registrarDueno('cuentas', { getMovimientosCuenta, renderDetalleCuenta, cuentaActual: () => cuentaActual }); // movimientos.js los llama al borrar y repintar
+registrarDueno('cuentas', { abrirCuenta, getMovimientosCuenta, renderDetalleCuenta, cuentaActual: () => cuentaActual }); // movimientos.js los llama al borrar y repintar
+
+Ui.en('abrir-transferir', () => abrirTransferir(), { key: 'cuentas-transferir' }); // el menú «+» (eventos-base.js) lo pide por evento
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
 exponerGlobales({ _origenLibroCta, ICONOS_CUENTA, _consultaPcCuentas, MOVIMIENTOS_PAGINA, _movimientosFilters, _MIN_RETIRO, TR_MIN_EFECTIVO, btnAgregarCuentaCustom, _nuevaCuentaNombreInput, btnCrearCuentaCustom, btnAgregarDineroConf, btnAgregarDineroMenuConf, btnRdConf, btnEaConf, btnTrConf, btnSwitchTr, _selectorCuentasLista, _archivadasLista, _volverDeArchivadas, _detalleSimple, _detalleAhorro, agregarDineroMenuDestino, agregarDineroMenuMonto, trOrigen, trDestino, trMonto });

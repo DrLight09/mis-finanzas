@@ -51,7 +51,7 @@ import { medirPatrimonioParaHistorial, purgarEfectoEnHistorial } from '../core/p
 import { FuentesFiltro } from '../core/fuentes-filtro.js';
 import { Formulario } from '../core/formulario.js';
 import { closeSheet, openSheet, showScreen } from '../core/navegacion.js';
-import { abrirDetalleMovimiento, registrarDueno } from '../core/movimientos.js';
+import { Duenos, abrirDetalleMovimiento, registrarDueno } from '../core/movimientos.js';
 import { mostrarAlertaFuente } from '../core/formularios-ui.js';
 import { Ui } from '../core/ui.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
@@ -1383,7 +1383,7 @@ export function _planAbonoEncargo(base) {
     const porCuenta = {};
     splits.forEach(s => { porCuenta[s.fuente] = (porCuenta[s.fuente] || 0) + s.monto; });
     for (const cuenta in porCuenta) {
-      const saldoEnCuenta = _getEncargoSaldoEnCuenta(encargo, cuenta);
+      const saldoEnCuenta = Duenos.encargos._getEncargoSaldoEnCuenta(encargo, cuenta);
       if (porCuenta[cuenta] > saldoEnCuenta + Deudas.TOL_FINO) {
         return _planErr(`En ${fuenteHtml(cuenta)} solo hay ${fmt(saldoEnCuenta)} de este encargo`);
       }
@@ -1391,7 +1391,7 @@ export function _planAbonoEncargo(base) {
     encargoCuentaSplits = Object.entries(porCuenta).map(([fuente, m]) => ({ fuente, monto: m }));
   } else if (_abonoEncargoCuenta) {
     const esSinEsp = _abonoEncargoCuenta === '__sinesp__';
-    const saldoEnCuenta = esSinEsp ? _getEncargoSaldoSinCuenta(encargo) : _getEncargoSaldoEnCuenta(encargo, _abonoEncargoCuenta);
+    const saldoEnCuenta = esSinEsp ? Duenos.encargos._getEncargoSaldoSinCuenta(encargo) : Duenos.encargos._getEncargoSaldoEnCuenta(encargo, _abonoEncargoCuenta);
     if (monto > saldoEnCuenta + Deudas.TOL_FINO) {
       return _planErr(`En ${esSinEsp ? 'la parte sin especificar' : fuenteHtml(_abonoEncargoCuenta)} solo hay ${fmt(saldoEnCuenta)} de este encargo`);
     }
@@ -1405,7 +1405,7 @@ export function _planAbonoEncargo(base) {
     }
     if (_abonoEncargoCuenta) {
       const esSinEsp2 = _abonoEncargoCuenta === '__sinesp__';
-      const saldoEnCuenta2 = esSinEsp2 ? _getEncargoSaldoSinCuenta(encargo) : _getEncargoSaldoEnCuenta(encargo, _abonoEncargoCuenta);
+      const saldoEnCuenta2 = esSinEsp2 ? Duenos.encargos._getEncargoSaldoSinCuenta(encargo) : Duenos.encargos._getEncargoSaldoEnCuenta(encargo, _abonoEncargoCuenta);
       if (monto + ex.extraMonto > saldoEnCuenta2 + Deudas.TOL_FINO) {
         return _planErr(`En ${esSinEsp2 ? 'la parte sin especificar' : fuenteHtml(_abonoEncargoCuenta)} solo hay ${fmt(saldoEnCuenta2)} — no alcanza para abono + extra`, 4500);
       }
@@ -1683,8 +1683,8 @@ export function onChangeMovimiento_encargo_sel() {
     return;
   }
   // Poblar cuentas del encargo con saldo
-  const cuentasConSaldo = _getEncargoSaldoPorCuenta(encargo);
-  const saldoSinCuenta = _getEncargoSaldoSinCuenta(encargo);
+  const cuentasConSaldo = Duenos.encargos._getEncargoSaldoPorCuenta(encargo);
+  const saldoSinCuenta = Duenos.encargos._getEncargoSaldoSinCuenta(encargo);
   // Solo tiene sentido "dividir" si la plata del encargo está repartida en 2+ cuentas
   if (splitToggleEl) splitToggleEl.style.display = cuentasConSaldo.length >= 2 ? '' : 'none';
   if (cuentasConSaldo.length === 0) {
@@ -1729,7 +1729,7 @@ export function _actualizarEncargoPreview(encargo) {
   if (_abonoEncargoCuenta) {
     const esSinEsp = _abonoEncargoCuenta === '__sinesp__';
     const labelCuenta = esSinEsp ? 'Sin especificar' : fuenteLabel(_abonoEncargoCuenta);
-    const saldoEnCuenta = esSinEsp ? _getEncargoSaldoSinCuenta(encargo) : _getEncargoSaldoEnCuenta(encargo, _abonoEncargoCuenta);
+    const saldoEnCuenta = esSinEsp ? Duenos.encargos._getEncargoSaldoSinCuenta(encargo) : Duenos.encargos._getEncargoSaldoEnCuenta(encargo, _abonoEncargoCuenta);
     // El hint estático ("Disponible en X: $Y") es redundante: el <option> de
     // mov_enc_cuenta ya muestra ese mismo monto en su texto (ver onChangeMovimiento_encargo_sel
     // más arriba). Se deja oculto
@@ -2506,7 +2506,7 @@ export const _spotify_abonoEncargoCuenta = crearSplitWidget('abonoEncCuenta', {
   simpleId: 'mov_enc_cuenta_simple', splitId: 'mov_enc_cuenta_split',
   toggleId: 'mov_enc_cuenta_split_toggle', rowsId: 'mov_enc_cuenta_split_rows',
   getModo: () => _abonoEncargoCuentaSplitMode, setModo: v => { _abonoEncargoCuentaSplitMode = v; },
-  fuentes: () => { const encargo = _abonoEncargoId ? (S.encargos || []).find(e => e.id === _abonoEncargoId) : null; return { mostrarSaldo: true, soloDe: encargo ? _getEncargoSaldoPorCuenta(encargo) : [] }; },
+  fuentes: () => { const encargo = _abonoEncargoId ? (S.encargos || []).find(e => e.id === _abonoEncargoId) : null; return { mostrarSaldo: true, soloDe: encargo ? Duenos.encargos._getEncargoSaldoPorCuenta(encargo) : [] }; },
   onPreview: _abonoEncargoCuentaSplitPreview
 });
 
@@ -2542,7 +2542,7 @@ export function _abonoEncargoCuentaSplitPreview() {
     const porCuenta = {};
     splits.forEach(s => { if (s.fuente) porCuenta[s.fuente] = (porCuenta[s.fuente] || 0) + s.monto; });
     for (const cuenta in porCuenta) {
-      if (porCuenta[cuenta] > _getEncargoSaldoEnCuenta(encargo, cuenta) + Deudas.TOL_FINO) { excedeCuenta = true; break; }
+      if (porCuenta[cuenta] > Duenos.encargos._getEncargoSaldoEnCuenta(encargo, cuenta) + Deudas.TOL_FINO) { excedeCuenta = true; break; }
     }
   }
 
@@ -2940,7 +2940,7 @@ Ui.pantalla('prestamos', () => {
 Refresh.registrar('prestamos-me-deben', renderDeudoresList, { pantalla: 'prestamos' });
 Refresh.registrar('prestamos-yo-debo', renderMisDeudasList, { pantalla: 'prestamos' });
 
-registrarDueno('prestamos', { eliminarMovimientoDeudor, eliminarMovimientoMiDeuda }); // movimientos.js los llama al borrar desde una cuenta o el feed
+registrarDueno('prestamos', { eliminarMovimientoDeudor, eliminarMovimientoMiDeuda, cambiarTabPrestamos, renderMisDeudasList }); // movimientos.js los llama al borrar desde una cuenta o el feed
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
 exponerGlobales({ _spotify_prest, _diferencial_prestamoDiferencial, _optGanancia, _origenLibro, _enReversion, _UI_LISTA, _PANELES_PRESTAMOS, _consultaPcPrestamos, _spotify_abonoDestino, _extTipos, _spotify_misDeudasSplit, _diferencial_prestamoConTc, _spotify_abonoEncargoCuenta, movimientoFuente });

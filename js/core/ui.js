@@ -15,7 +15,7 @@
 //              (útil para abrir otra cosa en lugar de la hoja: un selector, un menú).
 //        fase 'despues': corre cuando la hoja ya está abierta y apilada (enfocar un campo, pintar contenido).
 //   Ui.pantalla(nombre, fn, { key, orden })   fn(nombre) cuando showScreen(nombre) terminó de activar la pantalla ('*' = cualquiera).
-//   Ui.en(evento, fn, { key, orden })         evento libre. Hoy: 'modulos' (applyModulos), 'atencion' (renderAttencion),
+//   Ui.en(evento, fn, { key, orden })         evento libre. Hoy: 'modulos' (applyModulos), 'hero-estado', 'refresh-datos', 'materializar-intereses', 'vencimientos-cdt', 'tasa-historial', 'abrir-transferir', 'mejoras-render', 'atencion' (renderAttencion),
 //        'persona-editada' (id), 'fuente-alerta' (prefix; devolver true = aviso ya pintado).
 //   Ui.emitir(evento, ...args)                corre los ganchos de un evento; devuelve la lista de resultados.
 //   Ui.quitar(evento, key) · Ui.registrados([evento])   para tests y para depurar.

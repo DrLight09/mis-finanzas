@@ -10,7 +10,7 @@ const { createFakeDom, createHtmlTag } = require('./support/fake-dom');
 
 const RAIZ = path.join(__dirname, '..');
 const core = f => path.join(RAIZ, 'js', 'core', f), modulo = f => path.join(RAIZ, 'js', 'modules', f);
-const ARCHIVOS = [core('core-state.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), core('periodo.js'), core('nu-calc.js'), core('split.js'), core('diferencial.js'), modulo('gastos.js')];
+const ARCHIVOS = [core('core-state.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), core('periodo.js'), core('nu-calc.js'), core('split.js'), core('diferencial.js'), core('movimientos.js'), modulo('gastos.js')];
 
 // El `html` simulado del entorno de pruebas deja el resultado escapado (una o dos veces según anide): se normaliza para poder contar filas.
 const desescapar = t => { let x = String(t); for (let i = 0; i < 3; i++) x = x.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&'); return x; };

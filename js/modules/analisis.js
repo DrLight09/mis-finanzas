@@ -987,5 +987,7 @@ if (_btnGuardarIngresoFijo) _btnGuardarIngresoFijo.addEventListener('click', gua
 
 Ui.pantalla('analisis', () => { renderAnalisis(); }, { key: 'analisis-render' });
 
+Ui.en('mejoras-render', renderPresupuestos, { key: 'analisis-presupuestos' }); // arranque-ui.js lo emite al terminar la carga de datos
+
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
 exponerGlobales({ _btnGuardarIngresoFijo });

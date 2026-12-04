@@ -33,6 +33,15 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-04 — El núcleo y los módulos lazy se hablan por eventos y por `Duenos`, sin nombres sueltos
+
+**Probado (entorno de Claude): suite completa 1 382/1 382, lint 0 errores, `tsc`, humos (incluidos `smoke:cierre` y `smoke:wrapped`), `navegador` (también contra `dist/` minificado), `saldos`, `buscador`, `archivar`, 56 escenarios. NO probado: celular real, Firebase real (`firebase-sync.js` cambió 6 llamadas).**
+
+- **Eventos `Ui` para lo que pide el núcleo a un módulo lazy:** `materializar-intereses` (cuentas-fuentes, firebase-sync), `vencimientos-cdt` (firebase-sync), `tasa-historial` (nu-calc), todos de `nu.js`; `abrir-transferir` (menú «+» de eventos-base, de `cuentas.js`); `mejoras-render` (arranque-ui, de `analisis.js` para Presupuestos).
+- **`Duenos` entre módulos:** `gastos.js` (compra, borrado de compra y pago con tarjeta), `inicio.js` (`abrirCuenta`, `cambiarTabPrestamos`), `personas.js` (listas de Encargos y de «Yo debo»), `encargos.js` (cuenta abierta) y `prestado.js` (saldos de encargos) ya no nombran funciones de otro módulo. Se rompen así los dos ciclos que quedaban entre lazy (`encargos`↔`cuentas`, `prestado`↔`encargos`).
+- **Resultado:** referencias sueltas 158 a 110 (24 nombres). Hacia módulos lazy quedan 17, todas por diseño: `Loader` (navegacion, firebase-sync), `Huella` (persistencia) y `Cierre` (configuracion), que bajan con `Loader.ensure('cierre')`. Hacia carga inmediata quedan 93 (firebase-sync, pin-bio, salud, `cuentas-fuentes` con `nu-calc`/`fuentes-filtro`, `navegacion` con `Loader`).
+- Pruebas: `tests/modulos-es.test.js` vigila los eventos y la lista ampliada de `Duenos`; las pruebas que cargan `gastos.js`, `inicio.js`, `personas.js` o los módulos dueños cargan antes `movimientos.js`.
+
 ## 2026-12-04 — Imports estáticos entre módulos lazy (sin ciclos)
 
 **Probado (entorno de Claude): suite completa 1 381/1 381, lint 0 errores, `tsc`, humos (incluido `smoke:cierre`: huella y cierre siguen cargando solo con `ensure('cierre')`), `navegador` (también contra `dist/` minificado), `saldos`, `buscador`, `archivar`, 56 escenarios. NO probado: celular real (orden y tiempo de carga de las pantallas lazy), Firebase real.**

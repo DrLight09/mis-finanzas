@@ -7,13 +7,14 @@
 import { exponerGlobales, exponerVariables } from './puente.js';
 import { Refresh } from './refresh.js';
 import { renderHealthScore, renderProyeccion } from '../modules/inicio.js';
+import { Ui } from './ui.js';
 
 (function(){
   // Renderizar salud y proyección directamente (sin depender del hook de refresh)
   function _renderMejoras() {
     try { renderHealthScore(); } catch(e){}
     try { renderProyeccion(); } catch(e){}
-    try { renderPresupuestos(); } catch(e){}
+    Ui.emitir('mejoras-render'); // Análisis (js/modules/analisis.js) repinta Presupuestos
   }
 
   Refresh.registrar('mejoras-render', _renderMejoras);

@@ -99,6 +99,7 @@ import { Ui } from '../core/ui.js';
 import { closeSheet, openSheet } from '../core/navegacion.js';
 import { mostrarAlertaFuente } from '../core/formularios-ui.js';
 import { calcImpactoCompra } from './inicio.js';
+import { Duenos } from '../core/movimientos.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ mostrarMasGastos, actualizarGastoVariableSplitPreview, switchGastoTab, actualizarGastoVariableImpacto, toggleCompraGrande, abrirNuevoGastoVar, _gastoFijoPoblar, _bienPoblar, abrirSheetBien, abrirEditarBien, guardarBien, eliminarBien, abrirNuevoGastoFijo, abrirEditarGastoFijo, renderMesFiltros, setMesFiltro, _gastoVariableDiaLabel, renderGastosVar, addGastoVar, deleteGastoVar, renderGastosFijos, addGastoFijo, deleteGastoFijo, abrirPagarGastoFijo, pgfActualizarSaldo, confirmarPagarGastoFijo });
 
@@ -550,7 +551,7 @@ export function addGastoVar() {
     const tcId = fuente.split(':')[1];
     const tc = (S.tarjetasCredito || []).find(x => x.id === tcId);
     if (tc) {
-      const compra = tcCrearCompra(tc, { desc, monto, fecha: fechaGasto, cat: catGasto, nota: notaGasto });
+      const compra = Duenos.tarjetas.tcCrearCompra(tc, { desc, monto, fecha: fechaGasto, cat: catGasto, nota: notaGasto });
       gastoObj._esCompraTC = true;
       gastoObj._tcId = tcId;
       gastoObj._tcCompraId = compra.id;
@@ -606,11 +607,11 @@ export async function deleteGastoVar(id) {
     if (g._esCompraTC && g._tcId) {
       // Revertir: marcar la compra como eliminada (nunca se borra físicamente) y recalcular
       const tc = (S.tarjetasCredito || []).find(x => x.id === g._tcId);
-      if (tc && g._tcCompraId) tcEliminarCompraInterna(tc, g._tcCompraId);
+      if (tc && g._tcCompraId) Duenos.tarjetas.tcEliminarCompraInterna(tc, g._tcCompraId);
     } else if (g._esPagoTC && g._tcId) {
       // Revertir pago: restaurar la deuda en la TC y devolver plata a la cuenta
       const tc = (S.tarjetasCredito || []).find(x => x.id === g._tcId);
-      if (tc && g._tcPagoId) tcEliminarPagoInterna(tc, g._tcPagoId);
+      if (tc && g._tcPagoId) Duenos.tarjetas.tcEliminarPagoInterna(tc, g._tcPagoId);
       if (g.fuente) sumarFuente(g.fuente, g.monto, _origenLibroGastoVariable(g.id, true));
     } else {
       // Gasto normal: devolver el dinero a la cuenta origen (una sola cuenta,
@@ -809,7 +810,7 @@ export function confirmarPagarGastoFijo() {
     if (!tc) { errEl.textContent = 'Tarjeta no encontrada.'; errEl.style.display = 'block'; return; }
     const vTc = Plata.validarSalida('tc:' + tcId, monto);
     if (!vTc.ok) { errEl.textContent = vTc.motivo; errEl.style.display = 'block'; return; }
-    const compra = tcCrearCompra(tc, { desc: 'Pago de ' + gastoFijo.nombre, monto: monto, fecha, cat: gastoFijo.cat, nota: nota || 'Pago de gasto fijo' });
+    const compra = Duenos.tarjetas.tcCrearCompra(tc, { desc: 'Pago de ' + gastoFijo.nombre, monto: monto, fecha, cat: gastoFijo.cat, nota: nota || 'Pago de gasto fijo' });
     gastoObj._esCompraTC = true;
     gastoObj._tcId = tcId;
     gastoObj._tcCompraId = compra.id;

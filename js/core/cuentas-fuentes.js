@@ -5,6 +5,7 @@
 
 import { exponerGlobales, exponerVariables } from './puente.js';
 import { S, escHtml, fmt, fmtInput, hoy } from './estado.js';
+import { Ui } from './ui.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ _buildFuentesOpts, opcionesCuenta, esCuentaFija, asegurarEfectivo, esFuenteCuenta, fuenteDeCuenta, idDeFuenteCuenta, _cuentasArr, getCuenta, getCuentaDeFuente, esCuentaAhorro, cuentasTodas, cuentasActivas, cuentasAhorro, cuentasConSaldo, cajitasDeCuenta, cuentaDeCajita, nombreCuenta, _luminancia, colorLegible, colorCuenta, saldoCuentas, redondearCentavos, ajustarSaldoCuenta, descontarFuente, sumarFuente, _fuenteHuerfana, _listaFuentes, getFuentes, getFuentesSinTC, fuenteTexto, fuenteHtml, fuenteLabel, _clasePorCuenta, fuenteBadgeClass, poblarFuente, getSaldoFuente });
 
@@ -369,7 +370,7 @@ export function descontarFuente(fuente,monto,opts){
       // el interés de ese día hasta que se visite Cuentas) en vez de tumbar
       // el gasto/movimiento completo con un ReferenceError.
       Libro.asegurar(c,fuente);
-      if(typeof materializarIntereses==='function') materializarIntereses(c);
+      Ui.emitir('materializar-intereses', c);
       _libroPata(fuente,-monto,opts);
       const el=document.getElementById('cs_'+c.id);if(el)el.value=fmtInput(c.saldo);
       return true;
@@ -394,7 +395,7 @@ export function sumarFuente(fuente,monto,opts){
     if(c){
       // Ver nota equivalente en descontarFuente() más arriba.
       Libro.asegurar(c,fuente);
-      if(typeof materializarIntereses==='function') materializarIntereses(c);
+      Ui.emitir('materializar-intereses', c);
       _libroPata(fuente,monto,opts);
       const el=document.getElementById('cs_'+c.id);if(el)el.value=fmtInput(c.saldo);
       return true;

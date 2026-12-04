@@ -22,7 +22,7 @@ const CORE = f => path.join(RAIZ, 'js', 'core', f);
 const MOD = f => path.join(RAIZ, 'js', 'modules', f);
 
 function app(sObj = {}, extra = []) {
-  const ctx = loadApp([CORE('core-state.js'), CORE('periodo.js'), CORE('nu-calc.js'), CORE('calc-helpers.js'), CORE('umbrales.js'), CORE('reglas.js'), CORE('salud.js'), CORE('plan-deudas.js'), MOD('inicio.js'), ...extra]);
+  const ctx = loadApp([CORE('core-state.js'), CORE('periodo.js'), CORE('nu-calc.js'), CORE('calc-helpers.js'), CORE('umbrales.js'), CORE('reglas.js'), CORE('salud.js'), CORE('plan-deudas.js'), CORE('movimientos.js'), MOD('inicio.js'), ...extra]);
   Object.assign(ctx.S, sObj);
   return ctx;
 }
@@ -509,7 +509,7 @@ test('P7b. con un cobro de este mes registrado, o sin día esperado, o con el d�
 
 /* ---- editar un gasto fijo (gastos.js) ---- */
 function gastosApp(sObj) {
-  const ctx = loadApp([CORE('core-state.js'), CORE('periodo.js'), CORE('nu-calc.js'), CORE('calc-helpers.js'), CORE('html-tag.js'), CORE('umbrales.js'), CORE('reglas.js'), CORE('salud.js'), CORE('plan-deudas.js'), MOD('inicio.js'), CORE('split.js'), MOD('gastos.js')], { permissive: true });
+  const ctx = loadApp([CORE('core-state.js'), CORE('periodo.js'), CORE('nu-calc.js'), CORE('calc-helpers.js'), CORE('html-tag.js'), CORE('umbrales.js'), CORE('reglas.js'), CORE('salud.js'), CORE('plan-deudas.js'), CORE('movimientos.js'), MOD('inicio.js'), CORE('split.js'), MOD('gastos.js')], { permissive: true });
   Object.assign(ctx.S, sObj);
   const valores = {};
   const el = id => (valores[id] = valores[id] || { value: '', textContent: '', classList: { add() {}, remove() {} } });
@@ -1060,7 +1060,7 @@ test('P1. calcEstadoSituacion marca «serio» solo en presión/crisis; la franja
 
 test('Análisis: gastos sin ingresos anotados → balance neutro (ícono «sin dato», sin rojo) y ventana corta de patrimonio sin juicio ni causa', () => {
   const hoyStr = hoyLocal();
-  const ctx = loadApp([CORE('core-state.js'), CORE('periodo.js'), CORE('nu-calc.js'), CORE('calc-helpers.js'), CORE('html-tag.js'), CORE('umbrales.js'), CORE('cobros.js'), CORE('reglas.js'), CORE('salud.js'), CORE('plan-deudas.js'), MOD('inicio.js'), MOD('analisis.js')], { permissive: true });
+  const ctx = loadApp([CORE('core-state.js'), CORE('periodo.js'), CORE('nu-calc.js'), CORE('calc-helpers.js'), CORE('html-tag.js'), CORE('umbrales.js'), CORE('cobros.js'), CORE('reglas.js'), CORE('salud.js'), CORE('plan-deudas.js'), CORE('movimientos.js'), MOD('inicio.js'), MOD('analisis.js')], { permissive: true });
   Object.assign(ctx.S, {
     cuentas: cuentas(0),
     movimientos: [{ id: 'a1', tipo: 'apertura', clase: 'ajuste', monto: 2000000, fecha: hoyStr, desc: 'Saldo inicial' }],
@@ -1087,15 +1087,15 @@ test('irConsejo: «pantalla/detalle» abre la pantalla y el sitio exacto (cuenta
   const llamadas = [];
   ctx.document.getElementById = id => (/^screen-/.test(id) ? {} : null);
   ctx.showScreen = n => llamadas.push('pantalla:' + n);
-  ctx.abrirCuenta = f => llamadas.push('cuenta:' + f);
-  ctx.cambiarTabPrestamos = t => llamadas.push('tab:' + t);
+  ctx.registrarDueno('cuentas', { abrirCuenta: f => llamadas.push('cuenta:' + f) });
+  ctx.registrarDueno('prestamos', { cambiarTabPrestamos: t => llamadas.push('tab:' + t) });
   ctx._irADestino('cuentas/nu'); ctx._irADestino('prestamos/yo-debo'); ctx._irADestino('gastos'); ctx._irADestino('prestamos/otra');
   assert.deepEqual(Array.from(llamadas), ['pantalla:cuentas', 'cuenta:nu', 'pantalla:prestamos', 'tab:yo-debo', 'pantalla:gastos', 'pantalla:prestamos']);
 });
 
 test('Historial de patrimonio: el saldo inicial es el punto de partida (la línea termina en el patrimonio real, no bajo cero) y el selector aparece solo si cambia algo', () => {
   const pintar = historialPrueba => {
-    const ctx = loadApp([CORE('core-state.js'), CORE('periodo.js'), CORE('nu-calc.js'), CORE('calc-helpers.js'), CORE('html-tag.js'), CORE('umbrales.js'), CORE('cobros.js'), CORE('reglas.js'), CORE('salud.js'), CORE('plan-deudas.js'), MOD('inicio.js'), MOD('analisis.js')], { permissive: true });
+    const ctx = loadApp([CORE('core-state.js'), CORE('periodo.js'), CORE('nu-calc.js'), CORE('calc-helpers.js'), CORE('html-tag.js'), CORE('umbrales.js'), CORE('cobros.js'), CORE('reglas.js'), CORE('salud.js'), CORE('plan-deudas.js'), CORE('movimientos.js'), MOD('inicio.js'), MOD('analisis.js')], { permissive: true });
     Object.assign(ctx.S, { patrimonioHistorial: historialPrueba });
     const l = createHtmlTag(ctx.escHtml); ctx.html = l.html; ctx.raw = l.raw;
     const dom = createFakeDom(); ctx.document = dom.document;

@@ -12,6 +12,7 @@ import { S } from './estado.js';
 import { parseMoney } from './persistencia.js';
 import { _getCuotaAnio } from './calc-helpers.js';
 import { debounceSave } from './utilidades-ui.js';
+import { Ui } from './ui.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ _initEventListeners, _bindInputsAS });
 
@@ -132,7 +133,7 @@ export function _initEventListeners() {
   if (menuAgregarDinero) menuAgregarDinero.addEventListener('click', () => { closeSheet('menu'); openSheet('agregar-dinero-menu'); });
 
   const menuTransferir = document.getElementById('menu-transferir');
-  if (menuTransferir) menuTransferir.addEventListener('click', () => { closeSheet('menu'); abrirTransferir(); });
+  if (menuTransferir) menuTransferir.addEventListener('click', () => { closeSheet('menu'); Ui.emitir('abrir-transferir'); });
 
   // --- Cuentas personalizadas, CDT y meta de ahorro en cajita:
   // migrados a js/modules/cuentas.js (su propio wiring) ---

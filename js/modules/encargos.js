@@ -63,7 +63,7 @@ import { FuentesFiltro } from '../core/fuentes-filtro.js';
 import { PersonaPicker, abrirPerfilPersona } from './personas.js';
 import { Ui } from '../core/ui.js';
 import { focusSheetField } from '../core/sheet-teclado.js';
-import { registrarDueno } from '../core/movimientos.js';
+import { Duenos, registrarDueno } from '../core/movimientos.js';
 import { _autoGrupoIdMovimiento } from './prestado.js';
 import { guardarEditarSpotify } from './spotify.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
@@ -2150,9 +2150,9 @@ export async function deleteMovimientoEncargo(encargoId, movimientoId) {
   encargo.movimientos = (encargo.movimientos||[]).filter(m => m.id!==movimientoId && !(_grupoDel && _grupoDel.some(x => x.id === m.id)));
   save();
   refresh();
-  // cuentaActual vive en cuentas.js (lazy): sin typeof, borrar un movimiento de encargo con
-  // cuentas.js sin cargar tiraba ReferenceError antes de reabrir el detalle del encargo.
-  if (typeof cuentaActual !== 'undefined' && cuentaActual && typeof renderDetalleCuenta==='function') renderDetalleCuenta(cuentaActual);
+  // Cuentas es lazy: si no cargó no hay cuenta abierta que repintar.
+  const cuentas = Duenos.cuentas;
+  if (cuentas && cuentas.cuentaActual()) cuentas.renderDetalleCuenta(cuentas.cuentaActual());
   abrirEncargoDetalle(encargoId);
   toast('Movimiento eliminado y saldos revertidos', 'ok');
 }
@@ -3464,7 +3464,7 @@ export function _encargoDetallePersona(encargo) {
 
 Ui.pantalla('encargos', () => { renderEncargosList(); _abrirEncargoPorDefecto(); }, { key: 'encargos-render' });
 
-registrarDueno('encargos', { getEncargo, deleteMovimientoEncargo, encargoActualId: () => encargoActualId }); // movimientos.js los llama al borrar desde una cuenta o el feed
+registrarDueno('encargos', { getEncargo, deleteMovimientoEncargo, encargoActualId: () => encargoActualId, renderEncargosList, _getEncargoSaldoEnCuenta, _getEncargoSaldoPorCuenta, _getEncargoSaldoSinCuenta }); // movimientos.js los llama al borrar desde una cuenta o el feed
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
 exponerGlobales({ _origenLibroEncargo, _PANELES_ENCARGOS, _consultaPcEncargos, _diferencial_movimientoEncargo, _spotify_movimientoEncargoDiferencialMi, _spotify_miaSale, _spotify_miaEntra, _usarParteMi, _diferencial_usarParte, _spotify_usarParte, _spotify_movimientoEncargo, _spotify_moverenc, _origNavEncargos, _compraConTcMi, _diferencial_compraConTc, _encargoPicker });

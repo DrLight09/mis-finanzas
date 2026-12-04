@@ -180,11 +180,11 @@ describe('módulos ES: el núcleo no llama pantallas por nombre', () => {
 describe('módulos ES: movimientos.js no nombra operaciones de módulos lazy', () => {
   // Borrar un movimiento delega en el módulo dueño por Duenos.<sección>.<operación>; cada módulo se registra con registrarDueno al cargar.
   const DUENOS = [
-    ['js/modules/prestado.js', 'prestamos', ['eliminarMovimientoDeudor', 'eliminarMovimientoMiDeuda']],
-    ['js/modules/encargos.js', 'encargos', ['getEncargo', 'deleteMovimientoEncargo', 'encargoActualId']],
+    ['js/modules/prestado.js', 'prestamos', ['eliminarMovimientoDeudor', 'eliminarMovimientoMiDeuda', 'cambiarTabPrestamos', 'renderMisDeudasList']],
+    ['js/modules/encargos.js', 'encargos', ['getEncargo', 'deleteMovimientoEncargo', 'encargoActualId', 'renderEncargosList', '_getEncargoSaldoEnCuenta', '_getEncargoSaldoPorCuenta', '_getEncargoSaldoSinCuenta']],
     ['js/modules/mesada.js', 'mesada', ['mesadaAbonosDe', 'eliminarMesadaPago']],
-    ['js/modules/tarjetas-credito.js', 'tarjetas', ['tcEliminarCompraInterna', 'tcEliminarPagoInterna', '_tcOperacionesPosteriores']],
-    ['js/modules/cuentas.js', 'cuentas', ['getMovimientosCuenta', 'renderDetalleCuenta', 'cuentaActual']],
+    ['js/modules/tarjetas-credito.js', 'tarjetas', ['tcCrearCompra', 'tcEliminarCompraInterna', 'tcEliminarPagoInterna', '_tcOperacionesPosteriores']],
+    ['js/modules/cuentas.js', 'cuentas', ['abrirCuenta', 'getMovimientosCuenta', 'renderDetalleCuenta', 'cuentaActual']],
   ];
   test('movimientos.js no usa esas funciones por su nombre global', () => {
     const t = sinComentarios(leer('js/core/movimientos.js'));
@@ -195,6 +195,27 @@ describe('módulos ES: movimientos.js no nombra operaciones de módulos lazy', (
       const m = new RegExp("registrarDueno\\('" + seccion + "', \\{([^}]*)\\}\\)").exec(leer(f));
       assert.ok(m, `${f} no llama registrarDueno('${seccion}', …)`);
       for (const n of nombres) assert.ok(new RegExp('\\b' + n + '\\b').test(m[1]), `${f}: falta ${n} en registrarDueno('${seccion}')`);
+    }
+  });
+});
+
+describe('módulos ES: el núcleo pide operaciones de Nu, Cuentas y Análisis por evento', () => {
+  // Nu, Cuentas y Análisis son lazy: el núcleo emite Ui.emitir(evento) y el módulo se suscribe con Ui.en al cargar.
+  const EVENTOS = [
+    ['materializar-intereses', 'js/modules/nu.js', ['js/core/cuentas-fuentes.js', 'js/core/firebase-sync.js'], 'materializarIntereses'],
+    ['vencimientos-cdt', 'js/modules/nu.js', ['js/core/firebase-sync.js'], 'verificarVencimientosCDT'],
+    ['tasa-historial', 'js/modules/nu.js', ['js/core/nu-calc.js'], 'registrarTasaHistorial'],
+    ['abrir-transferir', 'js/modules/cuentas.js', ['js/core/eventos-base.js'], 'abrirTransferir'],
+    ['mejoras-render', 'js/modules/analisis.js', ['js/core/arranque-ui.js'], 'renderPresupuestos'],
+  ];
+  test('quien emite no nombra la función y el módulo se suscribe al evento', () => {
+    for (const [evento, modulo, emisores, funcion] of EVENTOS) {
+      assert.ok(new RegExp("Ui\\.en\\('" + evento + "'").test(leer(modulo)), `${modulo} no se suscribe a «${evento}»`);
+      for (const f of emisores) {
+        const t = sinComentarios(leer(f));
+        assert.ok(new RegExp("Ui\\.emitir\\('" + evento + "'").test(t), `${f} no emite «${evento}»`);
+        assert.ok(!new RegExp('(?<![.\\w])' + funcion + '\\b').test(t), `${f} nombra ${funcion}: debe pedirlo por el evento «${evento}»`);
+      }
     }
   });
 });

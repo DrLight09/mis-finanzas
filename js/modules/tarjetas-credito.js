@@ -1213,7 +1213,7 @@ Ui.en('refresh-datos', tcNormalizarTarjetas, { key: 'tc-normalizar' });
 Refresh.registrar('tc-dashboard', renderTCDashboard);
 Refresh.registrar('tc-pantalla', renderTCScreen, { pantalla: 'tarjetas' });
 
-registrarDueno('tarjetas', { tcEliminarCompraInterna, tcEliminarPagoInterna, _tcOperacionesPosteriores }); // movimientos.js los llama al borrar desde el feed
+registrarDueno('tarjetas', { tcCrearCompra, tcEliminarCompraInterna, tcEliminarPagoInterna, _tcOperacionesPosteriores }); // movimientos.js los llama al borrar desde el feed
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
 exponerGlobales({ TC_ESTADOS, TC_MOTIVOS_CARGO, _origenLibroTc, _consultaPcTC, btnGuardarTC, btnCompraTC, btnCargoEspecialTC, btnPagarTC, ptcFuente, ptcMonto });

@@ -315,7 +315,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
     const tsNube = (snap.data() || {}).updatedAt || 0;
     window._lastSavedAt = tsNube;
     try { localStorage.setItem('mf_lastSavedAt', String(tsNube)); } catch (_) {}
-    (window.S && window.S.cajitas || []).forEach(c => { if (typeof materializarIntereses === 'function') materializarIntereses(c); });
+    (window.S && window.S.cajitas || []).forEach(c => { window.Ui.emitir('materializar-intereses', c); });
     if (typeof load === 'function') load();
     if (typeof refresh === 'function') refresh();
     if (window.applyModulos) applyModulos();
@@ -537,7 +537,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
     // Materializar intereses de todas las cajitas al arrancar la app.
     // Así la fecha base nunca queda muy atrás y los redondeos acumulados
     // respecto a Nu son mínimos (máx. 1 día de diferencia).
-    (S.cajitas||[]).forEach(c=>{ if(typeof materializarIntereses==='function') materializarIntereses(c); });
+    (S.cajitas||[]).forEach(c=>{ window.Ui.emitir('materializar-intereses', c); });
     refresh(); if(window.applyModulos) applyModulos();
     poblarCatSelect('gv_cat',getCatsVar());
     poblarCatSelect('gf_c',getCatsFijo());
@@ -577,7 +577,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
       // FIX: verificarVencimientosCDT (cuentas.js, grupo lazy) sin
       // guard — mismo problema que _renderTasaHistorialTag arreglado antes:
       // corre en cada arranque de la app, no solo al visitar Cuentas.
-      if(typeof verificarVencimientosCDT==='function') verificarVencimientosCDT();
+      window.Ui.emitir('vencimientos-cdt');
     }, { intervalMs: 20 });
   }
 
@@ -704,7 +704,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
             // llegando después. Si trajo algo distinto ya se aplicó arriba
             // (_applyCloudData) — solo falta reflejarlo sin re-inicializar
             // listeners (_initAppUI ya corrió una vez, en el pintado de arriba).
-            (window.S&&window.S.cajitas||[]).forEach(c=>{ if(typeof materializarIntereses==='function') materializarIntereses(c); });
+            (window.S&&window.S.cajitas||[]).forEach(c=>{ window.Ui.emitir('materializar-intereses', c); });
             if(window._dataLoaded) {
               load(); refresh();
               if(window.applyModulos) applyModulos();
@@ -762,7 +762,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
             _applyCloudData(snap);
             if(fusion) { try { _aplicarFusion(fusion, snap.data().payload); if(_baseParaRevisarCierre) _revisarMesesCerrados(_baseParaRevisarCierre.baseTxt, _baseParaRevisarCierre.planoLocal, _baseParaRevisarCierre.remotoTxt); } catch(e) { console.warn('[Sync] No se pudo aplicar la fusión:', e); fusion = null; } _baseParaRevisarCierre = null; }
             // Materializar intereses antes de renderizar para minimizar diferencia con Nu
-            (window.S&&window.S.cajitas||[]).forEach(c=>{ if(typeof materializarIntereses==='function') materializarIntereses(c); });
+            (window.S&&window.S.cajitas||[]).forEach(c=>{ window.Ui.emitir('materializar-intereses', c); });
             // Re-renderizar la UI sin reinicializar event listeners
             if(window._dataLoaded) {
               load();
@@ -947,7 +947,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
     }
     window._dataLoaded = true;
     clearTimeout(window._syncConfirmTimer);
-    (window.S&&window.S.cajitas||[]).forEach(c=>{ if(typeof materializarIntereses==='function') materializarIntereses(c); });
+    (window.S&&window.S.cajitas||[]).forEach(c=>{ window.Ui.emitir('materializar-intereses', c); });
     load(); refresh();
     if(window.applyModulos) applyModulos();
     setSyncStatus('ok', 'Sincronizado con Firebase');

@@ -28,6 +28,7 @@ import { S, hoy } from './estado.js';
 import { Fecha } from './fecha.js';
 import { _fechaSafe } from './dialogos.js';
 import { _saldoEncargosEnCuenta } from './calc-helpers.js';
+import { Ui } from './ui.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ _saldoEncargosEnCajita, ahorroTasaConfigurada, getTasaCuenta, tasaSanear, tasaDesdeTexto, tasaATexto, ahorroAplicarTasaEscrita, _historialTasas, _tasaVigenteEnFecha, _diasEntreFechas, _segmentosTasa, _saldoEncargosEnCajitaEnFecha, _fechasCambioEncargoEnCajita, calcC, rendimientoCajitaPorMes, _tasaCDT, cdtVencido, calcCDT, _rendimientoCDTaDias, calcRendimientoCDTMes, calcRendimientoCDTsMes, ahorroTotal, ahorroTotalGeneral, ahorroValorEsperadoCajita, cajitaGeneraIntereses, cajitaChequeable, cajitasChequeables, getCajitaNombre });
 
@@ -81,7 +82,7 @@ export function ahorroAplicarTasaEscrita(cuentaId,texto){
   if(!c||v==null)return'invalida';
   if(ahorroTasaConfigurada(cuentaId)&&_tasaVigenteEnFecha(hoy(),cuentaId)===v)return'igual';
   c.tasaEA=v;
-  if(typeof registrarTasaHistorial==='function')registrarTasaHistorial(cuentaId,hoy(),v);
+  Ui.emitir('tasa-historial', cuentaId, hoy(), v);
   return'cambio';
 }
 

@@ -1327,7 +1327,7 @@ describe('gastos-ida-y-vuelta', () => {
   const { createFakeDom } = require('./support/fake-dom');
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f), modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), modulo('tarjetas-credito.js'), core('split.js'), modulo('gastos.js')];
+  const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), core('movimientos.js'), modulo('tarjetas-credito.js'), core('split.js'), modulo('gastos.js')];
   const plano = x => JSON.parse(JSON.stringify(x));
 
   function entorno(campos) {

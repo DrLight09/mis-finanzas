@@ -101,7 +101,7 @@ import { FuentesFiltro } from '../core/fuentes-filtro.js';
 import { mesActual } from '../core/ingresos.js';
 import { Personas } from '../core/personas-core.js';
 import { medirPatrimonioParaHistorial, purgarEfectoEnHistorial } from '../core/patrimonio.js';
-import { abrirDetalleMovimiento } from '../core/movimientos.js';
+import { abrirDetalleMovimiento, registrarDueno } from '../core/movimientos.js';
 import { Ui } from '../core/ui.js';
 import { focusSheetField } from '../core/sheet-teclado.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
@@ -1212,6 +1212,8 @@ Ui.pantalla('tarjetas', () => { renderTCScreen(); }, { key: 'tarjetas-render' })
 Ui.en('refresh-datos', tcNormalizarTarjetas, { key: 'tc-normalizar' });
 Refresh.registrar('tc-dashboard', renderTCDashboard);
 Refresh.registrar('tc-pantalla', renderTCScreen, { pantalla: 'tarjetas' });
+
+registrarDueno('tarjetas', { tcEliminarCompraInterna, tcEliminarPagoInterna, _tcOperacionesPosteriores }); // movimientos.js los llama al borrar desde el feed
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
 exponerGlobales({ TC_ESTADOS, TC_MOTIVOS_CARGO, _origenLibroTc, _consultaPcTC, btnGuardarTC, btnCompraTC, btnCargoEspecialTC, btnPagarTC, ptcFuente, ptcMonto });

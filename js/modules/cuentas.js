@@ -40,7 +40,7 @@ import { S, crearMovimientoApertura, escHtml, fmt, fmtSaldoSelector, hoy, uid } 
 import { marcarColorSeleccionado } from '../core/color-picker.js';
 import { parseMoney, save } from '../core/persistencia.js';
 import { Refresh, refresh } from '../core/refresh.js';
-import { _filaSecundariaTieneDueno } from '../core/movimientos.js';
+import { _filaSecundariaTieneDueno, registrarDueno } from '../core/movimientos.js';
 import { closeSheet, openSheet } from '../core/navegacion.js';
 import { avisarNoSePuede, confirmarEliminar, dialogo, toast } from '../core/dialogos.js';
 import { ahorroTotal, getCajitaNombre } from '../core/nu-calc.js';
@@ -1843,6 +1843,8 @@ Ui.pantalla('cuentas', () => {
 // Repintado con refresh() (js/core/refresh.js): el detalle de la cuenta abierta, y el selector con la pantalla Cuentas activa (las cajitas las repinta nu.js).
 Refresh.registrar('cuentas-detalle', () => { if (cuentaActual) renderDetalleCuenta(cuentaActual); });
 Refresh.registrar('cuentas-selector', renderSelectorCuentas, { pantalla: 'cuentas' });
+
+registrarDueno('cuentas', { getMovimientosCuenta, renderDetalleCuenta, cuentaActual: () => cuentaActual }); // movimientos.js los llama al borrar y repintar
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
 exponerGlobales({ _origenLibroCta, ICONOS_CUENTA, _consultaPcCuentas, MOVIMIENTOS_PAGINA, _movimientosFilters, _MIN_RETIRO, TR_MIN_EFECTIVO, btnAgregarCuentaCustom, _nuevaCuentaNombreInput, btnCrearCuentaCustom, btnAgregarDineroConf, btnAgregarDineroMenuConf, btnRdConf, btnEaConf, btnTrConf, btnSwitchTr, _selectorCuentasLista, _archivadasLista, _volverDeArchivadas, _detalleSimple, _detalleAhorro, agregarDineroMenuDestino, agregarDineroMenuMonto, trOrigen, trDestino, trMonto });

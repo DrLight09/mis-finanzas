@@ -33,6 +33,14 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-04 — `movimientos.js` deja de nombrar funciones de módulos lazy: registro `Duenos`
+
+**Probado (entorno de Claude): suite completa 1 380/1 380, lint 0 errores, `tsc`, humos, `navegador`, `saldos`, `buscador`, `archivar`, 56 escenarios; las pruebas unitarias de borrado (`borrar-desde-la-cuenta`, `yo-debo-eliminar`, secuencias) corren sobre el código real. NO probado: borrar movimientos en el celular real (préstamo, abono, encargo, mesada, compra y pago de tarjeta), Firebase real.**
+
+- `movimientos.js` exporta `Duenos` y `registrarDueno(sección, operaciones)`. Préstamos, Encargos, Mesada, Tarjetas de crédito y Cuentas se registran al cargar con las operaciones que el borrado necesita (`eliminarMovimientoDeudor`, `eliminarMovimientoMiDeuda`, `getEncargo`, `deleteMovimientoEncargo`, `mesadaAbonosDe`, `eliminarMesadaPago`, `tcEliminarCompraInterna`, `tcEliminarPagoInterna`, `_tcOperacionesPosteriores`, `getMovimientosCuenta`, `renderDetalleCuenta`, `cuentaActual()`). Referencias sueltas hacia módulos lazy 204 a 177 (total 270, 68 nombres).
+- Sigue por el puente `alcanciaEliminarDeposito` (solo existe por `window.X =` dentro de una IIFE).
+- `tests/modulos-es.test.js` vigila que `movimientos.js` no vuelva a nombrarlas y que cada módulo se registre; las pruebas que cargan esos módulos sueltos cargan antes `movimientos.js`.
+
 ## 2026-12-04 — El núcleo deja de llamar a las pantallas lazy; lint y tipos entran a `subir.sh` y al CI
 
 **Probado (entorno de Claude): suite completa 1 378/1 378 (con `firestore.rules`), lint 0 errores, `tsc`, humos, `navegador`, `saldos`, `buscador`, `archivar`, 56 escenarios. NO probado: celular real, Firebase real.**

@@ -2108,7 +2108,7 @@ describe('cuentas-nu-archivos', () => {
   const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8');
   const core = f => path.join(RAIZ, 'js', 'core', f);
   const modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const BASE = [core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js')];
+  const BASE = [core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), core('movimientos.js')];
 
   test('el grupo lazy "cuentas" carga los dos archivos (nu.js y cuentas.js)', () => {
     const m = /cuentas:\s*\[([^\]]*)\]/.exec(leer('js/core/lazy-loader.js'));

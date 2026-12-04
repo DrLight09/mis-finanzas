@@ -70,10 +70,8 @@
    Dependen de helpers ya definidos en el núcleo de index.html (S, save,
    refresh, escHtml, fmt, fuenteLabel, fuenteBadgeClass, getSaldoFuente,
    getMovimientosCuenta, sumarFuente, descontarFuente, openSheet, dialogo,
-   toast, getMesadaData, mesKey) y de funciones de otros módulos ya migrados
-   (tcEliminarCompraInterna/tcEliminarPagoInterna de Tarjetas de Crédito,
-   renderDetalleCuenta de Cuentas, getEncargo de Encargos)
-   — todos ya cargados antes de este archivo en index.html.
+   toast, getMesadaData, mesKey) y de operaciones de módulos lazy (Préstamos, Encargos, Mesada, Tarjetas de crédito y Cuentas), que NO se
+   nombran acá: cada módulo se registra al cargar con registrarDueno(sección, { operaciones }) y se llama Duenos.<sección>.<operación>.
    ========================================================================== */
 
 import { exponerGlobales, exponerVariables } from './puente.js';
@@ -93,7 +91,7 @@ import { save } from './persistencia.js';
 import { refresh } from './refresh.js';
 import { Ui } from './ui.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _filaSecundariaTieneDueno, abrirDetalleMovimiento, _cuentaOperacionesPosteriores, _movimientoExiste, eliminarMovimiento, _eliminarMovimientoImpl, _rerenderCuentaActiva, toggleExtraordinario });
+exponerGlobales({ registrarDueno, _filaSecundariaTieneDueno, abrirDetalleMovimiento, _cuentaOperacionesPosteriores, _movimientoExiste, eliminarMovimiento, _eliminarMovimientoImpl, _rerenderCuentaActiva, toggleExtraordinario });
 
 // ── Libro (js/core/cuentas-fuentes.js) ─────────────────────────────────────────────────────────────────────────────────
 // _origenLibroMovimiento(ref, rev): al borrar un movimiento desde el feed o el historial de una cuenta, todo lo que se devuelve queda en el libro como reversión de ese movimiento (ref = id borrado). Con rev=true es una reversión (tipo 'reversion', mismo ref que lo que deshace).
@@ -129,7 +127,7 @@ export function abrirDetalleMovimiento(el){
   let lista, idx, signedFn;
   if(esFuenteCuenta(fuente)){
     // Cuenta normal: getMovimientosCuenta incluye todas las fuentes que la afectan
-    lista = getMovimientosCuenta(fuente);
+    lista = Duenos.cuentas.getMovimientosCuenta(fuente);
     idx = lista.findIndex(m => m._movimientoId === movimientoId);
     if(idx===-1) return;
     signedFn = m => m.monto;
@@ -139,7 +137,7 @@ export function abrirDetalleMovimiento(el){
     // Cajita: su historial se lista bajo la cuenta de ahorro a la que pertenece — m.monto ya viene con signo correcto
     const cajita = (S.cajitas||[]).find(x=>x.id===fuente.split(':')[1]);
     const tipoCuenta = cajita && cajita.cuentaId ? fuenteDeCuenta(cajita.cuentaId) : fuente;
-    lista = getMovimientosCuenta(tipoCuenta).filter(m=>m.fuente===fuente);
+    lista = Duenos.cuentas.getMovimientosCuenta(tipoCuenta).filter(m=>m.fuente===fuente);
     idx = lista.findIndex(m=> movimientoId ? m._movimientoId===movimientoId : (m.fecha===el.dataset.movimientoFecha && Math.abs(m.monto)===montoAbs));
     if(idx===-1) return;
     signedFn = m => m.monto;
@@ -198,8 +196,8 @@ export function abrirDetalleMovimiento(el){
         }
         // Fallback al encargo activo
         if (!_rawMovimiento) {
-          if (typeof getEncargo==='function') {
-            const encargo = getEncargo(encargoActualId);
+          if (Duenos.encargos) {
+            const encargo = Duenos.encargos.getEncargo(Duenos.encargos.encargoActualId());
             if (encargo) _rawMovimiento = (encargo.movimientos||[]).find(m=>m.id===movimientoId) || null;
           }
         }
@@ -522,6 +520,13 @@ export async function eliminarMovimiento(btn) {
   finally { _movimientoEliminando.delete(id); }
 }
 
+// ── Operaciones de los módulos dueños (carga bajo demanda) ───────────────────────────────────────────────────
+// Borrar un movimiento desde una cuenta o el feed delega en el módulo que lo creó. Esos módulos son lazy, así que acá no se nombran: cada uno
+// llama registrarDueno('prestamos' | 'encargos' | 'mesada' | 'tarjetas' | 'cuentas', { operaciones }) al cargar. Si la sección no está
+// (Duenos.prestamos indefinido), se pide con Loader.ensure y se vuelve a preguntar.
+export const Duenos = {};
+export function registrarDueno(seccion, operaciones) { Duenos[seccion] = Object.assign(Duenos[seccion] || {}, operaciones); }
+
 // ── Dueño de una fila «secundaria» ───────────────────────────────────────────────────────────────────────────────
 // Lo que una sección deja en el historial de una cuenta (el espejo de un abono de «Me deben» o de un pago de «Yo debo», «Yo puse la plata» de un
 // encargo, un depósito de Alcancía, un pago de Mesada) se marca `_secundario`: es el reflejo del movimiento real, que vive en esa sección. Antes
@@ -542,10 +547,10 @@ function _indiceDeDuenos() {
   (Deudas.lista('favor') || []).forEach(deudor => (deudor.movimientos || []).forEach(registro => registrar(idsDelRegistro(registro), { seccion: 'me-deben', deuda: deudor, registro })));
   (S.encargos || []).forEach(encargo => (encargo.movimientos || []).forEach(registro => registrar([registro.id], { seccion: 'encargos', encargo, registro })));
   ((S.alcancia && S.alcancia.movimientos) || []).forEach(registro => registrar([registro.id], { seccion: 'alcancia', registro }));
-  if (typeof mesadaAbonosDe === 'function') {
+  if (Duenos.mesada) {
     ['papa', 'mama'].forEach(padre => {
       const pagos = (S.mesadas && S.mesadas[padre] && S.mesadas[padre].pagos) || {};
-      Object.keys(pagos).forEach(clave => mesadaAbonosDe(pagos[clave]).forEach(abono => registrar(
+      Object.keys(pagos).forEach(clave => Duenos.mesada.mesadaAbonosDe(pagos[clave]).forEach(abono => registrar(
         [abono._movimientoSecId, ...(abono.splits || []).map(parte => parte._movimientoSecId)], { seccion: 'mesada', padre, clave })));
     });
   }
@@ -569,12 +574,12 @@ function _duenoDeFilaSecundaria(movimientoId) {
     return existe();
   };
   switch (dueno.seccion) {
-    case 'yo-debo': return { borrar: async () => { if (await cargar('prestamos', () => typeof eliminarMovimientoMiDeuda === 'function')) await eliminarMovimientoMiDeuda(dueno.deuda.id, dueno.registro.id, { desdeFeed: true }); } };
-    case 'me-deben': return { borrar: async () => { if (await cargar('prestamos', () => typeof eliminarMovimientoDeudor === 'function')) await eliminarMovimientoDeudor(dueno.deuda.id, dueno.registro.id, { desdeFeed: true }); } };
-    case 'encargos': return { borrar: async () => { if (await cargar(null, () => typeof deleteMovimientoEncargo === 'function')) await deleteMovimientoEncargo(dueno.encargo.id, dueno.registro.id); } };
+    case 'yo-debo': return { borrar: async () => { if (await cargar('prestamos', () => !!(Duenos.prestamos && Duenos.prestamos.eliminarMovimientoMiDeuda))) await Duenos.prestamos.eliminarMovimientoMiDeuda(dueno.deuda.id, dueno.registro.id, { desdeFeed: true }); } };
+    case 'me-deben': return { borrar: async () => { if (await cargar('prestamos', () => !!(Duenos.prestamos && Duenos.prestamos.eliminarMovimientoDeudor))) await Duenos.prestamos.eliminarMovimientoDeudor(dueno.deuda.id, dueno.registro.id, { desdeFeed: true }); } };
+    case 'encargos': return { borrar: async () => { if (await cargar(null, () => !!(Duenos.encargos && Duenos.encargos.deleteMovimientoEncargo))) await Duenos.encargos.deleteMovimientoEncargo(dueno.encargo.id, dueno.registro.id); } };
     case 'alcancia': return { borrar: async () => { if (await cargar('alcancia', () => typeof alcanciaEliminarDeposito === 'function')) await alcanciaEliminarDeposito(dueno.registro.id); } };
     // Mesada: se borra el registro del mes completo, con su propia confirmación que lo dice.
-    case 'mesada': return { borrar: async () => { if (typeof eliminarMesadaPago === 'function') await eliminarMesadaPago(dueno.padre, dueno.clave); } };
+    case 'mesada': return { borrar: async () => { if (Duenos.mesada) await Duenos.mesada.eliminarMesadaPago(dueno.padre, dueno.clave); } };
   }
   return null;
 }
@@ -626,11 +631,11 @@ export async function _eliminarMovimientoImpl(btn) {
       toast('No se encontró este movimiento en Préstamos — puede que ya se haya eliminado', 'err', 4000);
       return;
     }
-    if (typeof eliminarMovimientoDeudor !== 'function') {
+    if (!Duenos.prestamos) {
       try { await Loader.ensure('prestamos'); }
       catch (err) { toast('No se pudo cargar Préstamos. Intenta de nuevo.', 'err', 4000); return; }
     }
-    await eliminarMovimientoDeudor(deudorDueno.id, movimientoId, { desdeFeed: true });
+    await Duenos.prestamos.eliminarMovimientoDeudor(deudorDueno.id, movimientoId, { desdeFeed: true });
     _rerenderCuentaActiva();
     return;
   }
@@ -717,22 +722,22 @@ export async function _eliminarMovimientoImpl(btn) {
         // no un render — si tarjetas-credito.js no está cargado, hay que
         // esperarlo (Loader.ensure) y abortar todo el borrado si falla, en
         // vez de borrar el gasto y dejar la tarjeta con la deuda vieja.
-        if (typeof tcEliminarCompraInterna!=='function') {
+        if (!Duenos.tarjetas) {
           try { await Loader.ensure('tarjetas'); }
           catch(err) { toast('No se pudo cargar Tarjetas de Crédito. Intenta de nuevo.', 'err', 4000); return; }
         }
         const tc = (S.tarjetasCredito || []).find(x => x.id === g._tcId);
-        if (tc && g._tcCompraId) tcEliminarCompraInterna(tc, g._tcCompraId);
+        if (tc && g._tcCompraId) Duenos.tarjetas.tcEliminarCompraInterna(tc, g._tcCompraId);
       } else if (g._esPagoTC && g._tcId) {
         // Pago de TC: restaurar la deuda en la tarjeta Y devolver la plata a
         // la cuenta origen (antes solo se hacía lo segundo — la deuda de la
         // TC quedaba mal para siempre).
-        if (typeof tcEliminarPagoInterna!=='function') {
+        if (!Duenos.tarjetas) {
           try { await Loader.ensure('tarjetas'); }
           catch(err) { toast('No se pudo cargar Tarjetas de Crédito. Intenta de nuevo.', 'err', 4000); return; }
         }
         const tc = (S.tarjetasCredito || []).find(x => x.id === g._tcId);
-        if (tc && g._tcPagoId) tcEliminarPagoInterna(tc, g._tcPagoId);
+        if (tc && g._tcPagoId) Duenos.tarjetas.tcEliminarPagoInterna(tc, g._tcPagoId);
         if (g.fuente) sumarFuente(g.fuente, g.monto, _origenLibroMovimiento(movimientoId, true));
       } else if (g.fuente) {
         sumarFuente(g.fuente, g.monto, _origenLibroMovimiento(movimientoId, true)); // devolver el dinero
@@ -761,10 +766,9 @@ export async function _eliminarMovimientoImpl(btn) {
 // borrar un movimiento. Compartido por el final de eliminarMovimiento() y por la
 // delegación en eliminarMovimientoDeudor() (préstamo/abono).
 export function _rerenderCuentaActiva() {
-  // cuentaActual vive en cuentas.js (grupo lazy): guard typeof, igual que refresh() en
-  // el núcleo. Vale para cualquier cuenta abierta ('cuenta:ID').
-  if (typeof renderDetalleCuenta !== 'function') return;
-  if (typeof cuentaActual !== 'undefined' && cuentaActual) renderDetalleCuenta(cuentaActual);
+  // Cuentas (grupo lazy) se registra en Duenos al cargar; si no cargó, no hay cuenta abierta. Vale para cualquier cuenta abierta ('cuenta:ID').
+  const cuentas = Duenos.cuentas;
+  if (cuentas && cuentas.cuentaActual()) cuentas.renderDetalleCuenta(cuentas.cuentaActual());
 }
 
 // Registro bajo el namespace 'core' — ver nota de cabecera de este archivo.
@@ -807,7 +811,7 @@ Reversibles.registrar({ tipo: 'gasto', proteccion(g) {
     const tc = (S.tarjetasCredito || []).find(x => x.id === g._tcId);
     const it = g._esCompraTC ? (tc && (tc.compras || []).find(c => c.id === g._tcCompraId)) : (tc && (tc.pagos || []).find(p => p.id === g._tcPagoId));
     if (!tc || !it) return null;
-    return { fecha: it.fecha, operaciones: _tcOperacionesPosteriores(tc, it.fecha, it.id), modulo: 'tarjetas', nombre: tc.nombre, monto: it.monto || 0, direccion: g._esCompraTC ? 'baja' : 'sube', campo: 'deuda' };
+    return { fecha: it.fecha, operaciones: Duenos.tarjetas._tcOperacionesPosteriores(tc, it.fecha, it.id), modulo: 'tarjetas', nombre: tc.nombre, monto: it.monto || 0, direccion: g._esCompraTC ? 'baja' : 'sube', campo: 'deuda' };
   }
   if (g.fuente) return { fecha: g.fecha, operaciones: _cuentaOperacionesPosteriores(g.fuente, g.fecha, g.id), modulo: 'gastos', nombre: fuenteLabel(g.fuente), monto: g.monto || 0, direccion: 'sube' };
   // Dividido entre cuentas: g.fuente queda vacío (ver addGastoVar).
@@ -820,4 +824,4 @@ Reversibles.registrar({ tipo: 'gasto', proteccion(g) {
 Ui.hoja('registrar-movimiento', () => { poblarFuente('mov_fuente'); poblarFuente('mov_destino'); }, { key: 'movimientos-fuentes' });
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
-exponerGlobales({ _origenLibroMovimiento, _movimientoEliminando });
+exponerGlobales({ _origenLibroMovimiento, _movimientoEliminando, Duenos });

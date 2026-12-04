@@ -51,7 +51,7 @@ import { medirPatrimonioParaHistorial, purgarEfectoEnHistorial } from '../core/p
 import { FuentesFiltro } from '../core/fuentes-filtro.js';
 import { Formulario } from '../core/formulario.js';
 import { closeSheet, openSheet, showScreen } from '../core/navegacion.js';
-import { abrirDetalleMovimiento } from '../core/movimientos.js';
+import { abrirDetalleMovimiento, registrarDueno } from '../core/movimientos.js';
 import { mostrarAlertaFuente } from '../core/formularios-ui.js';
 import { Ui } from '../core/ui.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
@@ -2939,6 +2939,8 @@ Ui.pantalla('prestamos', () => {
 // Préstamos tiene DOS listas (Me deben / Yo debo) y las dos viven en el DOM aunque una esté oculta: refresh() pinta las dos con la pantalla activa.
 Refresh.registrar('prestamos-me-deben', renderDeudoresList, { pantalla: 'prestamos' });
 Refresh.registrar('prestamos-yo-debo', renderMisDeudasList, { pantalla: 'prestamos' });
+
+registrarDueno('prestamos', { eliminarMovimientoDeudor, eliminarMovimientoMiDeuda }); // movimientos.js los llama al borrar desde una cuenta o el feed
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
 exponerGlobales({ _spotify_prest, _diferencial_prestamoDiferencial, _optGanancia, _origenLibro, _enReversion, _UI_LISTA, _PANELES_PRESTAMOS, _consultaPcPrestamos, _spotify_abonoDestino, _extTipos, _spotify_misDeudasSplit, _diferencial_prestamoConTc, _spotify_abonoEncargoCuenta, movimientoFuente });

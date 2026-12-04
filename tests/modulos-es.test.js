@@ -159,3 +159,25 @@ describe('módulos ES: el núcleo no llama pantallas por nombre', () => {
   });
 });
 
+describe('módulos ES: movimientos.js no nombra operaciones de módulos lazy', () => {
+  // Borrar un movimiento delega en el módulo dueño por Duenos.<sección>.<operación>; cada módulo se registra con registrarDueno al cargar.
+  const DUENOS = [
+    ['js/modules/prestado.js', 'prestamos', ['eliminarMovimientoDeudor', 'eliminarMovimientoMiDeuda']],
+    ['js/modules/encargos.js', 'encargos', ['getEncargo', 'deleteMovimientoEncargo', 'encargoActualId']],
+    ['js/modules/mesada.js', 'mesada', ['mesadaAbonosDe', 'eliminarMesadaPago']],
+    ['js/modules/tarjetas-credito.js', 'tarjetas', ['tcEliminarCompraInterna', 'tcEliminarPagoInterna', '_tcOperacionesPosteriores']],
+    ['js/modules/cuentas.js', 'cuentas', ['getMovimientosCuenta', 'renderDetalleCuenta', 'cuentaActual']],
+  ];
+  test('movimientos.js no usa esas funciones por su nombre global', () => {
+    const t = sinComentarios(leer('js/core/movimientos.js'));
+    for (const [, , nombres] of DUENOS) for (const n of nombres) assert.ok(!new RegExp('(?<![.\\w])' + n + '\\b').test(t), `movimientos.js nombra ${n} sin pasar por Duenos`);
+  });
+  test('cada módulo dueño se registra con las operaciones que movimientos.js necesita', () => {
+    for (const [f, seccion, nombres] of DUENOS) {
+      const m = new RegExp("registrarDueno\\('" + seccion + "', \\{([^}]*)\\}\\)").exec(leer(f));
+      assert.ok(m, `${f} no llama registrarDueno('${seccion}', …)`);
+      for (const n of nombres) assert.ok(new RegExp('\\b' + n + '\\b').test(m[1]), `${f}: falta ${n} en registrarDueno('${seccion}')`);
+    }
+  });
+});
+

@@ -39,6 +39,7 @@ describe('mesada-reglas', () => {
       path.join(CORE, 'calc-helpers.js'),
       path.join(CORE, 'cuenta-efectos.js'),
       path.join(CORE, 'split.js'),          // mesada.js registra su widget de split al cargar
+      path.join(CORE, 'movimientos.js'),    // mesada.js se registra como dueño de sus movimientos (registrarDueno)
       path.join(MODS, 'mesada.js'),         // reglas (Parte 1) + pantalla (Parte 2); solo se ejercitan las reglas
     ]);
     Object.assign(ctx.S, {
@@ -427,7 +428,7 @@ describe('mesada-ui', () => {
   function ui({ dom = {}, encargos = [] } = {}) {
     const ctx = loadApp([
       path.join(CORE, 'core-state.js'), path.join(CORE, 'periodo.js'), path.join(CORE, 'nu-calc.js'), path.join(CORE, 'calc-helpers.js'), path.join(CORE, 'cuenta-efectos.js'),
-      path.join(CORE, 'split.js'), path.join(MODS, 'mesada.js'),
+      path.join(CORE, 'split.js'), path.join(CORE, 'movimientos.js'), path.join(MODS, 'mesada.js'),
     ], { permissive: true });
     Object.assign(ctx.S, {
       cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 1000 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }],

@@ -31,6 +31,7 @@ import { S, hoy } from './estado.js';
 import { conEstadoAislado, save } from './persistencia.js';
 import { Fecha } from './fecha.js';
 import { Periodo } from './periodo.js';
+import { Libro } from './cuentas-fuentes.js';
 
 export const Cierre = (() => {
   const VERSION = 1;

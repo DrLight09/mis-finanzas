@@ -40,11 +40,11 @@
 import { exponerGlobales, exponerVariables } from '../core/puente.js';
 import { Libro, fuenteBadgeClass, fuenteLabel, getSaldoFuente, opcionesCuenta } from '../core/cuentas-fuentes.js';
 import { _ensureMesadas, _getCuotaAnio, _mesNombreDeKey, encargoSaldo, getMesadaData } from '../core/calc-helpers.js';
-import { MC, S, escHtml, fmt, hoy, uid } from '../core/estado.js';
+import { MC, S, escHtml, fmt, fmtInput, hoy, uid } from '../core/estado.js';
 import { Personas } from '../core/personas-core.js';
 import { entrarEnCuenta, sacarDeCuenta } from '../core/cuenta-efectos.js';
 import { html, raw } from '../core/html-tag.js';
-import { fmtInput, parseMoney, save, setMoneyInput } from '../core/persistencia.js';
+import { parseMoney, save, setMoneyInput } from '../core/persistencia.js';
 import { Events } from '../core/events.js';
 import { crearSplitWidget, splitAgregarRow, splitGetData, splitReset, splitToggle } from '../core/split.js';
 import { closeSheet, openSheet } from '../core/navegacion.js';

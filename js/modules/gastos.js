@@ -82,10 +82,10 @@ import { UMBRALES } from '../core/umbrales.js';
 import { Fuente, Libro, Plata, descontarFuente, fuenteBadgeClass, fuenteLabel, getFuentes, getSaldoFuente, poblarFuente, sumarFuente } from '../core/cuentas-fuentes.js';
 import { crearSplitWidget } from '../core/split.js';
 import { FuentesFiltro } from '../core/fuentes-filtro.js';
-import { fmtInput, parseMoney, save } from '../core/persistencia.js';
-import { MC, S, fmt, getCatsFijo, getCatsVar, hoy, mesKey, poblarCatSelect, uid } from '../core/estado.js';
+import { parseMoney, save } from '../core/persistencia.js';
+import { MC, S, fmt, fmtInput, getCatsFijo, getCatsVar, hoy, mesKey, poblarCatSelect, uid } from '../core/estado.js';
 import { Periodo } from '../core/periodo.js';
-import { refresh } from '../core/refresh.js';
+import { Refresh, refresh } from '../core/refresh.js';
 import { _fechaSafe, avisarNoSePuede, confirmarEliminar, toast } from '../core/dialogos.js';
 import { Reversibles, botonEliminarFila, emptyState, filaMovimiento, mostrarSi } from '../core/utilidades-ui.js';
 import { html, raw } from '../core/html-tag.js';
@@ -96,6 +96,9 @@ import { Formulario } from '../core/formulario.js';
 import { medirPatrimonioParaHistorial, purgarEfectoEnHistorial } from '../core/patrimonio.js';
 import { tcCupoDisponible } from '../core/calc-helpers.js';
 import { Ui } from '../core/ui.js';
+import { closeSheet, openSheet } from '../core/navegacion.js';
+import { mostrarAlertaFuente } from '../core/formularios-ui.js';
+import { calcImpactoCompra } from './inicio.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ mostrarMasGastos, actualizarGastoVariableSplitPreview, switchGastoTab, actualizarGastoVariableImpacto, toggleCompraGrande, abrirNuevoGastoVar, _gastoFijoPoblar, _bienPoblar, abrirSheetBien, abrirEditarBien, guardarBien, eliminarBien, abrirNuevoGastoFijo, abrirEditarGastoFijo, renderMesFiltros, setMesFiltro, _gastoVariableDiaLabel, renderGastosVar, addGastoVar, deleteGastoVar, renderGastosFijos, addGastoFijo, deleteGastoFijo, abrirPagarGastoFijo, pgfActualizarSaldo, confirmarPagarGastoFijo });
 
@@ -927,6 +930,10 @@ Ui.pantalla('gastos', () => {
   renderMesFiltros();
   renderGastosFijos();
 }, { key: 'gastos-render' });
+
+// refresh() repinta la pantalla Gastos solo si está activa; el núcleo no la conoce, se registra aquí.
+Refresh.registrar('gastos-fijos', renderGastosFijos, { pantalla: 'gastos' });
+Refresh.registrar('gastos-filtros', renderMesFiltros, { pantalla: 'gastos' });
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
 exponerGlobales({ PAGINA_GASTOS, _origenLibroGastoVariable, gastoVariableSplit, _gBtnGastoVar, _gBtnGastoVarArriba, _gBtnGastoFijo, _gBtnGastoVariableSave, _gBtnBienSave, _gBtnGastoFijoSave, _gBtnPGFConfirm, _gPgfFuenteSel, _gGastoVariableFuente, _gGastoVariableSplitToggle, _gGastoVariableBtnAddRow, _gGastoVariableMonto, _gGastoVariableGrande });

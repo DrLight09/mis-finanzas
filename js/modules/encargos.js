@@ -49,11 +49,10 @@ import { Personas } from '../core/personas-core.js';
 import { closeSheet, openSheet, showScreen } from '../core/navegacion.js';
 import { avisarMovimientoBloqueado, avisarNoSePuede, confirmarEliminar, dialogo, nivelAntiguedadMovimiento, toast } from '../core/dialogos.js';
 import { parseMoney, registrarSonda, save, setMoneyInput } from '../core/persistencia.js';
-import { S, escHtml, fmt, hoy, pintarAvatarPersona, uid } from '../core/estado.js';
+import { S, escHtml, fmt, hoy, iniciales, pintarAvatarPersona, uid } from '../core/estado.js';
 import { calcC, getTasaCuenta } from '../core/nu-calc.js';
 import { html, raw } from '../core/html-tag.js';
 import { Events } from '../core/events.js';
-import { iniciales } from '../core/bootstrap.js';
 import { Deudas, _mesNombreDeKey, encargoComprometido, encargoLibre, encargoQuedariaNegativo, encargoSaldo, mesadaOrigenDeMovimientoEncargo } from '../core/calc-helpers.js';
 import { apagarBoton, botonEliminarFila, emptyInline, emptyState, filaMovimiento, mostrarSi } from '../core/utilidades-ui.js';
 import { _diffFuentesOptsHtml, diffAplicar, diffCalcular, diffEstaAbierto, diffRegistrarInstancia, diffRenderHistorial, diffReset, diffValidarMiCuenta } from '../core/diferencial.js';
@@ -63,6 +62,7 @@ import { Refresh, refresh } from '../core/refresh.js';
 import { FuentesFiltro } from '../core/fuentes-filtro.js';
 import { PersonaPicker, abrirPerfilPersona } from './personas.js';
 import { Ui } from '../core/ui.js';
+import { focusSheetField } from '../core/sheet-teclado.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ _alternarEncargosArchivados, editarEncargoActual, guardarEditarEncargo, renderEncargosEnCuenta, abrirEncargoDesdeCuenta, getEncargo, renderEncargosList, _pintarEncargosList, _mostrarPanelEncargos, _marcarEncargoActivoEnLista, _abrirEncargoPorDefecto, abrirEncargoDetalle, _pintarEncargoDetalle, renderEncargoParts, abrirNuevaParte, editarParte, _actualizarPartePreview, cerrarPartSheet, guardarParte, usarParte, eliminarParte, _encargoDetallePartes, volverEncargosLista, crearEncargo, _diferencialMiSplitPreview, _movimientoEncargoMiaToggle, _miaMontoEfectivo, _miaLeerCuentas, _miaResumenLado, _movimientoEncargoMiaPreview, _validarMovimientoEncargoMia, _procesarMovimientoEncargoMia, _procesarDiferencial, _crearSplitSobrante, _usarParteMiSplitToggle, _usarParteMiAgregarRow, _usarParteFuentes, _usarParteFuentePreview, _confirmarUsarParte, abrirUsarParteSheet, _diferencialRenderHistorialParte, abrirMovimientoEncargo, _actualizarMovimientoEncargoCuentaHint, _movimientoEncargoSplitPreview, _getEncargoSaldoPorCuenta, _getEncargoSaldoSinCuenta, _getEncargoSaldoEnCuenta, _encargoSplitKey, _encargoGrupoSplit, _encargoSplitCarrier, confirmarMovimientoEncargo, _movimientoEncargoActualizarFaltante, _movimientoEncargoFaltanteCuentaHint, _movimientoEncargoConfirmarPrestarFaltante, deleteMovimientoEncargo, eliminarEncargoActual, abrirSalidaEncargoMenu, _salidaEncargoMenuIr, abrirTraspasoEncargo, _actualizarTraspasoOrigenHint, _actualizarTraspasoHint, _actualizarTraspasoPreview, confirmarTraspasoEncargo, abrirMoverEntreCuentasEncargo, _actualizarMoverEncargoOrigenHint, _actualizarMoverEncargoDestinoHint, _moverEncargoGetFuentesOptions, _moverEncargoSplitToggle, _moverEncargoSplitPreview, _actualizarMoverEncargoPreview, _confirmarMoverEncargoCuentasSplit, confirmarMoverEncargoCuentas, abrirTransferenciaEncargo, _actualizarTransfEncargoPreview, confirmarTransferenciaEncargo, abrirNuevoEncargo, _compraConTcMiSplitToggle, _compraConTcMiAgregarRow, abrirCompraConTC, _compraConTcActualizarCuentaEncargoHint, _compraConTcActualizarDestinoHint, _compraConTcActualizarPreview, confirmarCompraConTC, _irAEncargo, _encargoDetallePersona });
 

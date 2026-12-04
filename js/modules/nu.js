@@ -30,19 +30,20 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import { exponerGlobales, exponerVariables } from '../core/puente.js';
-import { CuentaPantallas, Plata, ajustarSaldoCuenta, cajitasDeCuenta, cuentaDeCajita, esCuentaAhorro, getCuenta, getCuentaDeFuente, nombreCuenta } from '../core/cuentas-fuentes.js';
-import { MAX, S, fmt, hoy, uid } from '../core/estado.js';
+import { CuentaPantallas, Plata, ajustarSaldoCuenta, cajitasDeCuenta, cuentaDeCajita, esCuentaAhorro, getCuenta, getCuentaDeFuente, nombreCuenta, Libro } from '../core/cuentas-fuentes.js';
+import { MAX, S, fmt, fmtInput, hoy, uid } from '../core/estado.js';
 import { _diasEntreFechas, _saldoEncargosEnCajita, _segmentosTasa, _tasaVigenteEnFecha, ahorroAplicarTasaEscrita, ahorroTasaConfigurada, ahorroTotal, ahorroValorEsperadoCajita, cajitasChequeables, calcC, calcCDT, getTasaCuenta, rendimientoCajitaPorMes, tasaATexto, tasaDesdeTexto, tasaSanear } from '../core/nu-calc.js';
 import { html, raw } from '../core/html-tag.js';
 import { _fechaSafe, avisarNoSePuede, confirmarEliminar, dialogo, toast } from '../core/dialogos.js';
 import { closeSheet, openSheet } from '../core/navegacion.js';
-import { fmtInput, parseMoney, parsePct, save } from '../core/persistencia.js';
+import { parseMoney, parsePct, save } from '../core/persistencia.js';
 import { refresh } from '../core/refresh.js';
 import { Events } from '../core/events.js';
 import { SIN_DATO, emptyInline, emptyState } from '../core/utilidades-ui.js';
 import { FuentesFiltro } from '../core/fuentes-filtro.js';
 import { Fecha } from '../core/fecha.js';
 import { Ui } from '../core/ui.js';
+import { focusSheetField } from '../core/sheet-teclado.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ _ahorroActualId, _ahorroActual, _nombreAhorro, registrarTasaHistorial, materializarIntereses, calcularSerieTasaImplicita, verificarTasaAhorro, poblarChequeoNu, abrirChequeoNu, _interpretarLecturaChequeoNu, guardarChequeoNu, corregirChequeoNu, _abrirConfirmarTasaNu, confirmarCambioTasaNu, verificarVencimientosCDT, _procesarSiguienteCDTVencido, calcMetaProgreso, abrirMetaCajita, _renderMetaAportes, _metaAporteEliminar, _updateMetaCuotaPreview, guardarMetaCajita, toggleMetaMinWrap, quitarMetaCajita, addCajita, deleteCajita, _cdtModoSheet, confirmarSheetCDT, abrirCrearCDT, validarCamposCDT, confirmarCrearCDT, liberarCDTManual, abrirCobrarCDT, confirmarCobrarCDT, _cancelarCobrarCDT, editarCDT, guardarCDT, renderCajitas, renderDetalleAhorro, _nuActualizarBotonesTransferir, volverANu, volverADetalleCajita, abrirDetalleCajita, _renderDetalleCajita, _cajitaDetDelete, abrirSubMeta, abrirSubCDTs, _refreshCajitaDet, abrirNuMovimiento, _nuMovimientoRenderCajitas, _nuMovimientoToggleApertura, _nuMovimientoActualizarPreview, confirmarNuMovimiento, _cajitasAhorroActual, _wireTasaInput, _motivoNuSinCajitas, _motivoNuSinTasa, _motivoNuMovimiento, _motivoNuChequeo, actualizarBotonesNu });
 

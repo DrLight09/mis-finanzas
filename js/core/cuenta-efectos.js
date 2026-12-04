@@ -38,8 +38,7 @@
 
 import { exponerGlobales, exponerVariables } from './puente.js';
 import { Fuente, descontarFuente, esFuenteCuenta, getCuentaDeFuente, sumarFuente } from './cuentas-fuentes.js';
-import { S, uid } from './estado.js';
-import { _claseValida } from './ingresos.js';
+import { S, _claseValida, uid } from './estado.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ _espejoLista, registrarMovimientoEspejo, borrarMovimientoEspejo, entrarEnCuenta, sacarDeCuenta });
 

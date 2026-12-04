@@ -53,22 +53,16 @@ import { S, mesKey } from './estado.js';
 import { Fecha } from './fecha.js';
 import { _esGastoVarNoReal, entradasIngresoReal, ingresosRealesDelMes, mesActual } from './ingresos.js';
 import { claseEfectivaMovimiento } from './persistencia.js';
+import { calcRendimientoCDTsMes, rendimientoCajitaPorMes } from './nu-calc.js';
+import { cuotaMesadaDelAnio } from './calc-helpers.js';
 
 export const Periodo = (() => {
   const _estadoActual = e => e || S;
 
   // Cuota de Mesada de un año: la del año, o la del año más cercano hacia atrás,
   // o la más antigua, o 80.000 si no hay ninguna configurada. Es la regla única
-  // (_getCuotaAnio en calc-helpers.js delega acá).
-  function cuotaMesada(cuotas, anio) {
-    cuotas = cuotas || {};
-    const key = String(anio);
-    if (cuotas[key]) return cuotas[key];
-    const anios = Object.keys(cuotas).map(Number).filter(Number.isFinite).sort((a, b) => b - a);
-    for (const a of anios) { if (a <= anio) return cuotas[String(a)]; }
-    if (anios.length) return cuotas[String(anios[anios.length - 1])];
-    return 80000;
-  }
+  // (la implementa cuotaMesadaDelAnio en calc-helpers.js; _getCuotaAnio y esta función delegan en ella).
+  function cuotaMesada(cuotas, anio) { return cuotaMesadaDelAnio(cuotas, anio); }
 
   // 'YYYY-MM' ± n meses.
   function mesDesplazado(mes, n) {

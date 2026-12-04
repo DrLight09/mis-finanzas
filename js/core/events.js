@@ -95,6 +95,7 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import { exponerGlobales, exponerVariables } from './puente.js';
+import { escHtml } from './estado.js';
 
 export const Events = (function () {
   const registry = {};

@@ -58,6 +58,11 @@
 
 import { exponerGlobales, exponerVariables } from './puente.js';
 import { Events } from './events.js';
+import { S, escHtml, fmt, fmtInput, hoy, uid } from './estado.js';
+import { Personas } from './personas-core.js';
+import { Plata, descontarFuente, fuenteLabel, opcionesCuenta, sumarFuente } from './cuentas-fuentes.js';
+import { parseMoney } from './persistencia.js';
+import { abrirSelPersona } from '../modules/personas.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ diffRegistrarInstancia, diffInstancia, diffReset, diffToggle, diffEstaAbierto, diffAddParte, diffRemoveParte, _diffNombreParte, diffElegirPersona, diffSetMonto, diffTogglePagoYo, diffSetCuentaSalida, diffSetCuentaEntrada, _diffFuentesOptsHtml, diffRenderPartes, diffCalcular, diffResumen, _diffActualizarMiCuenta, diffValidarIntercambios, diffValidarMiCuenta, diffAplicar, diffRenderHistorial });
 

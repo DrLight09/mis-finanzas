@@ -1,29 +1,19 @@
 // js/core/persistencia.js
 //
-// Carga, guardado y formatos de entrada: fmtInput/setMoneyInput/parseMoney/parsePct, clase efectiva de movimientos, migraciones de esquema, load() y save().
-// Parte del antiguo core-state.js (dividido por responsabilidad). Módulo ES. El ORDEN de carga (js/main.js) es el de esta lista: estado → cuentas-fuentes → persistencia →
-// patrimonio → ingresos → dialogos → utilidades-ui → refresh.
+// Carga, guardado y formatos de entrada: setMoneyInput/parseMoney/parsePct, clase efectiva de movimientos, migraciones de esquema, load() y save().
+// Parte del antiguo core-state.js (dividido por responsabilidad). Módulo ES. El orden de carga lo fija js/main.js y sale del grafo de imports: cada archivo carga después de los que importa.
 
 import { exponerGlobales, exponerVariables } from './puente.js';
-import { S, hoy, setEstado } from './estado.js';
+import { S, _claseValida, fmtInput, hoy, setEstado } from './estado.js';
 import { Libro, _cuentasArr } from './cuentas-fuentes.js';
 import { Personas } from './personas-core.js';
+import { recalcularMontoBaseHistorial, snapshotPatrimonio } from './patrimonio.js';
+import { toast } from './dialogos.js';
+import { _ensureMesadas, _getCuotaAnio } from './calc-helpers.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ fmtInput, setMoneyInput, claseEfectivaMovimiento, movimientosSinClase, aplicarMigraciones, _ensureSpotify, registrarSonda, conEstadoAislado, hidratarEstado, load, parseMoney, parsePct, save });
+exponerGlobales({ setMoneyInput, claseEfectivaMovimiento, movimientosSinClase, aplicarMigraciones, _ensureSpotify, registrarSonda, conEstadoAislado, hidratarEstado, load, parseMoney, parsePct, save });
 
 /* ---- LOAD / SAVE ---- */
-export function fmtInput(n){
-  // Número → texto para un campo de plata (.money-input): enteros sin decimales ("500.000"), con decimales
-  // siempre 2 ("1.234,50"). Es el mismo formato que deja el formateo al escribir (js/core/money-input.js).
-  if(!n&&n!==0)return'';
-  const num=parseFloat(n);
-  if(isNaN(num)||num===0)return'';
-  const cents=Math.round(Math.abs(num)*100);
-  const intPart=String(Math.floor(cents/100)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
-  const decPart=cents%100;
-  return (num<0?'-':'')+intPart+(decPart?','+String(decPart).padStart(2,'0'):'');
-}
-
 // ÚNICA forma de precargar un valor en un input de plata (.money-input) desde JS: lo deja formateado igual que
 // cuando el usuario escribe ("80.000", no "80000"). Asignar `input.value = n` directo se ve sin separador de miles,
 // porque el formateo de money-input.js solo corre en el evento 'input'. Acepta el elemento o su id; n vacío/0/NaN limpia

@@ -18,11 +18,11 @@
    ═══════════════════════════════════════════════════════════════ */
 import { exponerGlobales, exponerVariables } from '../core/puente.js';
 import { Fuente, Libro, Plata, ajustarSaldoCuenta, descontarFuente, esFuenteCuenta, fuenteLabel, getCuentaDeFuente, getSaldoFuente, opcionesCuenta, sumarFuente } from '../core/cuentas-fuentes.js';
-import { TIPO_ALCANCIA, escHtml, fmt, hoy, uid } from '../core/estado.js';
+import { TIPO_ALCANCIA, escHtml, fmt, fmtInput, hoy, uid } from '../core/estado.js';
 import { Fecha } from '../core/fecha.js';
 import { Deudas, getDeudorSaldo } from '../core/calc-helpers.js';
 import { crearSplitWidget, splitAgregarRow, splitGetData, splitToggle } from '../core/split.js';
-import { fmtInput, parseMoney, registrarSonda, save, setMoneyInput } from '../core/persistencia.js';
+import { parseMoney, registrarSonda, save, setMoneyInput } from '../core/persistencia.js';
 import { Events } from '../core/events.js';
 import { closeSheet, openSheet, showScreen } from '../core/navegacion.js';
 import { Ui } from '../core/ui.js';

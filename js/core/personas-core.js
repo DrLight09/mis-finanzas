@@ -24,6 +24,7 @@
 
 import { exponerGlobales, exponerVariables } from './puente.js';
 import { S, fmt, hoy, uid } from './estado.js';
+import { Deudas, encargoSaldo, getDeudorSaldo, getMiDeudaSaldo } from './calc-helpers.js';
 
 export const Personas = (() => {
   const COLOR_DEFECTO = '#60b0f0'; // el primero de PERSONA_COLORES (personas.js carga después y no se puede leer desde acá)

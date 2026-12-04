@@ -40,6 +40,5 @@ export function applyModulos(){
   if(nuMovimientoAperturaWrap&&!mostrarBanners)nuMovimientoAperturaWrap.style.display='none';
   // Actualizar "Necesita atención" en Inicio para reflejar el nuevo estado de módulos
   // (ej: avisos de Spotify deben aparecer/desaparecer al activar/desactivar el módulo)
-  if(typeof renderAttencion==='function') renderAttencion();
-  Ui.emitir('modulos'); // ganchos de otros módulos (menú Más, ...)
+  Ui.emitir('modulos'); // ganchos de otros módulos: Inicio repinta «Necesita atención» (js/modules/inicio.js), el menú Más, ...
 }

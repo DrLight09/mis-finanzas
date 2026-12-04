@@ -28,7 +28,7 @@ describe('calcPatrimonioTotal', () => {
   ];
 
   function freshApp(sOverrides = {}) {
-    const ctx = loadApp([path.join(CORE_DIR, 'core-state.js'), path.join(CORE_DIR, 'periodo.js'), path.join(CORE_DIR, 'nu-calc.js')]);
+    const ctx = loadApp([path.join(CORE_DIR, 'core-state.js'), path.join(CORE_DIR, 'calc-helpers.js'), path.join(CORE_DIR, 'periodo.js'), path.join(CORE_DIR, 'nu-calc.js')]);
     Object.assign(ctx.S, sOverrides);
     return ctx;
   }
@@ -423,7 +423,7 @@ describe('periodo — ayudantes de la revisión de Análisis', () => {
   const path = require('node:path');
   const { loadApp } = require('./support/load-app');
   const CORE_DIR = process.env.MIS_FINANZAS_CORE_DIR || path.join(__dirname, '..', 'js', 'core');
-  const app = (S = {}) => { const ctx = loadApp([path.join(CORE_DIR, 'core-state.js'), path.join(CORE_DIR, 'periodo.js')]); Object.assign(ctx.S, S); return ctx; };
+  const app = (S = {}) => { const ctx = loadApp([path.join(CORE_DIR, 'core-state.js'), path.join(CORE_DIR, 'calc-helpers.js'), path.join(CORE_DIR, 'periodo.js')]); Object.assign(ctx.S, S); return ctx; };
 
   test('gastoPromedioPrevio — promedia hasta 3 meses anteriores con gasto; ignora el mes en curso, los futuros y los meses vacíos', () => {
     const ctx = app({
@@ -477,7 +477,7 @@ describe('periodo', () => {
   const CORE_DIR = process.env.MIS_FINANZAS_CORE_DIR || path.join(__dirname, '..', 'js', 'core');
 
   function app(estado = {}) {
-    const ctx = loadApp([path.join(CORE_DIR, 'core-state.js'), path.join(CORE_DIR, 'periodo.js')]);
+    const ctx = loadApp([path.join(CORE_DIR, 'core-state.js'), path.join(CORE_DIR, 'calc-helpers.js'), path.join(CORE_DIR, 'periodo.js')]);
     Object.assign(ctx.S, {
       modulos: { mesada: true }, cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }],
       movimientos: [], gastosVar: [], gastosFijos: [], pagosGastosFijos: {}, ingresosFijos: [], mesadas: undefined,

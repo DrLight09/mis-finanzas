@@ -1,13 +1,14 @@
 // js/core/utilidades-ui.js
 //
 // Utilidades de interfaz compartidas: Reversibles, debounceSave, estados vacíos, filaMovimiento, pedirPinAntesDe, mostrarSi y los guards de carga lazy de cuentas.js.
-// Parte del antiguo core-state.js (dividido por responsabilidad). Módulo ES. El ORDEN de carga (js/main.js) es el de esta lista: estado → cuentas-fuentes → persistencia →
-// patrimonio → ingresos → dialogos → utilidades-ui → refresh.
+// Parte del antiguo core-state.js (dividido por responsabilidad). Módulo ES. El orden de carga lo fija js/main.js y sale del grafo de imports: cada archivo carga después de los que importa.
 
 import { exponerGlobales, exponerVariables } from './puente.js';
 import { avisarMovimientoBloqueado, confirmarBorrarMovimientoViejo, nivelAntiguedadMovimiento, toast } from './dialogos.js';
 import { Events } from './events.js';
 import { escHtml } from './estado.js';
+import { saveAndRefresh } from './refresh.js';
+import { html, raw } from './html-tag.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ debounceSave, emptyState, emptyInline, botonEliminarFila, filaMovimiento, pedirPinAntesDe, mostrarSi, apagarBoton });
 

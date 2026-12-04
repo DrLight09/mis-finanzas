@@ -15,6 +15,7 @@
 // El <span class="field-error-msg" id="CAMPO_err"> se crea la primera vez que hace falta, justo después del campo: no hay que
 // escribirlo en el HTML de cada hoja.
 import { exponerGlobales, exponerVariables } from './puente.js';
+import { parseMoney } from './persistencia.js';
 
 export const Formulario = (() => {
   const MS_VISIBLE = 3000;

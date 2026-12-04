@@ -42,6 +42,7 @@ import { Libro } from './cuentas-fuentes.js';
 import { entrarEnCuenta, sacarDeCuenta } from './cuenta-efectos.js';
 import { S, hoy, uid } from './estado.js';
 import { mesActual } from './ingresos.js';
+import { _mesNombreDeKey } from './calc-helpers.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ _cobroEntrar, _cobroSacar, ingresoFijoPorId, cobrosDeIngresoFijo, ingresoFijoEsperadoEn, ingresoFijoEstadoMes, cobroMesTexto, cobroFuentesDe, cobroRegistrar, cobroRevertir, cobroBorrar, cobroAvisoMes });
 

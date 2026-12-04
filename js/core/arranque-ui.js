@@ -6,6 +6,7 @@
 //   · role/aria-label de la zona principal y de cada pantalla.
 import { exponerGlobales, exponerVariables } from './puente.js';
 import { Refresh } from './refresh.js';
+import { renderHealthScore, renderProyeccion } from '../modules/inicio.js';
 
 (function(){
   // Renderizar salud y proyección directamente (sin depender del hook de refresh)

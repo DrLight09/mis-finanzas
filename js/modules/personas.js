@@ -26,7 +26,7 @@ import { exponerGlobales, exponerVariables } from '../core/puente.js';
 import { Personas } from '../core/personas-core.js';
 import { Deudas, encargoSaldo, getDeudorSaldo, getMiDeudaSaldo } from '../core/calc-helpers.js';
 import { Events } from '../core/events.js';
-import { S, TIPO_PAGO_COMPLETO, esAbonoDeDeuda, fmt, fmtNoCents, hoy, pintarAvatarPersona } from '../core/estado.js';
+import { S, TIPO_PAGO_COMPLETO, esAbonoDeDeuda, fmt, fmtNoCents, hoy, iniciales, pintarAvatarPersona } from '../core/estado.js';
 import { html, raw } from '../core/html-tag.js';
 import { emptyInline } from '../core/utilidades-ui.js';
 import { avisarNoSePuede, confirmarEliminar, dialogo, toast } from '../core/dialogos.js';
@@ -34,6 +34,8 @@ import { save } from '../core/persistencia.js';
 import { refresh } from '../core/refresh.js';
 import { Ui } from '../core/ui.js';
 import { Fecha } from '../core/fecha.js';
+import { showScreen } from '../core/navegacion.js';
+import { focusSheetField } from '../core/sheet-teclado.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ _datosPersona, _inyectarPersonaSheets, _relacionPersonaPc, _pieTarjetaPersona, _abrirListaPersonas, _renderListaPersonas, _actualizarMasPersonasSub, abrirSelPersona, _selPersonaFiltrar, _selPersonaElegir, _selPersonaCrearDirecto, _abrirCrearPersonaGlobal, _volverASelPersona, _crearPersonaGlobal, abrirEditarPersonaGlobal, _guardarEditarPersonaGlobal, _esPcPersonas, _mostrarFichaPersona, _sincronizarFichaPersonas, _cerrarFichaPersonas, _alternarPerfilPersona, _pintarResumenPersonas, _perfilSeccionPrestamos, _perfilSeccionEncargos, _perfilSeccionSpotify, _perfilSeccionLeDebo, _perfilSeccionGenerica, _perfilBalanceNeto, _perfilAcciones, abrirPerfilPersona, _editarPersonaDesdePerfilSheet, _trasCambioDePersonas, _archivarPersona, _restaurarPersona, _eliminarPersona, _alternarArchivadas, _irASpotify, _renderColorPicker, _seleccionarColorPersona });
 

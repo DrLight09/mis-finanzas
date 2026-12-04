@@ -1,8 +1,7 @@
 // js/core/ingresos.js
 //
-// Mes actual, clases de movimiento e ingreso real: mesActual/gastosMes, CLASES_MOVIMIENTO, la ÚNICA definición de «ingreso real» (Inicio, Análisis y Wrapped) y _esGastoVarNoReal.
-// Parte del antiguo core-state.js (dividido por responsabilidad). Módulo ES. El ORDEN de carga (js/main.js) es el de esta lista: estado → cuentas-fuentes → persistencia →
-// patrimonio → ingresos → dialogos → utilidades-ui → refresh.
+// Mes actual e ingreso real: mesActual/gastosMes, la ÚNICA definición de «ingreso real» (Inicio, Análisis y Wrapped) y _esGastoVarNoReal.
+// Parte del antiguo core-state.js (dividido por responsabilidad). Módulo ES. El orden de carga lo fija js/main.js y sale del grafo de imports: cada archivo carga después de los que importa.
 
 import { exponerGlobales, exponerVariables } from './puente.js';
 import { Fecha } from './fecha.js';
@@ -24,8 +23,6 @@ export function gastosMes(mesK){
 // Cada movimiento nace con `clase`: 'ingreso' (sube el patrimonio), 'gasto' (lo baja), 'neutro' (mueve plata sin cambiar el
 // patrimonio: el "espejo" de Mesada, Préstamos, Encargos, plata comprometida…) o 'ajuste' (corrección de datos, ej. la apertura
 // de una cuenta). Todo lector pasa por claseEfectivaMovimiento(): no hay otro camino que mire etiquetas ni textos.
-export const CLASES_MOVIMIENTO = ['ingreso', 'gasto', 'neutro', 'ajuste'];
-export const _claseValida = c => CLASES_MOVIMIENTO.indexOf(c) !== -1;
 
 // ¿Esta entrada NO cuenta como ingreso real? Solo cuenta la que tiene `clase: 'ingreso'`; una sin clase no cuenta (y save() avisa).
 export function _esEntradaEspejoNoIngreso(m){
@@ -87,4 +84,3 @@ export function _esGastoVarNoReal(g){
 // SOLO las cinco entidades que produce escHtml() — compatibilidad transitoria, no contrato: ya no hay llamadas que dependan de ella.
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
-exponerGlobales({ CLASES_MOVIMIENTO, _claseValida });

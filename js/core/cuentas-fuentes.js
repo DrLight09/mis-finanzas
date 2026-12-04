@@ -1,11 +1,10 @@
 // js/core/cuentas-fuentes.js
 //
 // Cuentas, libro de movimientos y fuentes de plata: Tipos de cuenta y sus getters, Libro (única vía para tocar saldos), descontarFuente/sumarFuente, Plata, Fuente + fuenteTexto/fuenteHtml, opcionesCuenta (único constructor de <option>s), poblarFuente y getSaldoFuente.
-// Parte del antiguo core-state.js (dividido por responsabilidad). Módulo ES. El ORDEN de carga (js/main.js) es el de esta lista: estado → cuentas-fuentes → persistencia →
-// patrimonio → ingresos → dialogos → utilidades-ui → refresh.
+// Parte del antiguo core-state.js (dividido por responsabilidad). Módulo ES. El orden de carga lo fija js/main.js y sale del grafo de imports: cada archivo carga después de los que importa.
 
 import { exponerGlobales, exponerVariables } from './puente.js';
-import { S, escHtml, fmt, hoy } from './estado.js';
+import { S, escHtml, fmt, fmtInput, hoy } from './estado.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ _buildFuentesOpts, opcionesCuenta, esCuentaFija, asegurarEfectivo, esFuenteCuenta, fuenteDeCuenta, idDeFuenteCuenta, _cuentasArr, getCuenta, getCuentaDeFuente, esCuentaAhorro, cuentasTodas, cuentasActivas, cuentasAhorro, cuentasConSaldo, cajitasDeCuenta, cuentaDeCajita, nombreCuenta, _luminancia, colorLegible, colorCuenta, saldoCuentas, redondearCentavos, ajustarSaldoCuenta, descontarFuente, sumarFuente, _fuenteHuerfana, _listaFuentes, getFuentes, getFuentesSinTC, fuenteTexto, fuenteHtml, fuenteLabel, _clasePorCuenta, fuenteBadgeClass, poblarFuente, getSaldoFuente });
 

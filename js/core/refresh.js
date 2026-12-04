@@ -1,8 +1,7 @@
 // js/core/refresh.js
 //
 // Refresh: repintado de la app: Refresh.registrar/refresh(), el repintado de Inicio (_refreshNucleo, renderCuentasInicio) y saveAndRefresh.
-// Parte del antiguo core-state.js (dividido por responsabilidad). Módulo ES. El ORDEN de carga (js/main.js) es el de esta lista: estado → cuentas-fuentes → persistencia →
-// patrimonio → ingresos → dialogos → utilidades-ui → refresh.
+// Parte del antiguo core-state.js (dividido por responsabilidad). Módulo ES. El orden de carga lo fija js/main.js y sale del grafo de imports: cada archivo carga después de los que importa.
 
 import { exponerGlobales, exponerVariables } from './puente.js';
 import { asegurarEfectivo, cajitasDeCuenta, colorCuenta, cuentasActivas, cuentasAhorro, esCuentaAhorro, esCuentaFija, saldoCuentas } from './cuentas-fuentes.js';
@@ -11,6 +10,11 @@ import { Events } from './events.js';
 import { mesActual } from './ingresos.js';
 import { calcPatrimonioDesglose, patrimonioFormulaTexto } from './patrimonio.js';
 import { save } from './persistencia.js';
+import { html, raw } from './html-tag.js';
+import { Periodo } from './periodo.js';
+import { calcC, calcCDT, getTasaCuenta } from './nu-calc.js';
+import { Deudas } from './calc-helpers.js';
+import { Ui } from './ui.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ refresh, _colorSeguro, renderCuentasInicio, _refreshNucleo, saveAndRefresh });
 
@@ -149,8 +153,8 @@ export function _refreshNucleo(){
   const _heroFormula=document.getElementById('hero-formula');
   if(_heroFormula)_heroFormula.textContent=patrimonioFormulaTexto(_pat);
   document.getElementById('heroTotal').textContent=fmt(_patrimonioVisible);
-  // Color y mensaje del hero según la situación real (negativo, liquidez negativa…): calcEstadoHero/renderHeroEstado viven en inicio.js.
-  if(typeof renderHeroEstado==='function')renderHeroEstado(_pat);
+  // Color y mensaje del hero según la situación real (negativo, liquidez negativa…): Inicio (js/modules/inicio.js) se suscribe a 'hero-estado'.
+  Ui.emitir('hero-estado',_pat);
   // Indicador de alcancía en el hero — ícono chico junto al label, no un
   // bloque aparte (docs/auditoria-tecnica.md, "Reservar espacio para
   // #hero-alcancia-indicator (CLS)"): al vivir en la misma línea/alto que el
@@ -197,32 +201,13 @@ export function _refreshNucleo(){
   if(typeof renderDetalleCuenta==='function' && typeof cuentaActual!=='undefined' && cuentaActual) renderDetalleCuenta(cuentaActual);
   // Siempre actualizar el detalle/sub-pantallas de cajita si hay una abierta
   if(typeof _refreshCajitaDet==='function') _refreshCajitaDet();
-  // FIX:
-  // renderGastosVar() se llamaba acá Y OTRA VEZ más abajo, indirecto, vía
-  // renderMesFiltros() — gastos.md documenta que "renderMesFiltros() arma
-  // los chips de filtro por mes y dispara renderGastosVar()". Resultado:
-  // el historial de gasto variable se reconstruía dos veces por cada
-  // refresh() (loop completo sobre gastosVar + formateo de moneda, dos
-  // veces seguidas), sin ningún efecto visible distinto — trabajo tirado,
-  // no un bug de datos. Se saca la llamada directa; sigue ejecutándose,
-  // una sola vez, vía renderMesFiltros() más abajo.
-  // OPTIMIZACIÓN TBT: estas
-  // llamadas re-renderizaban su pantalla completa en CADA refresh() — sin
-  // importar si el usuario la estaba viendo. Ya se re-renderizan al ENTRAR
-  // a su pantalla (showScreen(), ver navegacion.js) — Cuentas y Gastos
-  // recibieron sus hooks recién el 2026-08-17 (renderCajitas/
-  // renderSelectorCuentas/renderMesFiltros/renderGastosFijos, confirmado
-  // contra cuentas.js/gastos.js reales que son funciones puras de render),
-  // así que ya es seguro sumarlas al mismo guard "está activa AHORA" que
-  // ya usan renderDeudoresList/renderMesada/renderSpotify más abajo.
+  // Solo se repinta lo de la pantalla activa: al entrar a otra, showScreen() (navegacion.js) la repinta. Gastos se registra con
+  // Refresh.registrar (gastos.js) y Cuentas sigue acá. renderMesFiltros() dispara renderGastosVar().
   const _screenCuentasActiva=document.getElementById('screen-cuentas')&&document.getElementById('screen-cuentas').classList.contains('active');
-  const _screenGastosActiva=document.getElementById('screen-gastos')&&document.getElementById('screen-gastos').classList.contains('active');
   if(_screenCuentasActiva && !(typeof cuentaActual!=='undefined' && cuentaActual)){
     if(typeof renderCajitas==='function') renderCajitas();
   }
   if(_screenCuentasActiva && typeof renderSelectorCuentas==='function') renderSelectorCuentas();
-  if(_screenGastosActiva && typeof renderGastosFijos==='function') renderGastosFijos();
-  if(_screenGastosActiva && typeof renderMesFiltros==='function') renderMesFiltros();
   // Préstamos tiene DOS listas (Me deben / Yo debo) y las dos viven en el DOM aunque una esté oculta: se pintan
   // las dos, así un cambio en una pestaña no deja la otra con datos viejos (antes solo se pintaba "Me deben" y
   // "Yo debo" quedaba desactualizada hasta cambiar de pantalla).
@@ -232,7 +217,6 @@ export function _refreshNucleo(){
   }
   if(typeof renderMesada==='function' && document.getElementById('screen-mesada') && document.getElementById('screen-mesada').classList.contains('active')) renderMesada();
   if(typeof renderSpotify==='function' && document.getElementById('screen-spotify') && document.getElementById('screen-spotify').classList.contains('active')) renderSpotify();
-  if(typeof renderAttencion==='function') renderAttencion();
   if(typeof renderTCDashboard==='function') renderTCDashboard();
   // FIX: faltaba acá — la pantalla de Tarjetas (renderTCScreen) solo se
   // actualizaba al crear/editar/eliminar una tarjeta. Si Firestore traía

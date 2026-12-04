@@ -14,6 +14,7 @@
     "teclado": "node scripts/pruebas-teclado.js",
     "build": "node scripts/preparar-despliegue.js",
     "lint": "node scripts/lint-globales.js",
+    "acoplamiento": "node scripts/analizar-acoplamiento.js",
     "tipos": "tsc -p tsconfig.json",
     "escenarios": "node scripts/escenarios/verificar.js",
     "escenarios:coherencia": "node scripts/escenarios/coherencia-analisis.js",

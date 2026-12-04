@@ -65,6 +65,7 @@ import { UMBRALES } from './umbrales.js';
 import { S, hoy } from './estado.js';
 import { Periodo } from './periodo.js';
 import { entradasIngresoReal } from './ingresos.js';
+import { showScreen } from './navegacion.js';
 
 (function(){
 'use strict';

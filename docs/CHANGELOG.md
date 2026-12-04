@@ -33,6 +33,27 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-04 — Cierre del puente global, pasos a y b: ciclos rotos y `main.js` derivado del grafo
+
+**Probado (entorno de Claude): suite completa (1 375 de 1 376; la que falla necesita `firestore.rules`, que ese entorno no tenía), lint 0 errores, `tsc`, `navegador` (axe) también contra `dist/` minificado, `saldos`, `buscador`, `archivar`, `teclado`, `smoke:wrapped`, `smoke:cierre`, 56 escenarios. NO probado: celular real, Firebase real, iOS, GitHub Pages.**
+
+- **`main.js` se ordena por dependencias** (orden topológico estable). Con eso 63 llamadas «hacia adelante» pasan a `import` real; referencias sueltas 498 a 324, nombres 126 a 83, de carga inmediata 267 a 93 (las que quedan: `firebase-sync`, `pin-bio`, `salud`, `cuentas-fuentes` ↔ `nu-calc`/`fuentes-filtro` y `navegacion` a `Loader`).
+- **Ciclos rotos moviendo piezas pequeñas hacia abajo:** `iniciales`, `fmtInput`, `CLASES_MOVIMIENTO` y `_claseValida` a `estado.js`; `_saldoEncargosEnCuenta` a `calc-helpers.js`; la regla de la cuota de Mesada a `calc-helpers.js` (`cuotaMesadaDelAnio`; `Periodo.cuotaMesada` delega). `poblarCatSelect` escapa con `escHtml` y ya no necesita `html`.
+- **El núcleo ya no llama a pantallas por nombre:** `refresh.js` emite `Ui.emitir('hero-estado', patrimonio)` y no pinta Gastos; `gastos.js` registra `renderGastosFijos`/`renderMesFiltros` con `Refresh.registrar` (solo con la pantalla activa); `inicio.js` registra `renderAttencion` (cada `refresh()` y al cambiar módulos) y `renderHeroEstado`.
+- `tests/support/nucleo-estado.js` toma el orden de `js/main.js`; `tests/nucleo.test.js` carga `calc-helpers.js` donde el código ahora lo importa.
+
+## 2026-12-04 — Cierre del puente global, paso 1: imports reales donde no cambian el orden de carga
+
+**Probado: suite completa (1 376), lint, `tsc`, `navegador` (axe), `saldos`, `buscador`, `archivar`, `teclado`, humos y 56 escenarios. NO probado en celular.**
+
+- 11 nombres sueltos en 8 archivos (`cierre`, `formularios-ui`, `configuracion`, `cuentas`, `encargos`, `nu`, `plata-comprometida`, `tarjetas-credito`) pasan a `import` real (de `cuentas-fuentes`, `registro-errores`, `sheet-teclado`). Referencias sueltas: 522 → 498; nombres distintos: 130 → 126. Sigue habiendo 0 ciclos.
+- **Por qué solo eso:** la prueba de `modulos-es` exige que un `import` apunte a un archivo que carga ANTES en `main.js` (así el orden de evaluación es el de `main.js`). De las dependencias hacia archivos de carga inmediata, solo estas respetan esa regla sin tocar nada más. No se convirtieron: 72 nombres que llaman «hacia adelante» (el destino carga después), 14 dependencias que cerrarían un ciclo, los puntos de entrada `async` de `index.html` (`firebase-init`, `firebase-sync`, `pin-bio`, que importan solo módulos puros a propósito) y los 231 nombres de módulos lazy (un `import` estático los volvería a cargar de entrada).
+- Siguiente paso (ver traspaso): romper las 14 dependencias cíclicas con registros, derivar el orden de `main.js` del grafo (orden topológico) para que las llamadas «hacia adelante» pasen a ser imports legales, y resolver las llamadas a módulos lazy con registros.
+
+## 2026-12-03 — `npm run acoplamiento`: mide qué archivos se llaman sin importarse
+
+`scripts/analizar-acoplamiento.js` (solo lee) cuenta las referencias «sueltas» entre archivos de `js/` (nombres que hoy resuelve `window`), a cuántos nombres distintos apuntan y si van a archivos de carga inmediata o lazy, lista los nombres que solo publica un `window.X = …` y calcula si habría ciclos si todos pasaran a `import`. Medición actual: 522 referencias a 130 nombres (291 hacia carga inmediata, 231 hacia módulos lazy); 0 ciclos con los `import` de hoy y **un ciclo de 37 archivos** si todos los nombres sueltos se volvieran `import`. Es la base para cerrar el puente global por capas (`docs/CHANGELOG.md`, revisión estructural).
+
 ## 2026-12-03 — Motor nuevo de sheets y teclado en celular (v16)
 
 **Probado: suite completa, lint, `tsc`, `npm run teclado` (nuevo: la app real en un Chromium que emula un celular, con un teclado virtual SIMULADO que imita `navigator.virtualKeyboard`) y todas las pruebas de navegador. NO probado: un teclado real dentro de la app, iOS, tabletas ≥ 900 px. El motor v16 sí se probó en un Android 10 real con un laboratorio aparte.**

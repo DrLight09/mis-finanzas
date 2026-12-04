@@ -31,7 +31,7 @@ Todos viven en `js/core/` salvo que se indique lo contrario. Desde M6 **todos so
 | `fusion.js` | módulo | Fusión de tres vías del estado (base, local, remoto), pura. La importa `firebase-sync.js` para unir los cambios de dos dispositivos que tocaron cosas distintas. Ver CHANGELOG 2026-11-20. |
 | `respaldos.js` | módulo | Respaldos automáticos (sin `<script>` propio: lo importa `firebase-sync.js`). Ids, poda, copia del documento a la nube antes de pisarlo, almacén IndexedDB, fusión nube+dispositivo y lectura; todo lo externo entra por parámetros. Ver `respaldos-automaticos.md`. |
 | `pin-bio.js` | módulo | Bloqueo con PIN de 4 dígitos (también con el teclado del PC) + biometría opcional local, sin passkey (WebAuthn/Face ID/huella) entre el login y la carga real de datos; además confirma con el PIN las acciones destructivas (`window._pinVerificar`, vía `pedirPinAntesDe()` de `js/core/utilidades-ui.js`). |
-| `bootstrap.js` | módulo | Arranque mínimo: `iniciales()`, fecha del header, autosave silencioso cada 60s. |
+| `bootstrap.js` | módulo | Arranque mínimo: fecha del header, autosave silencioso cada 60s. |
 | `async-css.js` | módulo | Activa el CSS de Font Awesome/Google Fonts (cargado con `media="print"` para no bloquear el render) una vez que termina de descargar. |
 
 **Núcleo de estado y utilidades transversales**

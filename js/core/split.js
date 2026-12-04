@@ -72,6 +72,10 @@
    que ya devuelve cfg.getFuentesFn.
    ═══════════════════════════════════════════════════════════════ */
 import { exponerGlobales, exponerVariables } from './puente.js';
+import { uid } from './estado.js';
+import { opcionesCuenta } from './cuentas-fuentes.js';
+import { parseMoney } from './persistencia.js';
+import { toast } from './dialogos.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ crearSplitWidget, splitCuentasValidas, splitToggle, splitAgregarRow, splitActualizarBotones, splitOpcionesUsadas, splitActualizarOpciones, splitReset, splitGetData, splitPreview });
 

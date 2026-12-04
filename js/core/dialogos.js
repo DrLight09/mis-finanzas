@@ -1,8 +1,7 @@
 // js/core/dialogos.js
 //
 // Avisos y diálogos: toast, dialogo/confirmarEliminar/avisarNoSePuede y los avisos de movimientos antiguos o bloqueados.
-// Parte del antiguo core-state.js (dividido por responsabilidad). Módulo ES. El ORDEN de carga (js/main.js) es el de esta lista: estado → cuentas-fuentes → persistencia →
-// patrimonio → ingresos → dialogos → utilidades-ui → refresh.
+// Parte del antiguo core-state.js (dividido por responsabilidad). Módulo ES. El orden de carga lo fija js/main.js y sale del grafo de imports: cada archivo carga después de los que importa.
 
 import { exponerGlobales, exponerVariables } from './puente.js';
 import { Fecha } from './fecha.js';

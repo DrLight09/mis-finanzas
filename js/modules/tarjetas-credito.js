@@ -86,8 +86,8 @@
 
 import { exponerGlobales, exponerVariables } from '../core/puente.js';
 import { Fuente, Libro, Plata, descontarFuente, fuenteBadgeClass, fuenteLabel, getFuentesSinTC, getSaldoFuente, sumarFuente } from '../core/cuentas-fuentes.js';
-import { S, escHtml, fmt, getCatsVar, hoy, mesKey, poblarCatSelect, uid } from '../core/estado.js';
-import { fmtInput, parseMoney, registrarSonda, save } from '../core/persistencia.js';
+import { S, escHtml, fmt, fmtInput, getCatsVar, hoy, mesKey, poblarCatSelect, uid } from '../core/estado.js';
+import { parseMoney, registrarSonda, save } from '../core/persistencia.js';
 import { html, raw } from '../core/html-tag.js';
 import { closeSheet, openSheet, showScreen } from '../core/navegacion.js';
 import { Deudas, getTCById, tcCupoDisponible, tcCupoUsadoPct } from '../core/calc-helpers.js';
@@ -103,6 +103,7 @@ import { Personas } from '../core/personas-core.js';
 import { medirPatrimonioParaHistorial, purgarEfectoEnHistorial } from '../core/patrimonio.js';
 import { abrirDetalleMovimiento } from '../core/movimientos.js';
 import { Ui } from '../core/ui.js';
+import { focusSheetField } from '../core/sheet-teclado.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ _tcOperacionesPosteriores, tcDeudaTotal, tcEstadoInfo, _tcEsCargoExterno, tcDeudaCalculada, tcRecalcular, tcNormalizarTarjetas, tcCrearCompra, tcEliminarCompraInterna, tcBuscarCompraPorId, tcCrearPago, tcEliminarPagoInterna, _tcPoblarSelectCajita, abrirNuevaTarjeta, abrirEditarTC, tcSelColor, guardarTC, eliminarTC, _tcPanelPc, _tcMarcarActiva, _tcCerrarDetalle, renderTCScreen, renderTCDashboard, abrirCompraTC, confirmarCompraTC, abrirCargoEspecialTC, confirmarCargoEspecialTC, abrirPagarTC, ptcSetMonto, ptcActualizarPreview, confirmarPagarTC, abrirDetalleTCSheet, eliminarCompraTC, eliminarPagoTC });
 

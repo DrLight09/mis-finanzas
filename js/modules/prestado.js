@@ -33,9 +33,9 @@
 import { exponerGlobales, exponerVariables } from '../core/puente.js';
 import { crearSplitWidget, splitGetData, splitReset, splitToggle } from '../core/split.js';
 import { diffAplicar, diffCalcular, diffEstaAbierto, diffRegistrarInstancia, diffRenderHistorial, diffReset } from '../core/diferencial.js';
-import { fmtInput, parseMoney, save } from '../core/persistencia.js';
+import { parseMoney, save } from '../core/persistencia.js';
 import { html, raw } from '../core/html-tag.js';
-import { S, TIPO_PAGO_COMPLETO, esAbonoDeDeuda, escHtml, fmt, hoy, uid } from '../core/estado.js';
+import { S, TIPO_PAGO_COMPLETO, esAbonoDeDeuda, escHtml, fmt, fmtInput, hoy, uid } from '../core/estado.js';
 import { Fuente, Libro, Plata, descontarFuente, fuenteHtml, fuenteLabel, getFuentes, getFuentesSinTC, getSaldoFuente, opcionesCuenta, poblarFuente, sumarFuente } from '../core/cuentas-fuentes.js';
 import { calcC } from '../core/nu-calc.js';
 import { Deudas, encargoLibre, getDeudorSaldo, getMiDeudaSaldo, tcCupoDisponible } from '../core/calc-helpers.js';

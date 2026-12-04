@@ -7,7 +7,7 @@
    propia tasa (cuenta.tasaEA y cuenta.historialTasas) y sus cajitas apuntan a
    ella con cajita.cuentaId. (El archivo conserva su nombre histórico.)
    Sin DOM, sin UI: solo depende de `S`, hoy(), _fechaSafe() y
-   _saldoEncargosEnCuenta() (js/core/patrimonio.js).
+   _saldoEncargosEnCuenta() (js/core/calc-helpers.js).
 
    Por qué vive en el núcleo: calcPatrimonioTotal(), snapshotPatrimonio(),
    la salud financiera, Encargos, Inicio y Cuentas necesitan estos números
@@ -23,11 +23,11 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import { exponerGlobales, exponerVariables } from './puente.js';
-import { _saldoEncargosEnCuenta } from './patrimonio.js';
 import { Fuente, cajitasDeCuenta, cuentasAhorro, getCuenta } from './cuentas-fuentes.js';
 import { S, hoy } from './estado.js';
 import { Fecha } from './fecha.js';
 import { _fechaSafe } from './dialogos.js';
+import { _saldoEncargosEnCuenta } from './calc-helpers.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ _saldoEncargosEnCajita, ahorroTasaConfigurada, getTasaCuenta, tasaSanear, tasaDesdeTexto, tasaATexto, ahorroAplicarTasaEscrita, _historialTasas, _tasaVigenteEnFecha, _diasEntreFechas, _segmentosTasa, _saldoEncargosEnCajitaEnFecha, _fechasCambioEncargoEnCajita, calcC, rendimientoCajitaPorMes, _tasaCDT, cdtVencido, calcCDT, _rendimientoCDTaDias, calcRendimientoCDTMes, calcRendimientoCDTsMes, ahorroTotal, ahorroTotalGeneral, ahorroValorEsperadoCajita, cajitaGeneraIntereses, cajitaChequeable, cajitasChequeables, getCajitaNombre });
 

@@ -881,6 +881,10 @@ export function _renderDispNetoTC() {
 // carga antes que este módulo; calcC/ahorroTotal (nu-calc.js) también son núcleo de entrada, así que
 // no hace falta ningún reintento ni guard por carga lazy.
 // Se registran con Refresh (js/core/refresh.js) y corren después de _refreshNucleo(), que es quien deja listo window._dispActualHoy.
+// El núcleo (refresh.js, modulos-activos.js) no conoce a Inicio: emite eventos y Inicio se suscribe.
+Refresh.registrar('inicio-atencion', renderAttencion, { orden: 0 }); // «Necesita atención» se repinta en cada refresh()
+Ui.en('modulos', () => renderAttencion(), { key: 'inicio-atencion' }); // y al activar o desactivar un módulo
+Ui.en('hero-estado', renderHeroEstado, { key: 'inicio-hero' }); // color y mensaje del hero (refresh() pasa el patrimonio calculado)
 Refresh.registrar('inicio-gasto-alto', _checkGastoAlto);
 Refresh.registrar('inicio-neto-tc', _renderDispNetoTC);
 

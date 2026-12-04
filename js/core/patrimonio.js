@@ -1,16 +1,18 @@
 // js/core/patrimonio.js
 //
 // Patrimonio, liquidez e historial: calcPatrimonio*, bienes, liquidez, snapshots y la limpieza del historial cuando se elimina o edita un movimiento.
-// Parte del antiguo core-state.js (dividido por responsabilidad). Módulo ES. El ORDEN de carga (js/main.js) es el de esta lista: estado → cuentas-fuentes → persistencia →
-// patrimonio → ingresos → dialogos → utilidades-ui → refresh.
+// Parte del antiguo core-state.js (dividido por responsabilidad). Módulo ES. El orden de carga lo fija js/main.js y sale del grafo de imports: cada archivo carga después de los que importa.
 
 
 import { exponerGlobales, exponerVariables } from './puente.js';
 import { S, TIPO_PAGO_COMPLETO, hoy } from './estado.js';
 import { saldoCuentas } from './cuentas-fuentes.js';
 import { Fecha } from './fecha.js';
+import { _fechaSafe } from './dialogos.js';
+import { calcC, calcCDT, cdtVencido } from './nu-calc.js';
+import { Deudas } from './calc-helpers.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _saldoPlataComprometidaAjeno, calcSaldoInicialPendiente, calcDeudaAjenaDeTarjeta, calcDeudaTcPropiaDeTarjeta, calcDeudaTcPropia, calcPatrimonioDesglose, calcPatrimonioTotal, calcPatrimonioVisible, calcValorBien, calcBienes, calcPatrimonioConBienes, patrimonioFormulaTexto, calcLiquidez, _patrimonioDependenciasListas, _ajusteAlcanciaPorFecha, recalcularMontoBaseHistorial, _movimientosDeudaSinCuenta, _ajusteDeudasSinCuentaPorFecha, _actualizarCierresPatrimonio, snapshotPatrimonio, medirPatrimonioParaHistorial, diaCreacionMovimiento, quitarDeHistorial, purgarEfectoEnHistorial, purgarAperturaDelHistorial, _saldoEncargosEnCuenta });
+exponerGlobales({ _saldoPlataComprometidaAjeno, calcSaldoInicialPendiente, calcDeudaAjenaDeTarjeta, calcDeudaTcPropiaDeTarjeta, calcDeudaTcPropia, calcPatrimonioDesglose, calcPatrimonioTotal, calcPatrimonioVisible, calcValorBien, calcBienes, calcPatrimonioConBienes, patrimonioFormulaTexto, calcLiquidez, _patrimonioDependenciasListas, _ajusteAlcanciaPorFecha, recalcularMontoBaseHistorial, _movimientosDeudaSinCuenta, _ajusteDeudasSinCuentaPorFecha, _actualizarCierresPatrimonio, snapshotPatrimonio, medirPatrimonioParaHistorial, diaCreacionMovimiento, quitarDeHistorial, purgarEfectoEnHistorial, purgarAperturaDelHistorial, });
 
 /* ---- SNAPSHOT PATRIMONIO ---- */
 export function _saldoPlataComprometidaAjeno(){
@@ -479,29 +481,6 @@ export function purgarAperturaDelHistorial(m){
   ajustes.forEach(x=>quitarDeHistorial(x.fecha, -(x.monto||0)));
 }
 
-// Calcula cuánta plata de encargos (dinero que estás cuidando de otra persona,
-// "No es tuyo") está guardada físicamente en una cuenta cualquiera — cajita de Nu,
-// Nequi, Efectivo o una cuenta personalizada. cuentaKey usa el mismo formato que
-// getFuentesSinTC(): 'cajita:ID', 'cuenta:ID'.
-export function _saldoEncargosEnCuenta(cuentaKey){
-  if(!S||!S.encargos||!cuentaKey)return 0;
-  let total=0;
-  (S.encargos||[]).forEach(encargo=>{
-    const map={};
-    if((encargo.saldoInicial||0)>0){
-      const k=encargo.cuentaInicial||'__sin__';
-      map[k]=(map[k]||0)+(encargo.saldoInicial||0);
-    }
-    (encargo.movimientos||[]).forEach(m=>{
-      const k=m.cuenta||'__sin__';
-      if(m.tipo==='entrada')map[k]=(map[k]||0)+(m.monto||0);
-      else map[k]=(map[k]||0)-(m.monto||0);
-    });
-    const v=map[cuentaKey]||0;
-    if(v>0)total+=v;
-  });
-  return total;
-}
 // Caso específico de cajitas de Nu — Nu genera interés sobre TODO el dinero de
 // la cajita (propio + encargos), y esos intereses son del dueño de la cajita.
 // Se mantiene esta función con nombre propio porque calcC() ya la usa así.

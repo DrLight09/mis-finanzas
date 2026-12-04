@@ -1,13 +1,12 @@
 // js/core/estado.js
 //
-// Estado global y utilidades base: S (el estado), categorías por defecto, Dinero/fmt, uid, hoy, escHtml, mesKey, avatares. Carga PRIMERO entre las partes del núcleo: todo lo demás asume que S/fmt/uid existen.
-// Parte del antiguo core-state.js (dividido por responsabilidad). Módulo ES. El ORDEN de carga (js/main.js) es el de esta lista: estado → cuentas-fuentes → persistencia →
-// patrimonio → ingresos → dialogos → utilidades-ui → refresh.
+// Estado global y utilidades base: S (el estado), categorías por defecto, Dinero/fmt, fmtInput, uid, hoy, escHtml, iniciales, clases de movimiento (CLASES_MOVIMIENTO), mesKey, avatares. Carga PRIMERO entre las partes del núcleo: todo lo demás asume que S/fmt/uid existen.
+// Parte del antiguo core-state.js (dividido por responsabilidad). Módulo ES. El orden de carga lo fija js/main.js y sale del grafo de imports: cada archivo carga después de los que importa.
 
 import { exponerGlobales, exponerVariables } from './puente.js';
 import { Fecha } from './fecha.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ setEstado, esAbonoDeDeuda, getCatsVar, getCatsFijo, poblarCatSelect, fmt, fmtNoCents, fmtSaldoSelector, uid, medirAnchoTexto, hoy, crearMovimientoApertura, escHtml, mesKey, pintarAvatarPersona });
+exponerGlobales({ iniciales, fmtInput, setEstado, esAbonoDeDeuda, getCatsVar, getCatsFijo, poblarCatSelect, fmt, fmtNoCents, fmtSaldoSelector, uid, medirAnchoTexto, hoy, crearMovimientoApertura, escHtml, mesKey, pintarAvatarPersona });
 
 export const MC=Fecha.MESES_CORTOS;   // alias de la lista única de js/core/fecha.js
 export const CATS_VAR_DEFAULT=['Alimentación','Transporte','Salud','Entretenimiento','Ropa','Hogar','Educación','Servicios','Cuidado personal','Otro'];
@@ -28,12 +27,32 @@ export function esAbonoDeDeuda(tipo){return tipo==='abono'||tipo===TIPO_PAGO_COM
 export function getCatsVar(){return S.catsVar&&S.catsVar.length?S.catsVar:[...CATS_VAR_DEFAULT];}
 export function getCatsFijo(){return S.catsFijo&&S.catsFijo.length?S.catsFijo:[...CATS_FIJO_DEFAULT];}
 
+export function iniciales(nombre) {
+  return nombre.trim().split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase()||'?';
+}
+
+export function fmtInput(n){
+  // Número → texto para un campo de plata (.money-input): enteros sin decimales ("500.000"), con decimales
+  // siempre 2 ("1.234,50"). Es el mismo formato que deja el formateo al escribir (js/core/money-input.js).
+  if(!n&&n!==0)return'';
+  const num=parseFloat(n);
+  if(isNaN(num)||num===0)return'';
+  const cents=Math.round(Math.abs(num)*100);
+  const intPart=String(Math.floor(cents/100)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+  const decPart=cents%100;
+  return (num<0?'-':'')+intPart+(decPart?','+String(decPart).padStart(2,'0'):'');
+}
+
+
 export function poblarCatSelect(selectId, cats, valorActual){
   const sel=document.getElementById(selectId);
   if(!sel)return;
-  // Las categorías son texto libre de la persona: html`` escapa comillas y < (con `"` el value se cortaba y el gasto se guardaba con otra categoría).
-  sel.innerHTML=html`${cats.map(c=>html`<option value="${c}" ${c===valorActual?'selected':''}>${c}</option>`)}`;
+  // Las categorías son texto libre de la persona: escHtml() escapa comillas y < (con `"` el value se cortaba y el gasto se guardaba con otra categoría).
+  sel.innerHTML=cats.map(c=>'<option value="'+escHtml(c)+'"'+(c===valorActual?' selected':'')+'>'+escHtml(c)+'</option>').join('');
 }
+
+export const CLASES_MOVIMIENTO = ['ingreso', 'gasto', 'neutro', 'ajuste'];
+export const _claseValida = c => CLASES_MOVIMIENTO.indexOf(c) !== -1;
 
 export let S={
   invitacionCuentasOculta:false, // la persona cerró (×) el aviso de Inicio «Agrega tu primera cuenta»; no vuelve a salir
@@ -216,5 +235,5 @@ export function pintarAvatarPersona(av, persona, opts){
    libro): ningún módulo toca `c.saldo` directamente. */
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
-exponerGlobales({ MC, CATS_VAR_DEFAULT, CATS_FIJO_DEFAULT, MAX, TIPO_PAGO_COMPLETO, TIPO_ALCANCIA, Dinero, _medirCtx });
+exponerGlobales({ CLASES_MOVIMIENTO, _claseValida, MC, CATS_VAR_DEFAULT, CATS_FIJO_DEFAULT, MAX, TIPO_PAGO_COMPLETO, TIPO_ALCANCIA, Dinero, _medirCtx });
 exponerVariables({ S: [() => S, v => { S = v; }] });

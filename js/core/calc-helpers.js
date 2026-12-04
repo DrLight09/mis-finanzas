@@ -26,10 +26,9 @@
 
 import { exponerGlobales, exponerVariables } from './puente.js';
 import { MC, S } from './estado.js';
-import { Periodo } from './periodo.js';
 import { _fechaSafe } from './dialogos.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _ensureMesadas, getMesadaData, _getCuotaAnio, _mesNombreDeKey, mesadaOrigenDeMovimientoEncargo, getTCById, tcCupoUsadoPct, tcCupoDisponible, getDeudorSaldo, getMiDeudaSaldo, totalPrestadoPendiente, totalMisDeudasPendiente, encargoSaldo, encargoComprometido, encargoLibre, encargoSaldosPorCuenta, encargoQuedariaNegativo, saldosNegativosEnEstado, spotifyPersonaPagadaVigente });
+exponerGlobales({ _saldoEncargosEnCuenta, _ensureMesadas, getMesadaData, cuotaMesadaDelAnio, _getCuotaAnio, _mesNombreDeKey, mesadaOrigenDeMovimientoEncargo, getTCById, tcCupoUsadoPct, tcCupoDisponible, getDeudorSaldo, getMiDeudaSaldo, totalPrestadoPendiente, totalMisDeudasPendiente, encargoSaldo, encargoComprometido, encargoLibre, encargoSaldosPorCuenta, encargoQuedariaNegativo, saldosNegativosEnEstado, spotifyPersonaPagadaVigente });
 
 /* ---- Mesada (antes en mesada.js) ---- */
 export function _ensureMesadas(){
@@ -46,9 +45,20 @@ export function getMesadaData(parent){
   return S.mesadas[parent].pagos;
 }
 
+// Cuota de Mesada de un año: la del año, o la del año más cercano hacia atrás, o la más antigua, o 80.000 si no hay ninguna configurada.
+export function cuotaMesadaDelAnio(cuotas, anio) {
+  cuotas = cuotas || {};
+  const key = String(anio);
+  if (cuotas[key]) return cuotas[key];
+  const anios = Object.keys(cuotas).map(Number).filter(Number.isFinite).sort((a, b) => b - a);
+  for (const a of anios) { if (a <= anio) return cuotas[String(a)]; }
+  if (anios.length) return cuotas[String(anios[anios.length - 1])];
+  return 80000;
+}
+
 export function _getCuotaAnio(parent,anio){
   _ensureMesadas();
-  return Periodo.cuotaMesada(S.mesadas[parent].cuotas,anio);
+  return cuotaMesadaDelAnio(S.mesadas[parent].cuotas,anio);
 }
 
 // Formatea una clave "2026-4" → "Mayo 2026" (depende de MC, la lista de
@@ -244,3 +254,27 @@ export function spotifyPersonaPagadaVigente(p){
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
 exponerGlobales({ Deudas });
+
+// Calcula cuánta plata de encargos (dinero que estás cuidando de otra persona,
+// "No es tuyo") está guardada físicamente en una cuenta cualquiera — cajita de Nu,
+// Nequi, Efectivo o una cuenta personalizada. cuentaKey usa el mismo formato que
+// getFuentesSinTC(): 'cajita:ID', 'cuenta:ID'.
+export function _saldoEncargosEnCuenta(cuentaKey){
+  if(!S||!S.encargos||!cuentaKey)return 0;
+  let total=0;
+  (S.encargos||[]).forEach(encargo=>{
+    const map={};
+    if((encargo.saldoInicial||0)>0){
+      const k=encargo.cuentaInicial||'__sin__';
+      map[k]=(map[k]||0)+(encargo.saldoInicial||0);
+    }
+    (encargo.movimientos||[]).forEach(m=>{
+      const k=m.cuenta||'__sin__';
+      if(m.tipo==='entrada')map[k]=(map[k]||0)+(m.monto||0);
+      else map[k]=(map[k]||0)-(m.monto||0);
+    });
+    const v=map[cuentaKey]||0;
+    if(v>0)total+=v;
+  });
+  return total;
+}

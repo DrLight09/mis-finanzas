@@ -33,6 +33,13 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-04 — Eliminar un movimiento: se simula la reversión en el libro antes de avisar
+
+Antes de eliminar, `Libro.simularReversion(ref)` quita del libro las entradas de ese movimiento y recorre las fechas: si alguna cuenta quedaría en negativo en una fecha en la que hoy no lo está, el aviso dice cuál cuenta, desde cuándo y cuánto. Se aplica en la ruta genérica de `movimientos.js` (transferencias, salidas, ingresos, gastos) además de la protección por antigüedad, que sigue igual por ahora. No cambia datos.
+
+- Probado: pruebas nuevas `tests/libro-simulacion.test.js` (con mutación), suite completa, lint, tipos, humos, escenarios, saldos y navegador.
+- NO probado: celular real, Firebase real, iOS.
+
 ## 2026-12-04 — El núcleo y los módulos lazy se hablan por eventos y por `Duenos`, sin nombres sueltos
 
 **Probado (entorno de Claude): suite completa 1 382/1 382, lint 0 errores, `tsc`, humos (incluidos `smoke:cierre` y `smoke:wrapped`), `navegador` (también contra `dist/` minificado), `saldos`, `buscador`, `archivar`, 56 escenarios. NO probado: celular real, Firebase real (`firebase-sync.js` cambió 6 llamadas).**

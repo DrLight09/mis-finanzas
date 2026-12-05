@@ -662,6 +662,18 @@ export async function _eliminarMovimientoImpl(btn) {
   const prot = await Reversibles.proteger(movimientoTipoEl, ref, { fechaItem });
   if (!prot.ok) return;
   let confirmado = prot.confirmado;
+  // Verdad financiera del borrado: si al quitarlo alguna cuenta quedaría en negativo en una fecha posterior, se dice cuál y cuándo.
+  if (!confirmado) {
+    const sim = Libro.simularReversion(movimientoId);
+    if (!sim.ok) {
+      const p0 = sim.problemas[0];
+      const si = await dialogo('Descuadraría tu historial',
+        `Si eliminas este movimiento, "${fuenteLabel(p0.cuenta)}" quedaría en ${fmt(p0.saldo)} desde el ${p0.fecha}${sim.problemas.length > 1 ? ` (y ${sim.problemas.length - 1} cuenta(s) más)` : ''}: ese dinero ya se usó en operaciones posteriores.`,
+        'Eliminar de todas formas', true);
+      if (!si) return;
+      confirmado = true;
+    }
+  }
 
   // Confirmación
   // Seguridad: si el movimiento ya no existe (otro clic, otra pestaña, otro dispositivo) no se pregunta ni se revierte nada:

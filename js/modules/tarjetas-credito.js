@@ -90,6 +90,7 @@ import { S, escHtml, fmt, fmtInput, getCatsVar, hoy, mesKey, poblarCatSelect, ui
 import { parseMoney, registrarSonda, save } from '../core/persistencia.js';
 import { html, raw } from '../core/html-tag.js';
 import { closeSheet, openSheet, showScreen } from '../core/navegacion.js';
+import { closeMas } from '../core/mas-menu.js';
 import { Deudas, getTCById, tcCupoDisponible, tcCupoUsadoPct } from '../core/calc-helpers.js';
 import { marcarColorSeleccionado } from '../core/color-picker.js';
 import { avisarMovimientoBloqueado, confirmarBorrarMovimientoViejo, confirmarEliminar, dialogo, nivelAntiguedadMovimiento, toast } from '../core/dialogos.js';

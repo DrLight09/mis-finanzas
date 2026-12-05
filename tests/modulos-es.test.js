@@ -187,6 +187,7 @@ describe('módulos ES: movimientos.js no nombra operaciones de módulos lazy', (
     ['js/modules/encargos.js', 'encargos', ['getEncargo', 'deleteMovimientoEncargo', 'encargoActualId', 'renderEncargosList', '_getEncargoSaldoEnCuenta', '_getEncargoSaldoPorCuenta', '_getEncargoSaldoSinCuenta']],
     ['js/modules/mesada.js', 'mesada', ['mesadaAbonosDe', 'eliminarMesadaPago']],
     ['js/modules/tarjetas-credito.js', 'tarjetas', ['tcCrearCompra', 'tcEliminarCompraInterna', 'tcEliminarPagoInterna', '_tcOperacionesPosteriores']],
+    ['js/modules/alcancia.js', 'alcancia', ['eliminarDeposito']],
     ['js/modules/cuentas.js', 'cuentas', ['abrirCuenta', 'getMovimientosCuenta', 'renderDetalleCuenta', 'cuentaActual']],
   ];
   test('movimientos.js no usa esas funciones por su nombre global', () => {

@@ -25,6 +25,9 @@ import { crearSplitWidget, splitAgregarRow, splitGetData, splitToggle } from '..
 import { parseMoney, registrarSonda, save, setMoneyInput } from '../core/persistencia.js';
 import { Events } from '../core/events.js';
 import { closeSheet, openSheet, showScreen } from '../core/navegacion.js';
+import { closeMas } from '../core/mas-menu.js';
+import { registrarDueno } from '../core/movimientos.js';
+import { Gestos } from '../core/sheet-behavior.js';
 import { Ui } from '../core/ui.js';
 import { Personas } from '../core/personas-core.js';
 import { emptyInline } from '../core/utilidades-ui.js';
@@ -419,9 +422,9 @@ function _inyectarAlcanciaSheets(){
   /* ---------- Swipe y data-close-sheet para los nuevos sheets ---------- */
   [sheetDep, sheetD1, sheetRes].forEach(sh => {
     const panel = sh.querySelector('.sheet');
-    if(panel && typeof makeSwipeable === 'function'){
+    if(panel && Gestos.makeSwipeable){
       const sid = sh.getAttribute('data-sheet-id');
-      makeSwipeable(panel, ()=>{ closeSwipeSheet(sid, sh); });
+      Gestos.makeSwipeable(panel, ()=>{ closeSwipeSheet(sid, sh); });
     }
     sh.querySelectorAll('[data-close-sheet]').forEach(btn => {
       const sid = btn.getAttribute('data-close-sheet');
@@ -1394,6 +1397,8 @@ Events.registerAll('alcancia', {
   agregarOrigen:      window.alcanciaAgregarOrigen,
   toggleDesglose:     _alcanciaToggleDesglose
 });
+// movimientos.js borra un depósito desde el historial de una cuenta: lo pide por Duenos (sin nombrar esta función).
+registrarDueno('alcancia', { eliminarDeposito: window.alcanciaEliminarDeposito });
 
 /* ─── INYECTAR MAS MENU ITEM ─────────────────────────────────────────────── */
 // CÓDIGO MUERTO EN LA PRÁCTICA (confirmado, no borrado — ver auditoria-tecnica.md
@@ -1431,16 +1436,9 @@ function _inyectarMasMenuItem(){
 
   // Registrar en el sistema de navegación
   item.addEventListener('click', ()=>{
-    if(typeof closeMas==='function') closeMas();
-    else {
-      const ov = document.getElementById('mas-menu-overlay');
-      const mn = document.getElementById('mas-menu');
-      if(ov) ov.style.display='none'; if(mn) mn.style.display='none';
-    }
-    {
-      showScreen('alcancia');
-      window.renderAlcancia();
-    }
+    closeMas();
+    showScreen('alcancia');
+    window.renderAlcancia();
   });
 }
 

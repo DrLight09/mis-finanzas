@@ -5,10 +5,22 @@
 // y de showScreen/refresh (llamados en runtime, con guard typeof donde
 // corresponde). Ver auditoria-tecnica.md #2/#4.
 
-import { exponerGlobales, exponerVariables } from './puente.js';
+import { exponerGlobales } from './puente.js';
 import { showScreen } from './navegacion.js';
 import { refresh } from './refresh.js';
 import { Ui } from './ui.js';
+
+exponerGlobales({ closeMas });
+
+// Cierra el menú «Más» (lo usan también Alcancía, Tarjetas y Plata comprometida al navegar desde su propia pantalla).
+export function closeMas() {
+  const masMenu = document.getElementById('mas-menu'), masOverlay = document.getElementById('mas-menu-overlay'), masBtn = document.getElementById('nav-mas-btn');
+  if (!masMenu || !masOverlay) return;
+  masMenu.style.transform = 'translateY(100%)';
+  setTimeout(()=>{ masMenu.style.display='none'; }, 280);
+  masOverlay.classList.remove('open');
+  if (masBtn) masBtn.classList.remove('active');
+}
 
 // ── 1. MÁS MENU ─────────────────────────────────────────────────────────────
 (function(){
@@ -28,13 +40,6 @@ import { Ui } from './ui.js';
     // Highlight nav-mas-btn
     masBtn.classList.add('active');
   }
-  function closeMas() {
-    masMenu.style.transform = 'translateY(100%)';
-    setTimeout(()=>{ masMenu.style.display='none'; }, 280);
-    masOverlay.classList.remove('open');
-    masBtn.classList.remove('active');
-  }
-  window.closeMas = closeMas;
 
   masBtn && masBtn.addEventListener('click', ()=>{
     if(masMenu.style.display==='block') closeMas(); else openMas();

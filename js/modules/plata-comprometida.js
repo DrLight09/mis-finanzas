@@ -66,6 +66,7 @@
 import { exponerGlobales, exponerVariables } from '../core/puente.js';
 import { Events } from '../core/events.js';
 import { closeSheet, openSheet, showScreen } from '../core/navegacion.js';
+import { closeMas } from '../core/mas-menu.js';
 import { Fuente, Libro, Plata, descontarFuente, fuenteTexto, opcionesCuenta, sumarFuente } from '../core/cuentas-fuentes.js';
 import { S, fmt, fmtInput, hoy, uid } from '../core/estado.js';
 import { Deudas, getDeudorSaldo } from '../core/calc-helpers.js';
@@ -158,7 +159,7 @@ function _injectMasItem(){
   else masMenu.appendChild(item);
 
   item.addEventListener('click', ()=>{
-    if(typeof closeMas === 'function') closeMas();
+    closeMas();
     _injectScreen();
     _injectSheet();
     showScreen('comprometida');

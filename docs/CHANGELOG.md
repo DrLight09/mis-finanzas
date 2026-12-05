@@ -33,6 +33,13 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-05 — Se acaban los cuatro nombres que solo existían por `window.X = …`
+
+`closeMas` es ahora una función exportada de `mas-menu.js` (la importan Alcancía, Tarjetas y Plata comprometida, ya sin `typeof closeMas === 'function'`). `makeSwipeable` se publica como `Gestos.makeSwipeable` (exportado de `sheet-behavior.js`; lo importa Alcancía). `alcanciaEliminarDeposito` llega a `movimientos.js` por `Duenos.alcancia.eliminarDeposito` (Alcancía hace `registrarDueno('alcancia', …)`; sigue también en `window` para Events y las pruebas). `renderWrapped` se registra con `Ui.pantalla` dentro del propio archivo, sin buscarse por nombre. `npm run acoplamiento` ya no lista nombres sin definidor. Se quitó un `else` muerto en el click del menú de Alcancía (el menú «Más» siempre existe).
+
+- Probado: 1385 pruebas, lint, tipos, humo, humo Wrapped, navegador (axe), teclado, saldos, buscador, archivar; en Chromium real: `closeMas` cierra el menú, `Gestos.makeSwipeable` y `Duenos.alcancia.eliminarDeposito` existen tras cargar Alcancía, sin errores de consola.
+- NO probado: celular real (gesto de cierre de la hoja de Alcancía, borrar un depósito desde el historial de la cuenta), Firebase real, iOS.
+
 ## 2026-12-04 — Arranque: firebase-sync y pin-bio entran por main.js
 
 `firebase-sync.js` y `pin-bio.js` eran `<script type="module" async>` sueltos en `index.html`: su orden frente a `main.js` no estaba garantizado y por eso usaban nombres «sueltos» y `waitFor`. Ahora los importa `main.js` al final (con todo el núcleo ya evaluado) y usan `import` explícito para lo que necesitan (Events, S, toast, dialogo, load, save, refresh, applyModulos, Loader, etc.). `firebase-init.js` sigue aparte y asíncrono (carga el SDK de Firebase; no depende de la app). `payload-codec`, `fusion`, `validar-estado` y `respaldos` (lógica pura que también usa Node) no van en `main.js`: las arrastra `firebase-sync`. Referencias sueltas entre archivos: 110 → 28 (8 nombres; 17 hacia módulos lazy a propósito). Se renombró la variable privada `_saveTimer` de firebase-sync a `_temporizadorGuardadoNube` (chocaba con la de utilidades-ui al unir los archivos en el lint). `scripts/lint-globales.js` declara las exportaciones de esas cuatro dependencias puras.

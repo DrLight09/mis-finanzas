@@ -18,6 +18,10 @@ import { exponerGlobales, exponerVariables } from './puente.js';
 import { closeSheet } from './navegacion.js';
 import { estadoTeclado, kbVisible } from './sheet-teclado.js';
 
+// Gestos disponibles para otros archivos: `Gestos.makeSwipeable(panel, closeFn)` pone el gesto de cierre hacia abajo a un panel suelto (Alcancía).
+// Se llena al ejecutarse el archivo (más abajo); quien lo usa lo lee al llamarlo, nunca al cargar.
+export const Gestos = {};
+
 (function(){
   'use strict';
 
@@ -404,4 +408,7 @@ import { estadoTeclado, kbVisible } from './sheet-teclado.js';
   // comprometida, Alcancía...) piden el gesto con esta función.
   window._makeSheetSwipeable = bindOverlay;
   window.makeSwipeable = makeSwipeable;
+  Gestos.makeSwipeable = makeSwipeable;
 })();
+
+exponerGlobales({ Gestos });

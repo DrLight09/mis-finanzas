@@ -4276,6 +4276,5 @@ window._wrappedInternals = {
   _wrappedFraseDelAnio
 };
 
+Ui.pantalla('wrapped', () => { window.renderWrapped(); }, { key: 'wrapped-render' });
 })();
-
-Ui.pantalla('wrapped', () => { if (typeof renderWrapped === 'function') renderWrapped(); }, { key: 'wrapped-render' });

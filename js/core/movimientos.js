@@ -590,7 +590,7 @@ function _duenoDeFilaSecundaria(movimientoId) {
     case 'yo-debo': return { borrar: async () => { if (await cargar('prestamos', () => !!(Duenos.prestamos && Duenos.prestamos.eliminarMovimientoMiDeuda))) await Duenos.prestamos.eliminarMovimientoMiDeuda(dueno.deuda.id, dueno.registro.id, { desdeFeed: true }); } };
     case 'me-deben': return { borrar: async () => { if (await cargar('prestamos', () => !!(Duenos.prestamos && Duenos.prestamos.eliminarMovimientoDeudor))) await Duenos.prestamos.eliminarMovimientoDeudor(dueno.deuda.id, dueno.registro.id, { desdeFeed: true }); } };
     case 'encargos': return { borrar: async () => { if (await cargar(null, () => !!(Duenos.encargos && Duenos.encargos.deleteMovimientoEncargo))) await Duenos.encargos.deleteMovimientoEncargo(dueno.encargo.id, dueno.registro.id); } };
-    case 'alcancia': return { borrar: async () => { if (await cargar('alcancia', () => typeof alcanciaEliminarDeposito === 'function')) await alcanciaEliminarDeposito(dueno.registro.id); } };
+    case 'alcancia': return { borrar: async () => { if (await cargar('alcancia', () => !!(Duenos.alcancia && Duenos.alcancia.eliminarDeposito))) await Duenos.alcancia.eliminarDeposito(dueno.registro.id); } };
     // Mesada: se borra el registro del mes completo, con su propia confirmación que lo dice.
     case 'mesada': return { borrar: async () => { if (Duenos.mesada) await Duenos.mesada.eliminarMesadaPago(dueno.padre, dueno.clave); } };
   }

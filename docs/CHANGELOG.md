@@ -33,6 +33,12 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-05 — Arranque: esqueleto de carga en vez de los tres puntos
+
+Mientras llega el dato del servidor, la pantalla de carga muestra bloques grises que imitan Inicio (una tarjeta grande, dos medianas, tres filas) con un brillo suave, y el logo con «Cargando Mis Finanzas». Nunca muestra cifras: los saldos se ven solo cuando llegó el servidor (decisión de Sebas: no pintar la caché para que un número no cambie después). Sin movimiento con `prefers-reduced-motion`. Clases `esqueleto-carga*` (el prefijo `fb-` está en la lista de abreviados); se quitó `fb-loading-dots` y el trinquete de CSS se actualizó.
+
+- Probado: 1385 pruebas, lint, build y captura real en Chromium móvil. NO probado: celular real; no mejora el número de Lighthouse (solo la sensación de espera).
+
 ## 2026-12-05 — Arranque: el SDK «compat» de Firebase ya no se baja al abrir la app
 
 Lighthouse (Moto G Power, 4G lenta, 37 puntos): FCP 2,4 s, LCP 7,0 s, TBT 3,3 s. `firebase-app-compat` y `firebase-messaging-compat` (≈ 20 KiB y ≈ 300 ms de CPU) se cargaban con `defer` en cada arranque aunque solo sirven para activar notificaciones. Ahora `notificaciones-push.js` los baja la primera vez que se pulsa «Activar notificaciones» (`_cargarSdkMensajeria`: en orden, una sola vez, y reintenta si la descarga falló). Se quitaron los dos `<script>` de index.html.

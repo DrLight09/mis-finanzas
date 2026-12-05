@@ -813,21 +813,44 @@ export function _revertirMovimientoDeudorImpl(d, m) {
   d.movimientos = (d.movimientos || []).filter(x => x.id !== m.id);
 }
 
-export async function eliminarMovimientoDeudor(deudorId, movimientoId, opts) {
+// Sentidos de una deuda: lo único que cambia entre «Me deben» (favor) y «Yo debo» (contra) al eliminar un movimiento.
+//   aumentaDeuda(m): el movimiento subió la deuda (préstamo que di / préstamo que recibí); borrarlo la baja.
+//   revertir(d, m): deshace los efectos en cuentas, espejos, TC, encargos y extras.  abrir(id): vuelve al detalle de la deuda.
+const _SENTIDO_ELIMINAR = {
+  favor: {
+    lista: 'favor', aumentaDeuda: m => m.tipo === 'prestamo', etiquetaAumenta: 'préstamo', tituloAumenta: 'Préstamo',
+    textoDeuda: (nombre, a, b) => `La deuda de ${nombre} pasará de ${a} a ${b}.`,
+    cuentaAviso: (m, aumenta) => m._viaAlcancia ? 'el depósito correspondiente en la Alcancía' : (aumenta ? (m._viaTC ? 'la TC' : 'la cuenta origen') : 'la cuenta destino'),
+    revertir: (d, m) => _revertirMovimientoDeudor(d, m), abrir: id => abrirDeudor(id),
+    avisosExtra: (m, aumenta) => {
+      const tieneExtra = !aumenta && m._extPartes && m._extPartes.length > 0;
+      const extra = tieneExtra ? (m._viaEncargo && m._encargoExtraMovimientoId ? ' El extra (que también salió del encargo) y sus destinos se revertirán.' : ' El extra (cajitas, gastos, etc.) también se revertirá.') : '';
+      return extra + (aumenta && m._viaTC ? ' La deuda en la TC también se revertirá automáticamente.' : '');
+    }
+  },
+  contra: {
+    lista: 'contra', aumentaDeuda: m => m.tipo === 'recibido', etiquetaAumenta: 'préstamo recibido', tituloAumenta: 'Préstamo recibido',
+    textoDeuda: (nombre, a, b) => `Tu deuda con ${nombre} pasará de ${a} a ${b}.`,
+    cuentaAviso: () => 'la cuenta',
+    revertir: (d, m) => _revertirMovimientoMiDeuda(m), abrir: id => abrirMiDeuda(id),
+    avisosExtra: () => ''
+  }
+};
+
+// Eliminar un movimiento de una deuda (ambos sentidos). Orden: protección (cierre/antigüedad + simulación exacta en el libro) → confirmación que dice
+// cómo cambia la deuda → (Alcancía, solo «Me deben») → reversión → grupos, integridad, historial de patrimonio → guardar. Ningún `return` después
+// de empezar a revertir: si algo puede impedir el borrado, se resuelve antes. { desdeFeed: true }: se llama desde el historial de una cuenta
+// (movimientos.js) y el usuario se queda ahí en vez de saltar al detalle de la deuda.
+async function _eliminarMovimientoDeuda(sentido, deudaId, movimientoId, opts) {
+  const cfg = _SENTIDO_ELIMINAR[sentido];
   const desdeFeed = !!(opts && opts.desdeFeed === true);
-  const d = Deudas.lista('favor').find(x => x.id === deudorId);
+  const d = Deudas.porId(cfg.lista, deudaId);
   if (!d) return;
   const m = (d.movimientos || []).find(x => x.id === movimientoId);
   if (!m) return;
 
-  // Protección por antigüedad — ver docs/proteccion-antiguedad-movimientos.md.
-  // Este mismo movimiento también se puede borrar desde la vista de cuenta
-  // genérica: eliminarMovimiento() (movimientos.js) NO tiene lógica propia para
-  // 'prestamo'/'abono', delega acá con { desdeFeed: true } — una sola
-  // implementación de la reversión (antes había una copia incompleta allá).
-  // Solo aplica si _deudaTieneCuentaAfectada(m) — un préstamo/abono 100%
-  // "Sin especificar"/"Ganancia" no revierte ningún saldo real, así que no
-  // hay nada que proteger.
+  // Solo si el movimiento toca alguna cuenta real: uno 100% «Sin especificar»/«Ganancia» no revierte ningún saldo, no hay nada que proteger.
+  // (También se borra desde la vista de cuenta: eliminarMovimiento() de movimientos.js delega acá con { desdeFeed: true }.)
   let nivel = 'reciente';
   if (_deudaTieneCuentaAfectada(m)) {
     nivel = nivelAntiguedadMovimiento(m.fecha, 0, 'prestamos');
@@ -837,61 +860,47 @@ export async function eliminarMovimientoDeudor(deudorId, movimientoId, opts) {
     }
     if (nivel === 'reciente' && !(await confirmarSimulacionReversion(m.id)).ok) return;
   }
-  const esPrestamo = m.tipo === 'prestamo';
-  const esPerdon = !esPrestamo && !!m._perdon;
-  const label = esPrestamo ? 'préstamo' : esPerdon ? 'perdón' : 'pago';
-  const tieneExtra = !esPrestamo && m._extPartes && m._extPartes.length > 0;
-  const tieneExtraEncargo = !esPrestamo && m._viaEncargo && m._encargoExtraMovimientoId;
-  const extraAviso = tieneExtra
-    ? (tieneExtraEncargo
-        ? ' El extra (que también salió del encargo) y sus destinos se revertirán.'
-        : ' El extra (cajitas, gastos, etc.) también se revertirá.')
-    : '';
-  const tcAviso = esPrestamo && m._viaTC ? ' La deuda en la TC también se revertirá automáticamente.' : '';
+  const aumenta = cfg.aumentaDeuda(m);
+  const esPerdon = !aumenta && !!m._perdon;
+  const label = aumenta ? cfg.etiquetaAumenta : esPerdon ? 'perdón' : 'pago';
   const antiguedadAviso = nivel === 'viejo' ? ' Este movimiento ya tiene tiempo y puede estar mezclado con operaciones más recientes de esa cuenta — revisa bien antes de confirmar.' : '';
-  // Mostrar explícitamente cómo va a cambiar la deuda de la persona, para poder
-  // detectar a tiempo si el número resultante no cuadra con lo esperado.
-  const _saldoAntesDel = getDeudorSaldo(d);
-  const _deltaEsperadoDel = esPrestamo ? -m.monto : m.monto;
-  const _saldoTrasDel = _saldoAntesDel + _deltaEsperadoDel;
-  const cuentaAviso = m._viaAlcancia
-    ? 'el depósito correspondiente en la Alcancía'
-    : (esPrestamo ? (m._viaTC ? 'la TC' : 'la cuenta origen') : 'la cuenta destino');
+  // Cómo va a cambiar la deuda: así se detecta a tiempo si el número resultante no cuadra con lo esperado.
+  const saldoAntes = Deudas.saldo(d);
+  const delta = aumenta ? -m.monto : m.monto;
   const efectoAviso = esPerdon
-    ? 'El gasto que se registró al perdonarla también se borrará.'
-    : `El saldo de ${cuentaAviso} se revertirá automáticamente.`;
+    ? 'El ' + (sentido === 'favor' ? 'gasto' : 'ingreso') + ' que se registró al perdonarla también se borrará.'
+    : `El saldo de ${cfg.cuentaAviso(m, aumenta)} se revertirá automáticamente.`;
   const ok = await confirmarEliminar({
     titulo: 'Eliminar ' + label,
     objeto: `este ${label} de ${fmt(m.monto)}`,
-    detalle: `${efectoAviso} La deuda de ${Personas.nombre(d.personaId)} pasará de ${fmt(_saldoAntesDel)} a ${fmt(_saldoTrasDel)}.${extraAviso}${tcAviso}${antiguedadAviso}`,
+    detalle: `${efectoAviso} ${cfg.textoDeuda(Personas.nombre(d.personaId), fmt(saldoAntes), fmt(saldoAntes + delta))}${cfg.avisosExtra(m, aumenta)}${antiguedadAviso}`,
     irreversible: false // los avisos de efecto ya dicen qué se revierte; el movimiento se puede volver a registrar
   });
   if (!ok) return;
 
-  const _historialAntes = medirPatrimonioParaHistorial(); // el historial de patrimonio deja de contar este movimiento
+  const historialAntes = medirPatrimonioParaHistorial(); // el historial de patrimonio deja de contar este movimiento
 
-  // Abono guardado directo en la Alcancía (ver alcancia.md): su único rastro
-  // fuera de este deudor vive en S.alcancia.movimientos[], no en ninguna
-  // cuenta real — hay que revertir ese lado antes de tocar d.movimientos.
-  // Se aborta si Alcancía no carga, para no dejar el borrado a medias
-  // (mismo criterio que tcEliminarCompraInterna/getMesadaData en movimientos.js).
+  // Abono guardado directo en la Alcancía (ver alcancia.md): su único rastro fuera de este deudor vive en S.alcancia.movimientos[]. Se revierte
+  // antes de tocar d.movimientos y se aborta si Alcancía no carga, para no dejar el borrado a medias.
   if (m._viaAlcancia && m._alcanciaMovimientoId) {
-    const alcanciaOk = await _prEnsureAlcancia();
-    if (!alcanciaOk) {
+    if (!(await _prEnsureAlcancia())) {
       toast('No se pudo cargar Alcancía para revertir el depósito — intenta de nuevo', 'err', 4000);
       return;
     }
     window._alcanciaQuitarPorCobroDeuda(m._alcanciaMovimientoId);
   }
 
-  _revertirMovimientoDeudor(d, m);
+  cfg.revertir(d, m);
+  d.movimientos = (d.movimientos || []).filter(x => x.id !== m.id); // idempotente: la reversión de «Me deben» ya lo quita
   _autoCerrarGruposEnCero(d); // el grupo pudo saldarse (o reabrirse) al borrar este movimiento
-  _verificarIntegridadSaldoDeudor(d, _saldoAntesDel, _deltaEsperadoDel);
-  purgarEfectoEnHistorial(_historialAntes, m);
+  _verificarIntegridadSaldoDeudor(d, saldoAntes, delta);
+  purgarEfectoEnHistorial(historialAntes, m);
   save(); refresh();
-  if (!desdeFeed) abrirDeudor(deudorId);
-  toast(`${esPrestamo ? 'Préstamo' : esPerdon ? 'Perdón' : 'Abono'} eliminado — ${esPerdon ? 'la deuda y el gasto se revirtieron' : 'saldo revertido'}`, 'ok');
+  if (!desdeFeed) cfg.abrir(deudaId);
+  toast(`${aumenta ? cfg.tituloAumenta : esPerdon ? 'Perdón' : 'Pago'} eliminado — ${esPerdon ? 'la deuda y el ' + (sentido === 'favor' ? 'gasto' : 'ingreso') + ' se revirtieron' : 'saldo revertido'}`, 'ok');
 }
+
+export async function eliminarMovimientoDeudor(deudorId, movimientoId, opts) { return _eliminarMovimientoDeuda('favor', deudorId, movimientoId, opts); }
 
 export function initMovimientoSheet(tipo) {
   // Preservar 'pago_completo' para distinguirlo de un abono normal
@@ -2283,59 +2292,7 @@ export function _revertirMovimientoMiDeudaImpl(m) {
   if (m.extra && m.extra.gastoId) S.gastosVar = (S.gastosVar || []).filter(x => x.id !== m.extra.gastoId);
 }
 
-export async function eliminarMovimientoMiDeuda(deudaId, movimientoId, opts) {
-  // { desdeFeed: true }: se llama desde el historial de una cuenta (movimientos.js); el usuario se queda ahí en vez de saltar al detalle de la deuda.
-  const desdeFeed = !!(opts && opts.desdeFeed === true);
-  const d = Deudas.porId('contra', deudaId);
-  if (!d) return;
-  const m = (d.movimientos || []).find(x => x.id === movimientoId);
-  if (!m) return;
-
-  // Protección por antigüedad — ver docs/proteccion-antiguedad-movimientos.md.
-  // Solo aplica si _deudaTieneCuentaAfectada(m) — un movimiento "Sin
-  // especificar" no revierte ningún saldo real.
-  let nivel = 'reciente';
-  if (_deudaTieneCuentaAfectada(m)) {
-    nivel = nivelAntiguedadMovimiento(m.fecha, 0, 'prestamos');
-    if (nivel === 'bloqueado') {
-      await avisarMovimientoBloqueado();
-      return;
-    }
-    if (nivel === 'reciente' && !(await confirmarSimulacionReversion(m.id)).ok) return;
-    if (nivel === 'viejo') {
-      const cuentas = _deudaCuentasDe(m);
-      const nombreCuenta = cuentas.length > 1 ? `${cuentas.length} cuentas` : (cuentas.length ? fuenteLabel(cuentas[0]) : (m._perdon ? 'tus ingresos' : 'tus gastos'));
-      const ok = await confirmarBorrarMovimientoViejo(nombreCuenta, m.monto || 0, m.tipo === 'recibido' ? 'baja' : 'sube');
-      if (!ok) return;
-    }
-  }
-
-  const saldoAntes = Deudas.saldo(d);
-  // Igual que en «Me deben» (eliminarMovimientoDeudor): todo borrado pide confirmación y dice cómo cambia la deuda. El diálogo de «ya tiene
-  // tiempo» (arriba) reemplaza a este, para no preguntar dos veces.
-  if (nivel !== 'viejo') {
-    const entra = m.tipo === 'recibido', esPerdon = !!m._perdon;
-    const label = entra ? 'préstamo recibido' : esPerdon ? 'perdón' : 'pago';
-    const saldoTras = saldoAntes + (entra ? -m.monto : m.monto);
-    const efecto = esPerdon ? 'El ingreso que se registró al perdonarla también se borrará.' : 'El saldo de la cuenta se revertirá automáticamente.';
-    const ok = await confirmarEliminar({
-      titulo: 'Eliminar ' + label,
-      objeto: `este ${label} de ${fmt(m.monto)}`,
-      detalle: `${efecto} Tu deuda con ${Personas.nombre(d.personaId)} pasará de ${fmt(saldoAntes)} a ${fmt(saldoTras)}.`,
-      irreversible: false
-    });
-    if (!ok) return;
-  }
-  const _historialAntes = medirPatrimonioParaHistorial(); // el historial de patrimonio deja de contar este movimiento
-  _revertirMovimientoMiDeuda(m);
-  d.movimientos = d.movimientos.filter(x => x.id !== movimientoId);
-  _autoCerrarGruposEnCero(d); // el grupo pudo saldarse (o reabrirse) al borrar este movimiento
-  _verificarIntegridadSaldoDeudor(d, saldoAntes, m.tipo === 'recibido' ? -m.monto : m.monto);
-  purgarEfectoEnHistorial(_historialAntes, m);
-  save(); refresh();
-  if (!desdeFeed) abrirMiDeuda(deudaId);
-}
-
+export async function eliminarMovimientoMiDeuda(deudaId, movimientoId, opts) { return _eliminarMovimientoDeuda('contra', deudaId, movimientoId, opts); }
 
 export async function eliminarMiDeuda() {
   const d = Deudas.lista('contra').find(x => x.id === miDeudaActualId);

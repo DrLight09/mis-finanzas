@@ -33,6 +33,13 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-04 — M-09 (primer paso): un solo borrado de movimientos para «Me deben» y «Yo debo»
+
+`eliminarMovimientoDeudor` y `eliminarMovimientoMiDeuda` eran dos copias del mismo flujo. Ahora ambas envuelven a `_eliminarMovimientoDeuda(sentido, ...)` en `prestado.js`, con una tabla `_SENTIDO_ELIMINAR` que solo guarda lo que de verdad cambia (qué es «subir la deuda», textos, qué se revierte y adónde se vuelve). Cambios visibles para el usuario: «Yo debo» ahora también muestra aviso de antigüedad dentro del mismo diálogo de confirmación (ya no hay un diálogo aparte), y avisa con un toast al terminar; el toast de «Me deben» dice «Pago eliminado» en vez de «Abono eliminado». Las reversiones (`_revertirMovimientoDeudor` / `_revertirMovimientoMiDeuda`) siguen separadas a propósito.
+
+- Probado: 1385 pruebas, lint, tipos, humo, escenarios y su coherencia, saldos, navegador.
+- NO probado: celular real, Firebase real, iOS.
+
 ## 2026-12-04 — Se quita la configuración de protección por antigüedad
 
 Con el aviso exacto (fases 10 y 11), la antigüedad ya no bloquea borrados. `nivelAntiguedadMovimiento` solo pide confirmación pasados 90 días y mantiene el candado del cierre. Cuentas, Gastos, Préstamos, Encargos y Mesada ya no cuentan «operaciones posteriores» (se eliminaron `_deudaOperacionesPosteriores`, `mesadaOperacionesPosteriores` y el conteo en línea de Encargos). Tarjetas, Alcancía, Spotify y Plata comprometida conservan su criterio con umbrales fijos (2 y 5). Se eliminó `S.config.proteccionAntiguedad` del estado inicial y del respaldo de carga (si un dato viejo la trae, se borra).

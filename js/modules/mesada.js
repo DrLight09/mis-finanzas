@@ -57,7 +57,7 @@ import { Ui } from '../core/ui.js';
 import { confirmarSimulacionReversion, registrarDueno } from '../core/movimientos.js';
 import { _getEncargoSaldoEnCuenta, _getEncargoSaldoPorCuenta, _getEncargoSaldoSinCuenta, getEncargo } from './encargos.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ mesadaNombrePadre, _mesadaAnioDeKey, mesadaCuotaDeKey, mesadaMesVencido, mesadaEstadoMes, mesadaResumenAnio, _mesadaApiEncargos, mesadaDisponibleEncargo, mesadaCuentasDeEncargo, _normTxt, _mesadaNombreCoincide, mesadaEncargosDelParent, _mesadaEntrar, _mesadaSacar, _mesadaCrearSalidaEncargo, _mesadaQuitarSalidaEncargo, _mesadaValidarEncargo, _mesadaAplicarEntrada, mesadaAbonosDe, mesadaRevertirAbono, mesadaRegistrarPago, mesadaAbonarPendiente, mesadaMarcarPendiente, mesadaBorrarPago, mesadaDeshacerAbono, mesadaFuentesDe, mesadaTieneCuentaAfectada, mesadaOperacionesPosteriores, _crearEncargoPicker, renderMesada, _htmlMesDot, clickMesDot, cambiarAnio, _poblarDestinoMesada, mesadaAvisoMesPago, actualizarMesadaPagoAvisoMes, abrirRegistrarMesada, _previewSplit, _previewDisponible, actualizarMesadaPagoPreview, _syncMesadaPagoDebeWrap, _mesadaMostrarError, confirmarMesadaPago, abrirDetalleMesada, eliminarMesadaPago, marcarMesadaComoPendiente, abrirResolverPendiente, actualizarMesadaPagoPendientePreview, confirmarPendienteMesada, deshacerPendienteMesada, _msOn, _msFilaClickeable, _msCablear, getMesadaPersonaId, vincularMesadaPersona, desvincularMesadaPersona });
+exponerGlobales({ mesadaNombrePadre, _mesadaAnioDeKey, mesadaCuotaDeKey, mesadaMesVencido, mesadaEstadoMes, mesadaResumenAnio, _mesadaApiEncargos, mesadaDisponibleEncargo, mesadaCuentasDeEncargo, _normTxt, _mesadaNombreCoincide, mesadaEncargosDelParent, _mesadaEntrar, _mesadaSacar, _mesadaCrearSalidaEncargo, _mesadaQuitarSalidaEncargo, _mesadaValidarEncargo, _mesadaAplicarEntrada, mesadaAbonosDe, mesadaRevertirAbono, mesadaRegistrarPago, mesadaAbonarPendiente, mesadaMarcarPendiente, mesadaBorrarPago, mesadaDeshacerAbono, mesadaFuentesDe, mesadaTieneCuentaAfectada, _crearEncargoPicker, renderMesada, _htmlMesDot, clickMesDot, cambiarAnio, _poblarDestinoMesada, mesadaAvisoMesPago, actualizarMesadaPagoAvisoMes, abrirRegistrarMesada, _previewSplit, _previewDisponible, actualizarMesadaPagoPreview, _syncMesadaPagoDebeWrap, _mesadaMostrarError, confirmarMesadaPago, abrirDetalleMesada, eliminarMesadaPago, marcarMesadaComoPendiente, abrirResolverPendiente, actualizarMesadaPagoPendientePreview, confirmarPendienteMesada, deshacerPendienteMesada, _msOn, _msFilaClickeable, _msCablear, getMesadaPersonaId, vincularMesadaPersona, desvincularMesadaPersona });
 
 /* ═══════════════════════════════════════════════════════════════
    PARTE 1 — REGLAS DE NEGOCIO (sin DOM)
@@ -416,24 +416,6 @@ export function mesadaFuentesDe(info) {
 export function mesadaTieneCuentaAfectada(info) {
   return mesadaAbonosDe(info).some(abono => abono.origenEncargo || (abono.splits && abono.splits.length) || abono.destino);
 }
-
-// Pagos de mesada (papá + mamá) posteriores a este que tocaron alguna de las mismas cuentas.
-export function mesadaOperacionesPosteriores(parentActual, keyActual, info) {
-  const fuentes = mesadaFuentesDe(info);
-  if (!fuentes.length || !info.fecha) return 0;
-  let count = 0;
-  MESADA_PADRES.forEach(p => {
-    const data = getMesadaData(p);
-    Object.keys(data).forEach(k => {
-      if (p === parentActual && k === keyActual) return;
-      const otro = data[k];
-      if (!otro || !otro.fecha || otro.fecha <= info.fecha) return;
-      if (mesadaFuentesDe(otro).some(f => fuentes.includes(f))) count++;
-    });
-  });
-  return count;
-}
-
 
 /* ═══════════════════════════════════════════════════════════════
    PARTE 2 — PANTALLA
@@ -834,7 +816,7 @@ export async function eliminarMesadaPago(parent, key) {
   // no revierte nada, así que no hay saldo que proteger.
   let confirmadoViejo = false;
   if (mesadaTieneCuentaAfectada(info)) {
-    const nivel = nivelAntiguedadMovimiento(info.fecha, mesadaOperacionesPosteriores(parent, key, info), 'mesada');
+    const nivel = nivelAntiguedadMovimiento(info.fecha, 0, 'mesada');
     if (nivel === 'bloqueado') { await avisarMovimientoBloqueado(); return; }
     if (nivel === 'viejo') {
       const fuentes = mesadaFuentesDe(info);

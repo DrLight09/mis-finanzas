@@ -124,32 +124,24 @@ export function _fechaSafe(fechaStr, hora){ return Fecha.parsear(fechaStr, hora)
 // — cada módulo (Spotify, Mesada, Préstamos, Encargos, Tarjetas) las llama
 // desde su(s) punto(s) de borrado en vez de reimplementar el cálculo.
 
-// Nivel de protección de un movimiento, según DOS criterios independientes
-// (basta con que se cumpla uno): tiempo transcurrido desde su fecha, y
-// cantidad de operaciones posteriores que ya tocaron la misma cuenta/ciclo.
-// Los umbrales de tiempo son globales; los de cantidad son por módulo.
+// Nivel de protección de un movimiento al eliminarlo. La verdad financiera la da Libro.simularReversion (aviso exacto: confirmarSimulacionReversion en
+// movimientos.js), así que la antigüedad ya no bloquea nunca: solo pide una confirmación suave pasados diasParaAviso. Candado del cierre de períodos: siempre.
+// Los módulos cuyo borrado NO pasa por el libro de cuentas (su plata vive en deudas de tarjeta, la alcancía o compromisos) conservan además el
+// criterio de operaciones posteriores (tarjetas, alcancia, spotify, plataComprometida: aviso con 2, bloqueo con 5), con umbrales fijos.
 //
 // @param {string} fecha           Fecha del movimiento, 'YYYY-MM-DD'.
-// @param {number} operacionesPosteriores  Cantidad de operaciones posteriores ya
-//                                 registradas sobre la misma cuenta/ciclo
-//                                 (0 si el módulo aún no define este criterio).
-// @param {string} modulo          Clave dentro de S.config.proteccionAntiguedad
-//                                 con los umbrales operacionesAviso/operacionesBloqueo del
-//                                 módulo (ej: 'spotify'). Si el módulo todavía
-//                                 no tiene esos umbrales definidos, el nivel
-//                                 se decide solo por tiempo.
+// @param {number} operacionesPosteriores  Operaciones posteriores sobre la misma cuenta/ciclo (solo cuentan tarjetas, alcancia, spotify y plataComprometida).
+// @param {string} modulo          Clave del módulo (ver `propias` abajo).
 // @returns {'reciente'|'viejo'|'bloqueado'}
 export function nivelAntiguedadMovimiento(fecha, operacionesPosteriores, modulo){
-  const cfg=S.config.proteccionAntiguedad;
-  const modCfg=cfg[modulo]||{};
   // Candado del cierre de períodos (docs/cierre-de-periodos.md §5.7): un mes ya cerrado tiene su resumen congelado, así que NINGÚN registro con
-  // fecha de ese mes o anterior se edita ni se elimina, sin importar `diasBloqueo` (que el usuario puede ampliar).
+  // fecha de ese mes o anterior se edita ni se elimina.
   const corteCerrado=S.cierre&&S.cierre.corte;
   if(corteCerrado&&typeof fecha==='string'&&fecha.slice(0,7)<=corteCerrado) return 'bloqueado';
-  const dias=Fecha.diasEntre(fecha,hoy());
+  const diasParaAviso=90, propias=['tarjetas','alcancia','spotify','plataComprometida'].includes(modulo)?{aviso:2,bloqueo:5}:null;
   const operaciones=operacionesPosteriores||0;
-  if(dias>cfg.diasBloqueo || (modCfg.operacionesBloqueo!=null && operaciones>=modCfg.operacionesBloqueo)) return 'bloqueado';
-  if(dias>cfg.diasAviso || (modCfg.operacionesAviso!=null && operaciones>=modCfg.operacionesAviso)) return 'viejo';
+  if(propias&&operaciones>=propias.bloqueo) return 'bloqueado';
+  if(Fecha.diasEntre(fecha,hoy())>diasParaAviso || (propias&&operaciones>=propias.aviso)) return 'viejo';
   return 'reciente';
 }
 

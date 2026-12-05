@@ -77,21 +77,7 @@ export let S={
   tarjetasCredito:[],
   ingresosFijos:[],
   alcancia:null,
-  config:{
-    proteccionAntiguedad:{
-      diasAviso:90,
-      diasBloqueo:365,
-      spotify:{operacionesAviso:2,operacionesBloqueo:5},
-      mesada:{operacionesAviso:2,operacionesBloqueo:5},
-      prestamos:{operacionesAviso:2,operacionesBloqueo:5},
-      encargos:{operacionesAviso:2,operacionesBloqueo:5},
-      tarjetas:{operacionesAviso:2,operacionesBloqueo:5},
-      cuentas:{operacionesAviso:2,operacionesBloqueo:5},
-      gastos:{operacionesAviso:2,operacionesBloqueo:5},
-      alcancia:{operacionesAviso:2,operacionesBloqueo:5},
-      plataComprometida:{operacionesAviso:2,operacionesBloqueo:5}
-    }
-  }
+  config:{},
   // alcancia: {saldoRegistrado, depositos, fechaInicio, movimientos:[{id,monto,fecha,tipo,tipoLabel,desc,fuenteOrigen,ts,partes?}], historial:[...]}
   //   tipo: yo_cuenta|yo_directo|regalo|mandado|cobro_deuda (un solo origen) | multi (varios: partes:[{origen,monto,fuente?,movimientoId}])
   // alcanciaSaldoOfuscado: string (XOR+Base64 del JSON {saldo:N}) — guardado en S pero no visible en UI

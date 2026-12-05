@@ -232,7 +232,7 @@ Título «Mesada de papás» con navegación de año (`#anioLabel`, `cambiarAnio
 | `mesadaEncargosDelParent(parent)` | Encargos candidatos (con saldo y cuyo nombre coincide con papá/mamá) |
 | `mesadaDisponibleEncargo(id, cuenta)` / `mesadaCuentasDeEncargo(id)` | Lectura opcional de Encargos con guards |
 | `mesadaCuotaDeKey(parent, key)` | Cuota del **año del mes** (no del año visible) |
-| `mesadaFuentesDe(info)` / `mesadaTieneCuentaAfectada(info)` / `mesadaOperacionesPosteriores(...)` | Insumos de la protección por antigüedad (incluyen las cuentas de los abonos) |
+| `mesadaFuentesDe(info)` / `mesadaTieneCuentaAfectada(info)` | Insumos de la protección al borrar (incluyen las cuentas de los abonos) |
 
 ### Parte 2 — Pantalla
 

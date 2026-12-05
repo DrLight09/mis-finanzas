@@ -150,17 +150,16 @@ test('las operaciones posteriores al cierre siguen funcionando y no descuadran e
   assert.equal(ctx.Libro.verificar(ctx.S).ok, true);
 });
 
-test('candado: tras cerrar, ningún registro de un mes cerrado se edita ni se elimina, aunque diasBloqueo sea enorme', () => {
+test('candado: tras cerrar, ningún registro de un mes cerrado se edita ni se elimina, sin importar la antigüedad', () => {
   const { loadApp } = require('./support/load-app');
   const path = require('node:path');
   const ctx = loadApp([path.join(__dirname, '..', 'js', 'core', 'core-state.js'), path.join(__dirname, '..', 'js', 'core', 'fecha.js'), path.join(__dirname, '..', 'js', 'core', 'dialogos.js')], { permissive: true });
   ctx.hoy = () => HOY;
-  ctx.S.config = { proteccionAntiguedad: { diasAviso: 99999, diasBloqueo: 99999 } };
-  assert.equal(ctx.nivelAntiguedadMovimiento('2024-08-15', 0, 'gastos'), 'reciente', 'sin cierre no cambia nada');
+  assert.equal(ctx.nivelAntiguedadMovimiento('2024-08-15', 0, 'gastos'), 'viejo', 'sin cierre, la antigüedad sola no bloquea: solo avisa');
   ctx.S.cierre = { corte: CORTE };
   assert.equal(ctx.nivelAntiguedadMovimiento('2024-08-15', 0, 'gastos'), 'bloqueado');
   assert.equal(ctx.nivelAntiguedadMovimiento('2024-09-30', 0, 'gastos'), 'bloqueado', 'el último día del mes cerrado también');
-  assert.equal(ctx.nivelAntiguedadMovimiento('2024-10-01', 0, 'gastos'), 'reciente', 'el mes siguiente sigue editable');
+  assert.equal(ctx.nivelAntiguedadMovimiento('2024-10-01', 0, 'gastos'), 'viejo', 'el mes siguiente sigue editable (solo aviso)');
 });
 
 test('el historial de la cuenta muestra «Saldo anterior» (Libro.entradasVisibles incluye el tipo cierre)', () => {

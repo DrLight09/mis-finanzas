@@ -33,6 +33,13 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-04 — Se quita la configuración de protección por antigüedad
+
+Con el aviso exacto (fases 10 y 11), la antigüedad ya no bloquea borrados. `nivelAntiguedadMovimiento` solo pide confirmación pasados 90 días y mantiene el candado del cierre. Cuentas, Gastos, Préstamos, Encargos y Mesada ya no cuentan «operaciones posteriores» (se eliminaron `_deudaOperacionesPosteriores`, `mesadaOperacionesPosteriores` y el conteo en línea de Encargos). Tarjetas, Alcancía, Spotify y Plata comprometida conservan su criterio con umbrales fijos (2 y 5). Se eliminó `S.config.proteccionAntiguedad` del estado inicial y del respaldo de carga (si un dato viejo la trae, se borra).
+
+- Probado: 1385 pruebas, lint, tipos, humo, escenarios, saldos, navegador. Pruebas ajustadas: `finanzas` (A3-2 ya no bloquea por 400 días), `cierre-ejecucion`, `secuencias-fijos-tc`, `mesada` (se quitó la del contador).
+- NO probado: celular real, Firebase real, iOS.
+
 ## 2026-12-04 — El aviso exacto de reversión llega a Gastos, Préstamos, Encargos y Mesada
 
 `confirmarSimulacionReversion(ref)` (movimientos.js) es el aviso único: simula en el libro y avisa solo si una cuenta quedaría en negativo. Lo usan el borrado genérico, Gastos, Préstamos (Me deben y Yo debo), Encargos y Mesada (con los ids espejo de cada pago). `Libro.simularReversion` acepta un id o una lista. Si el movimiento ya cae en el aviso por antigüedad, no se pregunta dos veces. Tarjetas, Alcancía y Spotify siguen con su propio chequeo.

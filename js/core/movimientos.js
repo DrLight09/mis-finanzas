@@ -808,7 +808,7 @@ Events.on('core:toggleExtraordinario', toggleExtraordinario);
 Reversibles.registrar({ tipo: 'transferencia', proteccion(tr, c) {
   if (!tr) return null;
   const fecha = tr.fecha || (c && c.fechaItem);
-  return { fecha, operaciones: Math.max(_cuentaOperacionesPosteriores(tr.origen, fecha, tr.id), _cuentaOperacionesPosteriores(tr.destino, fecha, tr.id)), modulo: 'cuentas',
+  return { fecha, operaciones: 0, modulo: 'cuentas',
     // Dos cuentas en direcciones opuestas: no encaja en el aviso estándar.
     dialogo: () => dialogo('Movimiento antiguo',
       `Esta transferencia ya tiene tiempo y puede estar mezclada con operaciones más recientes. Si la eliminas, "${fuenteLabel(tr.origen)}" recupera ${fmt(tr.monto)} y "${fuenteLabel(tr.destino)}" pierde ${fmt(tr.monto)} ahora mismo — no se recalcula el historial completo. ¿Eliminar de todas formas?`,
@@ -817,11 +817,11 @@ Reversibles.registrar({ tipo: 'transferencia', proteccion(tr, c) {
 Reversibles.registrar({ tipo: 'salida_manual', proteccion(m, c) {
   if (!m || !m.fuente) return null;
   const fecha = m.fecha || (c && c.fechaItem);
-  return { fecha, operaciones: _cuentaOperacionesPosteriores(m.fuente, fecha, m.id), modulo: 'cuentas', nombre: fuenteLabel(m.fuente), monto: m.monto || 0, direccion: 'sube' };
+  return { fecha, operaciones: 0, modulo: 'cuentas', nombre: fuenteLabel(m.fuente), monto: m.monto || 0, direccion: 'sube' };
 } });
 Reversibles.registrar({ tipo: ['ingreso', 'apertura', 'entrada'], proteccion(r) {
   if (!r || !r.fuente) return null;
-  return { fecha: r.fecha, operaciones: _cuentaOperacionesPosteriores(r.fuente, r.fecha, r.m ? r.m.id : null), modulo: 'cuentas', nombre: fuenteLabel(r.fuente), monto: r.monto || 0, direccion: 'baja' };
+  return { fecha: r.fecha, operaciones: 0, modulo: 'cuentas', nombre: fuenteLabel(r.fuente), monto: r.monto || 0, direccion: 'baja' };
 } });
 Reversibles.registrar({ tipo: 'gasto', proteccion(g) {
   if (!g) return null;
@@ -831,11 +831,11 @@ Reversibles.registrar({ tipo: 'gasto', proteccion(g) {
     if (!tc || !it) return null;
     return { fecha: it.fecha, operaciones: Duenos.tarjetas._tcOperacionesPosteriores(tc, it.fecha, it.id), modulo: 'tarjetas', nombre: tc.nombre, monto: it.monto || 0, direccion: g._esCompraTC ? 'baja' : 'sube', campo: 'deuda' };
   }
-  if (g.fuente) return { fecha: g.fecha, operaciones: _cuentaOperacionesPosteriores(g.fuente, g.fecha, g.id), modulo: 'gastos', nombre: fuenteLabel(g.fuente), monto: g.monto || 0, direccion: 'sube' };
+  if (g.fuente) return { fecha: g.fecha, operaciones: 0, modulo: 'gastos', nombre: fuenteLabel(g.fuente), monto: g.monto || 0, direccion: 'sube' };
   // Dividido entre cuentas: g.fuente queda vacío (ver addGastoVar).
   const conFuente = (g.splits || []).filter(s => s.fuente);
   if (!conFuente.length) return null;
-  return { fecha: g.fecha, operaciones: Math.max(...conFuente.map(s => _cuentaOperacionesPosteriores(s.fuente, g.fecha, g.id))), modulo: 'gastos',
+  return { fecha: g.fecha, operaciones: 0, modulo: 'gastos',
     nombre: conFuente.length > 1 ? `${conFuente.length} cuentas` : fuenteLabel(conFuente[0].fuente), monto: g.monto || 0, direccion: 'sube' };
 } });
 

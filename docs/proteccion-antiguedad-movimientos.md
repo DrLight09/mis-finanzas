@@ -1,5 +1,8 @@
 # Protección por antigüedad de movimientos (todos los módulos)
 
+> **Actualización (2026-12-04, fases 10 a 12):** lo que sigue describe el diseño original. Hoy la verdad del borrado la da `Libro.simularReversion` (aviso «Descuadraría tu historial» si alguna cuenta quedaría en negativo, vía `confirmarSimulacionReversion` en `movimientos.js`). `S.config.proteccionAntiguedad` ya no existe: la antigüedad solo pide confirmación pasados 90 días y nunca bloquea; el candado del cierre de períodos sigue igual. Solo tarjetas, alcancía, Spotify y Plata comprometida conservan el criterio de «operaciones posteriores» (aviso con 2, bloqueo con 5, fijos en `dialogos.js`).
+
+
 Mecanismo transversal implementado en todos los módulos que mueven dinero. Nació de una pregunta puntual sobre Spotify, pero el riesgo que resuelve es general a toda la app: `nivelAntiguedadMovimiento(fecha, operacionesPosteriores, modulo)` (en `js/core/dialogos.js`) es el único punto que decide el nivel, y cada módulo lo llama con su propia clave (`'spotify'`, `'mesada'`, `'prestamos'`, `'encargos'`, `'tarjetas'`, `'gastos'`, `'alcancia'`, `'plata_comprometida'`) y su propio conteo de "operaciones posteriores".
 
 ---

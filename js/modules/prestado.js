@@ -55,7 +55,7 @@ import { Duenos, abrirDetalleMovimiento, confirmarSimulacionReversion, registrar
 import { mostrarAlertaFuente } from '../core/formularios-ui.js';
 import { Ui } from '../core/ui.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _alternarArchivadosDeudas, _prestMontoSalida, _updatePrestSplitResumen, _deudaCuentasDe, _deudaOperacionesPosteriores, _deudaTieneCuentaAfectada, _verificarIntegridadSaldoDeudor, _revertirDestinoAbono, _revertirDestinosAbono, _getOrCrearHistorico, getGrupoSaldo, _gruposAbiertos, _autoCerrarGruposEnCero, _crearGrupoDeudor, _autoGrupoIdMovimiento, _resolverGrupoIdMovimiento, _resolverGrupoIdSel, _colorDeuda, _renderListaDeudas, renderDeudoresList, renderMisDeudasList, _htmlHistorialPorGrupos, _pintarEncabezadoDeuda, _mostrarPanelPrestamos, _marcarPersonaActivaEnListas, _abrirPersonaPorDefectoPrestamos, abrirDeudor, _abrirPerfilDesdeDeudor, volverDeudores, eliminarDeudorActual, _prEnsureAlcancia, _revertirMovimientoDeudor, _revertirMovimientoDeudorImpl, eliminarMovimientoDeudor, initMovimientoSheet, _movimientoTieneEncargoVinculado, _movimientoEsPerdon, toggleMovimientoPerdon, _initMovimientoGrupoSelector, _initGrupoSelector, confirmarMovimiento, _planErr, _errMonto, _errSumaCuentas, _errFilaSinCuenta, _mostrarErrorPlan, _planMovimiento, _aplicarMovimiento, _aplicarPerdon, _planPrestamo, _aplicarPrestamo, _planExtra, _aplicarExtraPartes, _planAbonoEncargo, _aplicarAbonoEncargo, _planAbonoNormal, _aplicarAbonoNormal, _confirmarMovimientoInterno, toggleDesdeEncargo, onChangeMovimiento_encargo_sel, onChangeMovimiento_encargo_cuenta, _actualizarEncargoPreview, _onMovimientoMontoInput, abonoSplitResumen, toggleExtraSection, extAddParte, extDelParte, extSetTipo, extSetMonto, extSetCuenta, extSetDesc, extSetQuien, extRenderPartes, extResumenPartes, _pintarTabPrestamos, cambiarTabPrestamos, abrirMiDeuda, volverMisDeudas, _misDeudasEl, _misDeudasEsPerdon, _misDeudasExtra, _misDeudasTotalCuentas, _updateMisDeudasSplitResumen, _misDeudasTitulo, toggleMisDeudasExtra, toggleMisDeudasPerdon, abrirMovimientoMiDeuda, _planMovimientoMiDeuda, _aplicarMovimientoMiDeuda, confirmarMovimientoMiDeuda, _revertirMovimientoMiDeuda, _revertirMovimientoMiDeudaImpl, eliminarMovimientoMiDeuda, eliminarMiDeuda, _actualizarBtnPrestamoTC, abrirSheetPrestamoTC, confirmarPrestamoTC, _resetEncargoCuentaSplitToggleStyle, _abonoEncargoCuentaSplitPreview, editarDeudorActual, _abrirSheetNuevaPersona, _abrirPerfilDesdeDeudorActual, _abrirSheetNuevoPrestamo, _abrirSheetAbono, _abrirSheetPagoCompleto, _abrirSheetNuevaDeuda, _abrirMovimientoMiDeudaRecibido, _abrirMovimientoMiDeudaPago, _confirmarMovimientoConGuard, _irADeudor, _abrirPerfilDesdeMiDeuda, _abrirPerfilDesdeMiDeudaActual, _irAMiDeuda, editarMiDeudaActual, guardarEditarMiDeuda, _onSelPersonaMeDeben, _onSelPersonaYoDebo });
+exponerGlobales({ _alternarArchivadosDeudas, _prestMontoSalida, _updatePrestSplitResumen, _deudaCuentasDe, _deudaTieneCuentaAfectada, _verificarIntegridadSaldoDeudor, _revertirDestinoAbono, _revertirDestinosAbono, _getOrCrearHistorico, getGrupoSaldo, _gruposAbiertos, _autoCerrarGruposEnCero, _crearGrupoDeudor, _autoGrupoIdMovimiento, _resolverGrupoIdMovimiento, _resolverGrupoIdSel, _colorDeuda, _renderListaDeudas, renderDeudoresList, renderMisDeudasList, _htmlHistorialPorGrupos, _pintarEncabezadoDeuda, _mostrarPanelPrestamos, _marcarPersonaActivaEnListas, _abrirPersonaPorDefectoPrestamos, abrirDeudor, _abrirPerfilDesdeDeudor, volverDeudores, eliminarDeudorActual, _prEnsureAlcancia, _revertirMovimientoDeudor, _revertirMovimientoDeudorImpl, eliminarMovimientoDeudor, initMovimientoSheet, _movimientoTieneEncargoVinculado, _movimientoEsPerdon, toggleMovimientoPerdon, _initMovimientoGrupoSelector, _initGrupoSelector, confirmarMovimiento, _planErr, _errMonto, _errSumaCuentas, _errFilaSinCuenta, _mostrarErrorPlan, _planMovimiento, _aplicarMovimiento, _aplicarPerdon, _planPrestamo, _aplicarPrestamo, _planExtra, _aplicarExtraPartes, _planAbonoEncargo, _aplicarAbonoEncargo, _planAbonoNormal, _aplicarAbonoNormal, _confirmarMovimientoInterno, toggleDesdeEncargo, onChangeMovimiento_encargo_sel, onChangeMovimiento_encargo_cuenta, _actualizarEncargoPreview, _onMovimientoMontoInput, abonoSplitResumen, toggleExtraSection, extAddParte, extDelParte, extSetTipo, extSetMonto, extSetCuenta, extSetDesc, extSetQuien, extRenderPartes, extResumenPartes, _pintarTabPrestamos, cambiarTabPrestamos, abrirMiDeuda, volverMisDeudas, _misDeudasEl, _misDeudasEsPerdon, _misDeudasExtra, _misDeudasTotalCuentas, _updateMisDeudasSplitResumen, _misDeudasTitulo, toggleMisDeudasExtra, toggleMisDeudasPerdon, abrirMovimientoMiDeuda, _planMovimientoMiDeuda, _aplicarMovimientoMiDeuda, confirmarMovimientoMiDeuda, _revertirMovimientoMiDeuda, _revertirMovimientoMiDeudaImpl, eliminarMovimientoMiDeuda, eliminarMiDeuda, _actualizarBtnPrestamoTC, abrirSheetPrestamoTC, confirmarPrestamoTC, _resetEncargoCuentaSplitToggleStyle, _abonoEncargoCuentaSplitPreview, editarDeudorActual, _abrirSheetNuevaPersona, _abrirPerfilDesdeDeudorActual, _abrirSheetNuevoPrestamo, _abrirSheetAbono, _abrirSheetPagoCompleto, _abrirSheetNuevaDeuda, _abrirMovimientoMiDeudaRecibido, _abrirMovimientoMiDeudaPago, _confirmarMovimientoConGuard, _irADeudor, _abrirPerfilDesdeMiDeuda, _abrirPerfilDesdeMiDeudaActual, _irAMiDeuda, editarMiDeudaActual, guardarEditarMiDeuda, _onSelPersonaMeDeben, _onSelPersonaYoDebo });
 
 /* ---- PRÉSTAMO CON ORIGEN DIVIDIDO ----
    Migrado al motor genérico de split.js (crearSplitWidget/splitToggle/
@@ -183,16 +183,6 @@ export function _deudaCuentasDe(m) {
   if (m.tipo === 'pago') return (m.fuentes && m.fuentes.length) ? m.fuentes.map(f => f.fuente).filter(Boolean) : (m.fuente ? [m.fuente] : []);
   if (m.destinos && m.destinos.length) return m.destinos.map(r => r.fuente).filter(Boolean);
   return m.destino ? [m.destino] : [];
-}
-// Cantidad de movimientos posteriores de la misma deuda que tocaron alguna de
-// las mismas cuentas — criterio de "operaciones posteriores" de la
-// protección por antigüedad (ver js/core/dialogos.js#nivelAntiguedadMovimiento y
-// docs/proteccion-antiguedad-movimientos.md §4).
-export function _deudaOperacionesPosteriores(d, m) {
-  if (!m.fecha) return 0;
-  const cuentas = _deudaCuentasDe(m);
-  if (!cuentas.length) return 0;
-  return (d.movimientos || []).filter(m2 => m2.id !== m.id && m2.fecha && m2.fecha > m.fecha && _deudaCuentasDe(m2).some(c => cuentas.includes(c))).length;
 }
 // True si borrar este movimiento de deuda realmente revierte el saldo de
 // alguna cuenta real, un depósito de Alcancía, la deuda de una TC, o un
@@ -840,8 +830,7 @@ export async function eliminarMovimientoDeudor(deudorId, movimientoId, opts) {
   // hay nada que proteger.
   let nivel = 'reciente';
   if (_deudaTieneCuentaAfectada(m)) {
-    const operacionesPosteriores = _deudaOperacionesPosteriores(d, m);
-    nivel = nivelAntiguedadMovimiento(m.fecha, operacionesPosteriores, 'prestamos');
+    nivel = nivelAntiguedadMovimiento(m.fecha, 0, 'prestamos');
     if (nivel === 'bloqueado') {
       await avisarMovimientoBloqueado();
       return;
@@ -2307,8 +2296,7 @@ export async function eliminarMovimientoMiDeuda(deudaId, movimientoId, opts) {
   // especificar" no revierte ningún saldo real.
   let nivel = 'reciente';
   if (_deudaTieneCuentaAfectada(m)) {
-    const operacionesPosteriores = _deudaOperacionesPosteriores(d, m);
-    nivel = nivelAntiguedadMovimiento(m.fecha, operacionesPosteriores, 'prestamos');
+    nivel = nivelAntiguedadMovimiento(m.fecha, 0, 'prestamos');
     if (nivel === 'bloqueado') {
       await avisarMovimientoBloqueado();
       return;

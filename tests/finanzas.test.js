@@ -1330,8 +1330,9 @@ test('A3-2. Reversibles: un tipo nuevo se protege por antigüedad sin tocar los 
   assert.deepEqual({ ...await ctx.Reversibles.proteger('zzz', {}) }, { ok: true, confirmado: false });
   assert.deepEqual({ ...await ctx.Reversibles.proteger('x1', null) }, { ok: true, confirmado: false });
   const r = await ctx.Reversibles.proteger('x1', { fecha: viejo });
-  assert.equal(r.ok, false, 'más de diasBloqueo: bloqueado');
-  assert.equal(dlg, 1, 'solo el aviso de bloqueo');
+  assert.equal(r.ok, true, 'la antigüedad ya no bloquea: pide confirmación suave');
+  assert.equal(r.confirmado, true);
+  assert.equal(dlg, 1, 'un solo aviso de movimiento antiguo');
 });
 
 });

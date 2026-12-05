@@ -2025,8 +2025,7 @@ export async function deleteMovimientoEncargo(encargoId, movimientoId) {
   // sigue siendo una sola bolsa de plata que se mezcla con cada movimiento
   // nuevo, toque o no la misma cuenta externa — filtrar por cuenta subestimaba
   // esa mezcla en encargos con movimientos en cuentas distintas.
-  const operacionesPosteriores = (encargo.movimientos||[]).filter(m => m.id!==movimientoId && m.fecha && m.fecha>movimiento.fecha).length;
-  const nivel = nivelAntiguedadMovimiento(movimiento.fecha, operacionesPosteriores, 'encargos');
+  const nivel = nivelAntiguedadMovimiento(movimiento.fecha, 0, 'encargos');
   if (nivel === 'bloqueado') {
     await avisarMovimientoBloqueado();
     return;

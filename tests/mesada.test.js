@@ -321,16 +321,6 @@ describe('mesada-reglas', () => {
     assert.equal(ctx.mesadaTieneCuentaAfectada(ctx.getMesadaData('papa')['2026-3']), false);
   });
 
-  test('antigüedad — cuenta los pagos POSTERIORES que tocaron las mismas cuentas', () => {
-    const ctx = fresh();
-    pago(ctx, { key: '2026-1', fecha: '2026-02-05', destino: 'cuenta:nequi' });
-    pago(ctx, { key: '2026-2', fecha: '2026-03-05', destino: 'cuenta:nequi' });
-    pago(ctx, { key: '2026-3', fecha: '2026-04-05', destino: 'cuenta:efectivo' });
-    pago(ctx, { parent: 'mama', key: '2026-3', fecha: '2026-04-06', destino: 'cuenta:nequi' });
-    const info = ctx.getMesadaData('papa')['2026-1'];
-    assert.equal(ctx.mesadaOperacionesPosteriores('papa', '2026-1', info), 2);
-  });
-
   /* ── Pantalla principal: estados y vencimientos ───────────────────── */
 
   const d = (y, m, dia) => new Date(y, m, dia);

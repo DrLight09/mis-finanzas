@@ -29,7 +29,7 @@ function entorno() {
     tarjetasCredito: [{ id: 'tc1', nombre: 'Visa', banco: '', franquicia: '', color: '', cupo: 20000000, deuda: 0, estado: 'activa', cajitaId: '', saldoInicial: { id: 'si', monto: DEUDA_INICIAL, fecha: '2026-01-01', nota: 'Saldo inicial', eliminado: false }, compras: [], pagos: [], creadoEn: '2026-01-01' }] });
   // La protección por antigüedad (un pago viejo con varias operaciones de tarjeta posteriores queda BLOQUEADO a propósito) tiene sus propias
   // pruebas; aquí se desactiva para poder eliminar libremente y vigilar solo el libro.
-  app.S.config = { proteccionAntiguedad: { diasAviso: 99999, diasBloqueo: 99999 } };
+  app.nivelAntiguedadMovimiento = () => 'reciente';
   app.Libro.hidratar(app.S);
   const campos = {};
   ['pgf-fuente', 'pgf-fecha', 'pgf-nota', 'pgf-title', 'pgf-monto', 'pgf-monto-fijo', 'pgf-cat-badge', 'pgf-saldo-info', 'gv_desc', 'gv_monto', 'gv_fecha', 'gv_cat', 'gv_nota', 'gv_fuente', 'ptc_monto', 'ptc_fuente', 'ptc_fecha', 'ptc_nota', 'ptc-preview', 'ptc-deuda-total', 'ptc-fuente-saldo', 'pagar-tc-title']

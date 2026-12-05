@@ -144,16 +144,7 @@ export function load(){
   if(!S.ingresosFijos)S.ingresosFijos=[];
   if(!S.misDeudas)S.misDeudas=[];
   if(!S.config)S.config={};
-  if(!S.config.proteccionAntiguedad)S.config.proteccionAntiguedad={diasAviso:90,diasBloqueo:365};
-  // Backfill por módulo: agrega los umbrales de cualquier módulo que todavía
-  // no exista en la config YA GUARDADA (cuentas con datos de antes de que ese
-  // módulo tuviera su propia entrada) sin pisar valores que el usuario haya
-  // ajustado a mano en los que ya existen. Antes esto solo corría si
-  // proteccionAntiguedad faltaba por completo, así que agregar un módulo
-  // nuevo (ver alcancia/plataComprometida, 2026-09-01) nunca llegaba a una
-  // cuenta con datos ya guardados — ver CHANGELOG.md.
-  const _paDefaults={spotify:{operacionesAviso:2,operacionesBloqueo:5},mesada:{operacionesAviso:2,operacionesBloqueo:5},prestamos:{operacionesAviso:2,operacionesBloqueo:5},encargos:{operacionesAviso:2,operacionesBloqueo:5},tarjetas:{operacionesAviso:2,operacionesBloqueo:5},cuentas:{operacionesAviso:2,operacionesBloqueo:5},gastos:{operacionesAviso:2,operacionesBloqueo:5},alcancia:{operacionesAviso:2,operacionesBloqueo:5},plataComprometida:{operacionesAviso:2,operacionesBloqueo:5}};
-  Object.keys(_paDefaults).forEach(k=>{ if(!S.config.proteccionAntiguedad[k])S.config.proteccionAntiguedad[k]=_paDefaults[k]; });
+  delete S.config.proteccionAntiguedad; // la protección ya no se configura (js/core/dialogos.js)
   recalcularMontoBaseHistorial();
   if(S.cajitas){
     S.cajitas=S.cajitas.map(c=>{

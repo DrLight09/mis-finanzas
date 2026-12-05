@@ -41,7 +41,7 @@ import { calcC } from '../core/nu-calc.js';
 import { Deudas, encargoLibre, getDeudorSaldo, getMiDeudaSaldo, tcCupoDisponible } from '../core/calc-helpers.js';
 import { Personas } from '../core/personas-core.js';
 import { avisarMovimientoBloqueado, avisarNoSePuede, confirmarBorrarMovimientoViejo, confirmarEliminar, nivelAntiguedadMovimiento, toast } from '../core/dialogos.js';
-import { borrarMovimientoEspejo, registrarMovimientoEspejo } from '../core/cuenta-efectos.js';
+import { filaPropiaViva, moverEnCuenta } from '../core/cuenta-efectos.js';
 import { _actualizarMasPersonasSub, _inyectarPersonaSheets, _renderColorPicker, abrirEditarPersonaGlobal, abrirPerfilPersona, abrirSelPersona } from './personas.js';
 import { apagarBoton, emptyInline, emptyState, mostrarSi } from '../core/utilidades-ui.js';
 import { Events } from '../core/events.js';
@@ -236,16 +236,15 @@ export const _enReversion = (ref, fn) => Libro.conOrigen({ modulo: 'prestado', r
 // historial y descuenta el saldo que había sumado. Si el abono guardó el id del espejo
 // pero el espejo ya no existe, el saldo NO se descuenta otra vez (evita doble descuento).
 // Sin id (abono antiguo, anterior al espejo) se descuenta igual.
-export function _revertirDestinoAbono(destino, movimientoId, monto) {
+export function _revertirDestinoAbono(destino, abonoId, monto) {
   if (!destino) return;
-  const existe = movimientoId ? borrarMovimientoEspejo(destino, movimientoId) : true;
-  if (existe) descontarFuente(destino, monto);
+  if (filaPropiaViva(destino, abonoId)) descontarFuente(destino, monto);
 }
 // Igual, para un abono repartido entre varias cuentas (m.destinos[]).
-export function _revertirDestinosAbono(destinos) {
+export function _revertirDestinosAbono(destinos, abonoId) {
   (destinos || []).forEach(r => {
     if (!r.fuente) return;
-    _revertirDestinoAbono(r.fuente, r._movimientoId, r.monto);
+    _revertirDestinoAbono(r.fuente, abonoId, r.monto);
   });
 }
 // ── Grupos de préstamo dentro de un deudor ──────────────────────────────
@@ -777,14 +776,14 @@ export function _revertirMovimientoDeudorImpl(d, m) {
       if (m.destino) {
         // Verificar si el movimiento en cuenta destino aún existe antes de descontar
         // (protege contra doble descuento si el movimiento ya fue eliminado de alguna forma)
-        _revertirDestinoAbono(m.destino, m._abonoDestinoMovimientoId, m.monto);
+        _revertirDestinoAbono(m.destino, m.id, m.monto);
       } else if (m.destinos && m.destinos.length) {
-        _revertirDestinosAbono(m.destinos);
+        _revertirDestinosAbono(m.destinos, m.id);
       }
     } else if (m.destinos && m.destinos.length) {
-      _revertirDestinosAbono(m.destinos);
+      _revertirDestinosAbono(m.destinos, m.id);
     } else if (m.destino) {
-      _revertirDestinoAbono(m.destino, m._abonoDestinoMovimientoId, m.monto);
+      _revertirDestinoAbono(m.destino, m.id, m.monto);
     }
 
     // Revertir el extra si lo tenía
@@ -793,8 +792,7 @@ export function _revertirMovimientoDeudorImpl(d, m) {
         if (p.tipo === 'guardar' && p.cuenta) {
           // Quitar el saldo que se sumó
           descontarFuente(p.cuenta, p.monto);
-          // Eliminar el movimiento de historial asociado
-          if (p.movimientoExtraId) borrarMovimientoEspejo(p.cuenta, p.movimientoExtraId);
+          if (p.ingresoId && S.movimientos) S.movimientos = S.movimientos.filter(x => x.id !== p.ingresoId);
         } else if (p.tipo === 'gastar' && p.gastoId) {
           if (S.gastosVar) S.gastosVar = S.gastosVar.filter(x => x.id !== p.gastoId);
           if (p.ingresoId && S.movimientos) S.movimientos = S.movimientos.filter(x => x.id !== p.ingresoId);
@@ -1320,9 +1318,19 @@ export function _aplicarExtraPartes(p, movimiento, v) {
     if (!x.monto || x.monto <= 0) continue;
     if (x.tipo === 'guardar') {
       if (!x.cuenta) continue;
-      sumarFuente(x.cuenta, x.monto, _origenLibro(movimiento.id));
-      const movimientoExtraId = registrarMovimientoEspejo({ cuenta: x.cuenta, flujo: 'entrada', monto: x.monto, fecha, desc: v.descGuardar, origen: 'Prestado · Me deben', clase: v.extraIngreso ? 'ingreso' : 'neutro', extra: { _abonoId: movimiento.id, _parteAbono: 'extra', ...(v.extraIngreso ? { _esExtraIngreso: true } : {}) } });
-      movimiento._extPartes.push({ tipo: 'guardar', cuenta: x.cuenta, monto: x.monto, movimientoExtraId: movimientoExtraId });
+      // Misma ref que el abono: en la cuenta abono + extra salen como UNA fila por el total (filasPropias suma por ref y cuenta).
+      moverEnCuenta({ cuenta: x.cuenta, flujo: 'entrada', monto: x.monto, fecha, desc: v.descGuardar, origen: 'Prestado · Me deben', origenLibro: _origenLibro, ref: movimiento.id });
+      // El extra de un abono normal es plata nueva: el ingreso queda aparte, sin cuenta (fuente ''), para que Periodo lo cuente sin duplicar la fila de la cuenta.
+      let ingresoId;
+      if (v.extraIngreso) {
+        ingresoId = uid();
+        if (!S.movimientos) S.movimientos = [];
+        S.movimientos.push({
+          id: ingresoId, tipo: 'entrada', fuente: '', monto: x.monto, fecha, desc: v.descGuardar, clase: 'ingreso',
+          _prestadoDirectamente: true, _esExtraIngreso: true, _secundario: true, _origenSeccion: 'Prestado · Me deben', ts: Date.now()
+        });
+      }
+      movimiento._extPartes.push({ tipo: 'guardar', cuenta: x.cuenta, monto: x.monto, ingresoId });
     } else if (x.tipo === 'gastar') {
       if (!S.gastosVar) S.gastosVar = [];
       const gastoId = uid();
@@ -1463,27 +1471,20 @@ export function _aplicarAbonoEncargo(p) {
     : `Abono de deuda — ${Personas.nombre(d.personaId)} (vía encargo ${Personas.nombre(encargo.personaId)})`;
   let movimiento;
   if (destinos) {
-    destinos.forEach(r => { if (r.fuente) sumarFuente(r.fuente, r.monto, _origenLibro(abonMovimientoId)); });
-    // Movimiento visible en el historial de cada cuenta destino (igual que el destino simple)
-    destinos.forEach(r => {
-      r._movimientoId = registrarMovimientoEspejo({ cuenta: r.fuente, flujo: 'entrada', monto: r.monto, fecha, desc: descDestino, origen: 'Prestado · Me deben', extra: { _abonoId: abonMovimientoId, _parteAbono: 'abono' } });
-    });
+    // Cada pata del libro lleva la descripción: el historial de la cuenta sale de ahí (sin espejo)
+    destinos.forEach(r => { if (r.fuente) moverEnCuenta({ cuenta: r.fuente, flujo: 'entrada', monto: r.monto, fecha, desc: descDestino, origen: 'Prestado · Me deben', origenLibro: _origenLibro, ref: abonMovimientoId }); });
     movimiento = {
       id: abonMovimientoId, tipo: tipoGuardar, monto, fecha, nota,
-      destinos: destinos.map(r => ({ fuente: r.fuente, monto: r.monto, _movimientoId: r._movimientoId })),
+      destinos: destinos.map(r => ({ fuente: r.fuente, monto: r.monto })),
       _viaEncargo: true, _encargoId: encargo.id, _encargoNombre: Personas.nombre(encargo.personaId), _encargoMovimientoId: encargoMovimientoId, _encargoMovimientoIds: encargoMovimientoIds,
       grupoId: p.grupoId, ts: Date.now()
     };
   } else {
-    if (destino) sumarFuente(destino, monto, _origenLibro(abonMovimientoId));
-    // Movimiento visible en el historial de la cuenta destino
-    const abonoDestinoMovimientoId = destino
-      ? registrarMovimientoEspejo({ cuenta: destino, flujo: 'entrada', monto, fecha, desc: descDestino, origen: 'Prestado · Me deben', extra: { _abonoId: abonMovimientoId, _parteAbono: 'abono' } })
-      : null;
+    if (destino) moverEnCuenta({ cuenta: destino, flujo: 'entrada', monto, fecha, desc: descDestino, origen: 'Prestado · Me deben', origenLibro: _origenLibro, ref: abonMovimientoId });
     movimiento = {
       id: abonMovimientoId, tipo: tipoGuardar, monto, fecha, nota, destino,
       _viaEncargo: true, _encargoId: encargo.id, _encargoNombre: Personas.nombre(encargo.personaId), _encargoMovimientoId: encargoMovimientoId, _encargoMovimientoIds: encargoMovimientoIds,
-      _abonoDestinoMovimientoId: abonoDestinoMovimientoId, grupoId: p.grupoId, ts: Date.now()
+      grupoId: p.grupoId, ts: Date.now()
     };
   }
   d.movimientos.push(movimiento);
@@ -1544,18 +1545,12 @@ export function _aplicarAbonoNormal(p) {
   let movimiento;
   if (destinos) {
     const idMovimiento = uid();
-    destinos.forEach(r => { if (r.fuente) sumarFuente(r.fuente, r.monto, _origenLibro(idMovimiento)); });
-    // Movimiento visible en cada cuenta destino
-    destinos.forEach(r => {
-      r._movimientoId = registrarMovimientoEspejo({ cuenta: r.fuente, flujo: 'entrada', monto: r.monto, fecha, desc, origen: 'Prestado · Me deben', extra: { _abonoId: idMovimiento, _parteAbono: 'abono' } });
-    });
-    movimiento = { id: idMovimiento, tipo: tipoGuardar, monto, fecha, destinos: destinos.map(r => ({ fuente: r.fuente, monto: r.monto, _movimientoId: r._movimientoId })), nota, grupoId: p.grupoId, ts: Date.now() };
+    destinos.forEach(r => { if (r.fuente) moverEnCuenta({ cuenta: r.fuente, flujo: 'entrada', monto: r.monto, fecha, desc, origen: 'Prestado · Me deben', origenLibro: _origenLibro, ref: idMovimiento }); });
+    movimiento = { id: idMovimiento, tipo: tipoGuardar, monto, fecha, destinos: destinos.map(r => ({ fuente: r.fuente, monto: r.monto })), nota, grupoId: p.grupoId, ts: Date.now() };
   } else {
     const abonoMovimientoId = uid();
-    sumarFuente(destino, monto, _origenLibro(abonoMovimientoId));
-    // Movimiento visible en la cuenta destino (null si no hay cuenta rastreable)
-    const abonoDestinoMovimientoId = registrarMovimientoEspejo({ cuenta: destino, flujo: 'entrada', monto, fecha, desc, origen: 'Prestado · Me deben', extra: { _abonoId: abonoMovimientoId, _parteAbono: 'abono' } });
-    movimiento = { id: abonoMovimientoId, tipo: tipoGuardar, monto, fecha, destino, nota, _abonoDestinoMovimientoId: abonoDestinoMovimientoId, grupoId: p.grupoId, ts: Date.now() };
+    moverEnCuenta({ cuenta: destino, flujo: 'entrada', monto, fecha, desc, origen: 'Prestado · Me deben', origenLibro: _origenLibro, ref: abonoMovimientoId });
+    movimiento = { id: abonoMovimientoId, tipo: tipoGuardar, monto, fecha, destino, nota, grupoId: p.grupoId, ts: Date.now() };
   }
   d.movimientos.push(movimiento);
   // Extra (sistema de partes libres; ya validado en _planAbonoNormal). Se guarda un snapshot de las partes en el abono
@@ -2204,7 +2199,7 @@ export function _aplicarMovimientoMiDeuda(p) {
   const desc = entra ? `Me prestó — ${Personas.nombre(d.personaId)}` : `Pago de deuda — ${Personas.nombre(d.personaId)}`;
   const movimientoId = uid();
   const efectos = cuentas.map(c => {
-    if (entra) sumarFuente(c.cuenta, c.monto, _origenLibro(movimientoId)); else descontarFuente(c.cuenta, c.monto, _origenLibro(movimientoId));
+    moverEnCuenta({ cuenta: c.cuenta, flujo: entra ? 'entrada' : 'salida', monto: c.monto, fecha, desc, origen, origenLibro: _origenLibro, ref: movimientoId });
     if (Fuente.esTC(c.cuenta)) {
       // Pago con tarjeta: sube la deuda de la TC. descontarFuente ya la subió; falta el cargo que la respalda
       // (tcRecalcular reconstruye tc.deuda desde sus registros en cada refresh). Es deuda PROPIA, no ajena.
@@ -2214,12 +2209,12 @@ export function _aplicarMovimientoMiDeuda(p) {
         nota: 'Pago de una deuda propia con la tarjeta — no es un gasto', miDeudaId: d.id, _miDeudaMovimientoId: movimientoId });
       return { fuente: c.cuenta, monto: c.monto, _tcMovimientoId: tcMovimientoId };
     }
-    return { fuente: c.cuenta, monto: c.monto, _movimientoId: registrarMovimientoEspejo({ cuenta: c.cuenta, flujo: entra ? 'entrada' : 'salida', monto: c.monto, fecha, desc, origen }) || undefined };
+    return { fuente: c.cuenta, monto: c.monto };
   });
   const unica = (!partido && efectos.length === 1) ? efectos[0] : null;
   const movimiento = entra
-    ? { id: movimientoId, tipo, monto, fecha, destino: unica ? unica.fuente : undefined, nota, grupoId, ts: Date.now(), _movimientoSecId: unica ? unica._movimientoId : undefined }
-    : { id: movimientoId, tipo, monto, fecha, fuente: unica ? unica.fuente : undefined, nota, grupoId, ts: Date.now(), _movimientoSecId: unica ? unica._movimientoId : undefined, _tcMovimientoId: unica ? unica._tcMovimientoId : undefined };
+    ? { id: movimientoId, tipo, monto, fecha, destino: unica ? unica.fuente : undefined, nota, grupoId, ts: Date.now() }
+    : { id: movimientoId, tipo, monto, fecha, fuente: unica ? unica.fuente : undefined, nota, grupoId, ts: Date.now(), _tcMovimientoId: unica ? unica._tcMovimientoId : undefined };
   if (partido) movimiento[entra ? 'destinos' : 'fuentes'] = efectos;
   if (perdon) {
     // Ingreso real que no tocó ninguna cuenta: fuente '' (mismo criterio que el margen de un préstamo).
@@ -2272,8 +2267,8 @@ export function _revertirMovimientoMiDeudaImpl(m) {
   const entra = m.tipo === 'recibido';
   const total = (m.monto || 0) + (m.extra ? m.extra.monto : 0);
   let filas;
-  if (entra) filas = (m.destinos && m.destinos.length) ? m.destinos : (m.destino ? [{ fuente: m.destino, monto: m.monto, _movimientoId: m._movimientoSecId }] : []);
-  else filas = (m.fuentes && m.fuentes.length) ? m.fuentes : (m.fuente ? [{ fuente: m.fuente, monto: total, _movimientoId: m._movimientoSecId, _tcMovimientoId: m._tcMovimientoId }] : []);
+  if (entra) filas = (m.destinos && m.destinos.length) ? m.destinos : (m.destino ? [{ fuente: m.destino, monto: m.monto }] : []);
+  else filas = (m.fuentes && m.fuentes.length) ? m.fuentes : (m.fuente ? [{ fuente: m.fuente, monto: total, _tcMovimientoId: m._tcMovimientoId }] : []);
   filas.forEach(r => {
     if (!r.fuente) return;
     if (Fuente.esTC(r.fuente)) {
@@ -2283,9 +2278,8 @@ export function _revertirMovimientoMiDeudaImpl(m) {
       if (!r._tcMovimientoId || (S.tcMovimientos || []).length !== antes) sumarFuente(r.fuente, r.monto);
       return;
     }
-    // Si el movimiento espejo ya no existe, el saldo no se toca otra vez (evita doble reversión).
-    const existe = r._movimientoId ? borrarMovimientoEspejo(r.fuente, r._movimientoId) : true;
-    if (!existe) return;
+    // Si la fila propia de la cuenta ya está en cero, el saldo no se toca otra vez (evita doble reversión).
+    if (!filaPropiaViva(r.fuente, m.id)) return;
     if (entra) descontarFuente(r.fuente, r.monto); else sumarFuente(r.fuente, r.monto);
   });
   if (m._perdon && m._ingresoPerdonId) S.movimientos = (S.movimientos || []).filter(x => x.id !== m._ingresoPerdonId);

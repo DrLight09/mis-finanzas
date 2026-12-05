@@ -749,25 +749,11 @@ export function getMovimientosCuenta(tipo) {
 
   // S.movimientos: entradas/salidas manuales, aperturas, intercambios de Encargos, espejos.
   const desdeMovimientos = () => {
-    // Abono de deuda con extra (Me deben): se guardan como dos movimientos (el abono es neutro, el extra es ingreso real), pero
-    // para quien mira la cuenta es UN solo movimiento por lo que recibió: abono + extra a la misma cuenta = una fila por el
-    // total (el desglose va en el detalle); a cuentas distintas, una fila por cuenta, cada una con la otra en «otras cuentas».
-    const partesDeAbono = (S.movimientos || []).filter(x => x._abonoId);
     (S.movimientos || []).forEach(m => {
       // Ingreso de Alcancía sin cuenta de origen (propio/regalo/mandado): no movió esta cuenta, así que no
       // es un movimiento de la cuenta y no se lista en su historial (ver alcancia.md §3).
       if (m._esAlcanciaIngreso) return;
       if (!coincide(m.fuente)) return;
-      let montoAbonoTotal = null, otrasDelAbono = null;
-      if (m._abonoId) {
-        const grupo = partesDeAbono.filter(x => x._abonoId === m._abonoId);
-        const mismaCuenta = grupo.filter(x => x.fuente === m.fuente);
-        // El extra que cayó en la misma cuenta que (una parte de) el abono ya está sumado en la fila del abono.
-        if (m._parteAbono === 'extra' && mismaCuenta.some(x => x._parteAbono === 'abono')) return;
-        if (m._parteAbono === 'abono') montoAbonoTotal = mismaCuenta.reduce((a, x) => a + (+x.monto || 0), 0);
-        const otras = grupo.filter(x => x.fuente !== m.fuente).map(x => ({ fuente: x.fuente, monto: +x.monto }));
-        if (otras.length) otrasDelAbono = otras;
-      }
       const esEntrada = m.tipo === 'entrada';
       const esApertura = m.tipo === 'apertura';
       const esTransferencia = m.tipo === 'transferencia';
@@ -779,7 +765,7 @@ export function getMovimientosCuenta(tipo) {
         !!(m._fuenteDestino && m._fuenteDestino !== m.fuente)
       );
       const tipoDisplay = esApertura ? 'apertura' : esTransferencia ? 'transferencia' : esEntrada ? 'ingreso' : tipoSalidaManual;
-      const montoDisplay = montoAbonoTotal !== null ? montoAbonoTotal : esApertura ? +m.monto : esTransferencia ? (esIntercambioSalida ? -m.monto : +m.monto) : esEntrada ? +m.monto : -m.monto;
+      const montoDisplay = esApertura ? +m.monto : esTransferencia ? (esIntercambioSalida ? -m.monto : +m.monto) : esEntrada ? +m.monto : -m.monto;
       let _origen, _otrasCuentas = null;
       if (esApertura) { _origen = 'Saldo inicial'; }
       else if (m._esIntercambioEncargo) {
@@ -792,7 +778,6 @@ export function getMovimientosCuenta(tipo) {
       else if (m._encargoMovimientoId || /encargo/i.test(m.desc || '')) { _origen = 'Encargos'; }
       else if (m._secundario && m._origenSeccion) { _origen = m._origenSeccion; }
       else { _origen = 'Cuentas · Movimiento manual'; }
-      if (otrasDelAbono) _otrasCuentas = otrasDelAbono;
       movimientos.push({
         tipo: tipoDisplay, fecha: m.fecha,
         desc: m.desc || (esApertura ? 'Saldo inicial' : esEntrada ? textoEntrada : esTransferencia ? 'Intercambio' : textoSalida),
@@ -805,10 +790,13 @@ export function getMovimientosCuenta(tipo) {
   desdeMovimientos();
 
   // Filas que describe el propio libro (Mesada e Ingresos fijos, M-11): no hay espejo en S.movimientos.
-  Libro.filasPropias(S).filter(f => coincide(f.cuenta)).forEach(f => {
+  // Un mismo movimiento repartido en varias cuentas (o abono + extra): una fila por cuenta, con las otras en «otras cuentas».
+  const todasLasFilas = Libro.filasPropias(S);
+  todasLasFilas.filter(f => coincide(f.cuenta)).forEach(f => {
+    const otras = todasLasFilas.filter(o => o.ref === f.ref && o.cuenta !== f.cuenta).map(o => ({ fuente: o.cuenta, monto: o.monto }));
     movimientos.push({
       tipo: f.monto >= 0 ? 'ingreso' : 'salida_manual', fecha: f.fecha, desc: f.desc || (f.monto >= 0 ? textoEntrada : textoSalida), monto: f.monto, fuente: f.cuenta, _idx: _idx++,
-      _movimientoId: f.ref, _fuenteOrigen: f.cuenta, _fuenteDestino: '', _origen: f.etiqueta, _otrasCuentas: null, _secundario: true, _origenSeccion: f.etiqueta, _alcanciaOculto: false
+      _movimientoId: f.ref, _fuenteOrigen: f.cuenta, _fuenteDestino: '', _origen: f.etiqueta, _otrasCuentas: otras.length ? otras : null, _secundario: true, _origenSeccion: f.etiqueta, _alcanciaOculto: false
     });
   });
 

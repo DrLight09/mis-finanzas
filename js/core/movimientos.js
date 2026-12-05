@@ -245,27 +245,24 @@ export function abrirDetalleMovimiento(el){
 
   // ── Info rica del movimiento raw en lenguaje claro ──────────────────────
   let richHtml = '';
+  // Un mismo movimiento que tocó varias cuentas, o un abono con extra: en la cuenta se ve una fila, pero el detalle dice qué puso cada parte.
+  // Sale de las patas del libro (las que llevan descripción), no de un espejo.
+  const partes = (S.libro || []).filter(l => l && l.origen && l.origen.ref === movimientoId && l.etiqueta && !(l.origen && l.origen.rev));
+  const cajaPartes = partes.length > 1 ? `
+      <div class="mdet-caja-saldo">
+        <div class="mdet-cap-saldo">Del mismo movimiento</div>
+        ${partes.map(x => `<div class="mdet-otra-fila">
+          <span class="badge ${fuenteBadgeClass(x.cuenta)} badge-xs">${fuenteHtml(x.cuenta)}</span>
+          <span class="mdet-c-text2">${escHtml(x.desc || '')}</span>
+          <span class="mdet-oc-monto mdet-c-accent">${x.monto >= 0 ? '+' : '−'} ${fmt(Math.abs(+x.monto))}</span>
+        </div>`).join('')}
+      </div>` : '';
+
   if (_rawMovimiento) {
     const rm = _rawMovimiento;
     const richParts = [];
 
-    // Abono de deuda con extra: aunque en la cuenta se ve un solo movimiento (o uno por cuenta), el detalle dice que todo
-    // viene del mismo abono, con el importe y la cuenta de cada parte.
-    if (rm._abonoId) {
-      const partes = (S.movimientos || []).filter(x => x._abonoId === rm._abonoId)
-        .sort((a, b) => (a._parteAbono === 'abono' ? 0 : 1) - (b._parteAbono === 'abono' ? 0 : 1));
-      if (partes.length > 1 && partes.some(x => x._parteAbono === 'extra')) {
-        richParts.push(`
-        <div class="mdet-caja-saldo">
-          <div class="mdet-cap-saldo">Del mismo abono</div>
-          ${partes.map(x => `<div class="mdet-otra-fila">
-            <span class="badge ${fuenteBadgeClass(x.fuente)} badge-xs">${fuenteHtml(x.fuente)}</span>
-            <span class="mdet-c-text2">${x._parteAbono === 'extra' ? 'Extra' : 'Abono de deuda'}</span>
-            <span class="mdet-oc-monto mdet-c-accent">+ ${fmt(+x.monto)}</span>
-          </div>`).join('')}
-        </div>`);
-      }
-    }
+    if (cajaPartes) richParts.push(cajaPartes);
 
     // Nota del movimiento (si es distinta a la descripción principal)
     if (rm.nota && rm.nota !== desc && !/automáticamente|contable neutro/i.test(rm.nota)) {
@@ -455,6 +452,8 @@ export function abrirDetalleMovimiento(el){
     if (richParts.length) {
       richHtml = `<div class="mdet-rich">${richParts.join('')}</div>`;
     }
+  } else if (cajaPartes) {
+    richHtml = `<div class="mdet-rich">${cajaPartes}</div>`;
   }
 
   document.getElementById('mvdContent').innerHTML = `
@@ -577,8 +576,8 @@ function _duenoDeFilaSecundaria(movimientoId) {
   const { filas, duenoPorId } = _indiceDeDuenos();
   const fila = filas.get(movimientoId);
   if (!fila) return null;
-  // «Me deben» enlaza el espejo con su abono por _abonoId; Encargos, por _encargoMovimientoId. Alcancía solo vale para sus propias filas.
-  const clave = [movimientoId, fila._abonoId, fila._encargoMovimientoId].find(id => id && duenoPorId.has(id));
+  // «Me deben» y «Yo debo» usan el id del movimiento como ref del libro; Encargos, por _encargoMovimientoId. Alcancía solo vale para sus propias filas.
+  const clave = [movimientoId, fila._encargoMovimientoId].find(id => id && duenoPorId.has(id));
   const dueno = clave ? duenoPorId.get(clave) : null;
   if (!dueno || (dueno.seccion === 'alcancia' && !fila._esAlcancia)) return null;
   const cargar = async (nombreModulo, existe) => {

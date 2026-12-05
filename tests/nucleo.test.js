@@ -554,18 +554,17 @@ describe('periodo', () => {
     assert.equal(ago.balance + sep.balance, 15300 - 10000);
   });
 
-  test('Spotify — un abono de lo que quedó debiendo cuenta en SU fecha, no en la del cobro; el extra sin cuenta cuenta, con cuenta no se repite', () => {
+  test('Spotify — un abono de lo que quedó debiendo cuenta en SU fecha, no en la del cobro; el extra cuenta (con o sin cuenta destino), una sola vez', () => {
     const ctx = app({
       spotify: { historial: [
         { id: 'h1', spotifyId: 'x', tipo: 'cobro', monto: 5100, fecha: '2026-09-28', pendiente: 0, pendienteHistorial: [{ id: 'ab', monto: 2100, fecha: '2026-10-03' }] },
         { id: 'h2', spotifyId: 'y', tipo: 'cobro', monto: 5100, fecha: '2026-10-05', extra: 400, extraFuente: '' },
-        { id: 'h3', spotifyId: 'z', tipo: 'cobro', monto: 5100, fecha: '2026-10-06', extra: 700, extraFuente: 'cuenta:nequi', extraMovimientoId: 'm1' },
+        { id: 'h3', spotifyId: 'z', tipo: 'cobro', monto: 5100, fecha: '2026-10-06', extra: 700, extraFuente: 'cuenta:nequi', _movimientoSecId: 'm1' },
       ] },
-      movimientos: [{ id: 'm1', tipo: 'entrada', clase: 'ingreso', fuente: 'cuenta:nequi', monto: 700, fecha: '2026-10-06', _esExtraIngreso: true, _secundario: true, _origenSeccion: 'Spotify' }],
     });
     assert.equal(P(ctx).spotifyDelMes('2026-09'), 3000, 'principal del cobro (5100 − 2100 abonados)');
-    assert.equal(P(ctx).spotifyDelMes('2026-10'), 2100 + 5100 + 400 + 5100, 'abono + cuotas + extra sin cuenta');
-    assert.equal(P(ctx).ingresosDelMes('2026-10').entradas, 700, 'el extra con cuenta cuenta una sola vez, como entrada real');
+    assert.equal(P(ctx).spotifyDelMes('2026-10'), 2100 + 5100 + 400 + 5100 + 700, 'abono + cuotas + los dos extras (con y sin cuenta)');
+    assert.equal(P(ctx).ingresosDelMes('2026-10').entradas, 0, 'el extra ya no deja una entrada aparte: no se cuenta dos veces');
   });
 
   test('Spotify — cuenta aunque el módulo esté apagado (el gasto del plan tampoco depende del interruptor)', () => {
@@ -965,21 +964,14 @@ describe('ingreso-real', () => {
     });
   });
 
-  describe('registrarMovimientoEspejo: un espejo nuevo nace marcado', () => {
-    test('espejo a Nequi/Efectivo, cajita y personalizada lleva _esEspejo, queda en S.movimientos con su fuente y no cuenta', () => {
-      const a = app(BASE, { cajitas: [{ id: 'k' }], cuentas: cuentas([{ id: 'z', tipo: 'banco', saldo: 0 }]) });
-      for (const cuenta of ['cuenta:nequi', 'cuenta:efectivo', 'cajita:k', 'cuenta:z']) {
-        const id = a.registrarMovimientoEspejo({ cuenta, flujo: 'entrada', monto: 10, fecha: '2026-10-05', desc: 'abono', origen: 'Modulo Nuevo' });
-        assert.ok(id, cuenta);
-      }
-      assert.deepEqual(Array.from(a.S.movimientos, m => m.fuente), ['cuenta:nequi', 'cuenta:efectivo', 'cajita:k', 'cuenta:z']);
-      assert.ok(a.S.movimientos.every(m => m._esEspejo === true && m._secundario === true));
-      assert.equal(a.ingresosRealesDelMes(MES), 0, 'ni el de un módulo con otro _origenSeccion (no depende del prefijo "Prestado")');
+  describe('filas con `_esEspejo` (registros antiguos)', () => {
+    const fila = (fuente, extra = {}) => ({ id: 'e' + Math.random(), tipo: 'entrada', fuente, monto: 10, fecha: '2026-10-05', desc: 'abono', _secundario: true, _esEspejo: true, _origenSeccion: 'Modulo Nuevo', ...extra });
+    test('una fila `_esEspejo` no cuenta como ingreso, tenga el _origenSeccion que tenga', () => {
+      const a = app(BASE, { movimientos: [fila('cuenta:nequi'), fila('cuenta:efectivo')] });
+      assert.equal(a.ingresosRealesDelMes(MES), 0);
     });
-    test('con extra de ingreso (extra/perdón/diferencial) sí cuenta, aunque lleve _esEspejo', () => {
-      const a = app(BASE, { cuentas: cuentas([{ id: 'z', tipo: 'banco', saldo: 0 }]) });
-      a.registrarMovimientoEspejo({ cuenta: 'cuenta:nequi', flujo: 'entrada', monto: 10, fecha: '2026-10-05', desc: 'extra', origen: 'Prestado · Me deben', extra: { _esExtraIngreso: true } });
-      a.registrarMovimientoEspejo({ cuenta: 'cuenta:z', flujo: 'entrada', monto: 20, fecha: '2026-10-05', desc: 'extra', origen: 'Prestado · Me deben', extra: { _esExtraIngreso: true } });
+    test('con bandera de ingreso (extra/perdón/diferencial) sí cuenta, aunque lleve _esEspejo', () => {
+      const a = app(BASE, { movimientos: [fila('cuenta:nequi', { _esExtraIngreso: true, clase: 'ingreso', monto: 10 }), fila('cuenta:efectivo', { _esExtraIngreso: true, clase: 'ingreso', monto: 20 })] });
       assert.equal(a.ingresosRealesDelMes(MES), 30);
     });
   });
@@ -1040,16 +1032,6 @@ describe('clase-movimientos', () => {
   }
   const plano = x => JSON.parse(JSON.stringify(x));
 
-  test('registrarMovimientoEspejo — por defecto el espejo nace "neutro"; con banderas de plata nueva, "ingreso"; `clase` explícita manda', () => {
-    const ctx = app();
-    const a = ctx.registrarMovimientoEspejo({ cuenta: 'cuenta:nequi', flujo: 'entrada', monto: 10, fecha: '2026-10-01', desc: 'x', origen: 'Prestado · Me deben' });
-    const b = ctx.registrarMovimientoEspejo({ cuenta: 'cuenta:nequi', flujo: 'entrada', monto: 5, fecha: '2026-10-01', desc: 'extra', origen: 'Prestado', extra: { _esExtraIngreso: true } });
-    const c = ctx.registrarMovimientoEspejo({ cuenta: 'cuenta:nequi', flujo: 'salida', monto: 3, fecha: '2026-10-01', desc: 's', origen: 'Prestado' });
-    const d = ctx.registrarMovimientoEspejo({ cuenta: 'cuenta:nequi', flujo: 'entrada', monto: 7, fecha: '2026-10-01', desc: 'y', origen: 'Z', clase: 'ingreso' });
-    const por = id => ctx.S.movimientos.find(m => m.id === id).clase;
-    assert.deepEqual([por(a), por(b), por(c), por(d)], ['neutro', 'ingreso', 'neutro', 'ingreso']);
-  });
-
   test('lectores — solo la `clase` guardada decide; las etiquetas y los textos ya no se miran', () => {
     const ctx = app();
     assert.equal(ctx._esEntradaEspejoNoIngreso({ tipo: 'entrada', _origenSeccion: 'Mesada', clase: 'ingreso' }), false, 'clase ingreso cuenta aunque diga Mesada');
@@ -1091,20 +1073,6 @@ describe('clase-movimientos', () => {
   test('un ingreso con el mismo id en dos lugares no existe: una sola lista, un solo conteo', () => {
     const ctx = app({ movimientos: [{ id: 'x', tipo: 'entrada', monto: 10, fecha: '2026-10-01', fuente: 'cuenta:nequi', clase: 'ingreso' }] });
     assert.equal(ctx.Periodo.ingresosDelMes('2026-10').entradas, 10);
-  });
-
-  test('registrarMovimientoEspejo / borrarMovimientoEspejo — toda cuenta (Nequi, personalizada, cajita) escribe y borra en S.movimientos con su `fuente`', () => {
-    const ctx = app({ cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }, { id: 'cu1', tipo: 'banco', nombre: 'Madre', saldo: 0 }],
-      cajitas: [{ id: 'c1', nombre: 'Sobra', saldo: 0 }] });
-    const a = ctx.registrarMovimientoEspejo({ cuenta: 'cuenta:cu1', flujo: 'entrada', monto: 10, fecha: '2026-10-01', desc: 'x', origen: 'Prestado' });
-    const b = ctx.registrarMovimientoEspejo({ cuenta: 'cajita:c1', flujo: 'salida', monto: 4, fecha: '2026-10-01', desc: 'y', origen: 'Mesada' });
-    const por = id => JSON.parse(JSON.stringify(ctx.S.movimientos.find(m => m.id === id)));
-    assert.deepEqual([por(a).fuente, por(a).tipo, por(a).desc], ['cuenta:cu1', 'entrada', 'x']);
-    assert.deepEqual([por(b).fuente, por(b).tipo, por(b).desc], ['cajita:c1', 'salida', 'y']);
-    assert.equal(ctx.registrarMovimientoEspejo({ cuenta: 'cuenta:no-existe', flujo: 'entrada', monto: 1, fecha: '2026-10-01', desc: 'z', origen: 'P' }), null, 'cuenta que ya no existe: no se escribe');
-    assert.equal(ctx.borrarMovimientoEspejo('cajita:c1', b), true);
-    assert.equal(ctx.borrarMovimientoEspejo('cajita:c1', b), false);
-    assert.equal(ctx.S.movimientos.some(m => m.id === b), false);
   });
 
   test('Restar dinero (salida_manual) cuenta como gasto del mes, en categoría Ajuste, y se agrupa con los variables', () => {

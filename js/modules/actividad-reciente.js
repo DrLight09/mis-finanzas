@@ -161,30 +161,6 @@ import { Refresh } from '../core/refresh.js';
     return items;
   }
 
-  // Ids de movimientos espejo que un abono de "Me deben" señala explícitamente
-  // (_abonoDestinoMovimientoId / destinos[]._movimientoId): ese abono ya sale como "Abono de X" en
-  // _normDeudores. Solo se ocultan los referenciados; un espejo sin referencia (p.ej. el
-  // extra/propina) sigue visible. Lo usa _normMovimientos.
-  function _espejosDeudores(S) {
-    var ids = {};
-    Deudas.lista('favor').forEach(function(d){
-      (d.movimientos || []).forEach(function(m){
-        if (m._abonoDestinoMovimientoId) ids[m._abonoDestinoMovimientoId] = true;
-        (m.destinos || []).forEach(function(r){ if (r && r._movimientoId) ids[r._movimientoId] = true; });
-      });
-    });
-    // "Yo debo": cada movimiento ya sale como una fila propia en _normMisDeudas, así que se ocultan sus
-    // espejos en las cuentas (de una cuenta: _movimientoSecId; repartido: destinos[]/fuentes[]._movimientoId).
-    Deudas.lista('contra').forEach(function(d){
-      (d.movimientos || []).forEach(function(m){
-        if (m._movimientoSecId) ids[m._movimientoSecId] = true;
-        (m.destinos || []).forEach(function(r){ if (r && r._movimientoId) ids[r._movimientoId] = true; });
-        (m.fuentes || []).forEach(function(r){ if (r && r._movimientoId) ids[r._movimientoId] = true; });
-      });
-    });
-    return ids;
-  }
-
   function _normMovimientos(S) {
     // S.movimientos unifica Nequi, Efectivo, Cajitas Nu y cuentas custom via campo fuente
     // Tipos: 'entrada' | 'salida_manual' | 'salida' | 'apertura' (apertura excluida)
@@ -196,7 +172,6 @@ import { Refresh } from '../core/refresh.js';
     // destape. Antes el saldo subía sin ninguna fila en Actividad reciente. Ojo: _normEncargos
     // solo lee enc.movimientos, y estas filas viven en S.movimientos, así que no hay duplicado.
     var fl = fuenteLabel;
-    var espejoDeudores = _espejosDeudores(S);
     var items = (S.movimientos || [])
       .filter(function(m){
         if (m.tipo === 'apertura') return false;
@@ -208,7 +183,6 @@ import { Refresh } from '../core/refresh.js';
         // Sobrante del destape de la alcancía: plata que nunca estuvo en ninguna cuenta.
         var esExtraAlcancia = m.tipo === 'entrada' && m._esAlcancia && !m._esAlcanciaIngreso;
         if (m._encargoMovimientoId && !esIngresoReal) return false; // generado como efecto secundario de un encargo
-        if (espejoDeudores[m.id]) return false; // espejo de un abono de "Me deben"
         if (m._esAlcancia && !esExtraAlcancia) return false; // movimientos internos de alcancía oculta (destape)
         // Ingresos neto-cero de depósitos sin cuenta de origen (yo_directo/regalo/mandado/split): antes se
         // colaban acá como "+ $X Ingreso" con el monto a la vista — mismo criterio que los gastos
@@ -311,21 +285,33 @@ import { Refresh } from '../core/refresh.js';
   }
 
   function _normSpotify(S) {
-    return (S.spotify.historial || [])
-      .filter(function(h){ return h.tipo === 'cobro'; })
-      .map(function(h){
-        return {
-          id:        'sp_' + (h.id || Math.random()),
-          fecha:     h.fecha || '0000-00-00',
-          ts:        h.ts || 0,
-          tipo:      'spotify',
-          signo:     '+',
-          monto:     h.monto || 0,
-          titulo:    'Cobro Spotify · ' + (h.nombre || ''),
-          subtitulo: h.nota || '',
-          fuente:    'spotifyHistorial',
-        };
+    var items = [];
+    (S.spotify.historial || []).filter(function(h){ return h.tipo === 'cobro'; }).forEach(function(h){
+      items.push({
+        id:        'sp_' + (h.id || Math.random()),
+        fecha:     h.fecha || '0000-00-00',
+        ts:        h.ts || 0,
+        tipo:      'spotify',
+        signo:     '+',
+        monto:     h.monto || 0,
+        titulo:    'Cobro Spotify · ' + (h.nombre || ''),
+        subtitulo: h.nota || '',
+        fuente:    'spotifyHistorial',
       });
+      // El extra ya no deja un movimiento en la cuenta: sale como su propia fila de plata nueva.
+      if (h.extra > 0) items.push({
+        id:        'spx_' + (h.id || Math.random()),
+        fecha:     h.fecha || '0000-00-00',
+        ts:        h.ts || 0,
+        tipo:      'spotify',
+        signo:     '+',
+        monto:     h.extra,
+        titulo:    'Extra de Spotify · ' + (h.nombre || ''),
+        subtitulo: '',
+        fuente:    'spotifyHistorial',
+      });
+    });
+    return items;
   }
 
   function _normEncargos(S) {

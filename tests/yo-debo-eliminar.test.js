@@ -39,7 +39,7 @@ function pagar(app, monto) {
   return d.movimientos[d.movimientos.length - 1];
 }
 const saldoNequi = app => app.getSaldoFuente('cuenta:nequi');
-const filaEspejo = (app, m) => app.S.movimientos.find(x => x.id === m._movimientoSecId);
+const filaEspejo = (app, m) => { const f = app.Libro.filaPropiaPorRef(m.id, app.S); return f && { id: f.ref, _secundario: true, _origenSeccion: f.etiqueta }; };
 
 test('Yo debo: borrar un pago pide confirmación; si dices que no, no se toca nada', async () => {
   const app = entorno(), d = app.S.misDeudas[0], m = pagar(app, 30000);

@@ -24,7 +24,7 @@
        avisarMovimientoBloqueado, confirmarBorrarMovimientoViejo, html/raw.
      - js/core/calc-helpers.js: _ensureMesadas, getMesadaData, _getCuotaAnio,
        _mesNombreDeKey, mesadaOrigenDeMovimientoEncargo.
-     - js/core/cuenta-efectos.js: registrarMovimientoEspejo, borrarMovimientoEspejo.
+     - js/core/cuenta-efectos.js: entrarEnCuenta, sacarDeCuenta.
      - js/core/events.js (Events.attr/registerAll) y el motor de split
        (js/core/split.js: crearSplitWidget, splitToggle, splitAgregarRow,
        splitGetData, splitReset).

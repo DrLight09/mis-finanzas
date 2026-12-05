@@ -131,14 +131,6 @@ describe('libro', () => {
     assert.deepEqual(plano(ctx.Libro.entradasVisibles(estadoActual).map(l => l.tipo)), ['rendimiento', 'ajuste', 'cdt']);
   });
 
-  test('espejo y libro van juntos: registrarMovimientoEspejo escribe en S.movimientos con `fuente` para cualquier cuenta', () => {
-    const ctx = app();
-    const a = ctx.registrarMovimientoEspejo({ cuenta: 'cajita:c1', flujo: 'entrada', monto: 5, fecha: '2026-10-01', desc: 'x', origen: 'Prestado' });
-    assert.deepEqual(plano(ctx.S.movimientos.find(m => m.id === a)), plano({ ...ctx.S.movimientos[0] }));
-    assert.equal(ctx.S.movimientos[0].fuente, 'cajita:c1');
-    assert.equal(ctx.borrarMovimientoEspejo('cajita:c1', a), true);
-    assert.equal(ctx.S.movimientos.length, 0);
-  });
 });
 
 describe('libro-modulos', () => {

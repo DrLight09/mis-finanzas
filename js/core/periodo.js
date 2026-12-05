@@ -151,7 +151,7 @@ export const Periodo = (() => {
   // sin cuenta destino, en el mes de SU fecha. → [{ id, spotifyId, nombre, tipo:'cuota'|'abono'|'extra', monto, fecha, mes }]
   //   · Un cobro con abonos guarda en `monto` la cuota + lo abonado (spotify.js suma el abono al registrar): se separa para que el
   //     principal cuente en la fecha del cobro y cada abono en la suya.
-  //   · El extra con destino (extraFuente) ya cuenta como entrada real (movimiento espejo clase 'ingreso'): aquí no se repite.
+  //   · El extra cuenta siempre desde aquí, tenga o no cuenta destino (desde M-11 la cuenta lo muestra con una fila del libro, no con un movimiento).
   function spotifyEntradas(estado) {
     const spotify = _estadoActual(estado).spotify;
     const historial = spotify && Array.isArray(spotify.historial) ? spotify.historial : [];
@@ -166,7 +166,7 @@ export const Periodo = (() => {
       const abonado = abonos.reduce((a, x) => a + ((x && x.monto) || 0), 0);
       push(h, 'cuota', (h.monto || 0) - abonado, h.fecha);
       abonos.forEach(x => { if (x) push(h, 'abono', x.monto, x.fecha || h.fecha); });
-      if (h.extra > 0 && !h.extraFuente) push(h, 'extra', h.extra, h.fecha);
+      if (h.extra > 0) push(h, 'extra', h.extra, h.fecha);
     });
     return out;
   }

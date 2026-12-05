@@ -33,6 +33,19 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-05 — M-11 terminado: ya no queda ningún espejo (Yo debo, Me deben, Spotify)
+
+`registrarMovimientoEspejo` y `borrarMovimientoEspejo` se borraron: ningún módulo copia ya sus movimientos en `S.movimientos`. Todo lo que un módulo mueve dentro de una cuenta pasa por `moverEnCuenta` (cuenta-efectos.js; `entrarEnCuenta` es su atajo de entrada), que deja `desc`, `etiqueta` y `fecha` en la pata del libro; el historial de la cuenta lo lee `Libro.filasPropias`.
+
+- **Yo debo:** cada pata lleva como `ref` el id del movimiento de la deuda (no un id nuevo). La reversión usa `filaPropiaViva(cuenta, ref)` en lugar de «¿existe el espejo?»: no devuelve dos veces la plata, y un registro antiguo sin patas en el libro se revierte como antes.
+- **Me deben (abonos y vía encargo):** igual, `ref` = id del abono. El extra guardado en una cuenta comparte ese `ref`, así que abono + extra a la misma cuenta salen como UNA fila por el total (antes lo hacía una lógica aparte con `_abonoId`/`_parteAbono`, ya borrada). Si el extra es plata nueva, su ingreso queda en un registro aparte sin cuenta (`_prestadoDirectamente`) para que Periodo lo cuente sin duplicar la fila de la cuenta. Un abono repartido en varias cuentas muestra en cada fila las otras en «otras cuentas», y el detalle del movimiento lista las partes («Del mismo movimiento») leyendo el libro.
+- **Spotify:** el extra con cuenta destino deja su pata con ref propia (guardada en `_movimientoSecId` del cobro) y Periodo lo cuenta SIEMPRE desde el historial de Spotify (`h.extra`), con o sin cuenta. Actividad reciente ahora muestra «Extra de Spotify» como fila propia.
+- **Encargos (margen, regalo) y Alcancía** no usaban el espejo: sus filas son el registro principal (un ingreso o una transferencia con su propio id), no una copia, así que se quedan como están.
+- `_espejoLista` pasó a `cuentaRastreable` (ya no depende de que exista `S.movimientos`). Se quitó `_esEspejo`/`extra` del encabezado de cuenta-efectos.js; `_esEntradaEspejoNoIngreso` queda solo para leer filas antiguas.
+
+- Probado: 1383 pruebas (prestamos, cuentas, nucleo, libro, yo-debo-eliminar reescritas para mirar el libro; nueva: abono con extra a la misma cuenta), lint, tipos, humo (+wrapped, +cierre), escenarios y coherencia, saldos, acoplamiento, navegador real (axe + 66 botones) y una prueba en Chromium de un «Me prestó» repartido en dos cuentas (fila por cuenta, con la otra en «otras cuentas», dueño encontrado, libro cuadra, revertir deja todo igual).
+- NO probado: celular real, Firebase real, iOS, GitHub Pages.
+
 ## 2026-12-05 — M-11 paso 1: Mesada e Ingresos fijos ya no crean espejo en S.movimientos
 
 `entrarEnCuenta` / `sacarDeCuenta` (cuenta-efectos.js), que usan Mesada y los cobros de Ingresos fijos, dejan la descripción (`desc`), la sección (`etiqueta`) y la fecha del movimiento en la propia entrada del libro. El historial de la cuenta (`getMovimientosCuenta`) lee esas filas con `Libro.filasPropias()`; borrar desde la cuenta las encuentra por `Libro.filaPropiaPorRef()` y sigue delegando en Mesada / Ingresos fijos. `Libro.verificarEspejo` acepta como vivo un `ref` que guarda `_movimientoSecId`. Efecto visible: ninguno (misma fila, mismo texto, mismo borrado); `S.movimientos` ya no crece con esas filas y no hay nada que excluir del ingreso. La fecha de la entrada del libro es ahora la del pago (antes: la de hoy), así que la simulación de reversión y el cierre ven el mes correcto.

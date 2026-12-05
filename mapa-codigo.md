@@ -155,7 +155,7 @@ Carga: módulo ES — importado por `js/main.js`, `js/modules/cuentas.js`, `js/m
 
 Carga: módulo ES — importado por `js/core/cobros.js`, `js/main.js`, `js/modules/mesada.js`, `js/modules/prestado.js`, `js/modules/spotify.js`
 
-**Funciones:** `_espejoLista`, `borrarMovimientoEspejo`, `entrarEnCuenta`, `registrarMovimientoEspejo`, `sacarDeCuenta`
+**Funciones:** `cuentaRastreable`, `entrarEnCuenta`, `filaPropiaViva`, `moverEnCuenta`, `sacarDeCuenta`
 
 ### `js/core/cuentas-fuentes.js`
 
@@ -826,7 +826,6 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_esFecha` | `js/core/resumen-datos.js` |
 | `_esGastoVarNoReal` | `js/core/ingresos.js` |
 | `_esPcPersonas` | `js/modules/personas.js` |
-| `_espejoLista` | `js/core/cuenta-efectos.js` |
 | `_estaArchivada` | `js/modules/prestado.js` |
 | `_estadoPush` | `js/core/notificaciones-push.js` |
 | `_eventosCaja` | `js/modules/inicio.js` |
@@ -1346,7 +1345,6 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `avisarAlmacenFirestoreDanado` | `js/core/registro-errores.js` |
 | `avisarMovimientoBloqueado` | `js/core/dialogos.js` |
 | `avisarNoSePuede` | `js/core/dialogos.js` |
-| `borrarMovimientoEspejo` | `js/core/cuenta-efectos.js` |
 | `borrarRespaldo` | `js/core/respaldos.js` |
 | `borrarRespaldosNube` | `js/core/respaldos.js` |
 | `borrarTodo` | `js/modules/configuracion.js` |
@@ -1451,6 +1449,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `crearSplitWidget` | `js/core/split.js` |
 | `cuentaDeCajita` | `js/core/cuentas-fuentes.js` |
 | `CuentaPantallas` | `js/core/cuentas-fuentes.js` |
+| `cuentaRastreable` | `js/core/cuenta-efectos.js` |
 | `cuentasActivas` | `js/core/cuentas-fuentes.js` |
 | `cuentasAhorro` | `js/core/cuentas-fuentes.js` |
 | `cuentasConSaldo` | `js/core/cuentas-fuentes.js` |
@@ -1564,6 +1563,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `fechaDeTexto` | `js/core/busqueda.js` |
 | `fechaLocal` | `js/core/respaldos.js` |
 | `filaMovimiento` | `js/core/utilidades-ui.js` |
+| `filaPropiaViva` | `js/core/cuenta-efectos.js` |
 | `FILAS_RESUMEN` | `js/core/resumen-datos.js` |
 | `filasLibro` | `js/core/exportar-csv.js` |
 | `fmt` | `js/core/estado.js` |
@@ -1700,6 +1700,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `MOTIVOS_CIERRE` | `js/modules/configuracion.js` |
 | `moverCuenta` | `js/modules/cuentas.js` |
 | `moverCuentaUI` | `js/modules/cuentas.js` |
+| `moverEnCuenta` | `js/core/cuenta-efectos.js` |
 | `MOVIL` | `js/core/sheet-teclado.js` |
 | `MOVIMIENTOS_PAGINA` | `js/modules/cuentas.js` |
 | `movimientosSinClase` | `js/core/persistencia.js` |
@@ -1753,7 +1754,6 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `registrarDueno` | `js/core/movimientos.js` |
 | `registrarEntradaConApertura` | `js/modules/cuentas.js` |
 | `registrarError` | `js/core/registro-errores.js` |
-| `registrarMovimientoEspejo` | `js/core/cuenta-efectos.js` |
 | `registrarSalida` | `js/modules/cuentas.js` |
 | `registrarSonda` | `js/core/persistencia.js` |
 | `registrarTasaHistorial` | `js/modules/nu.js` |

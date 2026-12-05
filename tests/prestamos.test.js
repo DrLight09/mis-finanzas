@@ -71,13 +71,14 @@ describe('medeben', () => {
     assert.equal(saldo(ctx, 'cuenta:nequi'), 200000);
   });
 
-  test('Me deben — abono a una cuenta: la deuda baja, el patrimonio queda igual, y deja movimiento espejo en la cuenta', () => {
+  test('Me deben — abono a una cuenta: la deuda baja, el patrimonio queda igual, y deja una fila propia del libro en la cuenta', () => {
     const ctx = freshApp(); const p0 = ctx.calcPatrimonioTotal();
     const movimiento = aplicar(ctx, { monto: 20000, destino: 'cuenta:nequi' });
     assert.equal(saldo(ctx, 'cuenta:nequi'), 220000);
     assert.equal(debe(ctx), 80000);
     assert.equal(ctx.calcPatrimonioTotal(), p0);
-    assert.equal(ctx.S.movimientos.filter((m) => m._secundario && m.tipo === 'entrada').length, 1);
+    assert.equal(ctx.Libro.filasPropias(ctx.S, 'cuenta:nequi').length, 1);
+    assert.equal(ctx.S.movimientos.length, 0, 'sin espejo en S.movimientos');
     revertir(ctx, movimiento);
     assert.equal(saldo(ctx, 'cuenta:nequi'), 200000);
     assert.equal(debe(ctx), 100000);
@@ -120,9 +121,8 @@ describe('medeben', () => {
     });
     assert.equal(saldo(ctx, 'cuenta:efectivo'), 104000);
     assert.equal(debe(ctx), 80000, 'solo el abono (20.000) reduce la deuda de 100.000; el extra no');
-    // El abono y el extra guardado comparten _abonoId: la cuenta los muestra como un solo movimiento (mejora 5)
-    const partesAbono = ctx.S.movimientos.filter((m) => m._abonoId === movimiento.id);
-    assert.deepEqual(Array.from(partesAbono, (m) => m._parteAbono).sort(), ['abono', 'extra']);
+    // El abono y el extra guardado comparten la ref del libro (el id del abono): cada cuenta muestra su parte
+    assert.deepEqual(Array.from(ctx.Libro.filasPropias(ctx.S), (f) => f.cuenta + ':' + f.monto).sort(), ['cuenta:efectivo:4000', 'cuenta:nequi:20000']);
     assert.equal(ctx.S.gastosVar.length, 1);
     assert.equal(ctx._esGastoVarNoReal(ctx.S.gastosVar[0]), false, 'el extra gastado cuenta como gasto real');
     assert.equal(ctx.S.ingresosExtra.length, 1);
@@ -135,6 +135,20 @@ describe('medeben', () => {
     assert.equal(saldo(ctx, 'cuenta:efectivo'), 100000);
     assert.equal(saldo(ctx, 'cuenta:nequi'), 200000);
     assert.equal(ctx.S.gastosVar.length + ctx.S.ingresosExtra.length + ctx.S.movimientos.length, 0);
+  });
+
+  test('Me deben — abono con extra a la MISMA cuenta: una fila por el total en la cuenta, el libro cuadra y revertir deja todo en cero', () => {
+    const ctx = freshApp();
+    const movimiento = aplicar(ctx, { monto: 20000, destino: 'cuenta:nequi', tieneExtra: true, extraMonto: 5000, extPartes: [{ tipo: 'guardar', cuenta: 'cuenta:nequi', monto: 5000 }] });
+    const filas = Array.from(ctx.Libro.filasPropias(ctx.S, 'cuenta:nequi'));
+    assert.equal(filas.length, 1, 'abono + extra = una sola fila');
+    assert.equal(filas[0].monto, 25000);
+    assert.equal(ctx.Libro.verificarEspejo(ctx.S).ok, true);
+    revertir(ctx, movimiento);
+    assert.equal(saldo(ctx, 'cuenta:nequi'), 200000);
+    assert.equal(ctx.Libro.filasPropias(ctx.S, 'cuenta:nequi').length, 0);
+    assert.equal(ctx.S.movimientos.length, 0, 'el ingreso del extra también se borró');
+    assert.equal(ctx.Libro.verificarEspejo(ctx.S).ok, true);
   });
 
   test('Me deben — abono vía encargo: descuenta el encargo, no el patrimonio total; revertir devuelve la salida del encargo', () => {
@@ -173,13 +187,14 @@ describe('medeben', () => {
     assert.equal(d.movimientos.some((m) => m.id === 'mt'), false);
   });
 
-  test('Me deben — revertir un abono cuyo espejo ya no existe NO devuelve el saldo otra vez', () => {
+  test('Me deben — revertir un abono que ya se revirtió NO devuelve el saldo otra vez', () => {
     const ctx = freshApp();
     const movimiento = aplicar(ctx, { monto: 30000, destino: 'cuenta:nequi' });
     assert.equal(saldo(ctx, 'cuenta:nequi'), 230000);
-    ctx.S.movimientos = []; // alguien borró el espejo a mano
     revertir(ctx, movimiento);
-    assert.equal(saldo(ctx, 'cuenta:nequi'), 230000);
+    assert.equal(saldo(ctx, 'cuenta:nequi'), 200000);
+    revertir(ctx, movimiento);
+    assert.equal(saldo(ctx, 'cuenta:nequi'), 200000);
   });
 
   test('Me deben — perdonar UNA PARTE: la deuda baja, ninguna cuenta se mueve, el gasto es lo perdonado y revertir devuelve solo esa parte', () => {
@@ -473,7 +488,8 @@ describe('yodebo', () => {
     assert.equal(debe(ctx), 50000);
     assert.equal(ctx.calcPatrimonioTotal(), p0, 'pagar una deuda no cambia el patrimonio neto');
     assert.equal(movimiento.fuentes.length, 2);
-    assert.equal(ctx.S.movimientos.filter((m) => m._secundario && m.tipo === 'salida').length, 2);
+    assert.equal(ctx.Libro.filasPropias(ctx.S).filter((f) => f.monto < 0).length, 2, 'una fila propia por cuenta, derivada del libro');
+    assert.equal(ctx.S.movimientos.length, 0, 'ya no hay espejo en S.movimientos');
     eliminar(ctx, movimiento);
     assert.equal(saldo(ctx, 'cuenta:efectivo'), 50000);
     assert.equal(saldo(ctx, 'cuenta:nequi'), 30000);
@@ -576,39 +592,32 @@ describe('yodebo', () => {
     assert.equal(saldo(ctx, 'cuenta:efectivo'), 50000);
   });
 
-  test('Yo debo — si el movimiento espejo ya no existe, eliminar NO devuelve el saldo otra vez (evita doble reversión)', () => {
+  test('Yo debo — si ya se revirtió, volver a revertir NO devuelve el saldo otra vez (evita doble reversión)', () => {
     const ctx = freshApp();
     const movimiento = ctx._aplicarMovimientoMiDeuda(plan(ctx, { monto: 10000, cuentas: [{ cuenta: 'cuenta:efectivo', monto: 10000 }] }));
     assert.equal(saldo(ctx, 'cuenta:efectivo'), 40000);
-    ctx.S.movimientos = []; // alguien borró el espejo a mano
     eliminar(ctx, movimiento);
-    assert.equal(saldo(ctx, 'cuenta:efectivo'), 40000);
+    assert.equal(saldo(ctx, 'cuenta:efectivo'), 50000);
+    ctx._revertirMovimientoMiDeuda(movimiento); // segunda vez
+    assert.equal(saldo(ctx, 'cuenta:efectivo'), 50000);
   });
 
-  test('cuenta-efectos — registrarMovimientoEspejo / borrarMovimientoEspejo: sin cuenta, tipo desconocido o cuenta borrada devuelven null/false', () => {
+  test('cuenta-efectos — moverEnCuenta: sin cuenta, TC o cuenta borrada no deja fila propia; con cuenta o cajita sí, y sin espejo', () => {
     const ctx = freshApp();
     ctx.S.cuentas.push({ id: 'c1', tipo: 'banco', nombre: 'Cta', saldo: 0 });
     ctx.S.cajitas.push({ id: 'cj1', nombre: 'Caj', saldo: 0 });
-    const r = (cuenta, flujo) => ctx.registrarMovimientoEspejo({ cuenta, flujo, monto: 1000, fecha: '2026-10-02', desc: 'x', origen: 'T' });
-    assert.equal(r('', 'entrada'), null);
-    assert.equal(r('ganancia', 'entrada'), null);
-    assert.equal(r('cuenta:noexiste', 'entrada'), null);
-    assert.equal(r('cajita:noexiste', 'salida'), null);
-    const a = r('cuenta:nequi', 'entrada');
-    const b = r('cuenta:c1', 'salida');
-    const c = r('cajita:cj1', 'entrada');
+    const m = (cuenta, flujo) => ctx.moverEnCuenta({ cuenta, flujo, monto: 1000, fecha: '2026-10-02', desc: 'x', origen: 'T', origenLibro: ctx.Libro.origen('prestado') });
+    assert.equal(m('', 'entrada'), null);
+    assert.equal(m('ganancia', 'entrada'), null);
+    assert.equal(m('cuenta:noexiste', 'entrada'), null);
+    assert.equal(m('cajita:noexiste', 'salida'), null);
+    const a = m('cuenta:nequi', 'entrada'), b = m('cuenta:c1', 'salida'), c = m('cajita:cj1', 'entrada');
     assert.ok(a && b && c);
-    // Una sola lista: cualquier cuenta escribe en S.movimientos con su `fuente`, `entrada`/`salida` y el texto en `desc`.
-    const fila = (id) => ctx.S.movimientos.find((m) => m.id === id);
-    assert.deepEqual([fila(b).fuente, fila(b).tipo, fila(b).desc], ['cuenta:c1', 'salida', 'x']);
-    assert.deepEqual([fila(c).fuente, fila(c).tipo], ['cajita:cj1', 'entrada']);
-    assert.equal(ctx.S.cuentas.find((x) => x.id === 'c1').movimientos, undefined, 'la cuenta ya no tiene lista propia');
-    assert.equal(ctx.S.cajitas[0].historial, undefined, 'la cajita tampoco');
-    assert.equal(ctx.borrarMovimientoEspejo('cuenta:nequi', a), true);
-    assert.equal(ctx.borrarMovimientoEspejo('cuenta:nequi', a), false);
-    assert.equal(ctx.borrarMovimientoEspejo('cuenta:c1', b), true);
-    assert.equal(ctx.borrarMovimientoEspejo('cajita:cj1', c), true);
-    assert.equal(ctx.S.movimientos.length, 0);
+    const fila = (cuenta, ref) => ctx.Libro.filasPropias(ctx.S, cuenta).find((f) => f.ref === ref);
+    assert.deepEqual([fila('cuenta:c1', b).monto, fila('cuenta:c1', b).desc, fila('cuenta:c1', b).etiqueta], [-1000, 'x', 'T']);
+    assert.equal(fila('cajita:cj1', c).monto, 1000);
+    assert.equal(ctx.S.movimientos.length, 0, 'ningún espejo en S.movimientos');
+    assert.equal(ctx.filaPropiaViva('cuenta:c1', b), true);
   });
 
   test('Yo debo — grupos de préstamo: el primer "Me prestó" crea el Histórico y getGrupoSaldo cuenta lo recibido como deuda que sube', () => {

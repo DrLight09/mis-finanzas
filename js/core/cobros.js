@@ -34,7 +34,7 @@
    Las funciones de dominio validan antes de mutar (un rechazo no deja efectos a medias) y devuelven
    { ok:true, ... } o { ok:false, motivo }. No llaman a save(), refresh(), toast() ni tocan el DOM.
    Carga de entrada (js/main.js) después de cuenta-efectos.js: usa uid(), hoy(), S, sumarFuente(), descontarFuente(),
-   registrarMovimientoEspejo() y borrarMovimientoEspejo().
+   entrarEnCuenta() y sacarDeCuenta().
    ═══════════════════════════════════════════════════════════════ */
 
 import { exponerGlobales, exponerVariables } from './puente.js';

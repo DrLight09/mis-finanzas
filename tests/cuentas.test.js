@@ -2194,21 +2194,32 @@ describe('cuentas-abono-con-extra', () => {
   const RAIZ = path.join(__dirname, '..');
   const ARCH = ['core-state.js', 'periodo.js', 'nu-calc.js', 'calc-helpers.js', 'cuenta-efectos.js'].map(f => path.join(RAIZ, 'js', 'core', f))
     .concat(['nu.js', 'cuentas.js'].map(f => path.join(RAIZ, 'js', 'modules', f)));
-  const espejo = (id, fuente, monto, parte, extra = {}) => ({ id, tipo: 'entrada', fuente, monto, fecha: '2026-10-20', desc: parte === 'extra' ? 'Extra de pago — Ana' : 'Abono de deuda — Ana',
-    clase: parte === 'extra' ? 'ingreso' : 'neutro', _abonoId: 'a1', _parteAbono: parte, _secundario: true, _origenSeccion: 'Prestado · Me deben', ...extra });
-  const cargar = movimientos => { const app = loadApp(ARCH, { permissive: true }); app.S.movimientos = movimientos; return app; };
+  // M-11: ya no hay espejos. Cada parte es una pata del libro con la misma ref (el id del abono); el historial las suma por cuenta.
+  const parte = (app, cuenta, monto, desc, clase) => {
+    app.moverEnCuenta({ cuenta, flujo: 'entrada', monto, fecha: '2026-10-20', desc, origen: 'Prestado · Me deben', origenLibro: app._origenLibroTest, ref: 'a1' });
+    if (clase === 'ingreso') app.S.movimientos.push({ id: 'i' + monto, tipo: 'entrada', fuente: '', monto, fecha: '2026-10-20', desc, clase: 'ingreso', _prestadoDirectamente: true, _esExtraIngreso: true, _secundario: true });
+  };
+  const cargar = (...partes) => {
+    const app = loadApp(ARCH, { permissive: true });
+    app._origenLibroTest = app.Libro.origen('prestado');
+    app.S.movimientos = [];
+    ['nequi', 'efectivo'].forEach(id => { if (!app.S.cuentas.some(c => c.id === id)) app.S.cuentas.push({ id, tipo: 'banco', nombre: id, saldo: 0 }); });
+    partes.forEach(([cuenta, monto, desc, clase]) => parte(app, cuenta, monto, desc, clase));
+    return app;
+  };
+  const ABONO = 'Abono de deuda — Ana', EXTRA = 'Extra de pago — Ana';
 
   test('abono y extra a la misma cuenta: una sola fila por el total', () => {
-    const app = cargar([espejo('m1', 'cuenta:nequi', 50000, 'abono'), espejo('m2', 'cuenta:nequi', 5000, 'extra')]);
+    const app = cargar(['cuenta:nequi', 50000, ABONO], ['cuenta:nequi', 5000, EXTRA, 'ingreso']);
     const filas = Array.from(app.getMovimientosCuenta('cuenta:nequi'));
     assert.equal(filas.length, 1);
     assert.equal(filas[0].monto, 55000);
-    assert.equal(filas[0]._movimientoId, 'm1');
+    assert.equal(filas[0]._movimientoId, 'a1');
     assert.equal(filas[0]._secundario, true, 'se sigue borrando desde el préstamo, no desde la cuenta');
   });
 
   test('a cuentas distintas: una fila por cuenta, cada una con la otra en «otras cuentas»', () => {
-    const app = cargar([espejo('m1', 'cuenta:nequi', 50000, 'abono'), espejo('m2', 'cuenta:efectivo', 5000, 'extra')]);
+    const app = cargar(['cuenta:nequi', 50000, ABONO], ['cuenta:efectivo', 5000, EXTRA, 'ingreso']);
     const nequi = Array.from(app.getMovimientosCuenta('cuenta:nequi')), efectivo = Array.from(app.getMovimientosCuenta('cuenta:efectivo'));
     assert.equal(nequi.length, 1); assert.equal(efectivo.length, 1);
     assert.equal(nequi[0].monto, 50000); assert.equal(efectivo[0].monto, 5000);
@@ -2216,15 +2227,16 @@ describe('cuentas-abono-con-extra', () => {
     assert.deepEqual(JSON.parse(JSON.stringify(efectivo[0]._otrasCuentas)), [{ fuente: 'cuenta:nequi', monto: 50000 }]);
   });
 
-  test('un abono sin extra, y un extra ajeno al abono, no se tocan', () => {
-    const app = cargar([espejo('m1', 'cuenta:nequi', 50000, 'abono'), { id: 'm9', tipo: 'entrada', fuente: 'cuenta:nequi', monto: 7000, fecha: '2026-10-21', desc: 'Ingreso' }]);
+  test('un abono sin extra, y un ingreso ajeno al abono, no se tocan', () => {
+    const app = cargar(['cuenta:nequi', 50000, ABONO]);
+    app.S.movimientos.push({ id: 'm9', tipo: 'entrada', fuente: 'cuenta:nequi', monto: 7000, fecha: '2026-10-21', desc: 'Ingreso' });
     const filas = Array.from(app.getMovimientosCuenta('cuenta:nequi'));
     assert.equal(filas.length, 2);
     assert.deepEqual(filas.map(f => f.monto).sort((a, b) => a - b), [7000, 50000]);
   });
 
   test('los ingresos del mes siguen contando solo el extra (el abono no es plata nueva)', () => {
-    const app = cargar([espejo('m1', 'cuenta:nequi', 50000, 'abono'), espejo('m2', 'cuenta:nequi', 5000, 'extra')]);
+    const app = cargar(['cuenta:nequi', 50000, ABONO], ['cuenta:nequi', 5000, EXTRA, 'ingreso']);
     assert.equal(Array.from(app.entradasIngresoReal()).reduce((a, m) => a + m.monto, 0), 5000);
   });
 });

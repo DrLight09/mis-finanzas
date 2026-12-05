@@ -36,7 +36,7 @@ import { html, raw } from '../core/html-tag.js';
 import { Personas } from '../core/personas-core.js';
 import { Events } from '../core/events.js';
 import { medirPatrimonioParaHistorial, purgarEfectoEnHistorial } from '../core/patrimonio.js';
-import { borrarMovimientoEspejo, registrarMovimientoEspejo } from '../core/cuenta-efectos.js';
+import { entrarEnCuenta } from '../core/cuenta-efectos.js';
 import { PersonaPicker } from './personas.js';
 import { Ui } from '../core/ui.js';
 import { tcRecalcular } from './tarjetas-credito.js';
@@ -748,10 +748,9 @@ export async function _borrarSpotifyHistorial(i,h){
     (h.pendienteHistorial||[]).forEach(abono=>{
       if(abono.destino)descontarFuente(abono.destino,abono.monto||0,_origenLibroSpotify(h.id,true));
     });
-    // Revertir el EXTRA (si dio de más): sale de su cuenta y se quita su movimiento espejo.
+    // Revertir el EXTRA (si dio de más): sale de su cuenta (su fila en el historial sale sola del libro).
     if((h.extra||0)>0&&h.extraFuente){
-      descontarFuente(h.extraFuente,h.extra,_origenLibroSpotify(h.id,true));
-      if(h.extraMovimientoId)borrarMovimientoEspejo(h.extraFuente,h.extraMovimientoId);
+      descontarFuente(h.extraFuente,h.extra,_origenLibroSpotify(h._movimientoSecId||h.id,true));
     }
     // Si este cobro estaba saldando deuda de un ciclo ya cerrado (_pagoIdCierre), devolver
     // esa plata al pendiente congelado de ese pago — si el pago referenciado ya no existe
@@ -1133,17 +1132,17 @@ export function confirmarSpotifyDestino(){
   }
   // Extra: queda colgado del ÚLTIMO registro que acaba de nacer de este cobro (si hubo
   // "pago atrasado" son dos registros; el extra no pertenece a ningún período). La plata
-  // entra a la cuenta elegida y deja un movimiento espejo visible en su historial,
-  // marcado como ingreso extra (_esExtraIngreso) y protegido contra borrado directo.
+  // entra a la cuenta elegida y deja una fila propia en su historial (la describe el libro,
+  // protegida contra borrado directo). Cuenta como ingreso por el historial de Spotify.
   if(extraSpotify>0){
     const ultimoRegistro=S.spotify.historial[S.spotify.historial.length-1];
     if(ultimoRegistro){
       ultimoRegistro.extra=extraSpotify;
       if(extraFuenteSpotify){
-        sumarFuente(extraFuenteSpotify,extraSpotify,_origenLibroSpotify(ultimoRegistro.id));
+        // Ref propia (no la del cobro): así el extra es su fila en la cuenta y no se suma a la del cobro. El ingreso lo cuenta Periodo desde el historial (h.extra).
+        const refExtra=entrarEnCuenta({cuenta:extraFuenteSpotify,monto:extraSpotify,fecha:fechaCobro,desc:'Extra de Spotify · '+nombreActual,origen:'Spotify',origenLibro:_origenLibroSpotify});
         ultimoRegistro.extraFuente=extraFuenteSpotify;
-        const movimientoId=registrarMovimientoEspejo({cuenta:extraFuenteSpotify,flujo:'entrada',monto:extraSpotify,fecha:fechaCobro,desc:'Extra de Spotify · '+nombreActual,origen:'Spotify',clase:'ingreso',extra:{_esExtraIngreso:true}});
-        if(movimientoId)ultimoRegistro.extraMovimientoId=movimientoId;
+        if(refExtra)ultimoRegistro._movimientoSecId=refExtra;
       }
     }
   }

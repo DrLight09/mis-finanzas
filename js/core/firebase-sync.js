@@ -11,6 +11,18 @@
 // garantía de orden frente a ningún <script defer>. Ver
 // changelog/infraestructura-seguridad.md.
 import { waitFor } from './wait-for.js';
+import { S, getCatsFijo, getCatsVar, poblarCatSelect } from './estado.js';
+import { Events } from './events.js';
+import { dialogo, toast } from './dialogos.js';
+import { raw } from './html-tag.js';
+import { load, save } from './persistencia.js';
+import { snapshotPatrimonio } from './patrimonio.js';
+import { mesActual } from './ingresos.js';
+import { Periodo } from './periodo.js';
+import { refresh } from './refresh.js';
+import { applyModulos } from './modulos-activos.js';
+import { Loader } from './lazy-loader.js';
+import { _initEventListeners } from './eventos-base.js';
 import { codificarPayload, decodificarPayload } from './payload-codec.js';
 import { fusionarEstados } from './fusion.js';
 import { validarEstado } from './validar-estado.js';
@@ -42,7 +54,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
   // JSON del último guardado real; si el nuevo payload es idéntico, se
   // aborta antes del `setDoc` — no se gasta escritura de Firestore ni se
   // dispara el toast en otras pestañas/dispositivos.
-  let _saveTimer = null;
+  let _temporizadorGuardadoNube = null;
   // _savePromise/_saveResolve: FIX — _firebaseSaveToCloud() era
   // "fire and forget": no había forma de saber, desde afuera, si el
   // guardado con debounce realmente terminó en un setDoc() exitoso, en
@@ -470,12 +482,12 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
     // desde Firestore. Evita sobreescribir la nube con datos vacíos
     // si la app se reinicia abruptamente antes de terminar de cargar.
     if(!window._dataLoaded) return Promise.resolve({ok:false, reason:'not-loaded'});
-    clearTimeout(_saveTimer);
+    clearTimeout(_temporizadorGuardadoNube);
     setSyncStatus('syncing', 'Guardando…');
     if(!_savePromise){
       _savePromise = new Promise((resolve) => { _saveResolve = resolve; });
     }
-    _saveTimer = window._firebaseSaveTimer = setTimeout(_ejecutarGuardado, 1500);
+    _temporizadorGuardadoNube = window._firebaseSaveTimer = setTimeout(_ejecutarGuardado, 1500);
     return _savePromise;
   };
 
@@ -489,7 +501,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
   // _dataLoaded (modo lectura) igual que el resto.
   window._firebaseFlushSave = function() {
     if(!window._dataLoaded || !_savePromise) return Promise.resolve({ok:true, reason:'nothing-pending'});
-    clearTimeout(_saveTimer);
+    clearTimeout(_temporizadorGuardadoNube);
     const pendiente = _savePromise;
     _ejecutarGuardado(); // toma _saveResolve y resuelve la misma promesa compartida
     return pendiente;

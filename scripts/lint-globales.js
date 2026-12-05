@@ -40,7 +40,11 @@ for (const f of new Set(todos)) {
   for (const m of t.matchAll(/Object\.assign\(\s*window\s*,\s*\{([^}]*)\}/g)) for (const k of m[1].matchAll(/([A-Za-z_$][\w$]*)\s*[:,]/g)) enWindow.add(k[1]);
 }
 
-const mapa = []; let out = PRELUDIO, linea = 1 + PRELUDIO.split('\n').length - 1;
+// Lógica pura que importa firebase-sync pero que no va en main.js (también la usa Node): se unirían sus nombres privados con los del resto y chocarían,
+// así que aquí solo se declaran sus exportaciones, para que `no-undef` sepa que existen.
+const PURAS = ['js/core/payload-codec.js', 'js/core/fusion.js', 'js/core/validar-estado.js', 'js/core/respaldos.js'];
+const nombresPuros = PURAS.flatMap(f => [...leer(f).matchAll(/^export\s+(?:async\s+)?(?:function\s*\*?|class|const|let|var)\s+([A-Za-z_$][\w$]*)/gm)].map(m => m[1]));
+const mapa = []; let out = PRELUDIO + 'var ' + [...new Set(nombresPuros)].join(', ') + ';\nvoid [' + [...new Set(nombresPuros)].join(', ') + '];\n', linea = 1 + out.split('\n').length - 1;
 for (const f of archivos) { const t = aClasico(leer(f)) + '\n'; mapa.push([linea, f]); out += t; linea += t.split('\n').length - 1; }
 const dirLint = path.join(raiz, '.lint');
 fs.mkdirSync(dirLint, { recursive: true });

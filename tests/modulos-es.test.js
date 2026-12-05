@@ -16,7 +16,9 @@ const html = leer('index.html').replace(/<!--[\s\S]*?-->/g, '');
 const clasicos = [...html.matchAll(/<script(?![^>]*type="module")[^>]*src="(js\/[^"]+)"/g)].map(m => m[1]);
 const lazy = (() => { const g = leer('js/core/lazy-loader.js').match(/const GROUPS = (\{[\s\S]*?\n  \});/)[1]; return [...new Set([...g.matchAll(/'(js\/[a-z/-]+\.js)'/g)].map(m => m[1]))]; })();
 const GRUPO = (() => { const g = {}; for (const m of leer('js/core/lazy-loader.js').matchAll(/(\w+): \[([^\]]*)\]/g)) for (const f of m[2].matchAll(/'(js\/[^']+)'/g)) g[f[1]] = m[1]; return g; })();
-const ES_DE_FUERA = ['js/core/firebase-init.js', 'js/core/firebase-sync.js', 'js/core/pin-bio.js', 'js/core/payload-codec.js', 'js/core/fusion.js', 'js/core/validar-estado.js', 'js/core/respaldos.js'];
+const ES_DE_FUERA = ['js/core/firebase-init.js'];
+// Lógica pura que no es de la app (también la carga Node o solo la importa firebase-sync): no va en main.js, la arrastra quien la importa.
+const DEPENDENCIAS_PURAS = ['js/core/payload-codec.js', 'js/core/fusion.js', 'js/core/validar-estado.js', 'js/core/respaldos.js'];
 const LOGICA = ['js/core/umbrales.js', 'js/core/reglas.js', 'js/core/salud.js', 'js/core/plan-deudas.js'];
 const modulosApp = [...ordenMain, ...lazy.filter(f => !ordenMain.includes(f))];
 const exportados = f => new Set([...leer(f).matchAll(/^export\s+(?:async\s+)?(?:function\s*\*?|class|const|let|var)\s+([A-Za-z_$][\w$]*)/gm)].map(m => m[1]));
@@ -48,7 +50,7 @@ describe('módulos ES: js/main.js y el orden de carga', () => {
     assert.equal(new Set(ordenMain).size, ordenMain.length, 'archivo repetido en main.js');
   });
   test('todo archivo de js/core y js/modules está en main.js, en un grupo lazy o es un módulo de fuera de la app', () => {
-    const conocidos = new Set([...ordenMain, ...lazy, ...ES_DE_FUERA]);
+    const conocidos = new Set([...ordenMain, ...lazy, ...ES_DE_FUERA, ...DEPENDENCIAS_PURAS]);
     for (const carpeta of ['js/core', 'js/modules']) for (const n of fs.readdirSync(path.join(raiz, carpeta)).filter(x => x.endsWith('.js'))) assert.ok(conocidos.has(carpeta + '/' + n), carpeta + '/' + n + ' no se carga desde ningún sitio');
   });
 });
@@ -77,6 +79,7 @@ describe('módulos ES: los imports', () => {
         if (GRUPO[de] === 'cierre') assert.equal(GRUPO[f], 'cierre', `${f} importa ${de}, del grupo cierre, que solo se carga con ensure('cierre')`);
         continue;
       }
+      if (DEPENDENCIAS_PURAS.includes(de)) continue;
       assert.ok(pos[de] !== undefined, `${f} importa ${de}, que no está en main.js`);
       if (pos[f] !== undefined) assert.ok(pos[de] < pos[f], `${f} importa ${de}, que carga DESPUÉS: crearía un ciclo o cambiaría el orden. Usa el puente global (nombre suelto).`);
     }

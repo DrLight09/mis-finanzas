@@ -8,6 +8,8 @@
 // carga como `type="module" async`, sin garantía de orden frente a ningún
 // <script defer>. Ver changelog/infraestructura-seguridad.md.
 import { waitFor } from './wait-for.js';
+import { Events } from './events.js';
+import { dialogo, toast } from './dialogos.js';
 // El hook a refresh() ya no es un wrap de window.refresh: se registra con Refresh.registrar() (js/core/refresh.js), esperando a que exista.
 
 /* ================================================================

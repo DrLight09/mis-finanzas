@@ -33,6 +33,13 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-04 — Arranque: firebase-sync y pin-bio entran por main.js
+
+`firebase-sync.js` y `pin-bio.js` eran `<script type="module" async>` sueltos en `index.html`: su orden frente a `main.js` no estaba garantizado y por eso usaban nombres «sueltos» y `waitFor`. Ahora los importa `main.js` al final (con todo el núcleo ya evaluado) y usan `import` explícito para lo que necesitan (Events, S, toast, dialogo, load, save, refresh, applyModulos, Loader, etc.). `firebase-init.js` sigue aparte y asíncrono (carga el SDK de Firebase; no depende de la app). `payload-codec`, `fusion`, `validar-estado` y `respaldos` (lógica pura que también usa Node) no van en `main.js`: las arrastra `firebase-sync`. Referencias sueltas entre archivos: 110 → 28 (8 nombres; 17 hacia módulos lazy a propósito). Se renombró la variable privada `_saveTimer` de firebase-sync a `_temporizadorGuardadoNube` (chocaba con la de utilidades-ui al unir los archivos en el lint). `scripts/lint-globales.js` declara las exportaciones de esas cuatro dependencias puras.
+
+- Probado: 1385 pruebas, lint (0 errores), tipos, humo, humo Wrapped, navegador (axe), teclado, saldos, 56 escenarios, y un arranque real en Chromium (fuente y `dist/` minificado): `_firebaseSaveToCloud`, `pedirPinAntesDe`, `_firebaseSignOut` y `_abrirEliminarCuenta` quedan definidos y sin errores de consola.
+- NO probado: Firebase real (sesión, login, sync), celular real, iOS, GitHub Pages. Cambia el orden de arranque: pruébalo primero.
+
 ## 2026-12-04 — M-09 (primer paso): un solo borrado de movimientos para «Me deben» y «Yo debo»
 
 `eliminarMovimientoDeudor` y `eliminarMovimientoMiDeuda` eran dos copias del mismo flujo. Ahora ambas envuelven a `_eliminarMovimientoDeuda(sentido, ...)` en `prestado.js`, con una tabla `_SENTIDO_ELIMINAR` que solo guarda lo que de verdad cambia (qué es «subir la deuda», textos, qué se revierte y adónde se vuelve). Cambios visibles para el usuario: «Yo debo» ahora también muestra aviso de antigüedad dentro del mismo diálogo de confirmación (ya no hay un diálogo aparte), y avisa con un toast al terminar; el toast de «Me deben» dice «Pago eliminado» en vez de «Abono eliminado». Las reversiones (`_revertirMovimientoDeudor` / `_revertirMovimientoMiDeuda`) siguen separadas a propósito.

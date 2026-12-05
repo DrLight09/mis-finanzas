@@ -67,3 +67,5 @@ import './modules/inicio.js';
 import './modules/gastos.js';
 import './core/eventos-base.js';
 import './core/arranque-ui.js';
+import './core/firebase-sync.js'; // sync con Firestore: antes un <script async> aparte (orden no garantizado frente a este archivo); ahora va al final, con todo ya cargado
+import './core/pin-bio.js'; // PIN y huella (misma razón)

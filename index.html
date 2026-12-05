@@ -5076,8 +5076,8 @@
     <!-- SISTEMA DE PERSONAS — libreta central vinculada: Encargos, Préstamos y Spotify comparten la
      misma identidad (js/modules/personas.js; su integración vive dentro de cada módulo). -->
 
-    <script src="https://www.gstatic.com/firebasejs/11.1.0/firebase-app-compat.js" defer></script>
-    <script src="https://www.gstatic.com/firebasejs/11.1.0/firebase-messaging-compat.js" defer></script>
+    <!-- El SDK «compat» de Firebase (app + messaging, ≈ 20 KiB y ≈ 300 ms de CPU en un celular lento) ya NO se carga al arrancar: lo baja
+         notificaciones-push.js solo cuando se activan las notificaciones (Lighthouse 2026-12-05). -->
 
 
 <!-- configuracion.js: ver js/core/lazy-loader.js (Loader.GROUPS.config) -->

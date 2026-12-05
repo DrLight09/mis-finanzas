@@ -33,6 +33,15 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-05 — Arranque: el SDK «compat» de Firebase ya no se baja al abrir la app
+
+Lighthouse (Moto G Power, 4G lenta, 37 puntos): FCP 2,4 s, LCP 7,0 s, TBT 3,3 s. `firebase-app-compat` y `firebase-messaging-compat` (≈ 20 KiB y ≈ 300 ms de CPU) se cargaban con `defer` en cada arranque aunque solo sirven para activar notificaciones. Ahora `notificaciones-push.js` los baja la primera vez que se pulsa «Activar notificaciones» (`_cargarSdkMensajeria`: en orden, una sola vez, y reintenta si la descarga falló). Se quitaron los dos `<script>` de index.html.
+
+Lo que NO es el problema (medido con 4x de CPU y 33 meses de datos): `refresh()` completo ≈ 225 ms; `sheet-teclado.js` ≈ 40 ms (el 1,4 s de Lighthouse es estilo/layout que se le atribuye); la precarga de módulos lazy no genera tareas largas. Lo grande es el SDK modular de Firebase (Firestore + Auth ≈ 2 s de CPU simulada) y que el primer pintado espera al servidor (decisión de diseño: no mostrar saldos de caché que luego cambian; hasta 5 s).
+
+- Probado: 1385 pruebas (2 nuevas), lint, tipos, build, y Chromium: ya no hay `<script>` compat ni `window.firebase` al arrancar.
+- NO probado: activar notificaciones en un celular real, Lighthouse real tras el cambio.
+
 ## 2026-12-05 — M-11 terminado: ya no queda ningún espejo (Yo debo, Me deben, Spotify)
 
 `registrarMovimientoEspejo` y `borrarMovimientoEspejo` se borraron: ningún módulo copia ya sus movimientos en `S.movimientos`. Todo lo que un módulo mueve dentro de una cuenta pasa por `moverEnCuenta` (cuenta-efectos.js; `entrarEnCuenta` es su atajo de entrada), que deja `desc`, `etiqueta` y `fecha` en la pata del libro; el historial de la cuenta lo lee `Libro.filasPropias`.

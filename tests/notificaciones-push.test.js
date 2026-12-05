@@ -147,3 +147,28 @@ describe('notificaciones — activar', () => {
     assert.equal(e2.store.mf_push_ok, undefined, 'la marca vieja se limpia');
   });
 });
+
+describe('notificaciones — el SDK compat se baja solo cuando hace falta', () => {
+  function sinSdk(falla) {
+    const e = entorno({ getToken: async () => 'x' });
+    const cargados = [];
+    delete e.ctx.firebase; delete e.ctx.window.firebase;
+    e.ctx.window = e.ctx; e.ctx.window.firebase = undefined;
+    e.ctx.document.createElement = () => ({ set src(v) { this._s = v; setTimeout(() => (falla && falla(v) ? this.onerror() : (cargados.push(v), this.onload())), 0); } });
+    e.ctx.document.head = { appendChild() {} };
+    return { e, cargados };
+  }
+  test('baja app-compat y después messaging-compat, una sola vez aunque se pida dos veces', async () => {
+    const { e, cargados } = sinSdk();
+    await Promise.all([e.ctx._cargarSdkMensajeria(), e.ctx._cargarSdkMensajeria()]);
+    assert.deepEqual(cargados.map(u => u.split('/').pop()), ['firebase-app-compat.js', 'firebase-messaging-compat.js']);
+  });
+  test('si falla la descarga rechaza, y un reintento posterior vuelve a intentarlo', async () => {
+    let roto = true;
+    const { e, cargados } = sinSdk(() => roto);
+    await assert.rejects(() => e.ctx._cargarSdkMensajeria(), /No se pudo cargar/);
+    roto = false;
+    await e.ctx._cargarSdkMensajeria();
+    assert.equal(cargados.length, 2);
+  });
+});

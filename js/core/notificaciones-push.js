@@ -7,9 +7,8 @@
    SOLO pide permiso, obtiene el token de FCM y lo guarda en
    Firestore. No manda notificaciones por sí mismo.
 
-   Usa el SDK "compat" de Firebase (cargado aparte, ver los dos
-   <script src="https://www.gstatic.com/firebasejs/.../firebase-*-
-   compat.js"> que van justo antes de este archivo en index.html),
+   Usa el SDK "compat" de Firebase (se baja la primera vez que se activan
+   las notificaciones, ver _cargarSdkMensajeria; ya no va en index.html),
    bajo un nombre de app propio ('messaging') para no interferir con
    la instancia modular que ya usan firebase-init.js/firebase-sync.js
    para Firestore/Auth — son dos SDKs de Firebase distintos corriendo
@@ -32,7 +31,7 @@ import { exponerGlobales, exponerVariables } from './puente.js';
 import { toast } from './dialogos.js';
 import { Events } from './events.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _estadoPush, _pushYaActivo, _refrescarEstadoPush, _mensajePushError, _obtenerTokenPush, activarNotificaciones });
+exponerGlobales({ _estadoPush, _pushYaActivo, _refrescarEstadoPush, _mensajePushError, _obtenerTokenPush, _cargarSdkMensajeria, activarNotificaciones });
 
 export const _FCM_CONFIG = {
   apiKey: 'AIzaSyBNGhKxrd6nuUXamRytHEgrv3ggrafr4HU',
@@ -101,6 +100,23 @@ export async function _obtenerTokenPush(messaging, swRegistration) {
   }
 }
 
+// Baja el SDK «compat» (app + messaging) solo cuando hace falta: al arrancar costaba ≈ 20 KiB y ≈ 300 ms de CPU en un celular lento.
+const _SDK_COMPAT = ['firebase-app-compat.js', 'firebase-messaging-compat.js'].map((f) => 'https://www.gstatic.com/firebasejs/11.1.0/' + f);
+let _sdkMensajeria = null;
+export function _cargarSdkMensajeria() {
+  if (window.firebase && window.firebase.messaging) return Promise.resolve();
+  if (!_sdkMensajeria) {
+    const cargar = (src) => new Promise((ok, mal) => {
+      const el = document.createElement('script');
+      el.src = src; el.onload = ok; el.onerror = () => mal(new Error('No se pudo cargar ' + src));
+      document.head.appendChild(el);
+    });
+    // En orden: messaging-compat necesita que app-compat ya esté.
+    _sdkMensajeria = _SDK_COMPAT.reduce((p, src) => p.then(() => cargar(src)), Promise.resolve()).catch((e) => { _sdkMensajeria = null; throw e; });
+  }
+  return _sdkMensajeria;
+}
+
 export let _activandoPush = false;
 export async function activarNotificaciones() {
   if (!('Notification' in window) || !('serviceWorker' in navigator)) {
@@ -133,6 +149,7 @@ export async function activarNotificaciones() {
     }
     if (typeof navigator.onLine === 'boolean' && !navigator.onLine) throw Object.assign(new Error('offline'), { sinConexion: true });
 
+    await _cargarSdkMensajeria();
     const app = firebase.apps.find((a) => a.name === 'messaging') || firebase.initializeApp(_FCM_CONFIG, 'messaging');
     const messaging = firebase.messaging(app);
 

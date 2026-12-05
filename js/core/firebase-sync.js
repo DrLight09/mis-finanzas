@@ -606,6 +606,8 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
     if(!window._firebaseUser || !window._firebase) return;
     const {db, doc, onSnapshot} = window._firebase;
     const docRef = doc(db, 'usuarios', window._firebaseUser.uid, 'data', 'finanzas');
+    // Inicio aparece ya, con esqueleto, mientras llega el servidor (ver arranque-ui.js).
+    if(typeof window.mostrarEsqueletoInicio === 'function') window.mostrarEsqueletoInicio();
 
     // Cancelar listener anterior si existía (ej: re-login)
     if(_unsubscribeSnapshot) { _unsubscribeSnapshot(); _unsubscribeSnapshot = null; }
@@ -967,6 +969,8 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
   // valores por defecto, así que nada se guarda hasta que el servidor confirme
   // (ver _cargaConfiable). Si el listener murió por error, hay que recargar.
   function _finishFirstLoad(confiable) {
+    window._primerPintadoHecho = true;
+    if(typeof window.terminarEsqueletoInicio === 'function') window.terminarEsqueletoInicio();
     document.getElementById('fb-loading-screen').style.display = 'none';
     // PROTECCIÓN: marcar que los datos ya se cargaron correctamente.
     // _firebaseSaveToCloud no guardará nada hasta que esta bandera esté activa.

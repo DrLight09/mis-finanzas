@@ -41,6 +41,30 @@ import { Ui } from './ui.js';
     }
   })();
 
+  // ── Esqueleto de Inicio mientras llega el servidor ──
+  // La pantalla de carga se quita pronto y Inicio se ve con marcadores de posición donde irán los datos.
+  // La app queda inerte (sin toques ni foco) hasta que el servidor confirme: nunca se muestran ni se editan datos sin confirmar.
+  function mostrarEsqueletoInicio(intentos) {
+    const app = document.querySelector('.app');
+    const pantalla = document.getElementById('fb-loading-screen');
+    if (!app || !pantalla || document.body.classList.contains('cargando-datos')) return;
+    // Si los estilos aún no llegan, la app está oculta: se reintenta (máx. ~5 s) y la pantalla de carga sigue ahí.
+    if (getComputedStyle(app).display === 'none' && (intentos || 0) < 50) {
+      setTimeout(() => mostrarEsqueletoInicio((intentos || 0) + 1), 100);
+      return;
+    }
+    if (window._dataLoaded || window._primerPintadoHecho) return;
+    document.body.classList.add('cargando-datos');
+    app.setAttribute('inert', '');
+    pantalla.style.display = 'none';
+  }
+  function terminarEsqueletoInicio() {
+    document.body.classList.remove('cargando-datos');
+    const app = document.querySelector('.app');
+    if (app) app.removeAttribute('inert');
+  }
+  exponerGlobales({ mostrarEsqueletoInicio, terminarEsqueletoInicio });
+
   // ── Accesibilidad: role="main" y aria-label de las pantallas ──
   const main = document.getElementById('scrollArea');
   if (main && !main.getAttribute('role')) main.setAttribute('role', 'main');

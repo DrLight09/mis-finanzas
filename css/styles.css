@@ -356,14 +356,11 @@ input.movs-search-input:focus{border-color:var(--accent);}
 .fb-loading-ring{position:absolute;inset:-5px;border-radius:25px;border:2.5px solid transparent;border-top-color:var(--accent);border-right-color:rgba(200,240,96,.25);animation:fbSpin .9s linear infinite;}
 @keyframes fbSpin{to{transform:rotate(360deg);}}
 .fb-loading-text{font-size:13px;color:var(--text3);font-family:'DM Mono',monospace;letter-spacing:.4px;}
-.esqueleto-carga{width:100%;max-width:340px;margin-top:30px;display:flex;flex-direction:column;gap:10px;}
-.esqueleto-carga-fila{display:flex;gap:10px;}
-.esqueleto-carga-fila .esqueleto-carga-bloque{flex:1;height:64px;}
-.esqueleto-carga-bloque{border-radius:16px;background:linear-gradient(100deg,var(--bg3) 30%,var(--bg4) 50%,var(--bg3) 70%);background-size:300% 100%;animation:fbEsqueleto 1.4s ease-in-out infinite;}
-.esqueleto-carga-hero{height:112px;}
-.esqueleto-carga-linea{height:44px;border-radius:12px;}
-@keyframes fbEsqueleto{from{background-position:100% 0;}to{background-position:0 0;}}
-@media (prefers-reduced-motion:reduce){.esqueleto-carga-bloque{animation:none;}}
+.fb-loading-dots{display:inline-flex;gap:5px;margin-top:16px;}
+.fb-loading-dots span{width:5px;height:5px;border-radius:50%;background:var(--accent);opacity:.25;animation:fbDot 1.2s ease-in-out infinite;}
+.fb-loading-dots span:nth-child(2){animation-delay:.2s;}
+.fb-loading-dots span:nth-child(3){animation-delay:.4s;}
+@keyframes fbDot{0%,80%,100%{opacity:.2;transform:scale(.8);}40%{opacity:1;transform:scale(1);}}
 /* User chip en config */
 .fb-user-chip{display:flex;align-items:center;gap:12px;padding:14px 0;
   border-bottom:1px solid var(--border);}
@@ -2524,3 +2521,11 @@ button.inicio-pilar-accion{cursor:pointer;}
 button.busqueda-item{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;}
 button.busqueda-item:focus-visible,.busqueda-ver-mas:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
 .busqueda-ver-mas{display:block;width:100%;margin:2px 0 10px;padding:9px;background:none;border:1px dashed var(--border);border-radius:var(--radius-sm);color:var(--text2);font:inherit;font-size:12px;cursor:pointer;}
+
+/* Esqueleto de Inicio mientras llega el servidor (js/core/arranque-ui.js) */
+@keyframes brillo-esqueleto{0%{background-position:200% 0}100%{background-position:-200% 0}}
+body.cargando-datos #screen-inicio :is(.hero-amount,.stat-value,.row-amount){color:transparent;border-radius:6px;background:linear-gradient(90deg,var(--bg3) 25%,var(--bg4) 50%,var(--bg3) 75%);background-size:200% 100%;animation:brillo-esqueleto 1.4s linear infinite;}
+body.cargando-datos #screen-inicio :is(#hero-formula,#hero-estado){visibility:hidden;}
+body.cargando-datos #screen-inicio :is(#health-score-card,#proyeccion-card){background:linear-gradient(90deg,var(--bg2) 25%,var(--bg3) 50%,var(--bg2) 75%);background-size:200% 100%;animation:brillo-esqueleto 1.4s linear infinite;}
+body.cargando-datos #screen-inicio :is(#health-score-card,#proyeccion-card)>*{visibility:hidden;}
+@media (prefers-reduced-motion:reduce){body.cargando-datos #screen-inicio *{animation:none;}}

@@ -33,11 +33,21 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
-## 2026-12-05 — Arranque: esqueleto de carga en vez de los tres puntos
+## 2026-12-05 — subir.sh: ya no repite lo que ya pasó, y reintenta solo
 
-Mientras llega el dato del servidor, la pantalla de carga muestra bloques grises que imitan Inicio (una tarjeta grande, dos medianas, tres filas) con un brillo suave, y el logo con «Cargando Mis Finanzas». Nunca muestra cifras: los saldos se ven solo cuando llegó el servidor (decisión de Sebas: no pintar la caché para que un número no cambie después). Sin movimiento con `prefers-reduced-motion`. Clases `esqueleto-carga*` (el prefijo `fb-` está en la lista de abreviados); se quitó `fb-loading-dots` y el trinquete de CSS se actualizó.
+Problema: en una PC lenta las pruebas en navegador fallan a veces por lentitud, y al repetir `subir.sh` todo corría de nuevo desde cero (hasta 6 intentos). Ahora (subir.sh es local, no entra al repositorio):
+- **Memoria de pasos aprobados:** cada paso (y cada archivo de test en modo en fila) que pasa se guarda con una huella de los archivos (sin mapa-codigo.md) en `node_modules/.cache/subir-verificado/`. Si repites sin cambiar nada, solo se corre lo que faltaba. `VERIFICAR_DESDE_CERO=1` la ignora; se guardan las 5 huellas más recientes.
+- **Reintento automático** de cada paso de navegador (2 veces), de los tests (1) y de cada archivo de test en modo en fila (1).
+- **Más paciencia en el navegador** (scripts/lib/navegador.js): 60 s por acción y para arrancar la app (antes 30 s y 20 s; `ESPERA_MS=120000` para más), y el buscador 45 s/20 s.
 
-- Probado: 1385 pruebas, lint, build y captura real en Chromium móvil. NO probado: celular real; no mejora el número de Lighthouse (solo la sensación de espera).
+- Probado: lógica de memoria y reintento con un paso de mentira (falla 2 veces, pasa a la 3.ª, se omite en la 2.ª pasada, huella nueva al cambiar un archivo), `bash -n`, 1385 pruebas, smoke, buscador, archivar. NO probado: subir.sh completo en tu PC con Git Bash (aquí no hay repositorio con remoto).
+
+## 2026-12-05 — Arranque: Inicio con esqueleto mientras llega el servidor
+
+La pantalla de carga se quita en cuanto la app está lista para pintar y se ve Inicio con bloques grises brillantes donde irán las cifras (patrimonio, disponible, prestado, CDTs, fijos, variables, salud y proyección). Nunca se muestran números sin confirmar: la app queda inerte (`inert`) hasta que el servidor responde, y entonces el esqueleto se quita y se pinta con datos reales (decisión de Sebas: sin caché primero). Reemplaza el intento de esqueleto dentro de la pantalla de carga (fase21).
+
+- Código: `mostrarEsqueletoInicio`/`terminarEsqueletoInicio` en `js/core/arranque-ui.js`, llamadas desde `_firebaseLoadData` y `_finishFirstLoad`; estilos `body.cargando-datos` en `css/styles.css`; respeta `prefers-reduced-motion`.
+- Probado: 1385 pruebas, lint, tipos, build, captura en Chromium móvil (esqueleto, `inert` y su retiro). NO probado: Firebase real ni celular real (aquí Firebase está simulado).
 
 ## 2026-12-05 — Arranque: el SDK «compat» de Firebase ya no se baja al abrir la app
 

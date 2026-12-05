@@ -28,6 +28,9 @@ async function iniciar() {
 // corren en la página antes que la app (p. ej. un teclado simulado).
 async function abrirEn(browser, url, hoyISO, opciones = {}) {
   const ctx = await browser.newContext({ viewport: { width: 420, height: 2400 }, timezoneId: 'America/Bogota', ...(opciones.contexto || {}) });
+  // Paciencia para PCs lentas: 60 s por acción (antes 30 s) y 60 s para que arranque la app (antes 20 s). ESPERA_MS=120000 la sube más.
+  const ESPERA = Number(process.env.ESPERA_MS) || 60000;
+  ctx.setDefaultTimeout(ESPERA);
   const page = await ctx.newPage();
   for (const s of opciones.initScripts || []) await page.addInitScript(s);
   const errores = [];
@@ -49,7 +52,7 @@ async function abrirEn(browser, url, hoyISO, opciones = {}) {
     }, { t: hoyISO + 'T12:00:00-05:00' });
   }
   await page.goto(url, { waitUntil: 'load' });
-  await page.waitForFunction(() => !!window.__mf || (typeof refresh === 'function' && typeof Salud !== 'undefined'), null, { timeout: 20000 });
+  await page.waitForFunction(() => !!window.__mf || (typeof refresh === 'function' && typeof Salud !== 'undefined'), null, { timeout: ESPERA });
   await page.evaluate(() => { if (window.__mf) Object.assign(window, window.__mf); });
   return { page, errores, cerrar: async () => { await ctx.close(); } };
 }

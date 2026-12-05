@@ -169,14 +169,11 @@
       .fb-loading-ring{position:absolute;inset:-5px;border-radius:25px;border:2.5px solid transparent;border-top-color:var(--accent);border-right-color:rgba(200,240,96,.25);animation:fbSpin .9s linear infinite;}
       @keyframes fbSpin{to{transform:rotate(360deg);}}
       .fb-loading-text{font-size:13px;color:var(--text3);font-family:'DM Mono',monospace;letter-spacing:.4px;}
-      .esqueleto-carga{width:100%;max-width:340px;margin-top:30px;display:flex;flex-direction:column;gap:10px;}
-      .esqueleto-carga-fila{display:flex;gap:10px;}
-      .esqueleto-carga-fila .esqueleto-carga-bloque{flex:1;height:64px;}
-      .esqueleto-carga-bloque{border-radius:16px;background:linear-gradient(100deg,var(--bg3) 30%,var(--bg4) 50%,var(--bg3) 70%);background-size:300% 100%;animation:fbEsqueleto 1.4s ease-in-out infinite;}
-      .esqueleto-carga-hero{height:112px;}
-      .esqueleto-carga-linea{height:44px;border-radius:12px;}
-      @keyframes fbEsqueleto{from{background-position:100% 0;}to{background-position:0 0;}}
-      @media (prefers-reduced-motion:reduce){.esqueleto-carga-bloque{animation:none;}}
+      .fb-loading-dots{display:inline-flex;gap:5px;margin-top:16px;}
+      .fb-loading-dots span{width:5px;height:5px;border-radius:50%;background:var(--accent);opacity:.25;animation:fbDot 1.2s ease-in-out infinite;}
+      .fb-loading-dots span:nth-child(2){animation-delay:.2s;}
+      .fb-loading-dots span:nth-child(3){animation-delay:.4s;}
+      @keyframes fbDot{0%,80%,100%{opacity:.2;transform:scale(.8);}40%{opacity:1;transform:scale(1);}}
       /* ===== TOAST (global, puede dispararse durante el gate de auth) ===== */
       #toast-container{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);left:50%;transform:translateX(-50%);z-index:2147483647;display:flex;flex-direction:column;align-items:center;gap:7px;pointer-events:none;width:calc(100% - 32px);max-width:400px;}
       /* Toast: ícono en un círculo del color del tipo + mensaje. Tipos: ok (verde, éxito o plata que entra), salida (rojo, plata que
@@ -456,12 +453,8 @@
           </svg>
         </div>
         <div class="fb-loading-text" role="status">Cargando Mis Finanzas</div>
-      </div>
-      <!-- Esqueleto de Inicio: solo bloques grises, nunca cifras (los datos reales aparecen cuando llega el servidor). -->
-      <div class="esqueleto-carga" aria-hidden="true">
-        <div class="esqueleto-carga-bloque esqueleto-carga-hero"></div>
-        <div class="esqueleto-carga-fila"><div class="esqueleto-carga-bloque"></div><div class="esqueleto-carga-bloque"></div></div>
-        <div class="esqueleto-carga-bloque esqueleto-carga-linea"></div><div class="esqueleto-carga-bloque esqueleto-carga-linea"></div><div class="esqueleto-carga-bloque esqueleto-carga-linea"></div>
+        <div
+          class="fb-loading-dots"><span></span><span></span><span></span></div>
       </div>
     </div>
 

@@ -20,7 +20,7 @@ const { abrir } = require('./lib/navegador.js');
     const esperarResultados = async (texto) => {
       await sembrar();
       await p.fill('#busqueda-input', texto);
-      try { await p.waitForSelector('button.busqueda-item', { timeout: 15000 }); }
+      try { await p.waitForSelector('button.busqueda-item', { timeout: 45000 }); }
       catch (e) {
         const estado = await p.evaluate(() => ({ abierto: document.getElementById('busqueda-overlay').classList.contains('open'), html: document.getElementById('busqueda-resultados').innerHTML.slice(0, 200), movs: (S.movimientos || []).length }));
         throw new Error('sin resultados para «' + texto + '»: ' + JSON.stringify(estado) + ' · errores: ' + h.errores.join(' | '));
@@ -47,7 +47,7 @@ const { abrir } = require('./lib/navegador.js');
     ok('monto encuentra el préstamo', await p.evaluate(() => window._busquedaResultados.some(r => r.navTipo === 'prestamo_movimiento')));
     await esperarResultados('rifa');
     await p.press('#busqueda-input', 'Enter');
-    await p.waitForFunction(() => document.getElementById('screen-prestamos').classList.contains('active') && /Zulema/.test(document.body.innerText), null, { timeout: 5000 }).catch(() => fallos.push('Enter no abrió el deudor'));
+    await p.waitForFunction(() => document.getElementById('screen-prestamos').classList.contains('active') && /Zulema/.test(document.body.innerText), null, { timeout: 20000 }).catch(() => fallos.push('Enter no abrió el deudor'));
     h.errores.filter(e => /pageerror/.test(e)).forEach(e => fallos.push(e));
   } finally { await h.cerrar(); }
   if (fallos.length) { console.error('✖ buscador — FALLÓ:\n  ' + fallos.join('\n  ')); process.exit(1); }

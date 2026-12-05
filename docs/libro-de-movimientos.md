@@ -110,3 +110,8 @@ S.libro = [{
 | Guardia de las reglas 2 y 3 (nadie escribe `.saldo`; toda llamada de saldo con `origen`) | `tests/libro.test.js` (suite `puerta-unica`) |
 
 **Para cambiar un saldo desde un módulo nuevo:** crea tu registro, llama `sumarFuente`/`descontarFuente` con `{ origen: { modulo: 'tu-modulo', ref: idDelRegistro } }`, y al borrar el registro devuelve el saldo con `rev: true` y el mismo `ref`. No toques `c.saldo`.
+
+
+## Filas propias del historial (M-11, desde 2026-12-05)
+
+Una entrada del libro con `etiqueta` (sección de origen) y `desc` es una **fila propia**: el historial de la cuenta la muestra sin que exista un espejo en `S.movimientos`. `Libro.filasPropias(estado, fuente?)` las agrupa por (`ref`, cuenta), suma sus reversiones y descarta las que quedan en cero; `Libro.filaPropiaPorRef(ref)` dice si una sigue viva. Hoy lo usan **Mesada** e **Ingresos fijos** (`entrarEnCuenta` / `sacarDeCuenta` en `cuenta-efectos.js`); el `ref` es un id nuevo que el registro dueño guarda en `_movimientoSecId`. La fecha de la entrada es la del movimiento (no la de hoy). `Libro.verificarEspejo` da por vivo un `ref` que guarda algún registro en `_movimientoSecId`. Los demás módulos siguen con espejo; la prueba dorada de `tests/secuencias-modulos.test.js` vigila que el historial de cada cuenta coincida con el libro mientras se migran.

@@ -250,7 +250,7 @@ export const Libro = (() => {
   // Contexto de origen para código SÍNCRONO: Libro.conOrigen({modulo, ref, rev}, () => { sumarFuente(...); ... }).
   function conOrigen(origen, fn) { const prev = _ctx; _ctx = origen; try { return fn(); } finally { _ctx = prev; } }
 
-  // Añade una entrada. `o`: { tipo, desc, origen, fecha }. Devuelve su id (o null si la cuenta no tiene saldo en el libro).
+  // Añade una entrada. `o`: { tipo, desc, origen, fecha, etiqueta }. Devuelve su id (o null si la cuenta no tiene saldo en el libro).
   function registrar(cuenta, monto, o, estado) {
     monto = redondearCentavos(monto);
     if (!esCuenta(cuenta) || !monto) return null;
@@ -268,6 +268,7 @@ export const Libro = (() => {
     }
     const registro = { id: _id(), fecha, cuenta, monto, tipo };
     if (o.desc) registro.desc = o.desc;
+    if (o.etiqueta) registro.etiqueta = o.etiqueta; // entrada con fila propia en el historial de la cuenta (ver filasPropias): de qué sección viene
     registro.origen = origenLibro;
     estadoActual.libro.push(registro);
     ix.m.set(cuenta, (ix.m.get(cuenta) || 0) + _cent(monto)); ix.n = estadoActual.libro.length;
@@ -290,6 +291,24 @@ export const Libro = (() => {
     return _arr((estado || S).libro).filter(l => l && esCuenta(l.cuenta) && (l.tipo === 'rendimiento' || l.tipo === 'ajuste' || l.tipo === 'cdt' || l.tipo === 'cierre'));
   }
 
+  // Filas del historial de una cuenta que el LIBRO describe por sí solo (Mesada e Ingresos fijos, M-11): entradas con `etiqueta` y `desc`, agrupadas por
+  // (ref, cuenta) y netas de sus reversiones; si el neto es 0 (se eliminó) no hay fila. Con `fuente` solo las de esa cuenta. Cada fila:
+  // { ref, cuenta, fecha, desc, etiqueta, monto } (monto en pesos, con signo). Ya no existe un espejo en S.movimientos para estas.
+  function filasPropias(estado, fuente) {
+    const grupos = new Map();
+    _arr((estado || S).libro).forEach(l => {
+      const ref = l && l.origen && l.origen.ref;
+      if (!ref || !esCuenta(l.cuenta) || (fuente && l.cuenta !== fuente)) return;
+      const clave = ref + '\u0000' + l.cuenta, g = grupos.get(clave) || { ref, cuenta: l.cuenta, centavos: 0, base: null };
+      g.centavos += _cent(l.monto);
+      if (l.etiqueta && !g.base) g.base = l;
+      grupos.set(clave, g);
+    });
+    return [...grupos.values()].filter(g => g.base && g.centavos !== 0).map(g => ({ ref: g.ref, cuenta: g.cuenta, fecha: g.base.fecha, desc: g.base.desc || '', etiqueta: g.base.etiqueta, monto: g.centavos / 100 }));
+  }
+  // ¿Hay una fila propia viva con ese ref? (para saber si «este movimiento ya se eliminó»)
+  function filaPropiaPorRef(ref, estado) { return filasPropias(estado).find(f => f.ref === ref) || null; }
+
   // Coherencia ESPEJO ↔ LIBRO: cada pata del libro con `origen.ref` cuyo saldo neto por (ref, cuenta) no sea cero tiene que apuntar a un
   // registro que EXISTA en el estado (un `id` o una clave de `pagosGastosFijos`). Si no, alguien borró el registro sin revertir la plata
   // (o el cierre de períodos podó uno y dejó el otro). Una pata revertida (neto 0) no necesita registro. No mira las entradas sin `ref`
@@ -301,6 +320,7 @@ export const Libro = (() => {
       if (Array.isArray(x)) x.forEach(e => recorrer(e, false));
       else if (x && typeof x === 'object') {
         if (typeof x.id === 'string') vivos.add(x.id);
+        if (typeof x._movimientoSecId === 'string') vivos.add(x._movimientoSecId); // fila propia del libro (Mesada, Ingresos fijos): el registro dueño guarda el ref
         Object.keys(x).forEach(k => { if (!esLibro) recorrer(x[k], false); });
       }
     })(Object.assign({}, estadoActual, { libro: [] }));
@@ -343,7 +363,7 @@ export const Libro = (() => {
     });
     return { ok: problemas.size === 0, problemas: [...problemas.values()] };
   }
-  const api = { esCuenta, registrar, simularReversion, origen, conOrigen, verificar, verificarEspejo, entradasVisibles, saldo, hidratar, asegurar, reindexar, estricto: false, TOL };
+  const api = { esCuenta, registrar, simularReversion, filasPropias, filaPropiaPorRef, origen, conOrigen, verificar, verificarEspejo, entradasVisibles, saldo, hidratar, asegurar, reindexar, estricto: false, TOL };
   return api;
 })();
 if (typeof window !== 'undefined') window.Libro = Libro; // los tests lo leen como ctx.Libro

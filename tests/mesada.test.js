@@ -71,9 +71,11 @@ describe('mesada-reglas', () => {
     assert.equal(saldo(ctx, 'cuenta:nequi'), 81000);
     const info = ctx.getMesadaData('papa')['2026-3'];
     assert.deepEqual(Object.keys(info).sort(), ['_movimientoSecId', 'destino', 'fecha', 'monto', 'nota']);
-    const esp = ctx.S.movimientos.find(m => m.id === info._movimientoSecId);
-    assert.ok(esp && esp._secundario && esp._origenSeccion === 'Mesada' && esp.monto === 80000);
-    assert.equal(esp.desc, 'Mesada — Papá · Abr 2026');
+    assert.equal(ctx.S.movimientos.length, 0, 'ya no hay espejo en S.movimientos: la fila la describe el libro (M-11)');
+    const fila = ctx.Libro.filasPropias(ctx.S).find(f => f.ref === info._movimientoSecId);
+    assert.ok(fila && fila.etiqueta === 'Mesada' && fila.monto === 80000 && fila.cuenta === 'cuenta:nequi');
+    assert.equal(fila.desc, 'Mesada — Papá · Abr 2026');
+    assert.equal(fila.fecha, '2026-04-05');
   });
 
   test('registrar — "no especificar / lo gasté": ningún saldo ni espejo, y cuenta como recibido', () => {
@@ -94,7 +96,7 @@ describe('mesada-reglas', () => {
     assert.equal(info.destino, '');
     assert.equal(info.monto, 80000);
     assert.ok(info.splits.every(s => s._movimientoSecId));
-    assert.equal(ctx.S.movimientos.length, 2);
+    assert.equal(ctx.Libro.filasPropias(ctx.S).length, 2);
   });
 
   test('registrar — dividido que excede el monto se rechaza sin tocar nada', () => {

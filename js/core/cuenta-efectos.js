@@ -16,6 +16,9 @@
      borrarMovimientoEspejo(cuenta, id)
         → lo quita; devuelve true si lo encontró y lo quitó.
 
+   M-11 (2026-12-05): `entrarEnCuenta`/`sacarDeCuenta` (Mesada e Ingresos fijos) YA NO crean espejo: la entrada del libro lleva `desc` y `etiqueta` y el
+   historial de la cuenta las lee con Libro.filasPropias(). Los demás módulos (Préstamos, Spotify, Encargos, Alcancía) siguen con espejo hasta migrarlos.
+
    Estas funciones NO tocan saldos: el efecto sobre el saldo sigue siendo
    sumarFuente()/descontarFuente() de js/core/cuentas-fuentes.js. Solo escriben/borran el
    registro del historial.
@@ -88,19 +91,19 @@ export function borrarMovimientoEspejo(cuenta, id) {
   return true;
 }
 
-// Entrar plata a una cuenta dejando su espejo y su entrada del libro. El espejo se crea PRIMERO para que la entrada del libro apunte a su
-// id (regla 8 de docs/libro-de-movimientos.md): el orden queda impuesto aquí y no por la memoria de cada módulo.
-// `origenLibro(ref, rev?)` es la fábrica de origen del módulo (`Libro.origen('modulo')`). Devuelve el id del espejo (null si no hay cuenta rastreable).
+// Entrar plata a una cuenta. Desde M-11 NO deja un espejo en S.movimientos: la entrada del libro lleva la descripción y la sección (`etiqueta`), y
+// el historial de la cuenta la lee de ahí (Libro.filasPropias). `ref` es un id nuevo que el registro dueño guarda (`_movimientoSecId`).
+// `origenLibro(ref, rev?)` es la fábrica de origen del módulo (`Libro.origen('modulo')`). Devuelve el ref (null si no hay cuenta rastreable).
 export function entrarEnCuenta({ cuenta, monto, fecha, desc, origen, origenLibro }) {
   if (!cuenta || !monto) return null;
-  const movimientoId = registrarMovimientoEspejo({ cuenta, flujo: 'entrada', monto, fecha, desc, origen });
-  sumarFuente(cuenta, monto, origenLibro(movimientoId || undefined));
-  return movimientoId;
+  const rastreable = !!_espejoLista(cuenta, 'entrada', false);
+  const ref = rastreable ? uid() : null;
+  sumarFuente(cuenta, monto, { ...origenLibro(ref || undefined), ...(rastreable ? { desc, etiqueta: origen, fecha } : {}) });
+  return ref;
 }
 
-// Inverso de entrarEnCuenta. `descontar: false` solo borra el espejo (el saldo ya se devolvió por otro camino).
+// Inverso de entrarEnCuenta. `descontar: false` no hace nada (solo existía para borrar el espejo, que ya no hay).
 export function sacarDeCuenta({ cuenta, monto, movimientoId, origenLibro, descontar = true }) {
-  if (!cuenta) return;
-  if (descontar) descontarFuente(cuenta, monto, origenLibro(movimientoId, true));
-  borrarMovimientoEspejo(cuenta, movimientoId);
+  if (!cuenta || !descontar) return;
+  descontarFuente(cuenta, monto, origenLibro(movimientoId, true));
 }

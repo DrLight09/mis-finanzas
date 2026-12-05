@@ -804,6 +804,14 @@ export function getMovimientosCuenta(tipo) {
 
   desdeMovimientos();
 
+  // Filas que describe el propio libro (Mesada e Ingresos fijos, M-11): no hay espejo en S.movimientos.
+  Libro.filasPropias(S).filter(f => coincide(f.cuenta)).forEach(f => {
+    movimientos.push({
+      tipo: f.monto >= 0 ? 'ingreso' : 'salida_manual', fecha: f.fecha, desc: f.desc || (f.monto >= 0 ? textoEntrada : textoSalida), monto: f.monto, fuente: f.cuenta, _idx: _idx++,
+      _movimientoId: f.ref, _fuenteOrigen: f.cuenta, _fuenteDestino: '', _origen: f.etiqueta, _otrasCuentas: null, _secundario: true, _origenSeccion: f.etiqueta, _alcanciaOculto: false
+    });
+  });
+
   // Gastos variables pagados desde esta cuenta. Los depósitos a la alcancía se muestran como fila
   // visible con el monto oculto (`_alcanciaOculto`).
   (S.gastosVar || []).forEach(g => {

@@ -514,7 +514,7 @@ export function _movimientoExiste(tipo, id) {
   switch (tipo) {
     case 'transferencia': return (S.transferencias || []).some(t => t.id === id);
     case 'salida_manual': case 'ingreso': case 'apertura': case 'entrada':
-      return (S.movimientos || []).some(m => m.id === id);
+      return (S.movimientos || []).some(m => m.id === id) || !!Libro.filaPropiaPorRef(id);
     case 'gasto': return (S.gastosVar || []).some(g => g.id === id);
     default: return null;
   }
@@ -553,6 +553,7 @@ function _indiceDeDuenos() {
   if (_indiceDuenos) return _indiceDuenos;
   const filas = new Map(), duenoPorId = new Map();
   [...(S.movimientos || []), ...(S.transferencias || [])].forEach(fila => { if (!filas.has(fila.id)) filas.set(fila.id, fila); });
+  Libro.filasPropias(S).forEach(f => { if (!filas.has(f.ref)) filas.set(f.ref, { id: f.ref, _secundario: true, _origenSeccion: f.etiqueta }); }); // Mesada e Ingresos fijos: filas del libro
   const registrar = (ids, dueno) => ids.forEach(id => { if (id && !duenoPorId.has(id)) duenoPorId.set(id, dueno); });
   const idsDelRegistro = (registro) => [registro.id, registro._movimientoSecId, registro._ingresoPerdonId, registro.extra && registro.extra.gastoId,
     ...[...(registro.fuentes || []), ...(registro.destinos || [])].map(parte => parte._movimientoId)];
@@ -610,7 +611,9 @@ export async function _eliminarMovimientoImpl(btn) {
   const fechaItem = item.dataset.movimientoFecha || '';
 
   // Bloquear si es un movimiento secundario (generado automáticamente por otra sección)
+  const filaDelLibro = Libro.filaPropiaPorRef(movimientoId); // Mesada e Ingresos fijos: la fila vive en el libro, no en S.movimientos
   const movimientoObj = (S.movimientos || []).find(x => x.id === movimientoId)
+    || (filaDelLibro ? { id: movimientoId, _secundario: true, _origenSeccion: filaDelLibro.etiqueta } : null)
     || (() => { for (const encargo of (S.encargos||[])) { const m=(encargo.movimientos||[]).find(x=>x.id===movimientoId); if(m) return m; } return null; })()
     || (() => { for (const d of Deudas.lista('favor')) { const m=(d.movimientos||[]).find(x=>x.id===movimientoId); if(m) return m; } return null; })()
     || (S.gastosVar || []).find(x => x.id === movimientoId)

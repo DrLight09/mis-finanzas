@@ -33,6 +33,13 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-05 — M-11 paso 1: Mesada e Ingresos fijos ya no crean espejo en S.movimientos
+
+`entrarEnCuenta` / `sacarDeCuenta` (cuenta-efectos.js), que usan Mesada y los cobros de Ingresos fijos, dejan la descripción (`desc`), la sección (`etiqueta`) y la fecha del movimiento en la propia entrada del libro. El historial de la cuenta (`getMovimientosCuenta`) lee esas filas con `Libro.filasPropias()`; borrar desde la cuenta las encuentra por `Libro.filaPropiaPorRef()` y sigue delegando en Mesada / Ingresos fijos. `Libro.verificarEspejo` acepta como vivo un `ref` que guarda `_movimientoSecId`. Efecto visible: ninguno (misma fila, mismo texto, mismo borrado); `S.movimientos` ya no crece con esas filas y no hay nada que excluir del ingreso. La fecha de la entrada del libro es ahora la del pago (antes: la de hoy), así que la simulación de reversión y el cierre ven el mes correcto.
+
+- Probado: 1385 pruebas (pruebas de Mesada y cobros ahora miran el libro; mutación: si `filasPropias` no netea reversiones fallan 2), prueba dorada de secuencias, lint, tipos, humo, escenarios y coherencia, saldos, navegador, buscador, archivar, humo de cierre; en la app real (Chromium): un pago de Mesada aparece en la cuenta con su texto y etiqueta, tiene dueño para borrarse y el libro cuadra.
+- NO probado: celular real; Firebase real; iOS.
+
 ## 2026-12-05 — M-11 (spike): el historial de cada cuenta ya coincide con el libro
 
 Prueba dorada nueva dentro de `tests/secuencias-modulos.test.js`: tras CADA paso de las secuencias aleatorias que mezclan Préstamos (incluido el abono dividido y vía encargo), Encargos, Alcancía y Mesada, los montos del historial de cada cuenta (`getMovimientosCuenta`, que hoy parte de los espejos de `S.movimientos`) son EXACTAMENTE los del libro netos por registro (`origen.ref`, sin lo revertido). Medido: 1920 de 1920 comparaciones iguales. Con una mutación (que el historial se salte las filas de abono) la prueba falla en las 8 secuencias. Conclusión: en montos el libro ya basta para generar el historial; lo que le falta a las entradas del libro para sustituir a los espejos son los campos de presentación (descripción, etiqueta de origen, grupo, «otras cuentas» en abonos divididos y transferencias, fila oculta de Alcancía) y la protección de borrado desde la cuenta. No se cambió código de la app.

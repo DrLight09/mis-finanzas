@@ -1731,9 +1731,10 @@ test('cobrar a una cuenta: sube el saldo, deja un espejo neutro y el ingreso se 
   const ctx = fresh({ nequi: 1000 });
   const { cobro } = cobrar(ctx, { destino: 'cuenta:nequi', monto: 2000 });
   assert.equal(saldo(ctx, 'nequi'), 3000);
-  const esp = ctx.S.movimientos.find(m => m.id === cobro._movimientoSecId);
-  assert.ok(esp && esp._secundario && esp._origenSeccion === 'Ingreso fijo' && esp.clase === 'neutro');
-  assert.equal(esp.desc, 'Sueldo — cobro de Sep 2026');
+  const fila = ctx.Libro.filasPropias(ctx.S).find(f => f.ref === cobro._movimientoSecId);
+  assert.ok(fila && fila.etiqueta === 'Ingreso fijo' && fila.monto === 2000, 'la fila del historial la describe el libro (M-11), no un espejo');
+  assert.equal(ctx.S.movimientos.length, 0);
+  assert.equal(fila.desc, 'Sueldo — cobro de Sep 2026');
   const ingreso = ingresosDelMes(ctx, '2026-09');
   assert.equal(ingreso.fijos, 2000);
   assert.equal(ingreso.entradas, 0, 'el espejo no se cuenta otra vez como entrada real');
@@ -1757,7 +1758,7 @@ test('dividir entre cuentas reparte el saldo; un total mayor al monto se rechaza
   const bien = cobrar(ctx, { monto: 100, splitMode: true, splits: [{ fuente: 'cuenta:nequi', monto: 60 }, { fuente: 'cuenta:efectivo', monto: 40 }] });
   assert.equal(bien.ok, true);
   assert.deepEqual([saldo(ctx, 'nequi'), saldo(ctx, 'efectivo')], [60, 40]);
-  assert.equal(ctx.S.movimientos.length, 2);
+  assert.equal(ctx.Libro.filasPropias(ctx.S).length, 2);
 });
 
 test('validaciones: ingreso inexistente, monto, mes que cubre', () => {
@@ -1775,6 +1776,8 @@ test('borrar un cobro revierte la cuenta exacta, quita el espejo y deja de conta
   assert.equal(ctx.cobroBorrar('if1', cobro.id), true);
   assert.equal(saldo(ctx, 'nequi'), 1000);
   assert.equal(ctx.S.movimientos.length, 0);
+  assert.equal(ctx.Libro.filasPropias(ctx.S).length, 0, 'sin fila en el historial: se revirtió');
+  assert.equal(ctx.Libro.verificarEspejo(ctx.S).ok, true);
   assert.equal(ingresosDelMes(ctx, '2026-09').total, 0);
   assert.equal(ctx.cobroBorrar('if1', cobro.id), false, 'ya no existe');
 });

@@ -73,7 +73,7 @@ function entorno({ pin = '1234', sesion = true } = {}) {
   const ctx = vm.createContext({ window, document, localStorage, toast: window.toast, dialogo: window.dialogo, navigator: { userAgent: '' }, crypto: crypto.webcrypto, console,
     Date: { now: () => reloj.t }, setTimeout, clearTimeout,
     setInterval: (f, ms) => { const h = setInterval(f, ms); if (h.unref) h.unref(); return h; }, clearInterval });
-  vm.runInContext('const waitFor = () => {}; const hookGlobal = () => {};\n' + FUENTE.replace(/^import .*$/gm, ''), ctx);
+  vm.runInContext('var Events = { registerAll() {} }; var Refresh = { registrar() {} };\n' + FUENTE.replace(/^import .*$/gm, ''), ctx);
   const espera = ms => new Promise(r => setTimeout(r, ms));
   // Tras escribir 4 dígitos el código envía el PIN a los 80 ms y, si es incorrecto, vacía el campo 430 ms después (la sacudida); los dígitos
   // que lleguen antes se descartan. Se espera a esa señal real —el campo vacío o la pantalla cerrada— y no a un tiempo fijo: con 520 ms el

@@ -33,6 +33,13 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-05 — Arranque sin esperas: se quitan los `waitFor` de lo que ya está garantizado
+
+Desde fase14, `firebase-sync.js` y `pin-bio.js` cargan después de todo el núcleo, así que ya no tiene sentido esperar a que existan `Events`, `Refresh`, `_initEventListeners` o `_inyectarPersonaSheets`. Ahora se importan y se usan directo: el registro de eventos `authgate` (que habilita los botones de entrada) y `pin`, el hook de refresco del botón de PIN, `_initEventListeners()` tras autenticar y la inyección de hojas de personas. Se quitan los `waitFor` y las comprobaciones `typeof … === 'function'` correspondientes. Se conserva el de Alcancía (espera datos cargados, que sí son asíncronos) y los temporizadores de red de `firebase-sync` (5 s y 8 s: cubren que el SDK de Firebase no cargue o no haya internet). Se decidió NO pasar el SHA-256 del PIN a WebCrypto: el propio está verificado contra el de Node (incluidos los bordes de bloque), y hacerlo asíncrono obligaría a reescribir cada comprobación de PIN sin ganar seguridad real (4 dígitos son un candado de pantalla).
+
+- Probado: 1385 pruebas (los arneses de PIN ahora simulan `Events` y `Refresh`), lint, tipos, humo, navegador (axe); en Chromium real (fuente y `dist/` minificado): `_authgateReady` verdadero, 0 botones de entrada bloqueados, eventos de PIN registrados, sin errores de consola.
+- NO probado: Firebase real (login, sync), celular real, iOS.
+
 ## 2026-12-05 — Se acaban los cuatro nombres que solo existían por `window.X = …`
 
 `closeMas` es ahora una función exportada de `mas-menu.js` (la importan Alcancía, Tarjetas y Plata comprometida, ya sin `typeof closeMas === 'function'`). `makeSwipeable` se publica como `Gestos.makeSwipeable` (exportado de `sheet-behavior.js`; lo importa Alcancía). `alcanciaEliminarDeposito` llega a `movimientos.js` por `Duenos.alcancia.eliminarDeposito` (Alcancía hace `registrarDueno('alcancia', …)`; sigue también en `window` para Events y las pruebas). `renderWrapped` se registra con `Ui.pantalla` dentro del propio archivo, sin buscarse por nombre. `npm run acoplamiento` ya no lista nombres sin definidor. Se quitó un `else` muerto en el click del menú de Alcancía (el menú «Más» siempre existe).

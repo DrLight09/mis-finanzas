@@ -1294,7 +1294,7 @@ describe('borrar-todo-pin', () => {
   // los dos nombres como no-op. Todo lo demás es el código real; configuracion.js aporta el borrarTodo real.
   const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'pin-'));
   const PIN_BIO = path.join(TMP, 'pin-bio.js');
-  fs.writeFileSync(PIN_BIO, 'function waitFor() {} function hookGlobal() {}\n' + fs.readFileSync(core('pin-bio.js'), 'utf8').replace(/^import .*$/gm, ''));
+  fs.writeFileSync(PIN_BIO, 'var Events = { registerAll() {} }; var Refresh = { registrar() {} };\n' + fs.readFileSync(core('pin-bio.js'), 'utf8').replace(/^import .*$/gm, ''));
 
   function entorno({ nubeOk = true } = {}) {
     const app = loadApp([PIN_BIO, modulo('configuracion.js')], { permissive: true });
@@ -1883,7 +1883,7 @@ describe('pin-confirmar-acciones-destructivas', () => {
   const RAIZ = path.join(__dirname, '..');
   const leer = (...p) => fs.readFileSync(path.join(RAIZ, ...p), 'utf8');
   // pin-bio.js es un módulo ES (import de waitFor/hookGlobal): se evalúa sin los imports, con stubs.
-  const codigoPin = 'const waitFor = () => {}; const hookGlobal = () => {};\n' + leer('js', 'core', 'pin-bio.js').replace(/^import .*$/gm, '');
+  const codigoPin = 'var Events = { registerAll() {} }; var Refresh = { registrar() {} };\n' + leer('js', 'core', 'pin-bio.js').replace(/^import .*$/gm, '');
   const pedir = leerEstado().match(/async function pedirPinAntesDe[\s\S]*?\n}\n/)[0];
 
   function entorno({ pin = '1234', dialogoOk = true } = {}) {

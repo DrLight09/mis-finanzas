@@ -1,14 +1,9 @@
 // Sistema de PIN + biometría (WebAuthn) — extraído de index.html (era
 // <script type="module"> inline). Ver auditoria-tecnica.md #2.
 //
-// import de waitFor (js/core/wait-for.js):
-// reemplaza los dos reintentos manuales con setInterval que tenía este
-// archivo (registro de Events('pin',...) y el hook de refresh(), más
-// abajo). Se usa `import` en vez de asumir un global porque este archivo
-// carga como `type="module" async`, sin garantía de orden frente a ningún
-// <script defer>. Ver changelog/infraestructura-seguridad.md.
-import { waitFor } from './wait-for.js';
+// Lo carga js/main.js al final (con el núcleo ya evaluado): importa lo que usa y no espera a nadie con waitFor ni reintentos.
 import { Events } from './events.js';
+import { Refresh } from './refresh.js';
 import { dialogo, toast } from './dialogos.js';
 // El hook a refresh() ya no es un wrap de window.refresh: se registra con Refresh.registrar() (js/core/refresh.js), esperando a que exista.
 
@@ -539,7 +534,6 @@ import { dialogo, toast } from './dialogos.js';
   // dejó de ser garantía suficiente al pasar este archivo a `async`, porque
   // ya no está asegurado que js/core/events.js (clásico) haya cargado antes.
   function _registrarEventosPin() {
-    if(typeof Events === 'undefined' || typeof Events.registerAll !== 'function') return false;
     Events.registerAll('pin', {
       key: window._pinKey,
       del: window._pinDel,
@@ -551,15 +545,9 @@ import { dialogo, toast } from './dialogos.js';
       bioSetup: window._bioSetup,
       bioDisable: window._bioDisable,
     });
-    return true;
   }
-  // Antes era un setInterval propio (ver changelog/infraestructura-seguridad.md
-  // seguridad, entrada de consolidación de este patrón). _registrarEventosPin
-  // ya hace el registro Y devuelve si tuvo éxito, así que sirve directo como
-  // checkFn — waitFor solo lo vuelve a llamar hasta que dé true.
-  if (!_registrarEventosPin()) {
-    waitFor(_registrarEventosPin, () => {});
-  }
+  // Events se importa de events.js (carga antes que este archivo): se registra de una vez, sin esperas.
+  _registrarEventosPin();
 
   window._pinRenderBtn = _renderBtn;
   function _renderBtn() {
@@ -596,7 +584,6 @@ import { dialogo, toast } from './dialogos.js';
 
   // Hook en refresh para re-renderizar botones cuando se abre Config. _renderBtn()/_renderBioBtn() son idempotentes (solo pintan según el
   // estado actual de PIN/biometría): se llama también una vez ya, sin esperar al próximo refresh() real.
-  // pin-bio.js es un módulo ES async y puede correr antes que js/core/refresh.js: se espera a que exista Refresh.
-  waitFor(() => window.Refresh, () => window.Refresh.registrar('pin-bio-boton', _renderBtn));
+  Refresh.registrar('pin-bio-boton', _renderBtn);
   _renderBtn();
 })();

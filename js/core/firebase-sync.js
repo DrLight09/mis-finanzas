@@ -3,14 +3,7 @@
 // del botón de login — extraído de index.html (era <script type="module">
 // inline). Ver auditoria-tecnica.md #2 y changelog/infraestructura-seguridad.md.
 //
-// import de waitFor (js/core/wait-for.js)):
-// reemplaza los dos reintentos manuales con setInterval/setTimeout que
-// tenía este archivo (_runWhenEventListenersReady y el registro de
-// Events('authgate',...), más abajo). Se usa `import` en vez de asumir un
-// global porque este archivo carga como `type="module" async`, sin
-// garantía de orden frente a ningún <script defer>. Ver
-// changelog/infraestructura-seguridad.md.
-import { waitFor } from './wait-for.js';
+// Lo carga js/main.js al final (con el núcleo ya evaluado): importa lo que usa y no espera a nadie con waitFor ni reintentos.
 import { S, getCatsFijo, getCatsVar, poblarCatSelect } from './estado.js';
 import { Events } from './events.js';
 import { dialogo, toast } from './dialogos.js';
@@ -584,13 +577,10 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
   // se eligió corto a propósito para minimizar el retraso antes de pintar
   // tras resolver auth.
   function _runWhenEventListenersReady() {
-    waitFor(() => typeof _initEventListeners === 'function', () => {
-      _initEventListeners();
-      // FIX: verificarVencimientosCDT (cuentas.js, grupo lazy) sin
-      // guard — mismo problema que _renderTasaHistorialTag arreglado antes:
-      // corre en cada arranque de la app, no solo al visitar Cuentas.
-      window.Ui.emitir('vencimientos-cdt');
-    }, { intervalMs: 20 });
+    // _initEventListeners se importa de eventos-base.js: main.js carga este archivo DESPUÉS, así que ya existe (antes se esperaba con waitFor).
+    _initEventListeners();
+    // Corre en cada arranque de la app, no solo al visitar Cuentas (grupo lazy): por eso es un evento y no una llamada por nombre.
+    window.Ui.emitir('vencimientos-cdt');
   }
 
   // ── Diagnóstico: consultar el log de errores de conexión de Firestore ─────
@@ -1296,7 +1286,6 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
   // para el overlay de eliminar cuenta, y que ya usa pin-bio.js para su
   // propio hook de refresh().
   function _registrarEventosAuthgate() {
-    if(typeof Events === 'undefined' || typeof Events.registerAll !== 'function') return false;
     Events.registerAll('authgate', {
       signIn: window._firebaseSignIn,
       cerrarEliminarCuenta: window._cerrarEliminarCuenta,
@@ -1307,12 +1296,6 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
     window._authgateReady = true;
     clearTimeout(window._authgateReadyTimeout);
     document.querySelectorAll('[data-action^="authgate:"]').forEach(function(b){ b.disabled = false; });
-    return true;
   }
-  // Antes era un setInterval propio (ver changelog/infraestructura-seguridad.md
-  // seguridad, entrada de consolidación de este patrón). _registrarEventosAuthgate
-  // ya hace el registro Y devuelve si tuvo éxito, así que sirve directo como
-  // checkFn — waitFor solo lo vuelve a llamar hasta que dé true.
-  if (!_registrarEventosAuthgate()) {
-    waitFor(_registrarEventosAuthgate, () => {});
-  }
+  // Events se importa de events.js (carga antes que este archivo): se registra de una vez, sin esperas.
+  _registrarEventosAuthgate();

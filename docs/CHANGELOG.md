@@ -33,6 +33,13 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-04 — El aviso exacto de reversión llega a Gastos, Préstamos, Encargos y Mesada
+
+`confirmarSimulacionReversion(ref)` (movimientos.js) es el aviso único: simula en el libro y avisa solo si una cuenta quedaría en negativo. Lo usan el borrado genérico, Gastos, Préstamos (Me deben y Yo debo), Encargos y Mesada (con los ids espejo de cada pago). `Libro.simularReversion` acepta un id o una lista. Si el movimiento ya cae en el aviso por antigüedad, no se pregunta dos veces. Tarjetas, Alcancía y Spotify siguen con su propio chequeo.
+
+- Probado: suite completa (1386), lint, tipos, humo, escenarios, saldos, navegador. Los arneses de `ida-y-vuelta-encargos` y `secuencias-modulos` ahora cargan `movimientos.js`.
+- NO probado: celular real, Firebase real, iOS.
+
 ## 2026-12-04 — Eliminar un movimiento: se simula la reversión en el libro antes de avisar
 
 Antes de eliminar, `Libro.simularReversion(ref)` quita del libro las entradas de ese movimiento y recorre las fechas: si alguna cuenta quedaría en negativo en una fecha en la que hoy no lo está, el aviso dice cuál cuenta, desde cuándo y cuánto. Se aplica en la ruta genérica de `movimientos.js` (transferencias, salidas, ingresos, gastos) además de la protección por antigüedad, que sigue igual por ahora. No cambia datos.

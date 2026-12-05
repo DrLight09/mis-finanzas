@@ -63,7 +63,7 @@ import { FuentesFiltro } from '../core/fuentes-filtro.js';
 import { PersonaPicker, abrirPerfilPersona } from './personas.js';
 import { Ui } from '../core/ui.js';
 import { focusSheetField } from '../core/sheet-teclado.js';
-import { Duenos, registrarDueno } from '../core/movimientos.js';
+import { Duenos, confirmarSimulacionReversion, registrarDueno } from '../core/movimientos.js';
 import { _autoGrupoIdMovimiento } from './prestado.js';
 import { guardarEditarSpotify } from './spotify.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
@@ -2031,7 +2031,9 @@ export async function deleteMovimientoEncargo(encargoId, movimientoId) {
     await avisarMovimientoBloqueado();
     return;
   }
-  const ok = nivel === 'viejo'
+  const sim = nivel === 'viejo' ? { ok: true, avisado: false } : await confirmarSimulacionReversion(movimientoId);
+  if (!sim.ok) return;
+  const ok = sim.avisado ? true : nivel === 'viejo'
     ? await dialogo('Movimiento antiguo', `Este movimiento de ${fmt(movimiento.monto)} ya tiene tiempo y puede estar mezclado con operaciones más recientes de este encargo${movimiento.cuenta ? ' en '+fuenteLabel(movimiento.cuenta) : ''}. Si lo eliminas, se revertirán sus efectos en tus cuentas ahora mismo — no se recalcula el historial completo. ¿Eliminar de todas formas?`, 'Eliminar de todas formas', true)
     : await confirmarEliminar({ titulo: 'Eliminar movimiento', objeto: 'este movimiento del encargo', detalle: 'Se revertirán todos los efectos en tus cuentas.', irreversible: false });
   if (!ok) return;

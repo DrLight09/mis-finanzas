@@ -54,7 +54,7 @@ import { SIN_DATO } from '../core/utilidades-ui.js';
 import { medirPatrimonioParaHistorial, purgarEfectoEnHistorial } from '../core/patrimonio.js';
 import { abrirSelPersona } from './personas.js';
 import { Ui } from '../core/ui.js';
-import { registrarDueno } from '../core/movimientos.js';
+import { confirmarSimulacionReversion, registrarDueno } from '../core/movimientos.js';
 import { _getEncargoSaldoEnCuenta, _getEncargoSaldoPorCuenta, _getEncargoSaldoSinCuenta, getEncargo } from './encargos.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ mesadaNombrePadre, _mesadaAnioDeKey, mesadaCuotaDeKey, mesadaMesVencido, mesadaEstadoMes, mesadaResumenAnio, _mesadaApiEncargos, mesadaDisponibleEncargo, mesadaCuentasDeEncargo, _normTxt, _mesadaNombreCoincide, mesadaEncargosDelParent, _mesadaEntrar, _mesadaSacar, _mesadaCrearSalidaEncargo, _mesadaQuitarSalidaEncargo, _mesadaValidarEncargo, _mesadaAplicarEntrada, mesadaAbonosDe, mesadaRevertirAbono, mesadaRegistrarPago, mesadaAbonarPendiente, mesadaMarcarPendiente, mesadaBorrarPago, mesadaDeshacerAbono, mesadaFuentesDe, mesadaTieneCuentaAfectada, mesadaOperacionesPosteriores, _crearEncargoPicker, renderMesada, _htmlMesDot, clickMesDot, cambiarAnio, _poblarDestinoMesada, mesadaAvisoMesPago, actualizarMesadaPagoAvisoMes, abrirRegistrarMesada, _previewSplit, _previewDisponible, actualizarMesadaPagoPreview, _syncMesadaPagoDebeWrap, _mesadaMostrarError, confirmarMesadaPago, abrirDetalleMesada, eliminarMesadaPago, marcarMesadaComoPendiente, abrirResolverPendiente, actualizarMesadaPagoPendientePreview, confirmarPendienteMesada, deshacerPendienteMesada, _msOn, _msFilaClickeable, _msCablear, getMesadaPersonaId, vincularMesadaPersona, desvincularMesadaPersona });
@@ -841,6 +841,11 @@ export async function eliminarMesadaPago(parent, key) {
       const nombreCuenta = fuentes.length > 1 ? `${fuentes.length} cuentas` : (fuentes.length ? fuenteLabel(fuentes[0]) : 'Encargos');
       if (!await confirmarBorrarMovimientoViejo(nombreCuenta, info.monto || 0, 'baja')) return;
       confirmadoViejo = true;
+    } else {
+      const refs = [info._movimientoSecId, ...((info.splits || []).map(s => s._movimientoSecId))].filter(Boolean);
+      const sim = await confirmarSimulacionReversion(refs);
+      if (!sim.ok) return;
+      confirmadoViejo = sim.avisado;
     }
   }
   // Borrar siempre pide confirmación; si ya se pidió la de «movimiento viejo» (arriba), no se repite.

@@ -97,6 +97,19 @@ exponerGlobales({ registrarDueno, _filaSecundariaTieneDueno, abrirDetalleMovimie
 // _origenLibroMovimiento(ref, rev): al borrar un movimiento desde el feed o el historial de una cuenta, todo lo que se devuelve queda en el libro como reversión de ese movimiento (ref = id borrado). Con rev=true es una reversión (tipo 'reversion', mismo ref que lo que deshace).
 export const _origenLibroMovimiento = Libro.origen('movimientos');
 
+// Aviso exacto previo a eliminar (lo usan todos los puntos de borrado): simula la reversión en el libro y, si alguna cuenta quedaría en negativo
+// en una fecha posterior, dice cuál y desde cuándo. `ref`: id del movimiento (o lista de ids) tal como quedó en `origen.ref` del libro.
+// Devuelve { ok, avisado }: ok=false si el usuario cancela; avisado=true si ya confirmó (así no se pregunta dos veces).
+export async function confirmarSimulacionReversion(ref) {
+  const sim = Libro.simularReversion(ref);
+  if (sim.ok) return { ok: true, avisado: false };
+  const p0 = sim.problemas[0];
+  const si = await dialogo('Descuadraría tu historial',
+    `Si eliminas este movimiento, "${fuenteLabel(p0.cuenta)}" quedaría en ${fmt(p0.saldo)} desde el ${p0.fecha}${sim.problemas.length > 1 ? ` (y ${sim.problemas.length - 1} cuenta(s) más)` : ''}: ese dinero ya se usó en operaciones posteriores.`,
+    'Eliminar de todas formas', true);
+  return { ok: !!si, avisado: !!si };
+}
+
 /* ---- DETALLE DE MOVIMIENTO (sheet) ---- */
 // Abre un sheet con el detalle de un movimiento y el saldo de la cuenta
 // (de la fuente involucrada) antes y después de ese movimiento.
@@ -662,17 +675,10 @@ export async function _eliminarMovimientoImpl(btn) {
   const prot = await Reversibles.proteger(movimientoTipoEl, ref, { fechaItem });
   if (!prot.ok) return;
   let confirmado = prot.confirmado;
-  // Verdad financiera del borrado: si al quitarlo alguna cuenta quedaría en negativo en una fecha posterior, se dice cuál y cuándo.
   if (!confirmado) {
-    const sim = Libro.simularReversion(movimientoId);
-    if (!sim.ok) {
-      const p0 = sim.problemas[0];
-      const si = await dialogo('Descuadraría tu historial',
-        `Si eliminas este movimiento, "${fuenteLabel(p0.cuenta)}" quedaría en ${fmt(p0.saldo)} desde el ${p0.fecha}${sim.problemas.length > 1 ? ` (y ${sim.problemas.length - 1} cuenta(s) más)` : ''}: ese dinero ya se usó en operaciones posteriores.`,
-        'Eliminar de todas formas', true);
-      if (!si) return;
-      confirmado = true;
-    }
+    const sim = await confirmarSimulacionReversion(movimientoId);
+    if (!sim.ok) return;
+    confirmado = sim.avisado;
   }
 
   // Confirmación
@@ -836,4 +842,4 @@ Reversibles.registrar({ tipo: 'gasto', proteccion(g) {
 Ui.hoja('registrar-movimiento', () => { poblarFuente('mov_fuente'); poblarFuente('mov_destino'); }, { key: 'movimientos-fuentes' });
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
-exponerGlobales({ _origenLibroMovimiento, _movimientoEliminando, Duenos });
+exponerGlobales({ _origenLibroMovimiento, confirmarSimulacionReversion, _movimientoEliminando, Duenos });

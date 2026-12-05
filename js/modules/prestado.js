@@ -51,7 +51,7 @@ import { medirPatrimonioParaHistorial, purgarEfectoEnHistorial } from '../core/p
 import { FuentesFiltro } from '../core/fuentes-filtro.js';
 import { Formulario } from '../core/formulario.js';
 import { closeSheet, openSheet, showScreen } from '../core/navegacion.js';
-import { Duenos, abrirDetalleMovimiento, registrarDueno } from '../core/movimientos.js';
+import { Duenos, abrirDetalleMovimiento, confirmarSimulacionReversion, registrarDueno } from '../core/movimientos.js';
 import { mostrarAlertaFuente } from '../core/formularios-ui.js';
 import { Ui } from '../core/ui.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
@@ -846,6 +846,7 @@ export async function eliminarMovimientoDeudor(deudorId, movimientoId, opts) {
       await avisarMovimientoBloqueado();
       return;
     }
+    if (nivel === 'reciente' && !(await confirmarSimulacionReversion(m.id)).ok) return;
   }
   const esPrestamo = m.tipo === 'prestamo';
   const esPerdon = !esPrestamo && !!m._perdon;
@@ -2312,6 +2313,7 @@ export async function eliminarMovimientoMiDeuda(deudaId, movimientoId, opts) {
       await avisarMovimientoBloqueado();
       return;
     }
+    if (nivel === 'reciente' && !(await confirmarSimulacionReversion(m.id)).ok) return;
     if (nivel === 'viejo') {
       const cuentas = _deudaCuentasDe(m);
       const nombreCuenta = cuentas.length > 1 ? `${cuentas.length} cuentas` : (cuentas.length ? fuenteLabel(cuentas[0]) : (m._perdon ? 'tus ingresos' : 'tus gastos'));

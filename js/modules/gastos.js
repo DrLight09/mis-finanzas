@@ -99,7 +99,7 @@ import { Ui } from '../core/ui.js';
 import { closeSheet, openSheet } from '../core/navegacion.js';
 import { mostrarAlertaFuente } from '../core/formularios-ui.js';
 import { calcImpactoCompra } from './inicio.js';
-import { Duenos } from '../core/movimientos.js';
+import { Duenos, confirmarSimulacionReversion } from '../core/movimientos.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ mostrarMasGastos, actualizarGastoVariableSplitPreview, switchGastoTab, actualizarGastoVariableImpacto, toggleCompraGrande, abrirNuevoGastoVar, _gastoFijoPoblar, _bienPoblar, abrirSheetBien, abrirEditarBien, guardarBien, eliminarBien, abrirNuevoGastoFijo, abrirEditarGastoFijo, renderMesFiltros, setMesFiltro, _gastoVariableDiaLabel, renderGastosVar, addGastoVar, deleteGastoVar, renderGastosFijos, addGastoFijo, deleteGastoFijo, abrirPagarGastoFijo, pgfActualizarSaldo, confirmarPagarGastoFijo });
 
@@ -597,7 +597,12 @@ export async function deleteGastoVar(id) {
   // 'viejo' (mismo patrón que eliminarMovimiento() en movimientos.js).
   const prot = await Reversibles.proteger('gasto', g);
   if (!prot.ok) return;
-  const confirmado = prot.confirmado;
+  let confirmado = prot.confirmado;
+  if (!confirmado && g) {
+    const sim = await confirmarSimulacionReversion(g.id);
+    if (!sim.ok) return;
+    confirmado = sim.avisado;
+  }
   if (!confirmado) {
     const ok = await confirmarEliminar({ titulo: 'Eliminar gasto', objeto: 'este gasto' });
     if (!ok) return;

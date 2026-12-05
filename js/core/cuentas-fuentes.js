@@ -320,21 +320,22 @@ export const Libro = (() => {
     });
     return { ok: huerfanas.length === 0, huerfanas };
   }
-  // Simula eliminar un movimiento: quita del libro TODAS las entradas con ese `origen.ref` (aplicación y reversiones juntas, que netean cero
+  // Simula eliminar un movimiento (`ref` o lista de refs): quita del libro TODAS las entradas con ese `origen.ref` (aplicación y reversiones juntas, que netean cero
   // sobre el estado final) y recorre el libro por fecha. Devuelve las cuentas que, con la reversión, quedarían en NEGATIVO en alguna fecha
   // en la que hoy no lo están: { ok, problemas: [{ cuenta, fecha, saldo }] } (primera fecha problemática por cuenta, saldo en pesos).
   // Es la verdad financiera del borrado: si ninguna cuenta se descuadra en el tiempo, borrar es seguro sin importar la antigüedad.
   function simularReversion(ref, estado) {
     const libro = _arr((estado || S).libro);
-    if (!ref) return { ok: true, problemas: [] };
+    const refs = new Set([].concat(ref).filter(Boolean));
+    if (!refs.size) return { ok: true, problemas: [] };
     const afectadas = new Set();
-    libro.forEach(l => { if (l && l.origen && l.origen.ref === ref && esCuenta(l.cuenta)) afectadas.add(l.cuenta); });
+    libro.forEach(l => { if (l && l.origen && refs.has(l.origen.ref) && esCuenta(l.cuenta)) afectadas.add(l.cuenta); });
     if (!afectadas.size) return { ok: true, problemas: [] };
     const filas = libro.map((l, i) => ({ l, i })).filter(x => x.l && afectadas.has(x.l.cuenta));
     filas.sort((a, b) => (String(a.l.fecha) < String(b.l.fecha) ? -1 : String(a.l.fecha) > String(b.l.fecha) ? 1 : a.i - b.i));
     const antes = new Map(), despues = new Map(), problemas = new Map();
     filas.forEach(({ l }) => {
-      const quitada = l.origen && l.origen.ref === ref, c = l.cuenta, m = _cent(l.monto);
+      const quitada = !!(l.origen && refs.has(l.origen.ref)), c = l.cuenta, m = _cent(l.monto);
       antes.set(c, (antes.get(c) || 0) + m);
       if (!quitada) despues.set(c, (despues.get(c) || 0) + m);
       // Con la reversión el saldo solo importa donde no era ya negativo: un saldo que ya estaba mal no se le imputa a este borrado.

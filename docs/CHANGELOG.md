@@ -33,6 +33,13 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-05 — M-11 (spike): el historial de cada cuenta ya coincide con el libro
+
+Prueba dorada nueva dentro de `tests/secuencias-modulos.test.js`: tras CADA paso de las secuencias aleatorias que mezclan Préstamos (incluido el abono dividido y vía encargo), Encargos, Alcancía y Mesada, los montos del historial de cada cuenta (`getMovimientosCuenta`, que hoy parte de los espejos de `S.movimientos`) son EXACTAMENTE los del libro netos por registro (`origen.ref`, sin lo revertido). Medido: 1920 de 1920 comparaciones iguales. Con una mutación (que el historial se salte las filas de abono) la prueba falla en las 8 secuencias. Conclusión: en montos el libro ya basta para generar el historial; lo que le falta a las entradas del libro para sustituir a los espejos son los campos de presentación (descripción, etiqueta de origen, grupo, «otras cuentas» en abonos divididos y transferencias, fila oculta de Alcancía) y la protección de borrado desde la cuenta. No se cambió código de la app.
+
+- Probado: 1385 pruebas, lint.
+- NO probado: nada de la app cambió; no hay nada que probar en el celular.
+
 ## 2026-12-05 — Arranque sin esperas: se quitan los `waitFor` de lo que ya está garantizado
 
 Desde fase14, `firebase-sync.js` y `pin-bio.js` cargan después de todo el núcleo, así que ya no tiene sentido esperar a que existan `Events`, `Refresh`, `_initEventListeners` o `_inyectarPersonaSheets`. Ahora se importan y se usan directo: el registro de eventos `authgate` (que habilita los botones de entrada) y `pin`, el hook de refresco del botón de PIN, `_initEventListeners()` tras autenticar y la inyección de hojas de personas. Se quitan los `waitFor` y las comprobaciones `typeof … === 'function'` correspondientes. Se conserva el de Alcancía (espera datos cargados, que sí son asíncronos) y los temporizadores de red de `firebase-sync` (5 s y 8 s: cubren que el SDK de Firebase no cargue o no haya internet). Se decidió NO pasar el SHA-256 del PIN a WebCrypto: el propio está verificado contra el de Node (incluidos los bordes de bloque), y hacerlo asíncrono obligaría a reescribir cada comprobación de PIN sin ganar seguridad real (4 dígitos son un candado de pantalla).

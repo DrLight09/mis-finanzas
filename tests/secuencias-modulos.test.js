@@ -60,6 +60,16 @@ async function correrSecuencia(semilla, pasos) {
   const revisar = (paso, que) => {
     assert.deepEqual(saldosApp(app), modelo, `semilla ${semilla}, paso ${paso} (${que}): el saldo no coincide con el modelo`);
     assert.equal(app.Libro.verificar(app.S).ok, true, `semilla ${semilla}, paso ${paso} (${que}): el libro no cuadra con los saldos`);
+    // M-11 (spike): el historial de cada cuenta (getMovimientosCuenta, que parte de los espejos de S.movimientos) tiene EXACTAMENTE los montos que dice el
+    // libro netos por registro (ref): lo que no se revirtió. Es la «prueba dorada» que permitirá generar el historial desde el libro y quitar los espejos.
+    // Se excluye el préstamo de partida del deudor `m0`, armado a mano en entorno() sin pata en el libro.
+    CUENTAS.forEach(f => {
+      const historial = (app.getMovimientosCuenta(f) || []).map(x => Math.round(x.monto * 100)).filter(c => c !== -1000000000).sort((p, q) => p - q);
+      const netos = {};
+      app.S.libro.filter(l => l.cuenta === f && l.origen && l.origen.modulo !== 'test').forEach((l, i) => { const k = l.origen.ref || 'sin-ref-' + i; netos[k] = (netos[k] || 0) + Math.round(l.monto * 100); });
+      const delLibro = Object.values(netos).filter(v => v !== 0).sort((p, q) => p - q);
+      assert.deepEqual(Array.from(historial), delLibro, `semilla ${semilla}, paso ${paso} (${que}): el historial de ${f} no coincide con el libro`);
+    });
     const espejo = app.Libro.verificarEspejo(app.S);
     assert.equal(espejo.ok, true, `semilla ${semilla}, paso ${paso} (${que}): espejo roto ${JSON.stringify(espejo.huerfanas.slice(0, 2))}`);
   };

@@ -1,5 +1,4 @@
 'use strict';
-const { htmlClasico } = require('./support/html-clasico');
 // M8 — Service Worker: precaché atómico por versión, base derivada del scope, un solo aviso, notificationclick enfoca.
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -70,13 +69,13 @@ describe('PRECACHE', () => {
     const m = /\/\/ <PRECACHE>[\s\S]*?const PRECACHE = (\[[\s\S]*?\]);\n\/\/ <\/PRECACHE>/.exec(swSrc);
     assert.ok(m, 'sw.js debe tener el bloque PRECACHE');
     const enSw = JSON.parse(m[1]);
-    assert.deepEqual(enSw, listaPrecache(raiz), 'el PRECACHE de dist/sw.js no coincide con lo desplegable');
-    for (const f of ['./', 'index.html', 'css/styles.css', 'js/core/estado.js', 'js/core/sw-registro.js', 'js/modules/spotify.js', 'manifest.webmanifest']) assert.ok(enSw.includes(f), f);
+    assert.deepEqual(enSw, listaPrecache(dist), 'el PRECACHE de dist/sw.js no coincide con lo desplegable');
+    for (const f of ['./', 'index.html', 'css/styles.css', 'js/main.js', 'js/core/firebase-init.js', 'js/modules/spotify.js', 'manifest.webmanifest']) assert.ok(enSw.includes(f), f);
     assert.ok(!enSw.includes('sw.js'));
   });
   test('todo <script src> de index.html está en el precaché (offline completo)', () => {
-    const html = htmlClasico(fs.readFileSync(path.join(raiz, 'index.html'), 'utf8'));
-    const lista = new Set(listaPrecache(raiz));
+    const html = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, ''); // el grafo de módulos va empaquetado en main.js
+    const lista = new Set(listaPrecache(dist));
     const faltan = [...html.matchAll(/<script[^>]+src="(js\/[^"]+)"/g)].map(m => m[1]).filter(f => !lista.has(f));
     assert.deepEqual(faltan, []);
   });
@@ -91,7 +90,7 @@ describe('ciclo de vida del SW', () => {
     assert.ok(almacenes.get(nombre).has('https://x.github.io/mis-finanzas/index.html'));
     assert.ok(almacenes.get(nombre).has('https://x.github.io/mis-finanzas/'));
     assert.equal(ctx._skip, undefined, 'no se activa solo');
-    const roto = crearSW({ red: { 'https://x.github.io/mis-finanzas/js/core/ui.js': 'falla' } });
+    const roto = crearSW({ red: { 'https://x.github.io/mis-finanzas/js/main.js': 'falla' } });
     await assert.rejects(roto.esperar(roto.eventos.install));
   });
   test('SKIP_WAITING solo por mensaje', () => {
@@ -120,7 +119,7 @@ describe('fetch', () => {
     await s.esperar(s.eventos.install);
     s.ctx.fetch = async () => { throw new Error('no debe ir a la red'); };
     let resp;
-    s.eventos.fetch({ request: get('https://x.github.io/mis-finanzas/js/core/ui.js?v=3'), respondWith: p => { resp = p; } });
+    s.eventos.fetch({ request: get('https://x.github.io/mis-finanzas/js/main.js?v=3'), respondWith: p => { resp = p; } });
     const res = await resp;
     assert.equal(res.cuerpo, 'precache');
   });

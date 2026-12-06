@@ -42,6 +42,14 @@ Problema: en una PC lenta las pruebas en navegador fallan a veces por lentitud, 
 
 - Probado: lógica de memoria y reintento con un paso de mentira (falla 2 veces, pasa a la 3.ª, se omite en la 2.ª pasada, huella nueva al cambiar un archivo), `bash -n`, 1385 pruebas, smoke, buscador, archivar. NO probado: subir.sh completo en tu PC con Git Bash (aquí no hay repositorio con remoto).
 
+## 2026-12-05 — Despliegue: el JS se empaqueta (de ~90 archivos a 18 al arrancar)
+
+`npm run build` ahora empaqueta con esbuild con *code-splitting* en vez de minificar archivo por archivo. Puntos de entrada (los que el navegador pide por URL): `js/main.js`, `js/core/firebase-init.js` y todos los módulos lazy de `Loader.GROUPS` (más `huella.js`, `cierre.js`). Lo compartido va a `js/chunks/chunk-*.js`, y cada módulo existe una sola vez (no se duplica estado). El arranque pasa de ~90 peticiones a GitHub Pages a 18 (main + 17 chunks, ~360 KB sin gzip); los lazy siguen cargando por su nombre de siempre, así que `lazy-loader.js` y el Service Worker no cambian. El repo de trabajo sigue modular: solo cambia `dist/`.
+
+- Motivo: el Lighthouse del 5-dic en 4G lento mostraba ~90 peticiones en cascada. Corrige la decisión anterior de «no empaquetar» (que solo había medido peso, no peticiones). Vite sigue descartado.
+- Pruebas ajustadas: `tests/minificado.test.js` y `tests/sw.test.js` (el PRECACHE se compara contra `dist`, no contra el repo).
+- Probado: 1385 pruebas, lint, build, y contra el `dist` empaquetado en Chromium: navegador (axe), buscador, archivar, 56 escenarios, smoke, smoke:wrapped, smoke:cierre. `saldos` solo contra el código normal (importa archivos sueltos). NO probado: GitHub Pages real, celular real, el Service Worker actualizando una versión vieja en un teléfono con la app ya instalada.
+
 ## 2026-12-05 — Arranque: Inicio con esqueleto mientras llega el servidor
 
 La pantalla de carga se quita en cuanto la app está lista para pintar y se ve Inicio con bloques grises brillantes donde irán las cifras (patrimonio, disponible, prestado, CDTs, fijos, variables, salud y proyección). Nunca se muestran números sin confirmar: la app queda inerte (`inert`) hasta que el servidor responde, y entonces el esqueleto se quita y se pinta con datos reales (decisión de Sebas: sin caché primero). Reemplaza el intento de esqueleto dentro de la pantalla de carga (fase21).

@@ -1,4 +1,4 @@
-// El despliegue minifica cada .js y .css archivo por archivo (scripts/preparar-despliegue.js, esbuild, sin empaquetar).
+// El despliegue empaqueta (esbuild, con code-splitting: entradas main.js, firebase-init.js y los módulos lazy + chunks compartidos) y minifica .js y .css (scripts/preparar-despliegue.js).
 // Aquí se comprueba lo que podría romperse sin que ninguna otra prueba lo vea: que de verdad se minifique, que los mapas existan y NO se
 // precacheen, y que ningún import del dist apunte a un archivo que ya no está.
 'use strict';
@@ -27,7 +27,8 @@ test('el despliegue se arma y el código sale minificado (menos de la mitad del 
 
 test('cada .js del dist trae su mapa y se publica, pero ningún .map entra al precaché del Service Worker', () => {
   const js = listar(path.join(dist, 'js')).filter(f => f.endsWith('.js'));
-  assert.ok(js.length > 50);
+  assert.ok(js.length >= 17 && js.length < 70, 'se esperaban ~17 entradas + chunks, hay ' + js.length);
+  assert.ok(js.some(f => rel(dist, f) === 'js/main.js') && js.some(f => rel(dist, f) === 'js/modules/cuentas.js'), 'faltan entradas');
   for (const f of js) {
     assert.ok(fs.existsSync(f + '.map'), 'falta el mapa de ' + rel(dist, f));
     assert.match(fs.readFileSync(f, 'utf8'), /\/\/# sourceMappingURL=[^\n]+\.js\.map\n?$/, 'sin sourceMappingURL en ' + rel(dist, f));
@@ -48,10 +49,10 @@ test('todo import relativo del dist (estático o import()) apunta a un archivo q
       assert.ok(fs.existsSync(path.resolve(path.dirname(f), m[1])), `${rel(dist, f)} importa ${m[1]} y no existe`);
     }
   }
-  assert.ok(revisados > 100, 'se esperaba revisar muchos imports, se revisaron ' + revisados);
+  assert.ok(revisados > 10, 'se esperaba revisar imports, se revisaron ' + revisados);
 });
 
 test('el código minificado conserva las globales que usa el HTML y las pruebas (las llaves de exponerGlobales no se renombran)', () => {
-  const src = fs.readFileSync(path.join(dist, 'js', 'core', 'persistencia.js'), 'utf8');
+  const src = listar(path.join(dist, 'js')).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(f, 'utf8')).join('\n');
   for (const nombre of ['hidratarEstado', 'conEstadoAislado', 'aplicarMigraciones']) assert.ok(src.includes(nombre + ':'), nombre + ' perdió su nombre al minificar');
 });

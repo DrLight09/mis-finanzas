@@ -42,6 +42,15 @@ Problema: en una PC lenta las pruebas en navegador fallan a veces por lentitud, 
 
 - Probado: lógica de memoria y reintento con un paso de mentira (falla 2 veces, pasa a la 3.ª, se omite en la 2.ª pasada, huella nueva al cambiar un archivo), `bash -n`, 1385 pruebas, smoke, buscador, archivar. NO probado: subir.sh completo en tu PC con Git Bash (aquí no hay repositorio con remoto).
 
+## 2026-12-06 — Firebase empaquetado en el despliegue (a partir del Lighthouse del 12-05)
+
+El SDK de Firebase (`app`, `auth`, `firestore`) ya no se baja de `www.gstatic.com` en producción: `scripts/preparar-despliegue.js` lo resuelve con un plugin de esbuild a la dependencia `firebase` (11.1.0, devDependency fijada; el build falla si la versión de la URL en `firebase-init.js` y la de `package.json` no coinciden). El código fuente sigue importando de la URL, así que local y pruebas no cambian. En `index.html` se quitan los tres `modulepreload` y el `preconnect` a `www.gstatic.com`. Detalle, números del Lighthouse y descartes en `docs/rendimiento-arranque.md`.
+
+- Corregidos textos que decían «no empaqueta / sin bundler» (`preparar-despliegue.js`, `package.json`, `docs/mis-finanzas.md`).
+- Prueba nueva en `tests/minificado.test.js` (sin imports a gstatic, SDK dentro, index sin precargas); el criterio de tamaño excluye `firebase-init.js`.
+- Probado: 1 386 pruebas, `lint`, `tsc`, y contra `dist/`: `navegador` (axe, 12 pantallas y 55 hojas), `buscador`, `archivar`, `smoke`, `smoke:wrapped`, `smoke:cierre`, `escenarios` (56), `teclado`; `saldos` contra el código normal. Chromium real con el `firebase-init.js` verdadero: `_firebase` con `auth` y `db`, sin errores y 0 peticiones a gstatic.
+- NO probado (necesita celular y Firebase reales): inicio de sesión, sincronización, apertura sin conexión tras la instalación, y el efecto en LCP/TBT (medir en incógnito).
+
 ## 2026-12-05 — Despliegue: el JS se empaqueta (de ~90 archivos a 18 al arrancar)
 
 `npm run build` ahora empaqueta con esbuild con *code-splitting* en vez de minificar archivo por archivo. Puntos de entrada (los que el navegador pide por URL): `js/main.js`, `js/core/firebase-init.js` y todos los módulos lazy de `Loader.GROUPS` (más `huella.js`, `cierre.js`). Lo compartido va a `js/chunks/chunk-*.js`, y cada módulo existe una sola vez (no se duplica estado). El arranque pasa de ~90 peticiones a GitHub Pages a 18 (main + 17 chunks, ~360 KB sin gzip); los lazy siguen cargando por su nombre de siempre, así que `lazy-loader.js` y el Service Worker no cambian. El repo de trabajo sigue modular: solo cambia `dist/`.

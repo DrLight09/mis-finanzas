@@ -403,7 +403,6 @@
          Lighthouse además advierte no pasar de 4 preconnects en total; sacar
          este deja lugar para fonts.gstatic.com arriba, que sí mostró ahorro
          estimado real. Ver CHANGELOG.md#arranque. -->
-    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
     <!-- Preconnect a mis-finanzas-z.firebaseapp.com y apis.google.com SACADOS
@@ -414,17 +413,11 @@
          js/core/firebase-init.js usa initializeAuth() sin popupRedirectResolver
          cuando hay una sesión previa (marca mf_auth_hint) y solo lo carga al
          iniciar sesión. Si algún día se vuelve a getAuth() / resolver siempre
-         cargado, volver a agregarlos SIN `crossorigin`. Quedan 5 preconnect:
-         fonts.googleapis.com, fonts.gstatic.com, www.gstatic.com,
-         firestore.googleapis.com e identitytoolkit.googleapis.com. -->
-    <!-- Modulepreload: empieza a descargar el SDK de Firebase en paralelo con el
-         resto del <head>. Con `async` en el <script> de más abajo, esto ya sí
-         adelanta cuándo se ejecuta: sin el modulepreload, el navegador recién
-         empezaría a bajar el SDK cuando el parser llega al <script>, perdiendo
-         parte de la ventaja de que sea async. -->
-    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js">
-    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js">
-    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js">
+         cargado, volver a agregarlos SIN `crossorigin`. Quedan 4 preconnect:
+         fonts.googleapis.com, fonts.gstatic.com, firestore.googleapis.com
+         e identitytoolkit.googleapis.com (www.gstatic.com ya no hace falta: el SDK va empaquetado). -->
+    <!-- El SDK de Firebase NO se precarga del CDN: scripts/preparar-despliegue.js lo empaqueta dentro de js/core/firebase-init.js (mismo
+         origen, sin conexión nueva a www.gstatic.com). Solo el código sin compilar (local, pruebas) lo importa de su URL de gstatic. -->
     <!-- Firebase SDK. `async`: sin esto, al ser type="module" el navegador lo
          trata como defer y NO lo ejecuta hasta terminar de parsear TODO el
          <body> — incluyendo los ~30 <script> clásicos del núcleo/

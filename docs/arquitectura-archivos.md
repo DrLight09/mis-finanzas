@@ -97,3 +97,10 @@ Reglas: toda key es única y registrar otra vez la misma la **reemplaza** (un m�
 `npm run tipos` revisa con TypeScript (sin compilar nada, `noEmit`) los archivos que lista `tsconfig.json`: la lógica pura (`umbrales`, `reglas`, `salud`, `plan-deudas`), `payload-codec`, `fusion`, `validar-estado`, `respaldos`, `fecha`, `wait-for` y `puente`. También corre dentro de `npm test` (`tests/tipos.test.js`), así que lo cubren `subir.sh` y el CI. Lo que esos archivos leen del global sin importarlo se declara en `js/tipos-globales.d.ts`.
 
 Para sumar un archivo: añadirlo a `include` en `tsconfig.json` y corregir lo que avise. Los que dependen de `estado.js` (casi todos los demás) aún no se pueden sumar: leen `S` y decenas de funciones por el puente global, y TypeScript no las ve hasta que sean imports. Los JSDoc (`@param`, `@typedef`) afinan la revisión pero no son obligatorios.
+
+## Decisiones descartadas (no reabrir sin un motivo nuevo)
+
+- **Llevar a cero las referencias sueltas entre módulos y borrar `puente.js`.** `npm run acoplamiento` deja 28 referencias a 8 nombres y todas tienen razón: núcleo hacia módulos lazy (`Huella`, `Loader`: no se pueden importar de forma estática), `configuracion` hacia `Cierre` (lazy a lazy; el grupo `cierre` solo baja con `ensure`) y `salud.js` (lógica pura que también carga Node). `exponerGlobales` además lo usan los arneses de `vm` de las pruebas. El único ciclo real, `cuentas-fuentes` con `nu-calc` y `fuentes-filtro`, exigiría mover `getSaldoFuente` y `opcionesCuenta` (importadas por 14 módulos y 12 archivos de prueba) sin ninguna mejora visible.
+- **Unir los contenedores de datos de deudas en un único `S.deudas` con `sentido`.** Lo que costaba mantener eran las reglas duplicadas (perdón, extra, abonos, borrado con reversión) y eso ya está unificado en un solo motor. Los datos de «Me deben» y «Yo debo» siguen aparte porque sus reglas de protección de borrado y sus tarjetas difieren; juntarlos sumaría `if (sentido)` por todo el código.
+- **Cambiar de bundler, WebCrypto para el PIN, hojas fuera del HTML por rendimiento:** ver `docs/rendimiento-arranque.md`.
+

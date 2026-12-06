@@ -3,9 +3,9 @@
    scripts/preparar-despliegue.js — arma la carpeta que se publica (por defecto dist/) y sella su Service Worker
 
    Qué hace: copia SOLO lo desplegable (index.html, manifest, css/, js/, icons/ — la misma lista que usa sellar-sw.js para la huella) y
-   sw.js a la carpeta destino, minifica ahí cada .js y .css con esbuild (archivo por archivo: no empaqueta, los nombres y el grafo de
-   imports quedan iguales; cada .js sale con su .js.map para leer los errores de producción) y sella `sw.js` (BUILD = huella del
-   contenido ya minificado, PRECACHE = todos esos archivos, sin los .map). El repo no se toca.
+   sw.js a la carpeta destino, empaqueta el JS con esbuild (code-splitting: entradas main.js, firebase-init.js y los módulos lazy, más chunks compartidos; cada
+   .js sale con su .js.map para leer los errores de producción), minifica cada .css y sella `sw.js` (BUILD = huella del contenido
+   ya empaquetado, PRECACHE = todos esos archivos, sin los .map). El repo no se toca.
    Así GitHub Pages publica únicamente la app (no docs/, tests/, scripts/…) y la caché del Service Worker cambia de nombre
    exactamente cuando cambia algún archivo, sin pasos manuales.
 
@@ -52,10 +52,29 @@ const entradas = [...new Set(ENTRADAS)].filter(e => fs.existsSync(path.join(RAIZ
 let bytesAntes = 0, bytesDespues = 0;
 const jsAntes = archivos.filter(f => /\.js$/i.test(f));
 jsAntes.forEach(f => { bytesAntes += fs.statSync(f).size; });
-const paquete = esbuild.buildSync({
+// El SDK de Firebase: el código fuente lo importa de su CDN (así la app corre sin compilar, p. ej. en las pruebas y en local), pero lo que se
+// publica lo lleva DENTRO del paquete, desde la dependencia fijada en package.json (misma versión que dice la URL; se comprueba). Así el
+// arranque no abre una conexión nueva a www.gstatic.com ni espera 3 módulos sin minificar encadenados antes de poder pintar.
+// (esbuild no admite URLs en `alias`: se resuelven con un plugin, que obliga a usar la API asíncrona.)
+const versionFirebase = require('firebase/package.json').version;
+const URL_FIREBASE = new RegExp('^https://www\\.gstatic\\.com/firebasejs/([0-9.]+)/firebase-(app|auth|firestore)\\.js$');
+const pluginFirebase = {
+  name: 'firebase-desde-npm',
+  setup(build) {
+    build.onResolve({ filter: URL_FIREBASE }, (args) => {
+      const [, version, modulo] = args.path.match(URL_FIREBASE);
+      if (version !== versionFirebase) throw new Error(`${args.importer} importa Firebase ${version} del CDN pero package.json fija ${versionFirebase}: súbelas juntas.`);
+      return { path: require.resolve(`firebase/${modulo}`) };
+    });
+  },
+};
+
+(async () => {
+const paquete = await esbuild.build({
   entryPoints: entradas.map(e => path.join(RAIZ, e)), outdir: path.join(destino, 'js'), outbase: path.join(RAIZ, 'js'),
   bundle: true, splitting: true, format: 'esm', target: 'es2022', minify: true, legalComments: 'none', sourcemap: 'external',
   chunkNames: 'chunks/[name]-[hash]', metafile: true, logLevel: 'warning',
+  plugins: [pluginFirebase],
 });
 Object.keys(paquete.metafile.inputs).forEach(i => { // los fuentes ya empaquetados no se publican sueltos
   const r = i.split(path.sep).join('/');
@@ -87,3 +106,4 @@ if (sellar.status !== 0) { console.error('No se pudo sellar sw.js en ' + destino
 const check = spawnSync(process.execPath, [sellador, '--check', destino], { encoding: 'utf8' });
 if (check.status !== 0) { process.stderr.write(check.stderr || ''); console.error('El sw.js de ' + destino + ' no quedó sellado.'); process.exit(1); }
 console.log(`Despliegue listo en ${path.relative(process.cwd(), destino) || '.'}: ${require('./sellar-sw.js').archivosDesplegables(destino).archivos.length + 1} archivos.`);
+})().catch((e) => { console.error(e); process.exit(1); });

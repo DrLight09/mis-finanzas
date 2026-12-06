@@ -1,0 +1,50 @@
+# Rendimiento de arranque
+
+Estado actual de cómo arranca la app, qué se midió en Lighthouse, qué se hizo y qué se descartó (con su motivo). Medir siempre en incógnito y en frío; una auditoría en frío no representa las visitas repetidas, que sirve el Service Worker desde su precaché.
+
+## Cómo se publica el JS
+
+`npm run build` (`scripts/preparar-despliegue.js`) arma `dist/`: empaqueta con esbuild con *code-splitting* (entradas `main.js`, `firebase-init.js` y los módulos lazy; lo compartido va a `js/chunks/`), minifica el CSS y sella el Service Worker. El código fuente no se compila para correr en local ni en las pruebas.
+
+**El SDK de Firebase va dentro del paquete.** `js/core/firebase-init.js` importa `app`, `auth` y `firestore` de su URL de `www.gstatic.com` (así la app corre sin compilar), pero el build las resuelve a la dependencia `firebase` de `package.json` con un plugin de esbuild. La versión de la URL y la de `package.json` deben ser la misma (el build falla si no lo son). Lo que NO se empaqueta: el SDK compat de notificaciones (`notificaciones-push.js`), que se baja del CDN solo al activar los avisos.
+
+## Lighthouse del 2026-12-05 (producción, Moto G Power emulado, 4G lenta, Lighthouse 13.5)
+
+| | Primero | Segundo |
+|---|---|---|
+| Performance | 38 | 41 |
+| FCP | 2,3 s | 2,1 s |
+| LCP | 6,2 s | 7,2 s |
+| TBT | 3 150 ms | 2 880 ms |
+| CLS | 0,008 | 0,044 |
+| Speed Index | | 4,9 s |
+
+La segunda ejecución avisó que la página tardó demasiado y que había datos de IndexedDB (no era incógnito): hay ruido. Lo que muestra de forma consistente:
+
+- **LCP = 4 080 ms de «retraso de pintado»** con 50 ms de servidor. El elemento es el texto real de Inicio, que por decisión no se pinta hasta que el servidor confirma (el esqueleto no cuenta como LCP).
+- **Cadena hasta los datos:** `firebase-init.js` y 3 módulos del SDK en `www.gstatic.com` (conexión nueva, 172 KiB sin minificar), luego `accounts:lookup` (1,8 s) y el canal `Listen` de Firestore (3,0 s). Lo último no se puede acortar desde la app; lo primero sí (ver abajo).
+- **TBT:** el SDK de Firebase es lo más pesado (firestore 1 220 ms y auth 708 ms de evaluación, con CPU 4× más lenta); después, estilos y layout.
+
+## Hecho
+
+- **El SDK sale del CDN y entra al paquete** (`dist/js/core/firebase-init.js`, 158 KB gzip): sin conexión nueva a `gstatic`, sin la cadena de 3 módulos, minificado, y la primera apertura sin conexión ya no depende de que el CDN esté en caché. Se quitaron del `index.html` los tres `modulepreload` y el `preconnect` a `www.gstatic.com` (quedan 4 preconnect, el máximo que recomienda Lighthouse).
+- Verificado en Chromium real contra `dist/`: el SDK inicializa (`window._firebase` con `auth` y `db`), no hay errores de página y no se pide nada a `gstatic.com`. `tests/minificado.test.js` lo vigila.
+- La advertencia de `npm audit` (4 altas, `@grpc/grpc-js` dentro de `firebase`) es del transporte de Node del SDK; esa librería no está en el paquete publicado (comprobado) y `firebase` 11.10.0 tampoco la resuelve, por eso se queda 11.1.0.
+
+## Medido en local (Chromium, CPU 4×, sin red real)
+
+Con un estado grande de los escenarios: `Loader.ensureAll()` 247 ms, `refresh()` 68 ms (el segundo, 22 ms) y quitar el esqueleto con su layout 54 ms. Es decir, el trabajo propio de la app tras recibir los datos es pequeño; lo que domina en el celular es la red y el SDK. Antes de gastar tiempo en el código de la app, medir en el celular real.
+
+## Descartado, y por qué
+
+- **Sacar las 49 hojas del HTML inicial (plantillas por módulo) por rendimiento.** Las hojas cerradas son `display:none` (`.overlay`), así que no entran al layout; ahorraría algo de parseo y nodos, no estilo ni layout. Se haría solo por orden, no por velocidad.
+- **Reservar espacio para el CLS de 0,044.** Ya es «bueno» (< 0,1). Lo causa que «Neto de TC» y la tarjeta de deuda con tarjeta aparezcan sobre «Gastos del mes» al llegar los datos; evitarlo exige reservar una altura que no siempre se usa.
+- **Cache TTL de 10 min.** GitHub Pages no deja cambiar cabeceras; el Service Worker ya sirve cada archivo de su precaché en visitas repetidas.
+- **CSS sin usar (33 KiB).** `styles.css` se usa en todas las pantallas; partirlo por pantalla suma peticiones y complica la carga inicial por menos de lo que cuesta.
+- **Cambiar de bundler (Vite).** Obligaba a mover manifest e iconos, reescribir HTML y cargador lazy, y no se puede probar GitHub Pages; el empaquetado con esbuild ya da lo que se buscaba.
+- **WebCrypto para el PIN.** El SHA propio está probado contra Node; WebCrypto es asíncrono y obligaría a reescribir todas las comprobaciones. Un PIN de 4 dígitos es un candado de pantalla, no seguridad real.
+
+## Siguiente
+
+1. Subir, y medir de nuevo en **incógnito** (celular o emulado) para ver el efecto del SDK empaquetado en LCP y TBT.
+2. Si el LCP sigue dominado por `accounts:lookup` + `Listen`, el margen está en el servidor de Firebase, no en el código: no hay más que ganar sin cambiar la decisión de no mostrar datos sin confirmar.

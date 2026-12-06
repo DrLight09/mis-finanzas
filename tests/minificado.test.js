@@ -19,7 +19,8 @@ const rel = (base, f) => path.relative(base, f).split(path.sep).join('/');
 
 test('el despliegue se arma y el código sale minificado (menos de la mitad del tamaño del fuente)', () => {
   assert.equal(armado.status, 0, armado.stdout + armado.stderr);
-  const peso = (base, ext) => listar(path.join(base, 'js')).filter(f => f.endsWith(ext)).reduce((s, f) => s + fs.statSync(f).size, 0);
+  // firebase-init.js queda fuera de la comparación: en dist lleva dentro el SDK de Firebase (dependencia, no código de la app).
+  const peso = (base, ext) => listar(path.join(base, 'js')).filter(f => f.endsWith(ext) && !f.endsWith('firebase-init.js')).reduce((s, f) => s + fs.statSync(f).size, 0);
   assert.ok(peso(dist, '.js') < peso(raiz, '.js') * 0.55, 'el JS del dist debería pesar menos de ~55 % del fuente');
   const css = f => fs.statSync(path.join(dist, 'css', f)).size < fs.statSync(path.join(raiz, 'css', f)).size;
   assert.ok(css('styles.css') && css('pc.css'), 'el CSS también sale minificado');
@@ -55,4 +56,13 @@ test('todo import relativo del dist (estático o import()) apunta a un archivo q
 test('el código minificado conserva las globales que usa el HTML y las pruebas (las llaves de exponerGlobales no se renombran)', () => {
   const src = listar(path.join(dist, 'js')).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(f, 'utf8')).join('\n');
   for (const nombre of ['hidratarEstado', 'conEstadoAislado', 'aplicarMigraciones']) assert.ok(src.includes(nombre + ':'), nombre + ' perdió su nombre al minificar');
+});
+
+test('el SDK de Firebase va empaquetado en el dist: sin imports al CDN de gstatic ni precargas inútiles en el index', () => {
+  const inicio = fs.readFileSync(path.join(dist, 'js/core/firebase-init.js'), 'utf8');
+  assert.ok(!/www\.gstatic\.com\/firebasejs/.test(inicio), 'firebase-init.js del dist sigue importando Firebase del CDN');
+  assert.ok(fs.statSync(path.join(dist, 'js/core/firebase-init.js')).size > 200 * 1024, 'el SDK no parece estar dentro de firebase-init.js');
+  const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  assert.ok(!/<link[^>]+(modulepreload|preconnect)[^>]+www\.gstatic\.com/.test(html), 'el index precarga o preconecta a www.gstatic.com aunque el SDK ya va dentro');
+  assert.ok(/<script type="module" src="js\/core\/firebase-init\.js" async><\/script>/.test(html), 'el index debe cargar firebase-init.js como módulo async');
 });

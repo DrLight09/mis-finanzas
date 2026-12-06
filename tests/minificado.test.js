@@ -66,3 +66,20 @@ test('el SDK de Firebase va empaquetado en el dist: sin imports al CDN de gstati
   assert.ok(!/<link[^>]+(modulepreload|preconnect)[^>]+www\.gstatic\.com/.test(html), 'el index precarga o preconecta a www.gstatic.com aunque el SDK ya va dentro');
   assert.ok(/<script type="module" src="js\/core\/firebase-init\.js" async><\/script>/.test(html), 'el index debe cargar firebase-init.js como módulo async');
 });
+
+test('el index del dist precarga (modulepreload) todos los trozos que main.js y firebase-init.js importan de forma estática, y nada más', () => {
+  const estaticos = (rutaRel, vistos) => {
+    if (vistos.has(rutaRel)) return;
+    vistos.add(rutaRel);
+    const abs = path.join(dist, rutaRel), src = fs.readFileSync(abs, 'utf8');
+    for (const m of src.matchAll(/(?:\bfrom|\bimport)\s*"(\.{1,2}\/[^"]+\.js)"/g)) estaticos(path.posix.normalize(path.posix.join(path.posix.dirname(rutaRel), m[1])), vistos);
+  };
+  const cierre = new Set();
+  ['js/main.js', 'js/core/firebase-init.js'].forEach(e => estaticos(e, cierre));
+  const esperados = [...cierre].filter(r => r.startsWith('js/chunks/')).sort();
+  const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  const precargados = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map(m => m[1]).sort();
+  assert.ok(esperados.length >= 5, 'no se encontraron chunks de arranque: ¿cambió la forma de los imports?');
+  assert.deepEqual(precargados, esperados, 'las precargas del index no coinciden con los chunks de arranque (sobra o falta alguno)');
+  precargados.forEach(h => assert.ok(fs.existsSync(path.join(dist, h)), 'precarga a un archivo que no existe: ' + h));
+});

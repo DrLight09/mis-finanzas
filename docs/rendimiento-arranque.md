@@ -1,6 +1,6 @@
 # Rendimiento de arranque
 
-Estado actual de cómo arranca la app, qué se midió en Lighthouse, qué se hizo y qué se descartó (con su motivo). Medir siempre en incógnito y en frío; una auditoría en frío no representa las visitas repetidas, que sirve el Service Worker desde su precaché.
+Estado actual de cómo arranca la app, qué se midió en Lighthouse, qué se hizo y qué se descartó (con su motivo). Medir en frío y con varias corridas (mediana); en incógnito no hay sesión y solo se mide la pantalla de login, así que para medir con datos hace falta un perfil limpio (sin extensiones) con la sesión iniciada; una auditoría en frío no representa las visitas repetidas, que sirve el Service Worker desde su precaché.
 
 ## Cómo se publica el JS
 
@@ -25,15 +25,28 @@ La segunda ejecución avisó que la página tardó demasiado y que había datos 
 - **Cadena hasta los datos:** `firebase-init.js` y 3 módulos del SDK en `www.gstatic.com` (conexión nueva, 172 KiB sin minificar), luego `accounts:lookup` (1,8 s) y el canal `Listen` de Firestore (3,0 s). Lo último no se puede acortar desde la app; lo primero sí (ver abajo).
 - **TBT:** el SDK de Firebase es lo más pesado (firestore 1 220 ms y auth 708 ms de evaluación, con CPU 4× más lenta); después, estilos y layout.
 
+## Lighthouse del 2026-12-06 (con el SDK ya empaquetado, con sesión iniciada en una cuenta sin datos)
+
+Performance 50, FCP 2,4 s, LCP 4,5 s, TBT 6 820 ms, CLS 0,001, Speed Index 3,6 s. **Hay que leerlo con cuidado:** el LCP es el texto de la pantalla de carga (`.fb-loading-text`) y en la captura no aparece ninguna petición a Auth ni a Firestore (en la primera sí: `accounts:lookup` a 1,8 s y `Listen` a 3,0 s), aunque había sesión (el propio reporte avisa de datos en IndexedDB). Comprobado en Chromium: con una sesión sembrada, el SDK empaquetado del `dist/` sí pide `accounts:lookup`, `Listen` y `documents:batch`, reconoce al usuario y no da errores; así que no es una regresión de red. Lo más probable es que la captura terminara antes de que esas peticiones salieran, con el hilo principal saturado. Lo que sí confirma:
+
+- El SDK ya no pasa por `gstatic` (cero peticiones de terceros salvo las fuentes) y `firebase-init.js` baja del mismo origen (156 KiB). La cadena crítica bajó de 4 402 ms a 2 494 ms.
+- El TBT empeoró en la tabla, pero esa corrida tiene 5,3 s de tiempo «sin atribuir» y 6,2 s de «Other»: es el propio navegador de esa máquina, no código de la app. Mi traza local con la misma ralentización 4× da 2,1 s de tareas en total, con `main.js` (349 ms) y `firebase-init.js` (211 ms) como lo mayor; estilos y layout suman unos 300 ms, no 4,9 s. Para comparar de verdad hacen falta varias corridas en la misma máquina (mediana de 3, sin extensiones, perfil limpio con sesión iniciada) y confirmar en la pestaña de red que salen `accounts:lookup` y `Listen`. PageSpeed Insights corre en servidores de Google pero no tiene tu sesión: solo mide la pantalla de login.
+- Quedó una cascada `HTML (0,5 s), main.js (1,5 s), 19 trozos (2,5 s)`: los trozos compartidos solo se descubrían cuando `main.js` ya había llegado. Resuelto abajo.
+
 ## Hecho
 
 - **El SDK sale del CDN y entra al paquete** (`dist/js/core/firebase-init.js`, 158 KB gzip): sin conexión nueva a `gstatic`, sin la cadena de 3 módulos, minificado, y la primera apertura sin conexión ya no depende de que el CDN esté en caché. Se quitaron del `index.html` los tres `modulepreload` y el `preconnect` a `www.gstatic.com` (quedan 4 preconnect, el máximo que recomienda Lighthouse).
+- **Precarga de los trozos de arranque** (fase28): el build escribe en el `index.html` de `dist/` un `<link rel="modulepreload">` por cada trozo que `main.js` y `firebase-init.js` importan de forma estática (18 hoy; los módulos lazy no). Se piden en paralelo con `main.js` y se quita un nivel de la cascada. Medido con la misma red simulada (150 ms, 1,6 Mbps, CPU 4×), 4 repeticiones: mediana de 8 461 ms a 7 524 ms hasta tener app y Firebase listos (unos 0,9 s menos); el servidor local no comprime, así que el valor absoluto es mayor que en producción. `tests/minificado.test.js` comprueba que las precargas coincidan exactamente con los imports estáticos.
 - Verificado en Chromium real contra `dist/`: el SDK inicializa (`window._firebase` con `auth` y `db`), no hay errores de página y no se pide nada a `gstatic.com`. `tests/minificado.test.js` lo vigila.
 - La advertencia de `npm audit` (4 altas, `@grpc/grpc-js` dentro de `firebase`) es del transporte de Node del SDK; esa librería no está en el paquete publicado (comprobado) y `firebase` 11.10.0 tampoco la resuelve, por eso se queda 11.1.0.
 
 ## Medido en local (Chromium, CPU 4×, sin red real)
 
 Con un estado grande de los escenarios: `Loader.ensureAll()` 247 ms, `refresh()` 68 ms (el segundo, 22 ms) y quitar el esqueleto con su layout 54 ms. Es decir, el trabajo propio de la app tras recibir los datos es pequeño; lo que domina en el celular es la red y el SDK. Antes de gastar tiempo en el código de la app, medir en el celular real.
+
+## Probado y descartado por no servir
+
+- Evitar la lectura de `innerHeight` que `sheet-teclado.js` hace en cada arranque (argumento de `LOG` evaluado aunque la depuración esté apagada) y no reescribir estilos en las ~50 hojas cerradas de `acomodar()`: sin cambio medible en recálculos de estilo, layouts ni tiempo de script (diferencias dentro del ruido), así que se dejó el código como estaba.
 
 ## Descartado, y por qué
 
@@ -46,5 +59,5 @@ Con un estado grande de los escenarios: `Loader.ensureAll()` 247 ms, `refresh()`
 
 ## Siguiente
 
-1. Subir, y medir de nuevo en **incógnito** (celular o emulado) para ver el efecto del SDK empaquetado en LCP y TBT.
+1. Subir, y medir de nuevo con sesión iniciada (perfil limpio, 3 corridas, mediana) para ver el efecto del SDK empaquetado y de las precargas en LCP y TBT, confirmando en la red que salen `accounts:lookup` y `Listen`.
 2. Si el LCP sigue dominado por `accounts:lookup` + `Listen`, el margen está en el servidor de Firebase, no en el código: no hay más que ganar sin cambiar la decisión de no mostrar datos sin confirmar.

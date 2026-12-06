@@ -42,6 +42,12 @@ Problema: en una PC lenta las pruebas en navegador fallan a veces por lentitud, 
 
 - Probado: lógica de memoria y reintento con un paso de mentira (falla 2 veces, pasa a la 3.ª, se omite en la 2.ª pasada, huella nueva al cambiar un archivo), `bash -n`, 1385 pruebas, smoke, buscador, archivar. NO probado: subir.sh completo en tu PC con Git Bash (aquí no hay repositorio con remoto).
 
+## 2026-12-06 — Precarga de los trozos de arranque
+
+`scripts/preparar-despliegue.js` escribe en el `index.html` de `dist/` un `modulepreload` por cada trozo que `main.js` y `firebase-init.js` importan de forma estática (18). Quita un nivel de la cascada HTML, `main.js`, trozos que mostraba el Lighthouse. Medido en Chromium con red simulada (150 ms, 1,6 Mbps, CPU 4×): mediana de 8 461 ms a 7 524 ms (4 repeticiones). Prueba nueva en `tests/minificado.test.js`.
+
+- Probado: 1 387 pruebas, `lint`, y contra `dist/`: `navegador`, `smoke`, `smoke:cierre`, `teclado`. NO probado en celular real; el Lighthouse del 12-06 (con sesión) no muestra las peticiones de Auth/Firestore y su TBT es ruido de la máquina; con una sesión sembrada el SDK empaquetado sí las hace (ver `docs/rendimiento-arranque.md`).
+
 ## 2026-12-06 — Firebase empaquetado en el despliegue (a partir del Lighthouse del 12-05)
 
 El SDK de Firebase (`app`, `auth`, `firestore`) ya no se baja de `www.gstatic.com` en producción: `scripts/preparar-despliegue.js` lo resuelve con un plugin de esbuild a la dependencia `firebase` (11.1.0, devDependency fijada; el build falla si la versión de la URL en `firebase-init.js` y la de `package.json` no coinciden). El código fuente sigue importando de la URL, así que local y pruebas no cambian. En `index.html` se quitan los tres `modulepreload` y el `preconnect` a `www.gstatic.com`. Detalle, números del Lighthouse y descartes en `docs/rendimiento-arranque.md`.

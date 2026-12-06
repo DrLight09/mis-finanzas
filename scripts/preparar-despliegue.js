@@ -98,6 +98,31 @@ for (const f of archivos) {
 (function sumar(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) sumar(p); else if (/\.(js|css)$/i.test(e.name)) bytesDespues += fs.statSync(p).size; } })(destino);
 console.log(`Empaquetado y minificado: ${(bytesAntes / 1024).toFixed(0)} KB → ${(bytesDespues / 1024).toFixed(0)} KB (${entradas.length} entradas).`);
 
+// Precarga de los trozos de arranque. main.js y firebase-init.js importan una veintena de chunks compartidos; sin ayuda el navegador solo
+// los descubre cuando ya bajó y leyó main.js (HTML → main.js → chunks: un nivel entero de cascada, medido en Lighthouse con 4G lenta).
+// Los nombres llevan hash, así que el `index.html` de dist/ los lista aquí, con el cierre de imports ESTÁTICOS de las dos entradas de arranque
+// (los módulos lazy no: se bajan con import() cuando hacen falta). tests/minificado.test.js comprueba que no falte ninguno.
+{
+  const aAbs = (k) => path.resolve(process.cwd(), k);
+  const salidas = new Map(Object.entries(paquete.metafile.outputs).map(([k, v]) => [aAbs(k), v]));
+  const arranque = ['js/main.js', 'js/core/firebase-init.js'].map(e => path.join(destino, e));
+  const vistos = new Set();
+  const recorrer = (abs) => {
+    const salida = salidas.get(abs);
+    if (!salida || vistos.has(abs)) return;
+    vistos.add(abs);
+    salida.imports.filter(i => i.kind === 'import-statement' && !i.external).forEach(i => recorrer(aAbs(i.path)));
+  };
+  arranque.forEach(recorrer);
+  const precargas = [...vistos].filter(a => !arranque.includes(a)).map(a => path.relative(destino, a).split(path.sep).join('/')).sort();
+  const indice = path.join(destino, 'index.html');
+  const html = fs.readFileSync(indice, 'utf8');
+  if (!html.includes('</head>')) { console.error('index.html no tiene </head>: no se pueden insertar las precargas.'); process.exit(1); }
+  const enlaces = precargas.map(h => `    <link rel="modulepreload" href="${h}">`).join('\n');
+  fs.writeFileSync(indice, html.replace('</head>', `${enlaces}\n</head>`));
+  console.log(`Precarga de arranque: ${precargas.length} trozos en dist/index.html.`);
+}
+
 const sellador = path.join(__dirname, 'sellar-sw.js');
 const sellar = spawnSync(process.execPath, [sellador, destino], { encoding: 'utf8' });
 process.stdout.write(sellar.stdout || ''); process.stderr.write(sellar.stderr || '');

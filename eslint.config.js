@@ -10,7 +10,7 @@ module.exports = [{
     globals: { ...globals.browser, firebase: 'readonly', module: 'readonly', require: 'readonly' },
   },
   rules: {
-    'no-undef': 'error', 'no-redeclare': 'error', 'no-dupe-keys': 'error', 'no-dupe-else-if': 'error',
+    'no-undef': ['error', { typeof: true }], 'no-redeclare': 'error', 'no-dupe-keys': 'error', 'no-dupe-else-if': 'error',
     'no-func-assign': 'error', 'no-const-assign': 'error', 'no-unsafe-finally': 'error',
     'use-isnan': 'error', 'valid-typeof': 'error',
     'no-unreachable': 'warn', 'no-self-assign': 'warn',

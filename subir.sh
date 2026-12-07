@@ -363,6 +363,14 @@ verificar() {
   echo "=== Verificación OK ==="
 }
 
+# Sin .gitignore (o sin la línea de node_modules) `git add -A` prepararía miles de archivos de dependencias: se corta ANTES de verificar.
+if [ ! -f .gitignore ] || ! grep -qE '^/?node_modules/?$' .gitignore; then
+  echo "ATENCIÓN: falta .gitignore en esta carpeta (o no ignora node_modules)."
+  echo "Sin él se subirían miles de archivos de dependencias. Restáuralo (git restore .gitignore) o créalo con"
+  echo "al menos la línea  /node_modules/  y vuelve a ejecutar bash subir.sh. No se hizo nada."
+  exit 1
+fi
+
 if ! verificar; then
   echo
   echo "No se subió nada: corrige lo anterior y vuelve a ejecutar bash subir.sh."
@@ -404,6 +412,18 @@ if git diff --cached --quiet; then
   echo "No hay cambios nuevos que guardar."
   sincronizar_sin_cambios
   exit 0
+fi
+
+# Segunda red de seguridad: aunque .gitignore exista, nunca se suben dependencias ni carpetas generadas, ni una cantidad absurda de archivos
+# (un commit normal toca decenas). SUBIR_FORZAR=1 salta solo el límite de cantidad, nunca las carpetas.
+peligrosos=$(git diff --cached --name-only --diff-filter=A | grep -E '^(node_modules|dist|\.lint)/' || true)
+total_preparados=$(git diff --cached --name-only | wc -l | tr -d ' ')
+if [ -n "$peligrosos" ] || { [ "$total_preparados" -gt 500 ] && [ "${SUBIR_FORZAR:-0}" != "1" ]; }; then
+  echo
+  echo "ATENCIÓN: esto no parece un commit normal ($total_preparados archivos preparados)."
+  [ -n "$peligrosos" ] && { echo "Incluye carpetas que nunca se suben (dependencias o generadas):"; echo "$peligrosos" | head -5 | sed 's/^/  - /'; }
+  echo "Revisa que .gitignore sea el correcto. No se subió nada: el área de preparación se restaura al salir."
+  exit 1
 fi
 
 echo

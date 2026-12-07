@@ -42,6 +42,19 @@ Problema: en una PC lenta las pruebas en navegador fallan a veces por lentitud, 
 
 - Probado: lógica de memoria y reintento con un paso de mentira (falla 2 veces, pasa a la 3.ª, se omite en la 2.ª pasada, huella nueva al cambiar un archivo), `bash -n`, 1385 pruebas, smoke, buscador, archivar. NO probado: subir.sh completo en tu PC con Git Bash (aquí no hay repositorio con remoto).
 
+## 2026-12-06 — ESLint revisa también los nombres dentro de `typeof`
+
+`eslint.config.js`: `no-undef` ahora es `['error', { typeof: true }]`. Antes `typeof Nombre === 'function'` no se revisaba: un nombre mal escrito o renombrado dejaba la función desactivada en silencio (hay unas 200 de estas guardas). Hoy no encontró ninguna rota (0 errores); queda como red para el futuro.
+
+- También se midió si valía la pena eliminar el puente global: quitando todas las llamadas a `exponerGlobales` el JS empaquetado baja solo 341 a 332 KB gzip y `main.js` no cambia, así que se queda (ver `docs/arquitectura-archivos.md`).
+- Probado: `lint` (0 errores) y la suite completa.
+
+## 2026-12-06 — `subir.sh` no deja pasar dependencias
+
+Con el `.gitignore` borrado por accidente, `git add -A` preparó `node_modules` y el commit se creó con miles de archivos. `subir.sh` ahora (1) se detiene antes de verificar si falta `.gitignore` o no ignora `node_modules`, y (2) tras `git add -A` se detiene si lo preparado incluye `node_modules/`, `dist/` o `.lint/`, o más de 500 archivos (`SUBIR_FORZAR=1` salta solo el límite de cantidad, nunca las carpetas); al salir se restaura el área de preparación como en cualquier cancelación. `subir.sh` está en `.gitignore` (es local, no se versiona): hay que copiarlo a mano al repo.
+
+- Probado: las dos guardas aisladas en un repo temporal (sin `.gitignore`: corta; con él: sigue; `node_modules` forzado: corta; commit normal: sigue) y `bash -n`. NO probado: la corrida completa de `subir.sh` (hace push).
+
 ## 2026-12-06 — Precarga de los trozos de arranque
 
 `scripts/preparar-despliegue.js` escribe en el `index.html` de `dist/` un `modulepreload` por cada trozo que `main.js` y `firebase-init.js` importan de forma estática (18). Quita un nivel de la cascada HTML, `main.js`, trozos que mostraba el Lighthouse. Medido en Chromium con red simulada (150 ms, 1,6 Mbps, CPU 4×): mediana de 8 461 ms a 7 524 ms (4 repeticiones). Prueba nueva en `tests/minificado.test.js`.

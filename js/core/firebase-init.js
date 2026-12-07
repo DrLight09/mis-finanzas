@@ -143,7 +143,8 @@
             }, 5000);
           }
         } else {
-          // No logueado — mostrar pantalla de login
+          // No logueado — mostrar pantalla de login (y quitar el PIN adelantado de pin-bio.js si se había abierto por una marca vieja)
+          if (typeof window._pinPrearranqueAbortar === 'function') window._pinPrearranqueAbortar();
           document.getElementById('fb-loading-screen').style.display = 'none';
           document.getElementById('fb-login-screen').style.display = 'flex';
           // El botón "Entrar con Google" arranca disabled (ver el <button> en

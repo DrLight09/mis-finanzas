@@ -1041,16 +1041,35 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
   // (onAuthStateChanged/DOM aún resolviendo) con el botón ya habilitado de
   // antes, un clic ahí repetiría el signIn aunque ya hubiera una sesión
   // activa — por eso el corte por `window._firebaseUser` sigue siendo local.
+  // Entre que el popup de Google termina y onAuthStateChanged fija `_firebaseUser` pueden pasar varios segundos en un celular lento.
+  // En ese rato la promesa de signInWithPopup ya resolvió (Events deja libre el botón) y la pantalla de login seguía visible y tocable:
+  // un segundo toque abría otra ventana de Google. Por eso se bloquea con una marca propia y, desde el primer toque, se muestra la
+  // pantalla de carga en lugar de la de login (si el popup se cancela o falla se vuelve a la de login).
+  let _signInEnCurso = false;
+  function _pantallaIniciandoSesion(activa) {
+    const login = document.getElementById('fb-login-screen'), carga = document.getElementById('fb-loading-screen');
+    if(login) login.style.display = activa ? 'none' : 'flex';
+    if(carga) carga.style.display = activa ? 'flex' : 'none';
+  }
+  function _soltarSignIn() {
+    _signInEnCurso = false;
+    if(!window._firebaseUser) _pantallaIniciandoSesion(false);
+  }
   window._firebaseSignIn = async function() {
     if(!window._firebase) return;
-    if(window._firebaseUser) return; // ya hay sesión — ignora clics durante el parpadeo de la pantalla de login
+    if(window._firebaseUser || _signInEnCurso) return; // ya hay sesión, o un inicio de sesión en marcha: ignora los toques
+    _signInEnCurso = true;
+    _pantallaIniciandoSesion(true);
     const {auth, provider, signInWithPopup, popupResolver} = window._firebase;
     try {
       // popupResolver explícito: si esta carga arrancó sin resolver (ver
       // firebase-init.js, mf_auth_hint), es lo que carga el iframe recién acá.
       await signInWithPopup(auth, provider, popupResolver);
-      // onAuthStateChanged se encarga del resto
+      // onAuthStateChanged se encarga del resto; mientras tanto sigue la pantalla de carga y el bloqueo.
+      // Red de seguridad: si en 20 s no apareció la sesión, se libera todo para poder reintentar.
+      setTimeout(() => { if(!window._firebaseUser) _soltarSignIn(); }, 20000);
     } catch(e) {
+      _soltarSignIn();
       if(e.code !== 'auth/popup-closed-by-user') {
         console.error('Error al iniciar sesión:', e.code, e.message);
         // Mensaje claro para el usuario según el tipo de error — el mensaje crudo de

@@ -42,6 +42,24 @@ Problema: en una PC lenta las pruebas en navegador fallan a veces por lentitud, 
 
 - Probado: lógica de memoria y reintento con un paso de mentira (falla 2 veces, pasa a la 3.ª, se omite en la 2.ª pasada, huella nueva al cambiar un archivo), `bash -n`, 1385 pruebas, smoke, buscador, archivar. NO probado: subir.sh completo en tu PC con Git Bash (aquí no hay repositorio con remoto).
 
+## 2026-12-06 — La huella y el PIN salen antes (arranque adelantado)
+
+Pregunta de uso: la huella tardaba en aparecer. Había dos demoras: un retraso fijo de 400 ms tras abrir la pantalla del PIN, y que esa pantalla (y con ella la huella) solo se abría cuando Firebase terminaba de cargar y restaurar la sesión (segundos en un celular lento).
+
+- **`js/core/pin-bio.js`:** el disparo de la huella pasó de 400 a 50 ms (que el PIN alcance a pintarse). Nuevo arranque adelantado (`_prearrancarPin`): si la última vez hubo sesión (marca `mf_auth_hint`, que ya deja `firebase-init.js`) y hay PIN, la pantalla del PIN y la huella salen al cargar la página, sin esperar a Firebase. No se muestra ningún dato: la app arranca cuando el PIN/huella gana Y Firebase confirma la sesión. Casos cubiertos: desbloquear antes de la confirmación (queda en pantalla de carga y `_pinGate()` lanza la app una sola vez), confirmación antes de desbloquear (la pantalla no se reinicia: se conserva lo escrito y la huella en marcha), y Firebase sin sesión (`_pinPrearranqueAbortar()` quita el PIN y cancela la huella).
+- **`js/core/firebase-init.js`:** en la rama «sin usuario» llama a `window._pinPrearranqueAbortar` si existe.
+- Hallazgo al probar en Chromium real: la pantalla de carga (capa 99999) empieza visible y tapaba al PIN (99998); el arranque adelantado la oculta. Las pruebas ahora parten de la carga visible, como el `index.html`.
+- Pruebas: `tests/sesion-concurrencia.test.js` (14). Probado: 1 401 pruebas, `lint`, `tsc`, `navegador`, `smoke`, `smoke:cierre`, y un recorrido en Chromium real con marca + PIN y sin sesión válida (PIN a los ~0,7 s con la carga oculta; al resolver Firebase queda solo el login, sin errores). NO probado: con Firebase y sesión reales ni en celular (ahí el beneficio es de segundos); en iOS la huella puede exigir un toque del usuario (igual que antes, al ser disparada sin gesto).
+
+## 2026-12-06 — Dos carreras al iniciar: segundo popup de Google y huella pedida tras el PIN
+
+Reportado en uso real. Ambos eran el mismo tipo de error: algo que sigue vivo después de que otra vía ya ganó.
+
+- **Entrar con Google (`js/core/firebase-sync.js`, `_firebaseSignIn`).** Cuando el popup termina, la promesa de `signInWithPopup` ya resolvió (así que el bloqueo por elemento de `Events` suelta el botón) pero `window._firebaseUser` solo se fija en `onAuthStateChanged`, que en un celular lento puede tardar segundos; en ese rato la pantalla de login seguía visible y tocable y un toque más abría otra ventana de Google. Ahora hay una marca propia (`_signInEnCurso`) y, desde el primer toque, se muestra la pantalla de carga en lugar de la de login; si el popup se cierra o falla se vuelve a la de login y se puede reintentar, y si en 20 s no llega la sesión se libera todo.
+- **PIN + huella (`js/core/pin-bio.js`).** La petición WebAuthn (`credentials.get`, 60 s de espera) nunca se cancelaba: al entrar con el PIN el sistema seguía pidiendo la huella ya dentro de la app y, si terminaba, volvía a ejecutar `_alDesbloquear()` y `_launchApp()` (la app se lanzaba dos veces). Ahora la huella usa un `AbortController` (`_cancelarBio`), se cancela al ocultar la pantalla del PIN o abrir otro modo, el disparo automático de los 400 ms también se cancela (antes arrancaba la huella aunque ya se hubiera escrito el PIN antes de que venciera), y `_alDesbloquear` es idempotente (si la pantalla ya no está abierta, no hace nada). Un fallo real de la huella sigue mostrando «Intenta de nuevo»; una cancelación a propósito no.
+- Pruebas nuevas: `tests/sesion-concurrencia.test.js` (8): login (un solo popup, restauración tras cancelar, sin sesión previa) y PIN/huella (PIN con la huella esperando, PIN antes del disparo automático, huella gana, fallo real). Las dos del PIN fallan con el código anterior.
+- Probado: 1 395 pruebas, `lint`, `tsc`, y contra `dist/`: `navegador`, `smoke`, `smoke:cierre`. NO probado en celular real: que el diálogo del sistema de la huella se cierre al abortar depende del navegador (en Chrome Android sí cancela el diálogo; si alguno no lo cierra, su resultado tardío ya se ignora igual).
+
 ## 2026-12-06 — ESLint revisa también los nombres dentro de `typeof`
 
 `eslint.config.js`: `no-undef` ahora es `['error', { typeof: true }]`. Antes `typeof Nombre === 'function'` no se revisaba: un nombre mal escrito o renombrado dejaba la función desactivada en silencio (hay unas 200 de estas guardas). Hoy no encontró ninguna rota (0 errores); queda como red para el futuro.

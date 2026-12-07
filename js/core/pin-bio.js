@@ -33,6 +33,10 @@ import { dialogo, toast } from './dialogos.js';
   let _subBase = 'Mis Finanzas';   // subtítulo normal de la pantalla del PIN (se restaura al terminar un bloqueo)
   let _lockTimer = null;           // cuenta regresiva del bloqueo por intentos
   let _relock = false;             // la pantalla del PIN es un re-bloqueo (la app ya estaba cargada): al desbloquear solo se cierra
+  let _bioCtl = null;              // AbortController de la huella que está esperando (null = ninguna)
+  let _bioTimer = null;            // temporizador del disparo automático de la huella (justo tras abrir la pantalla del PIN)
+  let _prearranque = false;        // la pantalla del PIN se abrió al cargar la página, sin esperar a que Firebase confirme la sesión
+  let _desbloqueadoAntes = false;  // el PIN o la huella ganaron ANTES de que Firebase confirmara la sesión: la app arranca al confirmarla
 
 
   // ── Seguridad del PIN: funciones PURAS (sin DOM ni almacenamiento; las prueba tests/pin-seguridad.test.js) ──
@@ -165,7 +169,7 @@ import { dialogo, toast } from './dialogos.js';
 
   // Autenticar con la credencial guardada.
   // Sin credencial guardada NO se pide nada: un allowCredentials vacío le deja al navegador elegir entre las passkeys del gestor.
-  async function _bioAuthenticate() {
+  async function _bioAuthenticate(signal) {
     const credId = _getCredId();
     if(!credId) throw new Error('sin credencial biométrica');
     const challenge = crypto.getRandomValues(new Uint8Array(32));
@@ -176,12 +180,30 @@ import { dialogo, toast } from './dialogos.js';
       hints: ['client-device'],
       timeout: 60000,
     };
-    await navigator.credentials.get({ publicKey: options });
+    await navigator.credentials.get({ publicKey: options, signal });
     return true;
+  }
+
+  // La huella y el PIN compiten por desbloquear. Cuando gana uno, el otro se CANCELA de verdad: sin esto la petición WebAuthn
+  // (60 s de espera) seguía viva, el sistema pedía la huella ya dentro de la app y, si terminaba, volvía a lanzar la app.
+  function _pantallaPinAbierta(modo) {
+    const pantalla = document.getElementById('pin-screen');
+    return !!(pantalla && pantalla.classList.contains('open') && _pinMode === modo);
+  }
+  function _cancelarBio() {
+    if(_bioTimer) { clearTimeout(_bioTimer); _bioTimer = null; }
+    const ctl = _bioCtl;
+    _bioCtl = null;                       // primero se suelta: el catch de la huella ve que fue cancelada a propósito y no la trata como error
+    if(ctl) { try { ctl.abort(); } catch(e) {} }
+  }
+  function _programarBio() {              // disparo automático de la huella al abrir la pantalla del PIN
+    if(_bioTimer) clearTimeout(_bioTimer);
+    _bioTimer = setTimeout(() => { _bioTimer = null; window._pinBioTrigger(); }, 50);   // 50 ms: que la pantalla del PIN alcance a pintarse antes de la hoja de la huella
   }
 
   // ── UI ───────────────────────────────────────────────────────────
   function _showPin(mode, title, sub) {
+    if(mode !== 'unlock') _cancelarBio();
     _pinMode = mode;
     _pinBuf  = '';
     document.getElementById('pin-title').textContent = title||'Ingresa tu PIN';
@@ -204,6 +226,7 @@ import { dialogo, toast } from './dialogos.js';
     }
   }
   function _hidePin() {
+    _cancelarBio();
     if(_lockTimer) { clearInterval(_lockTimer); _lockTimer = null; }
     document.getElementById('pin-screen').classList.remove('open', 'pin-verificar');
     _setBioState('idle');
@@ -266,9 +289,22 @@ import { dialogo, toast } from './dialogos.js';
   function _bloqueado() { return (_pinMode === 'unlock' || _pinMode === 'verify') && _lockRestanteMs() > 0; }
   // Desbloqueo correcto (PIN o huella): se borran los fallos y, si era un re-bloqueo, la app ya está cargada.
   function _alDesbloquear() {
+    if(!_pantallaPinAbierta('unlock')) return;   // ya se desbloqueó (por el PIN o por la huella): no repetir ni lanzar la app dos veces
+    _cancelarBio();
     _limpiarFallos();
     _hidePin();
-    if(_relock) _relock = false; else _launchApp();
+    if(_relock) { _relock = false; return; }
+    if(_prearranque && !window._firebaseUser) {
+      // Se desbloqueó antes de que Firebase confirmara la sesión: _firebaseLoadData no puede arrancar todavía. Se muestra la pantalla de
+      // carga y _pinGate() (que Firebase llama al confirmar la sesión) lanza la app.
+      _prearranque = false;
+      _desbloqueadoAntes = true;
+      const carga = document.getElementById('fb-loading-screen');
+      if(carga) carga.style.display = 'flex';
+      return;
+    }
+    _prearranque = false;
+    _launchApp();
   }
 
   // ── Teclado ───────────────────────────────────────────────────────
@@ -319,12 +355,20 @@ import { dialogo, toast } from './dialogos.js';
   // ── Trigger biométrico (botón en pantalla de unlock) ─────────────
   window._pinBioTrigger = async function() {
     if(!_bioEnabled()||!_getCredId()) return;
+    if(!_pantallaPinAbierta('unlock')) return;   // ya no se está pidiendo el PIN de desbloqueo (p. ej. se escribió antes de que arrancara la huella)
+    _cancelarBio();                              // un toque nuevo reemplaza al intento anterior
+    const ctl = new AbortController();
+    _bioCtl = ctl;
     _setBioState('scanning');
     try {
-      await _bioAuthenticate();
+      await _bioAuthenticate(ctl.signal);
+      if(_bioCtl !== ctl) return;                // cancelada mientras esperaba (se desbloqueó con el PIN): se ignora el resultado
+      _bioCtl = null;
       _setBioState('success');
-      setTimeout(_alDesbloquear, 350);
+      setTimeout(_alDesbloquear, 350);           // _alDesbloquear no hace nada si entretanto ya se desbloqueó
     } catch(e) {
+      if(_bioCtl !== ctl) return;                // cancelada a propósito: no es un error ni se muestra «Intenta de nuevo»
+      _bioCtl = null;
       console.warn('[Bio] Auth failed:', e.name, e.message);
       _setBioState('error');
     }
@@ -403,17 +447,39 @@ import { dialogo, toast } from './dialogos.js';
   // ── Punto de entrada ─────────────────────────────────────────────
   window._pinGate = function() {
     const stored = _getPin();
+    if(_desbloqueadoAntes) { _desbloqueadoAntes = false; _launchApp(); return; }   // ya se desbloqueó mientras Firebase confirmaba la sesión
     if(stored) {
       document.getElementById('fb-loading-screen').style.display='none';
+      if(_prearranque && _pantallaPinAbierta('unlock')) { _prearranque = false; return; }   // ya está abierta (con lo escrito y la huella en marcha): no se reinicia
       _relock = false;
       _showPin('unlock','Ingresa tu PIN','Mis Finanzas');
       // Auto-trigger biometría si está activa (sin que el usuario toque nada)
-      if(_bioEnabled() && _getCredId() && _bioAvailable()) {
-        setTimeout(window._pinBioTrigger, 400);
-      }
+      if(_bioEnabled() && _getCredId() && _bioAvailable()) _programarBio();
     } else {
       _launchApp();
     }
+  };
+
+  // Arranque adelantado: si la última vez hubo sesión (marca mf_auth_hint, la deja firebase-init.js) y hay PIN, la pantalla del PIN y la
+  // huella salen apenas carga la página, sin esperar a que Firebase termine de cargar y restaurar la sesión (segundos en un celular lento).
+  // No se muestra ningún dato: la app solo arranca cuando el PIN/huella gana Y Firebase confirma la sesión.
+  function _prearrancarPin() {
+    let recordada = false;
+    try { recordada = localStorage.getItem('mf_auth_hint') === '1'; } catch(e) {}
+    if(!recordada || !_getPin() || window._firebaseUser || window._pendingPinGate) return;
+    _prearranque = true;
+    _relock = false;
+    const carga = document.getElementById('fb-loading-screen');
+    if(carga) carga.style.display = 'none';   // la pantalla de carga (z-index 99999) tapa a la del PIN (99998): se quita
+    _showPin('unlock','Ingresa tu PIN','Mis Finanzas');
+    if(_bioEnabled() && _getCredId() && _bioAvailable()) _programarBio();
+  }
+  // firebase-init.js lo llama cuando confirma que NO hay sesión (la marca estaba vieja): se quita el PIN adelantado y queda el login.
+  window._pinPrearranqueAbortar = function() {
+    _desbloqueadoAntes = false;
+    if(!_prearranque) return;
+    _prearranque = false;
+    _hidePin();
   };
 
   // Chequeo de gate pendiente (docs/auditoria-tecnica.md #4, paso 2): si
@@ -430,10 +496,11 @@ import { dialogo, toast } from './dialogos.js';
       window._pinGate();
     }
   }
+  function _alCargarDocumento() { _checkPendingPinGate(); _prearrancarPin(); }
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', _checkPendingPinGate, { once: true });
+    document.addEventListener('DOMContentLoaded', _alCargarDocumento, { once: true });
   } else {
-    _checkPendingPinGate();
+    _alCargarDocumento();
   }
 
   // `firebase-init.js` (que define window._firebaseLoadData) y este archivo cargan
@@ -467,7 +534,7 @@ import { dialogo, toast } from './dialogos.js';
     if(!_getPin() || !window._firebaseUser || fuera < AUTOBLOQUEO_MS || (pantalla && pantalla.classList.contains('open'))) return;
     _relock = true;
     _showPin('unlock','Ingresa tu PIN','Mis Finanzas');
-    if(_bioEnabled() && _getCredId() && _bioAvailable()) setTimeout(window._pinBioTrigger, 400);
+    if(_bioEnabled() && _getCredId() && _bioAvailable()) _programarBio();
   });
 
   // ── Config desde pantalla de configuración ───────────────────────

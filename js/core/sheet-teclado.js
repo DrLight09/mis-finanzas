@@ -265,7 +265,7 @@ function iniciarNuevo(){
   _api={ kbVisible:function(){ return kb>0&&necesitaTeclado(document.activeElement); }, estado:estado, ajustar:ajustar };
   var SheetTeclado={ ajustar:ajustar, kbVisible:_api.kbVisible, version:'v16' };
   exponerGlobales({ SheetTeclado });
-  LOG('entorno '+entorno()+' fuente-previa='+(fuente||'-')+' AP='+JSON.stringify(AP));
+  if(window.SHEET_KB_DEBUG) LOG('entorno '+entorno()+' fuente-previa='+(fuente||'-')+' AP='+JSON.stringify(AP));   // sin el `if`, entorno() leía innerHeight justo tras escribir en <html>: un recálculo completo de estilos y layout en cada arranque solo para un mensaje de depuración
 }
 
 function arrancar(){ if(window.__sheetKbIniciado) return; window.__sheetKbIniciado=true; iniciarNuevo(); }

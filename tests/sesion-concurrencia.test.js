@@ -22,49 +22,101 @@ describe('entrar con Google: un solo inicio de sesión a la vez', () => {
   function entorno(signInWithPopup) {
     const dom = new JSDOM(htmlClasico(leer('index.html')), { runScripts: 'outside-only', url: 'http://localhost/' });
     const w = dom.window;
-    w.toast = () => {};
+    const avisos = []; w.toast = (m) => avisos.push(m);
+    const reloj = w.setTimeout.bind(w);
+    w.setTimeout = (fn, ms, ...a) => reloj(fn, ms === 3000 ? 5 : ms, ...a);   // el «Cancelar» aparece a los 3 s: en la prueba, a los 5 ms
     w._firebase = { auth: {}, provider: {}, popupResolver: {}, signInWithPopup };
     w.eval(bloque);
     const login = w.document.getElementById('fb-login-screen'), carga = w.document.getElementById('fb-loading-screen');
     login.style.display = 'flex'; carga.style.display = 'none';
-    return { w, login, carga };
+    return { w, login, carga, avisos, cancelar: w.document.querySelector('[data-action="authgate:cancelarInicio"]') };
   }
 
   test('el primer toque pasa a la pantalla de carga y un segundo toque (incluso tras terminar el popup) no abre otra ventana', async () => {
     let llamadas = 0;
     const { w, login, carga } = entorno(async () => { llamadas++; });
-    await w._firebaseSignIn();
+    w._firebaseSignIn(); await espera(10);
     assert.equal(llamadas, 1);
     assert.equal(login.style.display, 'none', 'la pantalla de login ya no debe estar a la vista mientras llega la sesión');
     assert.equal(carga.style.display, 'flex');
-    await w._firebaseSignIn(); await w._firebaseSignIn();
+    w._firebaseSignIn(); await espera(10); w._firebaseSignIn(); await espera(10);
     assert.equal(llamadas, 1, 'mientras llega la sesión los toques se ignoran');
   });
 
   test('dos toques seguidos con el popup todavía abierto: solo uno llega a Google', async () => {
     let llamadas = 0, soltar;
     const { w } = entorno(() => { llamadas++; return new Promise(r => { soltar = r; }); });
-    const a = w._firebaseSignIn(), b = w._firebaseSignIn();
+    w._firebaseSignIn(); w._firebaseSignIn();
     assert.equal(llamadas, 1);
-    soltar(); await Promise.all([a, b]);
+    soltar(); await espera(10);
     assert.equal(llamadas, 1);
   });
 
   test('si se cierra el popup o falla, vuelve la pantalla de login y se puede reintentar', async () => {
     let llamadas = 0;
     const { w, login, carga } = entorno(async () => { llamadas++; const e = new Error('cerrado'); e.code = 'auth/popup-closed-by-user'; throw e; });
-    await w._firebaseSignIn();
+    w._firebaseSignIn(); await espera(10);
     assert.equal(login.style.display, 'flex');
     assert.equal(carga.style.display, 'none');
-    await w._firebaseSignIn();
+    w._firebaseSignIn(); await espera(10);
     assert.equal(llamadas, 2, 'tras cancelar se puede volver a intentar');
+  });
+
+  test('«Cancelar» aparece pasado un rato sin sesión y devuelve al login de inmediato; luego se puede reintentar', async () => {
+    let llamadas = 0;
+    const { w, login, carga, cancelar } = entorno(() => { llamadas++; return new Promise(() => {}); });   // el popup se cerró pero Firebase aún no lo nota
+    assert.equal(cancelar.hidden, true);
+    w._firebaseSignIn();
+    assert.equal(cancelar.hidden, true, 'al principio no se ofrece cancelar');
+    await espera(30);
+    assert.equal(cancelar.hidden, false, 'pasado el rato sin sesión se ofrece cancelar');
+    w._cancelarInicioSesion();
+    assert.equal(login.style.display, 'flex');
+    assert.equal(carga.style.display, 'none');
+    assert.equal(cancelar.hidden, true);
+    w._firebaseSignIn();
+    assert.equal(llamadas, 2, 'tras cancelar se puede volver a intentar');
+  });
+
+  test('el intento cancelado que falla tarde (cancelled-popup-request) no deshace el intento nuevo ni avisa', async () => {
+    let rechazarViejo; let n = 0;
+    const { w, login, carga, avisos } = entorno(() => { n++; return n === 1 ? new Promise((_, rej) => { rechazarViejo = rej; }) : new Promise(() => {}); });
+    w._firebaseSignIn();
+    w._cancelarInicioSesion();
+    w._firebaseSignIn();                                   // segundo intento, ya en marcha
+    rechazarViejo(Object.assign(new Error('otra ventana'), { code: 'auth/cancelled-popup-request' }));
+    await espera(20);
+    assert.equal(login.style.display, 'none', 'el segundo intento sigue en marcha: no vuelve el login');
+    assert.equal(carga.style.display, 'flex');
+    assert.equal(avisos.length, 0, 'el error del intento viejo no se muestra');
+    w._firebaseSignIn();
+    assert.equal(n, 2, 'y los toques siguen bloqueados');
+  });
+
+  test('si el popup cancelado a mano termina bien igualmente, no rompe nada', async () => {
+    let resolverViejo; let n = 0;
+    const { w, avisos } = entorno(() => { n++; return new Promise((res) => { resolverViejo = res; }); });
+    w._firebaseSignIn(); w._cancelarInicioSesion();
+    resolverViejo(); await espera(20);
+    assert.equal(avisos.length, 0);
+    w._firebaseUser = { uid: 'x' };                        // la sesión llegó por onAuthStateChanged
+    w._firebaseSignIn();
+    assert.equal(n, 1);
+  });
+
+  test('si la sesión llega antes del rato, «Cancelar» no se muestra', async () => {
+    const { w, cancelar } = entorno(() => new Promise(() => {}));
+    w._firebaseSignIn();
+    w._firebaseUser = { uid: 'x' };
+    await espera(30);
+    assert.equal(cancelar.hidden, true);
   });
 
   test('con la sesión ya iniciada no hace nada', async () => {
     let llamadas = 0;
     const { w } = entorno(async () => { llamadas++; });
     w._firebaseUser = { uid: 'x' };
-    await w._firebaseSignIn();
+    w._firebaseSignIn(); await espera(10);
     assert.equal(llamadas, 0);
   });
 });
@@ -116,6 +168,22 @@ describe('PIN + huella: el que gana cancela al otro', () => {
     await espera(500);
     assert.equal(e.huella.pedidas, e.huella.abortadas, 'toda huella pedida debe haberse cancelado: ninguna pendiente dentro de la app');
     assert.equal(e.lanzamientos(), 1);
+  });
+
+  test('huella cancelada, PIN completo y, al instante, el botón de la huella: no se pide la huella y se entra una sola vez', async () => {
+    const e = entorno();
+    const original = e.w.navigator.credentials.get; let primera = true;
+    e.w.navigator.credentials.get = (o) => primera ? (primera = false, Promise.reject(Object.assign(new Error('cancelada'), { name: 'NotAllowedError' }))) : original(o);
+    e.w._pinGate();
+    await espera(450);                                  // la huella automática se canceló: queda el PIN
+    e.escribir('123'); e.escribir('4');                 // 4.º dígito: el envío queda pendiente 80 ms
+    await e.w._pinBioTrigger();                         // el botón de la huella justo en ese hueco
+    assert.equal(e.huella.pedidas, 0, 'con el PIN completo no se debe pedir la huella');
+    await espera(200);
+    assert.equal(e.lanzamientos(), 1);
+    assert.ok(!e.pantalla.classList.contains('open'));
+    await e.w._pinBioTrigger();                         // ya dentro: tampoco
+    assert.equal(e.huella.pedidas, 0);
   });
 
   test('si la huella gana, la app arranca una sola vez y un PIN escrito después no la repite', async () => {

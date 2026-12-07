@@ -27,6 +27,7 @@ import { dialogo, toast } from './dialogos.js';
   const AUTOBLOQUEO_MS = 2 * 60 * 1000; // con la app en segundo plano más de esto, al volver se pide el PIN otra vez
 
   let _pinBuf  = '';
+  let _envioPendiente = false;     // el 4.º dígito ya se escribió y el PIN se valida en 80 ms: en ese hueco no se debe pedir la huella
   let _pinMode = 'unlock'; // 'unlock' | 'set-new' | 'confirm-new' | 'verify' (confirmar una acción destructiva)
   let _verifyResolve = null; // promesa pendiente de window._pinVerificar()
   let _pinTemp = '';
@@ -313,7 +314,7 @@ import { dialogo, toast } from './dialogos.js';
     if(_pinBuf.length>=4) return;
     _pinBuf += d;
     _dots();
-    if(_pinBuf.length===4) setTimeout(_submit, 80);
+    if(_pinBuf.length===4) { _envioPendiente = true; setTimeout(_submit, 80); }
   };
   window._pinDel = function() {
     if(_pinBuf.length>0){ _pinBuf=_pinBuf.slice(0,-1); _dots(); }
@@ -356,6 +357,7 @@ import { dialogo, toast } from './dialogos.js';
   window._pinBioTrigger = async function() {
     if(!_bioEnabled()||!_getCredId()) return;
     if(!_pantallaPinAbierta('unlock')) return;   // ya no se está pidiendo el PIN de desbloqueo (p. ej. se escribió antes de que arrancara la huella)
+    if(_envioPendiente) return;                  // PIN completo, validándose: pedir la huella ahora la dejaría abierta dentro de la app (la hoja del sistema no siempre se cierra al abortar)
     _cancelarBio();                              // un toque nuevo reemplaza al intento anterior
     const ctl = new AbortController();
     _bioCtl = ctl;
@@ -409,6 +411,7 @@ import { dialogo, toast } from './dialogos.js';
   };
 
   function _submit() {
+    _envioPendiente = false;
     const stored = _getPin();
     if(_pinMode==='unlock' || _pinMode==='verify') {
       if(_bloqueado()) { _pinBuf=''; _dots(); return; }

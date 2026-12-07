@@ -115,6 +115,8 @@
           document.getElementById('fb-login-screen').style.display = 'none';
           document.getElementById('fb-loading-screen').style.display = 'flex';
           window._firebaseUser = user;
+          const cancelarInicio = document.querySelector('[data-action="authgate:cancelarInicio"]');
+          if (cancelarInicio) cancelarInicio.hidden = true;   // la sesión llegó: el «Cancelar» del inicio ya no aplica
           // Actualizar avatar/nombre en config
           const nameEl = document.getElementById('fb-user-name');
           const emailEl = document.getElementById('fb-user-email');

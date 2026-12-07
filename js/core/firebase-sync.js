@@ -1046,29 +1046,53 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
   // un segundo toque abría otra ventana de Google. Por eso se bloquea con una marca propia y, desde el primer toque, se muestra la
   // pantalla de carga en lugar de la de login (si el popup se cancela o falla se vuelve a la de login).
   let _signInEnCurso = false;
+  let _intentoSignIn = 0;       // cada toque válido es un intento: uno viejo que termina tarde (p. ej. cancelled-popup-request) no debe deshacer el nuevo
+  let _cancelarTimer = null;
   function _pantallaIniciandoSesion(activa) {
     const login = document.getElementById('fb-login-screen'), carga = document.getElementById('fb-loading-screen');
     if(login) login.style.display = activa ? 'none' : 'flex';
     if(carga) carga.style.display = activa ? 'flex' : 'none';
+    // «Cancelar»: Firebase tarda varios segundos en notar que se cerró el popup (sondea la ventana cada 8 s); pasados 3 s sin sesión el
+    // botón deja volver al login de inmediato. Se oculta al soltar el inicio y firebase-init.js lo oculta cuando llega la sesión.
+    const cancelar = document.querySelector('[data-action="authgate:cancelarInicio"]');
+    if(_cancelarTimer) { clearTimeout(_cancelarTimer); _cancelarTimer = null; }
+    if(cancelar) {
+      cancelar.hidden = true;
+      if(activa) _cancelarTimer = setTimeout(() => { _cancelarTimer = null; if(_signInEnCurso && !window._firebaseUser) cancelar.hidden = false; }, 3000);
+    }
   }
   function _soltarSignIn() {
     _signInEnCurso = false;
+    _intentoSignIn++;           // lo que el intento anterior haga después (resolver o fallar) ya no cuenta
     if(!window._firebaseUser) _pantallaIniciandoSesion(false);
   }
-  window._firebaseSignIn = async function() {
+  window._cancelarInicioSesion = function() {
+    if(window._firebaseUser) return;
+    _soltarSignIn();
+  };
+  // El handler vuelve DE INMEDIATO y el popup sigue por su cuenta (_completarSignIn, sin await): Events deja bloqueado el elemento mientras la
+  // promesa de un handler siga pendiente, y Firebase tarda hasta ~18 s en notar que se cerró el popup; con await, tras «Cancelar» el botón
+  // de Google seguía sin responder. Los toques dobles ya los frenan _signInEnCurso y la pantalla de carga.
+  window._firebaseSignIn = function() {
     if(!window._firebase) return;
     if(window._firebaseUser || _signInEnCurso) return; // ya hay sesión, o un inicio de sesión en marcha: ignora los toques
     _signInEnCurso = true;
+    const mio = ++_intentoSignIn;
     _pantallaIniciandoSesion(true);
+    _completarSignIn(mio);
+  };
+  async function _completarSignIn(mio) {
     const {auth, provider, signInWithPopup, popupResolver} = window._firebase;
     try {
       // popupResolver explícito: si esta carga arrancó sin resolver (ver
       // firebase-init.js, mf_auth_hint), es lo que carga el iframe recién acá.
       await signInWithPopup(auth, provider, popupResolver);
+      if(mio !== _intentoSignIn) return;   // se canceló a mano mientras tanto: si la sesión llegó igual, onAuthStateChanged se encarga
       // onAuthStateChanged se encarga del resto; mientras tanto sigue la pantalla de carga y el bloqueo.
       // Red de seguridad: si en 20 s no apareció la sesión, se libera todo para poder reintentar.
-      setTimeout(() => { if(!window._firebaseUser) _soltarSignIn(); }, 20000);
+      setTimeout(() => { if(mio === _intentoSignIn && !window._firebaseUser) _soltarSignIn(); }, 20000);
     } catch(e) {
+      if(mio !== _intentoSignIn) return;   // intento cancelado o reemplazado por otro: su error ya no importa (ni se avisa)
       _soltarSignIn();
       if(e.code !== 'auth/popup-closed-by-user') {
         console.error('Error al iniciar sesión:', e.code, e.message);
@@ -1085,7 +1109,8 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
         if(typeof toast === 'function') toast(msg, 'err', 5000);
       }
     }
-  };
+  }
+
 
   // ── Cerrar sesión ─────────────────────────────────────────────────────────
   // FIX: entre confirmar y el location.reload() final había un
@@ -1311,6 +1336,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
   function _registrarEventosAuthgate() {
     Events.registerAll('authgate', {
       signIn: window._firebaseSignIn,
+      cancelarInicio: window._cancelarInicioSesion,
       cerrarEliminarCuenta: window._cerrarEliminarCuenta,
       eliminarCuenta: window._firebaseDeleteAccount,
     });

@@ -33,6 +33,22 @@ Performance 50, FCP 2,4 s, LCP 4,5 s, TBT 6 820 ms, CLS 0,001, Speed Index 3,6 s
 - El TBT empeoró en la tabla, pero esa corrida tiene 5,3 s de tiempo «sin atribuir» y 6,2 s de «Other»: es el propio navegador de esa máquina, no código de la app. Mi traza local con la misma ralentización 4× da 2,1 s de tareas en total, con `main.js` (349 ms) y `firebase-init.js` (211 ms) como lo mayor; estilos y layout suman unos 300 ms, no 4,9 s. Para comparar de verdad hacen falta varias corridas en la misma máquina (mediana de 3, sin extensiones, perfil limpio con sesión iniciada) y confirmar en la pestaña de red que salen `accounts:lookup` y `Listen`. PageSpeed Insights corre en servidores de Google pero no tiene tu sesión: solo mide la pantalla de login.
 - Quedó una cascada `HTML (0,5 s), main.js (1,5 s), 19 trozos (2,5 s)`: los trozos compartidos solo se descubrían cuando `main.js` ya había llegado. Resuelto abajo.
 
+## Lighthouse del 2026-12-06 noche (3 corridas con sesión, fases 27 a 32 aplicadas)
+
+| | Corrida 1 | Corrida 2 | Corrida 3 | 12-05 (antes del SDK empaquetado) |
+|---|---|---|---|---|
+| Performance | 41 | 41 | 40 | 41 |
+| FCP | 2,8 s | 2,3 s | 3,0 s | 2,1 s |
+| LCP | 4,6 s | 4,7 s | 4,5 s | 7,2 s |
+| TBT | 6,0 s | 9,2 s | 5,4 s | 2,9 s |
+| Speed Index | 8,6 s | 10,7 s | 8,9 s | 4,9 s |
+
+- **El LCP bajó de 7,2 s a ~4,6 s (−36 %)**: es el efecto del SDK empaquetado y de las precargas. Sigue siendo el texto de la pantalla de carga (`.fb-loading-text`), con 3,0 a 3,4 s de «retraso de pintado».
+- **TBT y Speed Index NO son comparables con el 12-05:** entre las tres corridas varían un 70 % (5,4 a 9,2 s) y todas muestran 5 a 7 s de tiempo «sin atribuir» y 6 a 7 s de «Other»; es la máquina. Los números de ese informe se leen mejor como proporciones.
+- **Siguen faltando `Listen` y Firestore en la captura** (sí sale `accounts:lookup`, a 4,2 a 5,5 s): la captura termina antes de que lleguen los datos, con el hilo principal saturado. Con una sesión sembrada, el `dist/` sí pide todo (ver arriba).
+- **Dato consistente en las cinco mediciones del proyecto:** el trozo `chunk-AM3SLLBF` (`sheet-teclado` + `fuentes-filtro`) evalúa entre 636 y 865 ms y origina la tarea larga de 1,2 a 1,5 s. Perfilado con CPU 20× más lenta: la causa era `entorno()`, una lectura de geometría de depuración (ver `docs/CHANGELOG.md`, 2026-12-07).
+- **Pista medida, sin implementar:** las 49 hojas son el 52 % de los elementos del HTML (129 KB de 310 KB). Con solo HTML+CSS (scripts bloqueados) y CPU 20×, `DOMContentLoaded` baja de 3,4 s a 1,5 s sin ellas (−55 %). Es el mayor margen que queda para el primer pintado, pero exige auditar quién toca cada hoja al arrancar (varias se usan en `refresh()` y en listeners al cargar) y el arnés de pruebas lee `index.html` entero; se hace en una sesión dedicada, con el celular a mano. No es lo mismo que lo descartado más abajo: aquello hablaba de layout (las hojas cerradas son `display:none` y no entran), esto es costo de leer y construir el HTML.
+
 ## Hecho
 
 - **El SDK sale del CDN y entra al paquete** (`dist/js/core/firebase-init.js`, 158 KB gzip): sin conexión nueva a `gstatic`, sin la cadena de 3 módulos, minificado, y la primera apertura sin conexión ya no depende de que el CDN esté en caché. Se quitaron del `index.html` los tres `modulepreload` y el `preconnect` a `www.gstatic.com` (quedan 4 preconnect, el máximo que recomienda Lighthouse).
@@ -50,7 +66,7 @@ Con un estado grande de los escenarios: `Loader.ensureAll()` 247 ms, `refresh()`
 
 ## Descartado, y por qué
 
-- **Sacar las 49 hojas del HTML inicial (plantillas por módulo) por rendimiento.** Las hojas cerradas son `display:none` (`.overlay`), así que no entran al layout; ahorraría algo de parseo y nodos, no estilo ni layout. Se haría solo por orden, no por velocidad.
+- **Sacar las 49 hojas del HTML inicial NO por layout** (las cerradas son `display:none` y no entran al layout); sí por el costo de leer y construir el HTML: ver «Pista medida» arriba, que es el siguiente paso con más margen.
 - **Reservar espacio para el CLS de 0,044.** Ya es «bueno» (< 0,1). Lo causa que «Neto de TC» y la tarjeta de deuda con tarjeta aparezcan sobre «Gastos del mes» al llegar los datos; evitarlo exige reservar una altura que no siempre se usa.
 - **Cache TTL de 10 min.** GitHub Pages no deja cambiar cabeceras; el Service Worker ya sirve cada archivo de su precaché en visitas repetidas.
 - **CSS sin usar (33 KiB).** `styles.css` se usa en todas las pantallas; partirlo por pantalla suma peticiones y complica la carga inicial por menos de lo que cuesta.

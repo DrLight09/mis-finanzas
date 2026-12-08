@@ -78,6 +78,7 @@ import { exponerGlobales, exponerVariables } from './puente.js';
 import { Libro, Plata, descontarFuente, esFuenteCuenta, fuenteBadgeClass, fuenteDeCuenta, fuenteHtml, fuenteLabel, getSaldoFuente, poblarFuente, sumarFuente } from './cuentas-fuentes.js';
 import { S, escHtml, fmt, mesKey } from './estado.js';
 import { Deudas } from './calc-helpers.js';
+import { Historia } from './historia.js';
 import { Personas } from './personas-core.js';
 import { entradasIngresoReal } from './ingresos.js';
 import { raw } from './html-tag.js';
@@ -91,7 +92,7 @@ import { save } from './persistencia.js';
 import { refresh } from './refresh.js';
 import { Ui } from './ui.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ registrarDueno, _filaSecundariaTieneDueno, abrirDetalleMovimiento, _cuentaOperacionesPosteriores, _movimientoExiste, eliminarMovimiento, _eliminarMovimientoImpl, eliminarMovimientoDe, _rerenderCuentaActiva, toggleExtraordinario });
+exponerGlobales({ registrarDueno, _filaSecundariaTieneDueno, abrirDetalleMovimiento, _cuentaOperacionesPosteriores, eliminarMovimiento, _eliminarMovimientoImpl, eliminarMovimientoDe, _rerenderCuentaActiva, toggleExtraordinario });
 
 // ── Libro (js/core/cuentas-fuentes.js) ─────────────────────────────────────────────────────────────────────────────────
 // _origenLibroMovimiento(ref, rev): al borrar un movimiento desde el feed o el historial de una cuenta, todo lo que se devuelve queda en el libro como reversión de ese movimiento (ref = id borrado). Con rev=true es una reversión (tipo 'reversion', mismo ref que lo que deshace).
@@ -508,17 +509,6 @@ export function _cuentaOperacionesPosteriores(cuenta, fecha, excludeId) {
   return count;
 }
 
-// ¿Existe todavía el registro que borra eliminarMovimiento()? true / false, o null si el tipo no se puede comprobar aquí.
-export function _movimientoExiste(tipo, id) {
-  switch (tipo) {
-    case 'transferencia': return (S.transferencias || []).some(t => t.id === id);
-    case 'salida_manual': case 'ingreso': case 'apertura': case 'entrada':
-      return (S.movimientos || []).some(m => m.id === id) || !!Libro.filaPropiaPorRef(id);
-    case 'gasto': return (S.gastosVar || []).some(g => g.id === id);
-    default: return null;
-  }
-}
-
 // Movimientos que se están eliminando ahora mismo: un segundo disparo del mismo clic (o un doble clic) no abre otro diálogo ni
 // revierte otra vez. Se libera siempre al terminar, cancele o no el usuario.
 export const _movimientoEliminando = new Set();
@@ -599,33 +589,25 @@ function _duenoDeFilaSecundaria(movimientoId) {
 // Para el historial de la cuenta: ¿esta fila secundaria se puede borrar desde aquí (hay sección dueña)? Si no, queda el candado.
 export function _filaSecundariaTieneDueno(movimientoId) { return !!_duenoDeFilaSecundaria(movimientoId); }
 
-// Adaptador de la vista: lee los datos de la fila tocada y llama a la lógica, que no sabe nada del DOM.
+// Adaptador de la vista: de la fila tocada solo toma el id. Todo lo demás (rama, cuenta, monto, fecha) se resuelve desde `S` con Historia.ubicar:
+// el DOM no decide qué se revierte.
 export async function _eliminarMovimientoImpl(btn) {
   const item = btn.closest('.gasto-item');
   if (!item) return;
-  return eliminarMovimientoDe({
-    movimientoId: item.dataset.movimientoId,
-    tipo: item.dataset.movimientoTipo,
-    fuenteOrigen: item.dataset.movimientoFuente,
-    fuenteDestino: item.dataset.movimientoDestino,
-    monto: parseFloat(item.dataset.movimientoMonto) || 0,
-    fecha: item.dataset.movimientoFecha || '',
-  });
+  return eliminarMovimientoDe({ movimientoId: item.dataset.movimientoId });
 }
 
-// Borra un movimiento genérico y revierte su efecto. Recibe datos, no un elemento: se puede llamar desde búsqueda, detalle o pruebas.
-// `tipo`, `fuenteOrigen`, `fuenteDestino`, `monto` y `fecha` son el respaldo de lo que la fila mostraba; el registro se vuelve a ubicar en `S` por `movimientoId`.
-export async function eliminarMovimientoDe({ movimientoId, tipo: movimientoTipoEl, fuenteOrigen, fuenteDestino, monto = 0, fecha: fechaItem = '' }) {
-
+// Borra un movimiento genérico y revierte su efecto. Recibe un id, no un elemento: se puede llamar desde búsqueda, detalle o pruebas.
+export async function eliminarMovimientoDe({ movimientoId }) {
+  const hallado = Historia.ubicar(movimientoId);
+  const movimientoObj = hallado && hallado.rama !== 'transferencia' ? hallado.registro : null;
+  if (!hallado) { // otro clic, otra pestaña u otro dispositivo ya lo borró: no se revierte nada (revertir dos veces duplicaría la plata)
+    toast('Este movimiento ya se eliminó', 'info', 3000);
+    _rerenderCuentaActiva();
+    return;
+  }
+  const movimientoTipoEl = hallado.tipoBorrado; // la rama sale del registro en S, no de cómo la vista rotuló la fila
   // Bloquear si es un movimiento secundario (generado automáticamente por otra sección)
-  const filaDelLibro = Libro.filaPropiaPorRef(movimientoId); // Mesada e Ingresos fijos: la fila vive en el libro, no en S.movimientos
-  const movimientoObj = (S.movimientos || []).find(x => x.id === movimientoId)
-    || (filaDelLibro ? { id: movimientoId, _secundario: true, _origenSeccion: filaDelLibro.etiqueta } : null)
-    || (() => { for (const encargo of (S.encargos||[])) { const m=(encargo.movimientos||[]).find(x=>x.id===movimientoId); if(m) return m; } return null; })()
-    || (() => { for (const d of Deudas.lista('favor')) { const m=(d.movimientos||[]).find(x=>x.id===movimientoId); if(m) return m; } return null; })()
-    || (S.gastosVar || []).find(x => x.id === movimientoId)
-    || (S.spotify.historial || []).find(x => x.id === movimientoId)
-    || (() => { for (const h of (S.spotify.historial||[])) { const abono=(h.pendienteHistorial||[]).find(x=>x.id===movimientoId); if(abono) return abono; } return null; })();
   // Fila «secundaria» (reflejo que una sección deja en la cuenta): se borra desde su sección dueña, que confirma y revierte todo.
   const filaSecundaria = (movimientoObj && movimientoObj._secundario) || (S.transferencias || []).find(t => t.id === movimientoId && t._esAlcancia);
   const duenoDeLaFila = filaSecundaria ? _duenoDeFilaSecundaria(movimientoId) : null;
@@ -674,15 +656,12 @@ export async function eliminarMovimientoDe({ movimientoId, tipo: movimientoTipoE
   // (no-TC) solo se pueden borrar desde acá, así que es su único punto de
   // entrada.
   // Cada tipo declara su protección con Reversibles.registrar() (más abajo en este archivo y en gastos.js).
-  let ref = null;
-  if (movimientoTipoEl === 'gasto') ref = (S.gastosVar || []).find(x => x.id === movimientoId);
-  else if (movimientoTipoEl === 'transferencia') ref = (S.transferencias || []).find(t => t.id === movimientoId);
-  else if (movimientoTipoEl === 'salida_manual') ref = (S.movimientos || []).find(x => x.id === movimientoId);
-  else if (movimientoTipoEl === 'ingreso' || movimientoTipoEl === 'apertura' || movimientoTipoEl === 'entrada') {
-    const m = (S.movimientos || []).find(x => x.id === movimientoId);
-    ref = { m, fuente: (m && m.fuente) || fuenteOrigen, fecha: (m && m.fecha) || fechaItem, monto: m ? m.monto : monto };
+  if (!movimientoTipoEl) { // ni Spotify ni Encargos se borran por aquí: los borra su módulo dueño
+    await avisarNoSePuede('No se puede eliminar desde aquí', 'Este registro se elimina desde la sección donde se creó.');
+    return;
   }
-  const prot = await Reversibles.proteger(movimientoTipoEl, ref, { fechaItem });
+  const ref = hallado.registro; // gasto, transferencia, salida manual o entrada: el registro tal cual está en S
+  const prot = await Reversibles.proteger(movimientoTipoEl, ref, {});
   if (!prot.ok) return;
   let confirmado = prot.confirmado;
   if (!confirmado) {
@@ -694,7 +673,7 @@ export async function eliminarMovimientoDe({ movimientoId, tipo: movimientoTipoE
   // Confirmación
   // Seguridad: si el movimiento ya no existe (otro clic, otra pestaña, otro dispositivo) no se pregunta ni se revierte nada:
   // revertir dos veces el mismo movimiento duplica la plata.
-  if (_movimientoExiste(movimientoTipoEl, movimientoId) === false) {
+  if (!Historia.existe(movimientoId)) {
     toast('Este movimiento ya se eliminó', 'info', 3000);
     _rerenderCuentaActiva();
     return;
@@ -703,11 +682,11 @@ export async function eliminarMovimientoDe({ movimientoId, tipo: movimientoTipoE
     const ok = await confirmarEliminar({ titulo: 'Eliminar movimiento', objeto: 'este movimiento', detalle: 'Se revertirá el efecto en los saldos de todas las cuentas involucradas.', irreversible: false });
     if (!ok) return;
   }
-  if (_movimientoExiste(movimientoTipoEl, movimientoId) === false) { _rerenderCuentaActiva(); return; }
+  if (!Historia.existe(movimientoId)) { _rerenderCuentaActiva(); return; }
 
   // Lo que cambie el patrimonio al revertir se quita también de las instantáneas del historial (el núcleo).
   const _historialAntes = medirPatrimonioParaHistorial();
-  const _historialItem = movimientoObj || (S.transferencias || []).find(t => t.id === movimientoId) || { id: movimientoId, fecha: fechaItem };
+  const _historialItem = hallado.registro;
   let _historialApertura = null;
 
   // Revertir según el tipo
@@ -729,13 +708,11 @@ export async function eliminarMovimientoDe({ movimientoId, tipo: movimientoTipoE
       sumarFuente(m.fuente, m.monto, _origenLibroMovimiento(movimientoId, true));
       S.movimientos = S.movimientos.filter(x => x.id !== movimientoId);
     }
-  } else if (movimientoTipoEl === 'ingreso' || movimientoTipoEl === 'apertura' || movimientoTipoEl === 'entrada') {
-    // Fue una entrada manual (S.movimientos tipo 'entrada' o 'apertura'; 'ingreso' es como la vista de Cuentas rotula una entrada)
+  } else if (movimientoTipoEl === 'entrada' || movimientoTipoEl === 'apertura') {
+    // Fue una entrada manual (S.movimientos tipo 'entrada' o 'apertura')
     const m = (S.movimientos || []).find(x => x.id === movimientoId);
     if (m) {
-      const fuente = m.fuente || fuenteOrigen;
-      if (fuente) descontarFuente(fuente, m.monto, _origenLibroMovimiento(movimientoId, true));
-      else if (monto > 0 && fuenteOrigen) descontarFuente(fuenteOrigen, monto, _origenLibroMovimiento(movimientoId, true));
+      if (m.fuente) descontarFuente(m.fuente, m.monto, _origenLibroMovimiento(movimientoId, true));
       if (m.tipo === 'apertura') _historialApertura = m;
       S.movimientos = S.movimientos.filter(x => x.id !== movimientoId);
     }

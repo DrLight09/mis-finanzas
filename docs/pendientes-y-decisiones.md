@@ -29,6 +29,10 @@ Reúne lo que seguía vigente del anexo B de `revision-arquitectura-mis-finanzas
 | Respaldos | Producto | Vista previa y eliminar un respaldo están hechos; falta «Eliminar varios». La regla `delete` de `firestore.rules` no limita por nombre, así que la única barrera contra borrar `finanzas` es la guarda del cliente en `borrarRespaldo`; para cerrarla, restringir `delete` a ids `respaldo-...` (hoy rompería «Eliminar cuenta», que consulta la colección entera: decidirlo juntos). |
 | Acciones del CI | Baja | Las acciones de `ci.yml` van por etiqueta (`@v6`), no por SHA; Dependabot lo compensa. 18 a 20 avisos `no-unused-vars` por revisar a mano (a veces señalan lógica a medias). |
 
+**M-02 (contrato de historia), etapas que siguen** (la 1, `Historia.ubicar` y el borrado por id, ya está; ver CHANGELOG 2026-12-08):
+2. `abrirDetalleMovimiento` (368 líneas en el núcleo) pasa a leer de `Historia.ubicar` y cada módulo aporta su propio detalle (capacidad `historia.detalle`); entonces se quitan los `data-movimiento-*` de las plantillas de Cuentas, Préstamos, Tarjetas y Encargos.
+3. Historial de una cuenta (`getMovimientosCuenta`), Actividad reciente y la búsqueda global dejan de enumerar las colecciones por su cuenta y piden filas a cada dominio (`historia.leer`). Regla del informe: solo se registra una capacidad si hay al menos dos consumidores.
+
 ## 2. Cosas que no son tareas pero conviene recordar
 
 - **Editar registros:** en Préstamos los movimientos tienen «Eliminar» pero no «Editar»; para corregir un monto se borra y se vuelve a crear. Es coherente con el libro (editar un monto sería revertir y reaplicar). Si se decide, empezar por campos que no tocan el libro (fecha, nota, etiqueta) y dejar el monto para una segunda fase, con un solo registro en el historial. Prueba: editar nota o fecha no cambia ningún saldo (`Libro.verificar()` en cero) y la fusión no pierde el renombre de uno ni la nota del otro.

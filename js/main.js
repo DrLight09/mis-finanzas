@@ -49,6 +49,7 @@ import './core/modulos-activos.js';
 import './core/disposicion-pc.js';
 import './core/lazy-loader.js';
 import './core/money-input.js';
+import './core/historia.js'; // contrato de historia (M-02): dónde vive cada registro de plata
 import './core/movimientos.js';
 import './core/bootstrap.js';
 import './core/mas-menu.js';

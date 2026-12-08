@@ -33,6 +33,14 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-08 — M-02 etapa 1: contrato de «historia» (`js/core/historia.js`) y borrado sin confiar en el DOM
+
+- **Antes:** `eliminarMovimientoDe` decidía qué revertir por los atributos que la vista dejaba en la fila (`data-movimiento-tipo`, `-fuente`, `-destino`, `-monto`, `-fecha`) y solo volvía a ubicar el registro en `S` para el detalle: si una vista rotulaba mal una fila, el borrado revertía otra rama o un monto de respaldo. Además, tres funciones (`eliminarMovimientoDe`, `_movimientoExiste`, el buscador del dueño de filas) enumeraban las colecciones por su cuenta.
+- **Ahora:** `Historia.ubicar(id)` es el único que sabe en qué colección vive un registro (movimientos, filas propias del libro, encargos, préstamos, gastos, Spotify y sus abonos, transferencias) y devuelve `{ rama, registro, tipoBorrado }`; `Historia.existe(id)`. `eliminarMovimientoDe({ movimientoId })` solo recibe el id y todo lo demás (rama, cuenta, monto, fecha) sale de `S`. La vista (`_eliminarMovimientoImpl`) solo pasa el id.
+- **Cambios de comportamiento (intencionales):** un id que ya no existe avisa «Este movimiento ya se eliminó» en todos los tipos (antes los préstamos decían «No se encontró…»); un registro que el borrado genérico no maneja (Spotify, un movimiento de encargo sin fila espejo) avisa «se elimina desde la sección donde se creó» en lugar de decir «eliminado» sin hacer nada; los préstamos con cualquier tipo distinto de `prestamo` se tratan como abono. Se eliminó `_movimientoExiste` (la reemplaza `Historia.existe`) y los respaldos de monto/fuente/fecha del DOM.
+- **Sin tocar todavía:** el detalle de un movimiento (`abrirDetalleMovimiento`), el historial de cuenta, el feed y la búsqueda siguen leyendo sus fuentes y los `data-movimiento-*` de la vista (ya no los usa el borrado). Son las etapas 2 y 3 (`docs/pendientes-y-decisiones.md`).
+- **Pruebas:** `tests/historia.test.js` (4: ubicar por rama, borrado con una fila que miente en tipo, monto y cuentas devuelve lo real a la cuenta real, entradas y transferencias, id inexistente y Spotify; validadas con la mutación «confiar en el tipo del DOM», que las rompe). Suite completa 1431 de 1431; `smoke`, `saldos`, `archivar` e `integridad` en Chromium. `tests/support/load-app.js` precarga `historia.js`.
+
 ## 2026-12-08 — M-19: registro único de invariantes, visible en la app
 
 - **Antes:** cada comprobación de integridad (`Libro.verificar`, `Libro.verificarEspejo`, `Personas.verificar`, `movimientosSinClase`, `validarEstado`) vivía por su lado; `save()` avisaba solo de dos y nada se veía en la app.

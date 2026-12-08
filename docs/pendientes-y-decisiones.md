@@ -30,7 +30,7 @@ Reúne lo que seguía vigente del anexo B de `revision-arquitectura-mis-finanzas
 | Acciones del CI | Baja | Las acciones de `ci.yml` van por etiqueta (`@v6`), no por SHA; Dependabot lo compensa. 18 a 20 avisos `no-unused-vars` por revisar a mano (a veces señalan lógica a medias). |
 
 **M-02 (contrato de historia), etapas que siguen** (la 1, `Historia.ubicar` y el borrado por id, ya está; ver CHANGELOG 2026-12-08):
-2. `abrirDetalleMovimiento` (368 líneas en el núcleo) pasa a leer de `Historia.ubicar` y cada módulo aporta su propio detalle (capacidad `historia.detalle`); entonces se quitan los `data-movimiento-*` de las plantillas de Cuentas, Préstamos, Tarjetas y Encargos.
+2. (Hecha a medias, CHANGELOG 2026-12-08 etapa 2: el registro del detalle sale de `Historia.ubicar`.) Falta que el saldo antes y después, el signo por cuenta y las «otras cuentas implicadas» los calcule cada dominio (capacidad `historia.detalle`) y no la fila; entonces se quitan los `data-movimiento-*` de las plantillas de Cuentas, Préstamos, Tarjetas y Encargos.
 3. Historial de una cuenta (`getMovimientosCuenta`), Actividad reciente y la búsqueda global dejan de enumerar las colecciones por su cuenta y piden filas a cada dominio (`historia.leer`). Regla del informe: solo se registra una capacidad si hay al menos dos consumidores.
 
 ## 2. Cosas que no son tareas pero conviene recordar

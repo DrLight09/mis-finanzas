@@ -40,14 +40,17 @@ test('ubicar: cada colección devuelve su rama y la clave de borrado', () => {
     gastosVar: [{ id: 'g1', monto: 1, fecha: FECHA }], transferencias: [{ id: 't1', origen: A, destino: B, monto: 1, fecha: FECHA }],
     encargos: [{ id: 'e1', movimientos: [{ id: 'em1' }] }],
     deudores: [{ id: 'd1', movimientos: [{ id: 'p1', tipo: 'prestamo' }, { id: 'p2', tipo: 'abono' }] }],
+    tarjetasCredito: [{ id: 'tc1', compras: [{ id: 'tcc1' }], pagos: [{ id: 'tcp1' }] }], tcMovimientos: [{ id: 'tcm1' }],
   });
   app.S.spotify = { historial: [{ id: 's1', pendienteHistorial: [{ id: 'sa1' }] }] };
   const esperado = { m1: ['movimiento', 'entrada'], m2: ['movimiento', 'salida_manual'], m3: ['movimiento', 'apertura'], m4: ['movimiento', null], g1: ['gasto', 'gasto'],
-    t1: ['transferencia', 'transferencia'], em1: ['encargo', null], p1: ['prestamo', 'prestamo'], p2: ['prestamo', 'abono'], s1: ['spotify', null], sa1: ['spotify-abono', null] };
+    t1: ['transferencia', 'transferencia'], em1: ['encargo', null], p1: ['prestamo', 'prestamo'], p2: ['prestamo', 'abono'], s1: ['spotify', null], sa1: ['spotify-abono', null], tcc1: ['tc-compra', null], tcp1: ['tc-pago', null], tcm1: ['tc-movimiento', null] };
   for (const [id, [rama, tipo]] of Object.entries(esperado)) {
     const h = ubicar(app, id);
     assert.ok(h, id); assert.equal(h.rama, rama, id); assert.equal(h.tipoBorrado, tipo, id); assert.equal(h.registro.id, id);
   }
+  // el dueño que contiene al registro viene en `padre`
+  assert.equal(ubicar(app, 'em1').padre.id, 'e1'); assert.equal(ubicar(app, 'p2').padre.id, 'd1'); assert.equal(ubicar(app, 'tcp1').padre.id, 'tc1'); assert.equal(ubicar(app, 'sa1').padre.id, 's1');
   assert.equal(ubicar(app, 'no-existe'), null); assert.equal(ubicar(app, ''), null);
 });
 
@@ -84,4 +87,20 @@ test('un id que ya no existe no revierte nada y avisa; un registro de Spotify no
   app.S.spotify = { historial: [{ id: 's1' }] };
   await app._eliminarMovimientoImpl(filaMentirosa('s1'));
   assert.match(app.avisoCandado || '', /sección donde se creó/); assert.equal(app.S.spotify.historial.length, 1);
+});
+
+test('el detalle de un movimiento saca la nota del registro de S, abierto desde Préstamos, Encargos o Tarjetas', () => {
+  const app = entorno();
+  Object.assign(app.S, {
+    deudores: [{ id: 'd1', movimientos: [{ id: 'p1', tipo: 'prestamo', monto: 1000, fecha: FECHA, nota: 'NOTA-PRESTAMO' }] }],
+    encargos: [{ id: 'e1', movimientos: [{ id: 'em1', tipo: 'salida', monto: 500, fecha: FECHA, nota: 'NOTA-ENCARGO' }] }],
+    tarjetasCredito: [{ id: 'tc1', compras: [{ id: 'tcc1', monto: 700, fecha: FECHA, nota: 'NOTA-TC' }], pagos: [] }],
+  });
+  const caja = { innerHTML: '' };
+  app.document.getElementById = id => (id === 'mvdContent' ? caja : { classList: { add() {}, remove() {} }, style: {} });
+  app.openSheet = () => {};
+  const abrir = (id, cuentaKey, tipo, monto) => { caja.innerHTML = ''; app.abrirDetalleMovimiento({ dataset: { movimientoId: id, movimientoTipo: tipo, cuentaKey, movimientoMonto: String(monto), movimientoFecha: FECHA } }); return caja.innerHTML; };
+  assert.match(abrir('p1', 'deudor', 'prestamo', 1000), /NOTA-PRESTAMO/);
+  assert.match(abrir('em1', 'encargo', 'salida', 500), /NOTA-ENCARGO/);
+  assert.match(abrir('tcc1', 'tc', 'compra', 700), /NOTA-TC/);
 });

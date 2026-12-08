@@ -33,6 +33,13 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-08 — M-02 etapa 2: el detalle de un movimiento lee el registro de `Historia`
+
+- `abrirDetalleMovimiento` tenía su propia búsqueda del registro (40 líneas con una rama por lista: encargos, préstamos, tarjetas, gastos, movimientos, transferencias, y otra más para el encargo del sobrante del diferencial). Ahora usa `Historia.ubicar(id)`; `Historia` suma las ramas `tc-compra`, `tc-pago` y `tc-movimiento` y devuelve `padre` (el encargo, deudor, tarjeta o ciclo de Spotify que contiene al registro). La fila del libro (Mesada, Ingresos fijos) sigue sin info rica, como antes.
+- Efecto visible: ninguno esperado; la nota, el diferencial, el reparto por cuentas y el resto del detalle salen del mismo registro. Un id de compra o pago de tarjeta ahora se reconoce (el borrado genérico dice «se elimina desde la sección donde se creó» en vez de «ya se eliminó»).
+- **Lo que el detalle sigue leyendo de la fila** (`data-movimiento-*`, `data-cuenta-key`): saldo antes y después, el signo del monto respecto a la cuenta que se está mirando y las otras cuentas implicadas. No son datos del registro sino de la vista de esa cuenta; para quitarlos hay que mover ese cálculo a cada dominio (etapa 3, `docs/pendientes-y-decisiones.md`).
+- **Pruebas:** `tests/historia.test.js` (5): `padre` y las ramas de tarjeta, y el detalle abierto desde Préstamos, Encargos y Tarjetas muestra la nota del registro (validada anulando `Historia` en el detalle). Antes ningún test abría el detalle. Suite 1432.
+
 ## 2026-12-08 — M-02 etapa 1: contrato de «historia» (`js/core/historia.js`) y borrado sin confiar en el DOM
 
 - **Antes:** `eliminarMovimientoDe` decidía qué revertir por los atributos que la vista dejaba en la fila (`data-movimiento-tipo`, `-fuente`, `-destino`, `-monto`, `-fecha`) y solo volvía a ubicar el registro en `S` para el detalle: si una vista rotulaba mal una fila, el borrado revertía otra rama o un monto de respaldo. Además, tres funciones (`eliminarMovimientoDe`, `_movimientoExiste`, el buscador del dueño de filas) enumeraban las colecciones por su cuenta.

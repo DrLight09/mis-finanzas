@@ -196,53 +196,9 @@ export function abrirDetalleMovimiento(el){
       }).join('')}
     </div>` : '';
 
-  // ── Buscar el objeto raw del movimiento para mostrar info rica ────────────
-  let _rawMovimiento = null;
-  try {
-    if (movimientoId) {
-      if (cuentaKey === 'encargo') {
-        // Buscar en todos los encargos (no solo el activo, para cubrir casos donde el usuario navegó)
-        const encargoIdHint = el.dataset.movimientoEncargoId || null;
-        const todosEncs = (S.encargos||[]);
-        for (const encargo of todosEncs) {
-          const found = (encargo.movimientos||[]).find(m=>m.id===movimientoId);
-          if (found) { _rawMovimiento = found; break; }
-        }
-        // Fallback al encargo activo
-        if (!_rawMovimiento) {
-          if (Duenos.encargos) {
-            const encargo = Duenos.encargos.getEncargo(Duenos.encargos.encargoActualId());
-            if (encargo) _rawMovimiento = (encargo.movimientos||[]).find(m=>m.id===movimientoId) || null;
-          }
-        }
-      } else if (cuentaKey === 'deudor') {
-        for (const d of Deudas.lista('favor')) {
-          const found = (d.movimientos||[]).find(m=>m.id===movimientoId);
-          if (found) { _rawMovimiento = found; break; }
-        }
-      } else if (cuentaKey === 'tc') {
-        for (const tc of (S.tarjetasCredito||[])) {
-          _rawMovimiento = (tc.compras||[]).find(m=>m.id===movimientoId)
-                 || (tc.pagos||[]).find(m=>m.id===movimientoId)
-                 || null;
-          if (_rawMovimiento) break;
-        }
-        if (!_rawMovimiento) _rawMovimiento = (S.tcMovimientos||[]).find(m=>m.id===movimientoId) || null;
-      } else {
-        // Cuentas estándar/custom: busca en gastosVar, S.movimientos, transferencias, deudores (abonos), mesadas, Spotify
-        _rawMovimiento = (S.gastosVar||[]).find(m=>m.id===movimientoId)
-               || (S.movimientos||[]).find(m=>m.id===movimientoId)
-               || (S.transferencias||[]).find(m=>m.id===movimientoId)
-               || null;
-        if (!_rawMovimiento) {
-          for (const d of Deudas.lista('favor')) {
-            const found = (d.movimientos||[]).find(m=>m.id===movimientoId);
-            if (found) { _rawMovimiento = found; break; }
-          }
-        }
-      }
-    }
-  } catch(_){}
+  // ── El registro tal cual está en S (Historia.ubicar): de él sale la info rica, sin importar desde qué lista se abrió el detalle ──
+  const _hallado = movimientoId ? Historia.ubicar(movimientoId) : null;
+  const _rawMovimiento = _hallado && _hallado.rama !== 'fila-libro' ? _hallado.registro : null; // la fila del libro no es un registro: no tiene info rica
 
   // ── Info rica del movimiento raw en lenguaje claro ──────────────────────
   let richHtml = '';
@@ -276,13 +232,8 @@ export function abrirDetalleMovimiento(el){
 
     // ── Sobrante del diferencial de encargo (ingreso generado automáticamente) ─
     if (rm._esDiferencialEncargo) {
-      const encargoMovimientoRef = rm._encargoMovimientoId ? (() => {
-        for (const encargo of (S.encargos||[])) {
-          const m = (encargo.movimientos||[]).find(x=>x.id===rm._encargoMovimientoId);
-          if (m) return { encargo, movimiento: m };
-        }
-        return null;
-      })() : null;
+      const hallazgoEncargo = rm._encargoMovimientoId ? Historia.ubicar(rm._encargoMovimientoId) : null;
+      const encargoMovimientoRef = hallazgoEncargo && hallazgoEncargo.rama === 'encargo' ? { encargo: hallazgoEncargo.padre, movimiento: hallazgoEncargo.registro } : null;
       const dijo  = rm._diferencialDijo  || (encargoMovimientoRef?.movimiento?.monto) || 0;
       const real  = rm._diferencialReal  || 0;
       const margenVal = rm._diferencialMargen || (dijo - real) || 0;

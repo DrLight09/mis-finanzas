@@ -10,7 +10,7 @@ import { exponerGlobales, exponerVariables } from './puente.js';
 import { Ui } from './ui.js';
 import { toast } from './dialogos.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _sheetAccesible, openSheet, closeSheet, showScreen, _showScreenLoading, _hideScreenLoading });
+exponerGlobales({ _sheetAccesible, _sheetFondoInerte, openSheet, closeSheet, showScreen, _showScreenLoading, _hideScreenLoading });
 
 /* ── Sheet stack manager ────────────────────────────────────────────────────
    Permite apilar sheets: cuando se abre uno sobre otro, el anterior se
@@ -40,6 +40,22 @@ export function _sheetAccesible(overlay, id){
   return hoja;
 }
 
+// Fondo inerte (M-18). Mientras haya una hoja abierta, lo que queda detrás (cabecera, menús, pantalla, barra de navegación y las hojas que ya
+// están «al fondo» de la pila) no recibe foco ni toques y los lectores de pantalla no lo leen: con Tab no se sale de la hoja hacia el fondo.
+// Se calcula del DOM (hojas con `.open`), no de _sheetStack, porque algunas hojas de Personas y Plata comprometida se abren con classList sin
+// pasar por openSheet. Quedan fuera a propósito: #toast-container (los avisos tienen que anunciarse con la hoja abierta), el diálogo propio
+// (#dialog-overlay), #del-account-overlay y la hoja de arriba. Solo se quita el `inert` que puso esta función.
+const _FONDO_INERTE = '.app > .menu-lateral, .app > .header, .app > .ix-busqueda-overlay, .app > #scrollArea, .app > footer, body > .mas-menu-overlay, body > .mas-menu';
+const _inertePuestoPorHojas = new Set();
+export function _sheetFondoInerte(){
+  const abiertas = Array.from(document.querySelectorAll('.overlay[id^="sheet-"].open'));
+  const objetivos = abiertas.length
+    ? Array.from(document.querySelectorAll(_FONDO_INERTE)).concat(abiertas.filter(el => el.classList.contains('sheet-background')))
+    : [];
+  _inertePuestoPorHojas.forEach(el => { if(objetivos.indexOf(el) === -1){ el.removeAttribute('inert'); _inertePuestoPorHojas.delete(el); } });
+  objetivos.forEach(el => { if(!el.hasAttribute('inert')){ el.setAttribute('inert', ''); _inertePuestoPorHojas.add(el); } });
+}
+
 export function openSheet(id){
   // Antes de que la persona decida algo (registrar un abono, un gasto…) se relee la nube sin esperar: si otro dispositivo ya lo registró y este
   // no se enteró (canal suspendido, red caída un rato), llega ahora y no se registra dos veces. Tiene su propio freno de 3 s y no bloquea la hoja.
@@ -64,6 +80,7 @@ export function openSheet(id){
     _ssEl.classList.add('open'); _ssEl.classList.remove('sheet-background');
   }
   Ui.despuesDeAbrirHoja(id);
+  _sheetFondoInerte();
   if(_ssHoja && !_ssHoja.contains(document.activeElement)) { try { _ssHoja.focus({ preventScroll: true }); } catch(_) {} }
 }
 
@@ -77,9 +94,6 @@ export function closeSheet(id){
     if(_csElementoActivo && _csElementoActivo !== document.body && _csEl.contains(_csElementoActivo) && typeof _csElementoActivo.blur === 'function') _csElementoActivo.blur();
     _csEl.classList.remove('open'); _csEl.classList.remove('sheet-background');
   }
-  const _csOrigen = _sheetOrigenFoco[id]; delete _sheetOrigenFoco[id];
-  if(_csOrigen && _csOrigen !== document.body && document.contains(_csOrigen) && typeof _csOrigen.focus === 'function'
-     && !/^(INPUT|TEXTAREA|SELECT)$/.test(_csOrigen.tagName)) { try { _csOrigen.focus({ preventScroll: true }); } catch(_) {} }
   // Quitar de la pila
   const _csIdx = _sheetStack.indexOf(id);
   if(_csIdx !== -1) _sheetStack.splice(_csIdx, 1);
@@ -89,6 +103,10 @@ export function closeSheet(id){
     const _csPrevEl = document.getElementById('sheet-' + _csPrevId);
     if(_csPrevEl){ _csPrevEl.classList.remove('sheet-background'); }
   }
+  _sheetFondoInerte(); // antes de devolver el foco: el origen puede estar en el fondo que acaba de volver a ser interactivo
+  const _csOrigen = _sheetOrigenFoco[id]; delete _sheetOrigenFoco[id];
+  if(_csOrigen && _csOrigen !== document.body && document.contains(_csOrigen) && typeof _csOrigen.focus === 'function'
+     && !/^(INPUT|TEXTAREA|SELECT)$/.test(_csOrigen.tagName)) { try { _csOrigen.focus({ preventScroll: true }); } catch(_) {} }
 }
 
 export function showScreen(name){

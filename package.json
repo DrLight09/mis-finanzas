@@ -21,7 +21,8 @@
     "escenarios:generar": "node scripts/escenarios/generar.js",
     "test:fecha": "node --require ./scripts/reloj-falso.js --test",
     "arrastre": "node scripts/pruebas-arrastre.js",
-    "integridad": "node scripts/pruebas-integridad.js"
+    "integridad": "node scripts/pruebas-integridad.js",
+    "foco": "node scripts/pruebas-foco.js"
   },
   "engines": {
     "node": "^20.19.0 || ^22.13.0 || >=24"

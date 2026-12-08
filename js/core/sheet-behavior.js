@@ -15,7 +15,7 @@
 //   window.makeSwipeable(panel, closeFn)   — para paneles sueltos (Alcancía)
 
 import { exponerGlobales, exponerVariables } from './puente.js';
-import { closeSheet } from './navegacion.js';
+import { closeSheet, _sheetFondoInerte } from './navegacion.js';
 import { estadoTeclado, kbVisible } from './sheet-teclado.js';
 
 // Gestos disponibles para otros archivos: `Gestos.makeSwipeable(panel, closeFn)` pone el gesto de cierre hacia abajo a un panel suelto (Alcancía).
@@ -348,8 +348,13 @@ export const Gestos = {};
     };
   }
 
+  // Fondo inerte (M-18, navegacion.js): openSheet/closeSheet lo recalculan, y esto cubre las hojas que se abren o cierran con classList sin
+  // pasar por ellas (algunas de Personas y Plata comprometida). Un solo observador para todas.
+  var vigilaClaseHojas = typeof MutationObserver === 'function' ? new MutationObserver(function(){ _sheetFondoInerte(); }) : null;
+
   function bindOverlay(overlay){
     if(!overlay || overlay._swipeInited) return;
+    if(vigilaClaseHojas && /^sheet-/.test(overlay.id)) vigilaClaseHojas.observe(overlay, { attributes: true, attributeFilter: ['class'] });
     var sheet = overlay.querySelector('.sheet');
     if(!sheet) return;
     overlay._swipeInited = true;

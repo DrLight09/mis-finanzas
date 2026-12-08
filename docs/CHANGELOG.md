@@ -33,6 +33,18 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-08 — M-18: fondo inerte y foco contenido en las hojas
+
+- **Antes:** las hojas ya eran `role="dialog"` `aria-modal`, el foco entraba a la hoja al abrir y volvía al botón de origen al cerrar (eso ya existía), pero con una hoja abierta **Tab podía salir hacia el fondo** (cabecera, pantalla, barra de navegación) y un lector de pantalla podía leerlo.
+- **Ahora:** `_sheetFondoInerte()` (`js/core/navegacion.js`) pone `inert` en el fondo mientras haya una hoja abierta: cabecera, menú lateral, búsqueda, pantalla, barra de navegación, el menú «Más» y las hojas que quedaron «al fondo» de la pila (la de arriba sigue interactiva; al cerrarla, la de abajo vuelve). Se llama desde `openSheet` y `closeSheet` (en `closeSheet`, ANTES de devolver el foco al origen) y, para las hojas que se abren con `classList` sin pasar por `openSheet` (algunas de Personas y Plata comprometida), lo dispara un `MutationObserver` de la clase de cada hoja (`bindOverlay` en `sheet-behavior.js`).
+- **Decisiones:** se calcula del DOM (hojas con `.open`), no de `_sheetStack`, porque hay hojas que no pasan por `openSheet`. Quedan FUERA del inerte `#toast-container` (los avisos deben anunciarse con la hoja abierta), el diálogo propio y `#del-account-overlay`; esos viven dentro de `.app`, por eso no se hace inerte `.app` entero. Solo se quita el `inert` que puso esta función: el que pone `arranque-ui.js` mientras carga no se toca. No hay trampa de foco con envoltura propia: con todo lo demás inerte, Tab sale de la hoja al navegador y vuelve a entrar por ella.
+- **Pruebas:** `npm run foco` (nuevo, en `ci.yml`): hoja simple, Tab ×40 sin caer en el fondo, regreso del foco al botón, pila de dos hojas, hojas con `classList`, avisos y diálogo fuera del inerte, y que no se quita un `inert` ajeno; validado rompiendo a propósito `_sheetFondoInerte` y el observador (ambos hacen fallar la prueba). Sin regresión en `navegador` (axe, 55 hojas, 66 botones), `teclado`, `smoke`, `arrastre` ni en las 1432 pruebas unitarias.
+- **Sin probar:** lector de pantalla real (TalkBack/VoiceOver) y teclado físico en el celular.
+
+## 2026-12-08 — M-02 cerrado: la etapa 3 se descarta con motivo
+
+- Revisados los lectores de historia (`getMovimientosCuenta`, los normalizadores de Actividad reciente, la búsqueda): producen filas de formas distintas (con signo y saldo corrido por cuenta, por tipo de ítem, o de índice), así que una capacidad `historia.leer` común no se compartiría y no hay dos consumidores iguales. No se tocó código. Motivo y condición para reabrir en `docs/pendientes-y-decisiones.md`.
+
 ## 2026-12-08 — M-02 etapa 2: el detalle de un movimiento lee el registro de `Historia`
 
 - `abrirDetalleMovimiento` tenía su propia búsqueda del registro (40 líneas con una rama por lista: encargos, préstamos, tarjetas, gastos, movimientos, transferencias, y otra más para el encargo del sobrante del diferencial). Ahora usa `Historia.ubicar(id)`; `Historia` suma las ramas `tc-compra`, `tc-pago` y `tc-movimiento` y devuelve `padre` (el encargo, deudor, tarjeta o ciclo de Spotify que contiene al registro). La fila del libro (Mesada, Ingresos fijos) sigue sin info rica, como antes.

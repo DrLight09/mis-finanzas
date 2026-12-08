@@ -72,6 +72,9 @@ jobs:
       - name: Buscador global (navegador real)
         run: npm run buscador
 
+      - name: Foco e inerte de las hojas (navegador real)
+        run: npm run foco
+
       - name: Integridad de los datos en Configuración (navegador real)
         run: npm run integridad
 

@@ -2544,6 +2544,10 @@
     <!-- ===== SHEETS ===== -->
 
     <!-- MENU -->
+    <!-- Las hojas viven como TEXTO inerte (un bloque de script con type="text/html" no construye elementos al leer la página: el costo de armar
+         ~48 hojas cerradas, más de la mitad del HTML, se paga después del primer pintado). js/core/hojas.js las inserta aquí mismo, en este
+         orden, al empezar el JS de la app. Dentro del bloque no puede haber ninguna etiqueta de script (la prueba tests/hojas.test.js lo vigila). -->
+    <script type="text/html" id="hojas-plantilla">
     <div class="overlay" id="sheet-menu" data-sheet-id="menu">
       <div class="sheet">
         <div class="sheet-handle"></div>
@@ -4851,7 +4855,6 @@
           data-close-sheet="presupuestos">Cerrar</button>
       </div>
     </div>
-    <script type="module" src="js/main.js"></script>
     <!-- Retoques de la interfaz (antes un solo archivo «mejoras-adicionales.js»): ocultar saldos, render tras refresh + fade-in + aria,
          validación de montos + foco automático de las hojas. -->
 
@@ -5064,6 +5067,8 @@
           data-close-sheet="cargo-especial-tc">Cancelar</button>
       </div>
     </div>
+    </script>
+    <script type="module" src="js/main.js"></script>
 
 <!-- actividad-reciente.js: ver js/core/lazy-loader.js (Loader.GROUPS.historial) -->
 

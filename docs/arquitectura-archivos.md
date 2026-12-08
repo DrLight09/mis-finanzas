@@ -76,6 +76,8 @@ Lo que se repite en varios módulos vive una sola vez en el núcleo; un módulo 
 | `emptyState(icono, título, texto, etiquetaBotón, {action,args}, {compacto})` | Lista o pantalla sin registros (con icono, título y botón opcional) | Las partes vacías no se dibujan. `compacto` para dentro de una tarjeta. |
 | `emptyInline(texto, {centro, grande, clase})` | Una línea de aviso dentro de una tarjeta o historial («Sin movimientos aún») | El texto se escapa aquí. Dentro de `html```…` se envuelve con `raw()`. |
 
+**Hojas (sheets).** Las ~48 hojas de `index.html` viven dentro de `<script type="text/html" id="hojas-plantilla">` (texto inerte: no cuestan elementos al leer la página) y `js/core/hojas.js` las inserta en el mismo lugar y orden antes de que corra cualquier módulo que las toque. Una hoja nueva se escribe dentro de ese bloque, nunca fuera (`tests/hojas.test.js`), y sin etiquetas de script dentro.
+
 Quedan como están a propósito: la tarjeta-invitación de Inicio (`ix-cuentas-vacio`, lleva su botón ×) y los bloques estáticos de `index.html` (alcancía sin iniciar, personas) que se muestran u ocultan.
 
 ## Ganchos de hojas y pantallas (`js/core/ui.js`)

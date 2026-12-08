@@ -8,6 +8,8 @@ const RAIZ = path.join(__dirname, '..', '..');
 function htmlClasico(html) {
   const main = fs.readFileSync(path.join(RAIZ, 'js', 'main.js'), 'utf8');
   const lista = [...main.matchAll(/^import '\.\/([^']+)';/gm)].map(m => '<script src="js/' + m[1] + '" defer></script>').join('\n');
-  return String(html).replace(/<script type="module" src="js\/main\.js"><\/script>/, lista);
+  // Las hojas viven como texto inerte (js/core/hojas.js las inserta al arrancar): los tests que cargan módulos sueltos las reciben ya armadas.
+  const conHojas = String(html).replace(/<script type="text\/html" id="hojas-plantilla">([\s\S]*?)<\/script>/, '$1');
+  return conHojas.replace(/<script type="module" src="js\/main\.js"><\/script>/, lista);
 }
 module.exports = { htmlClasico };

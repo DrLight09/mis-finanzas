@@ -25,6 +25,10 @@ import { dialogo, toast } from './dialogos.js';
   const FAIL_KEY = 'mf_pin_fails';     // intentos fallidos seguidos (persisten al recargar la página)
   const LOCK_KEY = 'mf_pin_lock';      // hasta cuándo (ms) está bloqueado el teclado
   const AUTOBLOQUEO_MS = 2 * 60 * 1000; // con la app en segundo plano más de esto, al volver se pide el PIN otra vez
+  // Una petición de huella ya entregada al sistema NO se puede retirar por código (en Android la hoja sigue saliendo aunque se aborte la
+  // señal). Por eso, tras cancelar una huella, el PIN no entra hasta que pase este margen: la hoja que aún pueda aparecer sale mientras
+  // la pantalla del PIN sigue a la vista, nunca encima de la app ya abierta.
+  const MARGEN_TRAS_HUELLA_MS = 800;
 
   let _pinBuf  = '';
   let _envioPendiente = false;     // el 4.º dígito ya se escribió y el PIN se valida en 80 ms: en ese hueco no se debe pedir la huella
@@ -36,6 +40,7 @@ import { dialogo, toast } from './dialogos.js';
   let _relock = false;             // la pantalla del PIN es un re-bloqueo (la app ya estaba cargada): al desbloquear solo se cierra
   let _bioCtl = null;              // AbortController de la huella que está esperando (null = ninguna)
   let _bioTimer = null;            // temporizador del disparo automático de la huella (justo tras abrir la pantalla del PIN)
+  let _bioCanceladaEn = 0;         // instante (ms) en que se canceló por última vez una petición de huella ya lanzada
   let _prearranque = false;        // la pantalla del PIN se abrió al cargar la página, sin esperar a que Firebase confirme la sesión
   let _desbloqueadoAntes = false;  // el PIN o la huella ganaron ANTES de que Firebase confirmara la sesión: la app arranca al confirmarla
 
@@ -195,11 +200,15 @@ import { dialogo, toast } from './dialogos.js';
     if(_bioTimer) { clearTimeout(_bioTimer); _bioTimer = null; }
     const ctl = _bioCtl;
     _bioCtl = null;                       // primero se suelta: el catch de la huella ve que fue cancelada a propósito y no la trata como error
-    if(ctl) { try { ctl.abort(); } catch(e) {} }
+    if(ctl) { _bioCanceladaEn = Date.now(); try { ctl.abort(); } catch(e) {} }
   }
   function _programarBio() {              // disparo automático de la huella al abrir la pantalla del PIN
     if(_bioTimer) clearTimeout(_bioTimer);
-    _bioTimer = setTimeout(() => { _bioTimer = null; window._pinBioTrigger(); }, 50);   // 50 ms: que la pantalla del PIN alcance a pintarse antes de la hoja de la huella
+    _bioTimer = setTimeout(() => {
+      _bioTimer = null;
+      if(_pinBuf.length > 0 || _envioPendiente) return;   // la persona ya empezó a escribir el PIN: eligió el PIN, no se le pone la huella encima
+      window._pinBioTrigger();
+    }, 50);   // 50 ms: que la pantalla del PIN alcance a pintarse antes de la hoja de la huella
   }
 
   // ── UI ───────────────────────────────────────────────────────────
@@ -312,6 +321,8 @@ import { dialogo, toast } from './dialogos.js';
   window._pinKey = function(d) {
     if(_bloqueado()) return;
     if(_pinBuf.length>=4) return;
+    // Escribir el PIN es elegir el PIN: la huella que espere se cancela con el PRIMER dígito (no con el último, cuando ya sería tarde).
+    if(_pinMode==='unlock' && (_bioCtl || _bioTimer)) { _cancelarBio(); _setBioState('idle'); }
     _pinBuf += d;
     _dots();
     if(_pinBuf.length===4) { _envioPendiente = true; setTimeout(_submit, 80); }
@@ -359,6 +370,7 @@ import { dialogo, toast } from './dialogos.js';
     if(!_pantallaPinAbierta('unlock')) return;   // ya no se está pidiendo el PIN de desbloqueo (p. ej. se escribió antes de que arrancara la huella)
     if(_envioPendiente) return;                  // PIN completo, validándose: pedir la huella ahora la dejaría abierta dentro de la app (la hoja del sistema no siempre se cierra al abortar)
     _cancelarBio();                              // un toque nuevo reemplaza al intento anterior
+    _pinBuf = ''; _dots();                       // lo escrito a medias se descarta: sin esto el último dígito completaría el PIN justo cuando sale la hoja de la huella
     const ctl = new AbortController();
     _bioCtl = ctl;
     _setBioState('scanning');
@@ -411,6 +423,9 @@ import { dialogo, toast } from './dialogos.js';
   };
 
   function _submit() {
+    if(_pinBuf.length !== 4) { _envioPendiente = false; return; }   // se borró un dígito mientras esperaba
+    const margen = _bioCanceladaEn + MARGEN_TRAS_HUELLA_MS - Date.now();
+    if(_pinMode === 'unlock' && margen > 0) { setTimeout(_submit, margen); return; }   // se sigue considerando «PIN completo» (_envioPendiente): no se pide la huella
     _envioPendiente = false;
     const stored = _getPin();
     if(_pinMode==='unlock' || _pinMode==='verify') {

@@ -151,7 +151,7 @@ describe('PIN + huella: el que gana cancela al otro', () => {
     e.w._pinGate();
     await espera(450);                                  // la huella ya salió (auto-disparo a los 400 ms)
     assert.equal(e.huella.pedidas, 1);
-    e.escribir('1234'); await espera(150);
+    e.escribir('1234'); await espera(950);              // tras cancelar la huella, el PIN espera un margen (MARGEN_TRAS_HUELLA_MS)
     assert.ok(!e.pantalla.classList.contains('open'));
     assert.equal(e.huella.abortadas, 1, 'la petición de la huella debe cancelarse al desbloquear con el PIN');
     assert.equal(e.lanzamientos(), 1);
@@ -166,6 +166,7 @@ describe('PIN + huella: el que gana cancela al otro', () => {
     e.w._pinGate();
     e.escribir('1234'); await espera(150);
     await espera(500);
+    assert.equal(e.huella.pedidas, 0, 'si ya se escribió el PIN, la huella automática ni se pide');
     assert.equal(e.huella.pedidas, e.huella.abortadas, 'toda huella pedida debe haberse cancelado: ninguna pendiente dentro de la app');
     assert.equal(e.lanzamientos(), 1);
   });
@@ -184,6 +185,41 @@ describe('PIN + huella: el que gana cancela al otro', () => {
     assert.ok(!e.pantalla.classList.contains('open'));
     await e.w._pinBioTrigger();                         // ya dentro: tampoco
     assert.equal(e.huella.pedidas, 0);
+  });
+
+  test('3 dígitos, botón de la huella y el último dígito de una: no se entra a la app mientras sale la hoja de la huella', async () => {
+    const e = entorno();
+    e.w._pinGate();
+    e.escribir('123');                                  // se escribe a medias (la huella automática ni sale)
+    assert.equal(e.huella.pedidas, 0);
+    e.w._pinBioTrigger(); await espera(10);             // y se toca el botón de la huella (la petición queda esperando)
+    assert.equal(e.huella.pedidas, 1, 'el toque explícito sí pide la huella');
+    assert.equal(e.w.document.querySelectorAll('.pin-dot.filled').length, 0, 'lo escrito a medias se descarta al pedir la huella');
+    e.escribir('4');                                    // el «último dígito» llega con la hoja saliendo: ya es el primero de un PIN nuevo
+    await espera(1100);
+    assert.ok(e.pantalla.classList.contains('open'), 'sin PIN completo no se entra: la hoja de la huella no puede quedar encima de la app');
+    assert.equal(e.lanzamientos(), 0);
+    assert.equal(e.huella.abortadas, 1, 'la huella se cancela con el primer dígito');
+    e.w._pinDel(); e.escribir('1234'); await espera(150);   // ya pasó el margen: el PIN entra enseguida y sin pedir otra huella
+    assert.ok(!e.pantalla.classList.contains('open'));
+    assert.equal(e.lanzamientos(), 1);
+    assert.equal(e.huella.pedidas, 1);
+  });
+
+  test('PIN escrito de golpe con la huella ya pedida: espera el margen antes de entrar y entra una sola vez', async () => {
+    const e = entorno();
+    e.w._pinGate();
+    await espera(120);
+    assert.equal(e.huella.pedidas, 1);
+    e.escribir('1234'); await espera(300);
+    assert.ok(e.pantalla.classList.contains('open'), 'dentro del margen todavía no se entra (la hoja podría estar saliendo)');
+    assert.equal(e.lanzamientos(), 0);
+    await e.w._pinBioTrigger();                         // un toque en la huella en ese hueco tampoco pide nada
+    assert.equal(e.huella.pedidas, 1);
+    await espera(700);
+    assert.ok(!e.pantalla.classList.contains('open'));
+    assert.equal(e.lanzamientos(), 1);
+    assert.equal(e.huella.abortadas, 1);
   });
 
   test('si la huella gana, la app arranca una sola vez y un PIN escrito después no la repite', async () => {
@@ -253,7 +289,7 @@ describe('arranque adelantado: PIN y huella sin esperar a Firebase', () => {
 
   test('desbloquear antes de que Firebase confirme: queda en carga y la app arranca UNA vez al confirmar la sesión', async () => {
     const e = await entorno();
-    e.escribir('1234'); await espera(150);
+    e.escribir('1234'); await espera(950);
     assert.ok(!e.pantalla.classList.contains('open'));
     assert.equal(e.lanzamientos(), 0, 'todavía no hay sesión: _firebaseLoadData no puede arrancar');
     assert.equal(e.carga(), 'flex', 'mientras tanto se ve la pantalla de carga, no una pantalla vacía');
@@ -270,7 +306,7 @@ describe('arranque adelantado: PIN y huella sin esperar a Firebase', () => {
     e.w._firebaseUser = { uid: 'x' }; e.w._pinGate();
     assert.ok(e.pantalla.classList.contains('open'));
     assert.equal(e.huella.pedidas, 1, 'la huella en marcha no se reinicia');
-    e.escribir('34'); await espera(150);                    // con los dos dígitos de antes, 1234 desbloquea
+    e.escribir('34'); await espera(950);                    // con los dos dígitos de antes, 1234 desbloquea (tras cancelar la huella, el PIN espera el margen)
     assert.ok(!e.pantalla.classList.contains('open'));
     assert.equal(e.lanzamientos(), 1);
   });
@@ -286,7 +322,7 @@ describe('arranque adelantado: PIN y huella sin esperar a Firebase', () => {
 
   test('si desbloqueó antes y luego Firebase dice que no hay sesión, no queda un arranque pendiente', async () => {
     const e = await entorno();
-    e.escribir('1234'); await espera(150);
+    e.escribir('1234'); await espera(950);
     e.w._pinPrearranqueAbortar();
     e.w._firebaseUser = { uid: 'otra' }; e.w._pinGate();    // otro inicio de sesión posterior: debe pedir el PIN, no arrancar sola
     assert.equal(e.lanzamientos(), 0);

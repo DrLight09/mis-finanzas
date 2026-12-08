@@ -33,6 +33,12 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-07 — Huella sin hoja sobre la app abierta, y hojas fuera del HTML inicial
+
+Probado: 1 412 pruebas (`node --test`; 2 de la huella y 4 de `tests/hojas.test.js` nuevas, las de la huella con mutación comprobada: fallan con el `pin-bio.js` anterior), `lint` 0 errores, `tsc` limpio, y contra `dist/` `navegador` (axe: 12 pantallas y 55 hojas, 66 botones), `saldos`, `buscador`, `archivar`, `smoke`, `smoke:wrapped`, `smoke:cierre`, `escenarios` (56) y `teclado`. El DOM resultante tras insertar las hojas es idéntico al anterior (comparado con jsdom, sin espacios ni comentarios). Medido con Chromium, CPU 20×, solo HTML+CSS: elementos 3 108 a 1 466 y `DOMContentLoaded` 1 325 a 629 ms (mediana de 5). NO probado: celular real (la hoja de la huella de Android, el arranque instalado como PWA, Lighthouse).
+- **Huella (`js/core/pin-bio.js`):** la petición de huella ya entregada al sistema no se puede retirar por código en Android (la hoja sale aunque se aborte la señal). Con 3 dígitos escritos, el botón de la huella y el último dígito de inmediato, el PIN se completaba justo cuando salía la hoja y esta quedaba sobre la app abierta. Ahora: (1) tocar el botón descarta lo escrito a medias; (2) el primer dígito cancela la huella que espera (antes lo hacía el último); (3) la huella automática no sale si ya se empezó a escribir; (4) tras cancelar una huella ya pedida, el PIN espera `MARGEN_TRAS_HUELLA_MS` (800 ms) antes de entrar, para que una hoja que aún aparezca salga con la pantalla del PIN a la vista; (5) si se borra un dígito durante la espera, no se envía.
+- **Hojas (`index.html`, `js/core/hojas.js`, `js/main.js`):** las 48 hojas (130 KB de 304 KB) pasan a un `<script type="text/html" id="hojas-plantilla">`: el navegador no construye sus elementos al leer la página. `hojas.js` (segundo en `main.js`, antes de cualquier módulo que las toque) las inserta en el mismo lugar y orden al empezar el JS. Ningún módulo ni hoja cambió. `tests/support/html-clasico.js` expande la plantilla para las pruebas que cargan módulos sueltos.
+
 ## 2026-12-05 — subir.sh: ya no repite lo que ya pasó, y reintenta solo
 
 Problema: en una PC lenta las pruebas en navegador fallan a veces por lentitud, y al repetir `subir.sh` todo corría de nuevo desde cero (hasta 6 intentos). Ahora (subir.sh es local, no entra al repositorio):

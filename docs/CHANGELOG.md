@@ -33,6 +33,14 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-07 — Tras probar en el celular: cerrar sesión sin red, login sin amague, hojas que se arrastran, huella sin rojo
+
+Probado: 1 418 pruebas, `lint` 0 errores, `tsc` limpio, y contra `dist/` `navegador`, `smoke`, `smoke:cierre`, `teclado` y la nueva `arrastre` (toques táctiles reales sobre las 52 hojas; con mutación comprobada para los dos arreglos de hojas y para cerrar sesión). NO probado: celular real.
+- **Cerrar sesión sin conexión** (`firebase-sync.js`): el guardado final esperaba para siempre y la pantalla de carga no se iba. Ahora, sin red avisa «Sin conexión…» y no cierra; con red mala, el guardado tiene tope de 15 s y se libera la pantalla (no se cierra la sesión sin guardado confirmado).
+- **Login:** sin marca de sesión (`mf_auth_hint`), `firebase-init.js` muestra el login de una vez, sin pasar por «cargando» (era el «amague»). Si se cierra la ventana de Google y se vuelve a la app, a los 4 s sin sesión (`MARGEN_TRAS_REGRESO_MS`) regresa sola al botón; «Cancelar» queda como respaldo (Firebase tarda 8 a 18 s en notar el cierre).
+- **Hojas arrastrables (`sheet-behavior.js`):** (1) toda `.overlay` añadida después (las que inyectan Personas, Plata comprometida…) recibe el gesto por `MutationObserver`; «Editar persona» no lo tenía. (2) Con el teclado abierto, un arrastre desde el agarre cierra el teclado y, si se suelta pasado el umbral de cierre o con empujón, también la hoja (antes solo el teclado y había que arrastrar otra vez). Prueba `npm run arrastre` (no está en `subir.sh`).
+- **Huella (`pin-bio.js`):** la huella que la app pide sola al abrir y no se completa (`NotAllowedError`) ya no pinta «Intenta de nuevo» en rojo; solo el toque en el botón lo hace.
+
 ## 2026-12-07 — Código muerto de Plata comprometida y borrado genérico sin DOM
 
 Probado: 1 412 pruebas, `lint` 0 errores, `navegador` (axe, 66 botones) y `escenarios` (56). NO probado: celular real (abrir Plata comprometida desde «Más», borrar un movimiento desde una cuenta y desde el feed).

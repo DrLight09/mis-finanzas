@@ -24,7 +24,7 @@ describe('entrar con Google: un solo inicio de sesión a la vez', () => {
     const w = dom.window;
     const avisos = []; w.toast = (m) => avisos.push(m);
     const reloj = w.setTimeout.bind(w);
-    w.setTimeout = (fn, ms, ...a) => reloj(fn, ms === 3000 ? 5 : ms, ...a);   // el «Cancelar» aparece a los 3 s: en la prueba, a los 5 ms
+    w.setTimeout = (fn, ms, ...a) => reloj(fn, ms === 3000 || ms === 4000 || ms === 15000 ? 5 : ms, ...a);   // «Cancelar» (3 s), el margen tras volver de Google (4 s) y el tope del guardado final (15 s): en la prueba, 5 ms
     w._firebase = { auth: {}, provider: {}, popupResolver: {}, signInWithPopup };
     w.eval(bloque);
     const login = w.document.getElementById('fb-login-screen'), carga = w.document.getElementById('fb-loading-screen');
@@ -60,6 +60,17 @@ describe('entrar con Google: un solo inicio de sesión a la vez', () => {
     assert.equal(carga.style.display, 'none');
     w._firebaseSignIn(); await espera(10);
     assert.equal(llamadas, 2, 'tras cancelar se puede volver a intentar');
+  });
+
+  test('al volver de la ventana de Google sin que llegue la sesión, regresa solo al login; si la sesión llega, no', async () => {
+    const { w, login, carga } = entorno(() => new Promise(() => {}));
+    w._firebaseSignIn();
+    w.dispatchEvent(new w.Event('focus')); await espera(30);
+    assert.equal(login.style.display, 'flex', 'cerró la ventana de Google y volvió: debe verse el botón de nuevo');
+    assert.equal(carga.style.display, 'none');
+    w._firebaseSignIn();
+    w.dispatchEvent(new w.Event('focus')); w._firebaseUser = { uid: 'u' }; await espera(30);
+    assert.equal(login.style.display, 'none', 'si la sesión llegó, no se vuelve al login');
   });
 
   test('«Cancelar» aparece pasado un rato sin sesión y devuelve al login de inmediato; luego se puede reintentar', async () => {
@@ -233,15 +244,64 @@ describe('PIN + huella: el que gana cancela al otro', () => {
     assert.equal(e.lanzamientos(), 1);
   });
 
-  test('un fallo real de la huella muestra «Intenta de nuevo» y deja el PIN disponible', async () => {
+  test('un fallo de la huella tras tocar el botón muestra «Intenta de nuevo» y deja el PIN disponible', async () => {
     const e = entorno();
     e.w.navigator.credentials.get = () => Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' }));
     e.w._pinGate();
-    await espera(500);
+    await espera(500);                                  // la huella automática falló: sin rojo (ver la prueba siguiente)
+    await e.w._pinBioTrigger();                         // la persona toca el botón y falla: ahora sí
     assert.equal(e.etiqueta(), 'Intenta de nuevo');
     assert.ok(e.pantalla.classList.contains('open'));
     e.escribir('1234'); await espera(150);
     assert.equal(e.lanzamientos(), 1);
+  });
+
+  test('la huella que la app pide sola al abrir y no se completa NO se pinta en rojo', async () => {
+    const e = entorno();
+    e.w.navigator.credentials.get = () => Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' }));
+    e.w._pinGate();
+    await espera(500);
+    assert.notEqual(e.etiqueta(), 'Intenta de nuevo');
+    assert.ok(e.pantalla.classList.contains('open'));
+  });
+});
+
+describe('cerrar sesión: nunca deja la pantalla cargando para siempre', () => {
+  const fuente = leer('js', 'core', 'firebase-sync.js');
+  const bloque = fuente.slice(fuente.indexOf('window._firebaseSignOut = async function'), fuente.indexOf('// ── Eliminar cuenta'));
+
+  function entorno({ enLinea, escribir }) {
+    const dom = new JSDOM(htmlClasico(leer('index.html')), { runScripts: 'outside-only', url: 'http://localhost/' });
+    const w = dom.window;
+    const reloj = w.setTimeout.bind(w);
+    w.setTimeout = (fn, ms, ...a) => reloj(fn, ms === 15000 ? 5 : ms, ...a);
+    const avisos = []; w.toast = (m) => avisos.push(m);
+    let salidas = 0;
+    Object.defineProperty(w.navigator, 'onLine', { value: enLinea, configurable: true });
+    w.dialogo = async () => true;
+    w.codificarPayload = async () => 'x';
+    w._escribirNube = escribir;
+    w._resolverConflicto = async () => {};
+    w._firebase = { auth: {}, signOut: async () => { salidas++; } };
+    w._firebaseUser = { uid: 'u' }; w.S = {}; w._dataLoaded = true;
+    w.eval(bloque);
+    return { w, avisos, carga: w.document.getElementById('fb-loading-screen'), salidas: () => salidas };
+  }
+
+  test('sin conexión avisa, no cierra la sesión y libera la pantalla', async () => {
+    const e = entorno({ enLinea: false, escribir: () => new Promise(() => {}) });
+    await e.w._firebaseSignOut();
+    assert.equal(e.carga.style.display, 'none');
+    assert.equal(e.salidas(), 0);
+    assert.match(e.avisos[0] || '', /Sin conexión/);
+  });
+
+  test('con red mala (el guardado final no responde) se libera la pantalla en vez de esperar para siempre', async () => {
+    const e = entorno({ enLinea: true, escribir: () => new Promise(() => {}) });
+    await e.w._firebaseSignOut();
+    assert.equal(e.carga.style.display, 'none');
+    assert.equal(e.salidas(), 0, 'sin guardado confirmado no se cierra la sesión');
+    assert.equal(e.avisos.length, 1);
   });
 });
 

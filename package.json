@@ -19,7 +19,8 @@
     "escenarios": "node scripts/escenarios/verificar.js",
     "escenarios:coherencia": "node scripts/escenarios/coherencia-analisis.js",
     "escenarios:generar": "node scripts/escenarios/generar.js",
-    "test:fecha": "node --require ./scripts/reloj-falso.js --test"
+    "test:fecha": "node --require ./scripts/reloj-falso.js --test",
+    "arrastre": "node scripts/pruebas-arrastre.js"
   },
   "engines": {
     "node": "^20.19.0 || ^22.13.0 || >=24"

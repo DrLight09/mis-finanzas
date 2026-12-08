@@ -40,6 +40,7 @@ import { dialogo, toast } from './dialogos.js';
   let _relock = false;             // la pantalla del PIN es un re-bloqueo (la app ya estaba cargada): al desbloquear solo se cierra
   let _bioCtl = null;              // AbortController de la huella que está esperando (null = ninguna)
   let _bioTimer = null;            // temporizador del disparo automático de la huella (justo tras abrir la pantalla del PIN)
+  let _bioAutomatica = false;      // el próximo disparo de la huella lo pide la app al abrir la pantalla (no un toque): si falla, no se pinta en rojo
   let _bioCanceladaEn = 0;         // instante (ms) en que se canceló por última vez una petición de huella ya lanzada
   let _prearranque = false;        // la pantalla del PIN se abrió al cargar la página, sin esperar a que Firebase confirme la sesión
   let _desbloqueadoAntes = false;  // el PIN o la huella ganaron ANTES de que Firebase confirmara la sesión: la app arranca al confirmarla
@@ -207,6 +208,7 @@ import { dialogo, toast } from './dialogos.js';
     _bioTimer = setTimeout(() => {
       _bioTimer = null;
       if(_pinBuf.length > 0 || _envioPendiente) return;   // la persona ya empezó a escribir el PIN: eligió el PIN, no se le pone la huella encima
+      _bioAutomatica = true;
       window._pinBioTrigger();
     }, 50);   // 50 ms: que la pantalla del PIN alcance a pintarse antes de la hoja de la huella
   }
@@ -366,6 +368,7 @@ import { dialogo, toast } from './dialogos.js';
 
   // ── Trigger biométrico (botón en pantalla de unlock) ─────────────
   window._pinBioTrigger = async function() {
+    const automatica = _bioAutomatica; _bioAutomatica = false;
     if(!_bioEnabled()||!_getCredId()) return;
     if(!_pantallaPinAbierta('unlock')) return;   // ya no se está pidiendo el PIN de desbloqueo (p. ej. se escribió antes de que arrancara la huella)
     if(_envioPendiente) return;                  // PIN completo, validándose: pedir la huella ahora la dejaría abierta dentro de la app (la hoja del sistema no siempre se cierra al abortar)
@@ -384,7 +387,8 @@ import { dialogo, toast } from './dialogos.js';
       if(_bioCtl !== ctl) return;                // cancelada a propósito: no es un error ni se muestra «Intenta de nuevo»
       _bioCtl = null;
       console.warn('[Bio] Auth failed:', e.name, e.message);
-      _setBioState('error');
+      // La huella que pidió la app sola (la persona no tocó nada) y no se completó es solo «no ahora»: el botón queda listo, sin «Intenta de nuevo» en rojo.
+      _setBioState(automatica && e.name === 'NotAllowedError' ? 'idle' : 'error');
     }
   };
 

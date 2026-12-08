@@ -79,6 +79,7 @@ export const Gestos = {};
     var curY = 0, rafId = 0, settleTimer = 0, teHandler = null;
     var samples = [];                          // [{t, y}] para la velocidad
     var overlayEl = null, panelH = 1, kbPull = false;
+    var kbSoltado = false, kbDy = 0;           // con teclado: el arrastre ya lo cerró y sigue contando hasta soltar el dedo
 
     function point(e){
       return e.touches && e.touches.length ? e.touches[0] :
@@ -132,7 +133,7 @@ export const Gestos = {};
       // Con el teclado abierto el sheet NO se mueve (sheet y teclado se desincronizan):
       // un deslizamiento hacia abajo desde la zona de agarre solo cierra el teclado,
       // y el siguiente cierra el sheet. Desde el cuerpo, el dedo scrollea.
-      kbPull = false;
+      kbPull = false; kbSoltado = false; kbDy = 0;
       if(kbVisible()){
         if(!fromGrab){ disarm(); return; }
         kbPull = true;
@@ -169,12 +170,15 @@ export const Gestos = {};
 
       if(kbPull){
         if(dy < -CANCEL_UP_PX){ disarm(); return; }
-        if(dy > 14){
+        if(dy > 14 && !kbSoltado){
           var ka = document.activeElement;
           if(ka && ka !== document.body && typeof ka.blur === 'function') ka.blur();
-          if(e.cancelable) e.preventDefault();
-          disarm();
-        } else if(dy > 1 && e.cancelable) e.preventDefault();
+          kbSoltado = true;
+        }
+        if(dy > 1 && e.cancelable) e.preventDefault();
+        kbDy = dy;
+        samples.push({ t: now, y: p.clientY });
+        while(samples.length > 2 && now - samples[0].t > VELOCITY_WINDOW_MS) samples.shift();
         return;
       }
       if(!dragging){
@@ -226,6 +230,18 @@ export const Gestos = {};
       var wasDragging = dragging;
       armed = false; dragging = false;
       detachMouse();
+      // Con teclado abierto el arrastre solo cierra el teclado mientras el dedo baja. Si se suelta pasado el umbral de cierre (o con un
+      // empujón claro), la persona quería cerrar la hoja: se espera a que el teclado termine de irse y se cierra, sin mover la hoja con el dedo.
+      if(kbPull && kbSoltado && e.type !== 'touchcancel'){
+        var velocidadSoltar = velocity();
+        var limiteK = Math.min(panelH * CLOSE_FRACTION, CLOSE_MAX_PX);
+        kbPull = false; kbSoltado = false;
+        if(kbDy > limiteK || (kbDy > FLICK_MIN_DIST && velocidadSoltar > FLICK_VELOCITY)){
+          var espera = 0, hasta = function(){ if(!kbVisible() || ++espera > 14) { try{ closeFn(); }catch(_){} } else setTimeout(hasta, 50); };
+          hasta();
+        }
+        return;
+      }
       if(!wasDragging) return;
       var cancelled = e.type === 'touchcancel';   // el sistema interrumpió el gesto: nunca cerrar
       var v = velocity();
@@ -361,6 +377,15 @@ export const Gestos = {};
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAll);
   else initAll();
+  // Toda hoja que aparezca después (las que inyectan Personas, Plata comprometida, etc.) recibe el gesto sola: no depende de que quien la
+  // crea se acuerde de pedirlo. Las hojas son hijas directas de <body>.
+  if(typeof MutationObserver === 'function'){
+    new MutationObserver(function(cambios){
+      cambios.forEach(function(c){
+        c.addedNodes.forEach(function(n){ if(n.nodeType === 1 && n.classList && n.classList.contains('overlay')) bindOverlay(n); });
+      });
+    }).observe(document.body, { childList: true });
+  }
 
   // ── DIAGNÓSTICO (solo con #sheetdebug en la URL) ──────────────────────────
   // Panel diminuto, arriba a la izquierda, para saber QUÉ está corriendo de verdad en el celular (versión cargada, fuente del teclado,

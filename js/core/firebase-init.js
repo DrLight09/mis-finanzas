@@ -45,6 +45,18 @@
       // arranca sin resolver. Si localStorage falla, cae al camino completo.
       let _hayMarcaSesion = false;
       try { _hayMarcaSesion = localStorage.getItem('mf_auth_hint') === '1'; } catch (_) {}
+      // Sin marca de sesión (primera visita, o se cerró sesión) no hay nada que esperar: se muestra el login de una vez en vez de la pantalla de
+      // carga y luego el login. Si aun así había sesión, _onAuthState la repone y oculta el login enseguida.
+      if (!_hayMarcaSesion) {
+        const _mostrarLoginSinEspera = () => {
+          if (window._firebaseUser) return;
+          const carga = document.getElementById('fb-loading-screen'), login = document.getElementById('fb-login-screen');
+          if (carga) carga.style.display = 'none';
+          if (login) login.style.display = 'flex';
+        };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _mostrarLoginSinEspera, { once: true });
+        else _mostrarLoginSinEspera();
+      }
       const auth = initializeAuth(app, {
         persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
         ...(_hayMarcaSesion ? {} : { popupRedirectResolver: browserPopupRedirectResolver })

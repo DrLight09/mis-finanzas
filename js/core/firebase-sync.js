@@ -1048,7 +1048,20 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
   let _signInEnCurso = false;
   let _intentoSignIn = 0;       // cada toque válido es un intento: uno viejo que termina tarde (p. ej. cancelled-popup-request) no debe deshacer el nuevo
   let _cancelarTimer = null;
+  let _regresoTimer = null;
+  // Si se cierra la ventana de Google, Firebase tarda 8 a 18 s en enterarse. Pero la app sí nota que la persona VOLVIÓ a ella (la pestaña
+  // vuelve a ser visible o la ventana recupera el foco): si pasado un margen sigue sin llegar la sesión, se regresa sola al login. El margen
+  // da tiempo a que llegue la sesión cuando el inicio SÍ funcionó (en un celular lento puede tardar varios segundos).
+  const MARGEN_TRAS_REGRESO_MS = 4000;
+  function _alRegresarDeGoogle() {
+    if(document.visibilityState === 'hidden' || !_signInEnCurso || window._firebaseUser) return;
+    if(_regresoTimer) clearTimeout(_regresoTimer);
+    _regresoTimer = setTimeout(() => { _regresoTimer = null; if(_signInEnCurso && !window._firebaseUser) window._cancelarInicioSesion(); }, MARGEN_TRAS_REGRESO_MS);
+  }
+  document.addEventListener('visibilitychange', _alRegresarDeGoogle);
+  window.addEventListener('focus', _alRegresarDeGoogle);
   function _pantallaIniciandoSesion(activa) {
+    if(!activa && _regresoTimer) { clearTimeout(_regresoTimer); _regresoTimer = null; }
     const login = document.getElementById('fb-login-screen'), carga = document.getElementById('fb-loading-screen');
     if(login) login.style.display = activa ? 'none' : 'flex';
     if(carga) carga.style.display = activa ? 'flex' : 'none';
@@ -1133,10 +1146,20 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
     clearTimeout(window._firebaseSaveTimer);       // timer de _firebaseSaveToCloud (módulo Firebase)
     // Guardar una última vez de forma inmediata si hay datos válidos
     if(window._firebaseUser && window.S && window._dataLoaded) {
+      // Sin red, el guardado final no puede llegar a la nube y cerrar sesión arriesga el último cambio: se avisa en vez de dejar la pantalla cargando.
+      if(navigator.onLine === false) {
+        if(_overlay) _overlay.style.display = 'none';
+        if(typeof toast === 'function') toast('Sin conexión: conéctate para cerrar sesión (así no se pierde ningún cambio).', 'err', 6000);
+        return;
+      }
       try {
         const signOutTs = Date.now();
         try { localStorage.setItem('mf_lastSavedAt', String(signOutTs)); } catch(_){}
-        const r = await _escribirNube(await codificarPayload(JSON.stringify(window.S)), signOutTs, false);
+        // Con red mala la transacción puede quedarse esperando para siempre: pasado el tiempo se trata como fallo y se libera la pantalla.
+        const r = await Promise.race([
+          _escribirNube(await codificarPayload(JSON.stringify(window.S)), signOutTs, false),
+          new Promise((_, rechazar) => setTimeout(() => rechazar(new Error('tiempo agotado al guardar')), 15000)),
+        ]);
         if(!r.ok) {
           // Otro dispositivo guardó antes: se carga su versión (la local queda como copia tipo `conflicto`) y no se cierra la sesión todavía.
           await _resolverConflicto(r.snap, JSON.stringify(window.S));

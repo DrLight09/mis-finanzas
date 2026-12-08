@@ -44,7 +44,7 @@ Lista solo declaraciones de nivel superior (funciones, y constantes/objetos glob
 | `js/core/mas-menu.js` | módulo ES — importado por `js/main.js`, `js/modules/alcancia.js`, `js/modules/plata-comprometida.js`, `js/modules/tarjetas-credito.js` | 1 | 0 |
 | `js/core/modulos-activos.js` | módulo ES — importado por `js/core/firebase-sync.js`, `js/core/lazy-loader.js`, `js/main.js`, `js/modules/configuracion.js` | 1 | 0 |
 | `js/core/money-input.js` | módulo ES — importado por `js/main.js`, `js/modules/analisis.js` | 5 | 0 |
-| `js/core/movimientos.js` | módulo ES — importado por `js/main.js`, `js/modules/alcancia.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/mesada.js`, `js/modules/personas.js`, `js/modules/plata-comprometida.js`, `js/modules/prestado.js`, `js/modules/tarjetas-credito.js` | 12 | 1 |
+| `js/core/movimientos.js` | módulo ES — importado por `js/main.js`, `js/modules/alcancia.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/mesada.js`, `js/modules/personas.js`, `js/modules/plata-comprometida.js`, `js/modules/prestado.js`, `js/modules/tarjetas-credito.js` | 13 | 1 |
 | `js/core/navegacion.js` | módulo ES — importado por `js/core/busqueda-global.js`, `js/core/eventos-base.js`, `js/core/mas-menu.js`, `js/core/modulos-activos.js`, `js/core/movimientos.js`, `js/core/sheet-behavior.js`, `js/core/wrapped-gate.js`, `js/main.js`, `js/modules/alcancia.js`, `js/modules/analisis.js`, `js/modules/configuracion.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/mesada.js`, `js/modules/nu.js`, `js/modules/personas.js`, `js/modules/plata-comprometida.js`, `js/modules/prestado.js`, `js/modules/spotify.js`, `js/modules/tarjetas-credito.js`, `js/modules/wrapped.js` | 6 | 0 |
 | `js/core/notificaciones-push.js` | módulo ES — importado por `js/main.js` | 7 | 0 |
 | `js/core/nu-calc.js` | módulo ES — importado por `js/core/busqueda-global.js`, `js/core/patrimonio.js`, `js/core/periodo.js`, `js/core/refresh.js`, `js/main.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/inicio.js`, `js/modules/nu.js`, `js/modules/prestado.js`, `js/modules/tarjetas-credito.js` | 28 | 0 |
@@ -86,7 +86,7 @@ Lista solo declaraciones de nivel superior (funciones, y constantes/objetos glob
 | `js/modules/mesada.js` | lazy — grupo `mesada` | 58 | 1 |
 | `js/modules/nu.js` | lazy — grupo `cuentas` | 60 | 0 |
 | `js/modules/personas.js` | módulo ES — importado por `js/core/busqueda-global.js`, `js/core/diferencial.js`, `js/core/personas-init.js`, `js/main.js`, `js/modules/encargos.js`, `js/modules/mesada.js`, `js/modules/prestado.js`, `js/modules/spotify.js` | 40 | 1 |
-| `js/modules/plata-comprometida.js` | lazy — grupo `comprometida` | 33 | 0 |
+| `js/modules/plata-comprometida.js` | lazy — grupo `comprometida` | 31 | 0 |
 | `js/modules/prestado.js` | lazy — grupo `prestamos` | 121 | 0 |
 | `js/modules/spotify.js` | lazy — grupo `spotify` | 40 | 2 |
 | `js/modules/tarjetas-credito.js` | lazy — grupo `tarjetas` | 36 | 2 |
@@ -330,7 +330,7 @@ Carga: módulo ES — importado por `js/main.js`, `js/modules/analisis.js`
 
 Carga: módulo ES — importado por `js/main.js`, `js/modules/alcancia.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/mesada.js`, `js/modules/personas.js`, `js/modules/plata-comprometida.js`, `js/modules/prestado.js`, `js/modules/tarjetas-credito.js`
 
-**Funciones:** `_cuentaOperacionesPosteriores`, `_duenoDeFilaSecundaria`, `_eliminarMovimientoImpl`, `_filaSecundariaTieneDueno`, `_indiceDeDuenos`, `_movimientoExiste`, `_rerenderCuentaActiva`, `abrirDetalleMovimiento`, `confirmarSimulacionReversion`, `eliminarMovimiento`, `registrarDueno`, `toggleExtraordinario`
+**Funciones:** `_cuentaOperacionesPosteriores`, `_duenoDeFilaSecundaria`, `_eliminarMovimientoImpl`, `_filaSecundariaTieneDueno`, `_indiceDeDuenos`, `_movimientoExiste`, `_rerenderCuentaActiva`, `abrirDetalleMovimiento`, `confirmarSimulacionReversion`, `eliminarMovimiento`, `eliminarMovimientoDe`, `registrarDueno`, `toggleExtraordinario`
 
 **Globales:** `Duenos`
 
@@ -624,7 +624,7 @@ Carga: módulo ES — importado por `js/core/busqueda-global.js`, `js/core/difer
 
 Carga: lazy — grupo `comprometida`
 
-**Funciones:** `_destinoNuevoConfirmar`, `_destinoNuevoPoblarGastoSelectores`, `_destinoNuevoRepoblarFuentes`, `_destinoNuevoSetGastoOrigen`, `_destinoNuevoSetTipo`, `_destinoNuevoSetYaPague`, `_destinoNuevoSetYaSaque`, `_destinoNuevoTipoChange`, `_injectMasItem`, `_injectScreen`, `_injectSheet`, `_plataComprometidaAbrirEditar`, `_plataComprometidaAbrirNuevo`, `_plataComprometidaAbrirRecibir`, `_plataComprometidaAgregarDestino`, `_plataComprometidaCancelSheet`, `_plataComprometidaConfirmarRecibir`, `_plataComprometidaData`, `_plataComprometidaDiasHastaStr`, `_plataComprometidaEliminar`, `_plataComprometidaGuardar`, `_plataComprometidaGuardarMarcados`, `_plataComprometidaInit`, `_plataComprometidaInitSwipe`, `_plataComprometidaMarcarPagos`, `_plataComprometidaPoblarCuentas`, `_plataComprometidaPoblarPersonas`, `_plataComprometidaPoblarTC`, `_plataComprometidaQuitarDestino`, `_plataComprometidaRenderDestinosTmp`, `_plataComprometidaRenderLista`, `_plataComprometidaRenderMarcarList`, `_plataComprometidaToggleMarcar`
+**Funciones:** `_destinoNuevoConfirmar`, `_destinoNuevoPoblarGastoSelectores`, `_destinoNuevoRepoblarFuentes`, `_destinoNuevoSetGastoOrigen`, `_destinoNuevoSetTipo`, `_destinoNuevoSetYaPague`, `_destinoNuevoSetYaSaque`, `_destinoNuevoTipoChange`, `_injectSheet`, `_plataComprometidaAbrirEditar`, `_plataComprometidaAbrirNuevo`, `_plataComprometidaAbrirRecibir`, `_plataComprometidaAgregarDestino`, `_plataComprometidaCancelSheet`, `_plataComprometidaConfirmarRecibir`, `_plataComprometidaData`, `_plataComprometidaDiasHastaStr`, `_plataComprometidaEliminar`, `_plataComprometidaGuardar`, `_plataComprometidaGuardarMarcados`, `_plataComprometidaInit`, `_plataComprometidaInitSwipe`, `_plataComprometidaMarcarPagos`, `_plataComprometidaPoblarCuentas`, `_plataComprometidaPoblarPersonas`, `_plataComprometidaPoblarTC`, `_plataComprometidaQuitarDestino`, `_plataComprometidaRenderDestinosTmp`, `_plataComprometidaRenderLista`, `_plataComprometidaRenderMarcarList`, `_plataComprometidaToggleMarcar`
 
 ### `js/modules/prestado.js`
 
@@ -870,8 +870,6 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_initEventListeners` | `js/core/eventos-base.js` |
 | `_initGrupoSelector` | `js/modules/prestado.js` |
 | `_initMovimientoGrupoSelector` | `js/modules/prestado.js` |
-| `_injectMasItem` | `js/modules/plata-comprometida.js` |
-| `_injectScreen` | `js/modules/plata-comprometida.js` |
 | `_injectSheet` | `js/modules/plata-comprometida.js` |
 | `_intentarInyectarPersonaSheets` | `js/core/personas-init.js` |
 | `_interpretarLecturaChequeoNu` | `js/modules/nu.js` |
@@ -1523,6 +1521,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `eliminarMesadaPago` | `js/modules/mesada.js` |
 | `eliminarMiDeuda` | `js/modules/prestado.js` |
 | `eliminarMovimiento` | `js/core/movimientos.js` |
+| `eliminarMovimientoDe` | `js/core/movimientos.js` |
 | `eliminarMovimientoDeudor` | `js/modules/prestado.js` |
 | `eliminarMovimientoMiDeuda` | `js/modules/prestado.js` |
 | `eliminarPagoTC` | `js/modules/tarjetas-credito.js` |

@@ -47,18 +47,10 @@
    Carga LAZY desde una sesión posterior (docs/auditoria-tecnica.md #4,
    changelog/arranque.md): el <script> se sacó de index.html — ahora lo
    descarga js/core/lazy-loader.js (Loader.GROUPS.comprometida) la
-   primera vez que alguien entra a la pantalla. El HTML que
-   _injectScreen() y _injectMasItem() (más abajo en este archivo)
-   generaban en tiempo de ejecución se copió tal cual a index.html
-   (#screen-comprometida y #mas-comprometida) — sin eso, el ítem de
-   menú que dispara la carga lazy no existiría hasta que el módulo ya
-   hubiera cargado (círculo vicioso). Ambas funciones se dejaron SIN
-   TOCAR: sus propios guards por id (`document.getElementById(...)`)
-   ya las vuelven no-op automáticamente al encontrar el HTML estático
-   — mismo mecanismo, sin cambios de código acá, que ya usa
-   _injectMasItem() cuando alguien más se adelantó (ver el `anchor`
-   que busca #mas-alcancia). _injectSheet() (el otro sheet dinámico
-   del archivo) NO se estaticó a propósito: nadie puede interactuar
+   primera vez que alguien entra a la pantalla. La pantalla (#screen-comprometida) y el ítem del menú
+   (#mas-comprometida) viven en index.html: sin ellos el ítem que dispara la carga lazy no existiría hasta que
+   el módulo ya hubiera cargado (círculo vicioso). Lo abre la navegación genérica por `data-screen`.
+   _injectSheet() (el sheet dinámico del archivo) NO es estático a propósito: nadie puede interactuar
    con ese sheet antes de que la pantalla esté activa, y la pantalla
    no se activa hasta que el módulo ya cargó — no hay carrera ahí.
    ═══════════════════════════════════════════════════════════════ */
@@ -86,85 +78,6 @@ import { _tcOperacionesPosteriores, tcBuscarCompraPorId, tcCrearCompra, tcElimin
 
 (function(){
 'use strict';
-
-/* ── INYECTAR PANTALLA EN EL DOM ─────────────────────────────────── */
-function _injectScreen(){
-  const main = document.getElementById('scrollArea');
-  if(!main || document.getElementById('screen-comprometida')) return;
-
-  const screen = document.createElement('div');
-  screen.className = 'screen';
-  screen.id = 'screen-comprometida';
-  screen.innerHTML = `
-    <!-- Hero -->
-    <div class="cp-hero-caja">
-      <div class="cp-hero-aro"></div>
-      <div class="cp-hero-cap">Plata por llegar</div>
-      <div class="cp-hero-monto" id="cp-hero-total">$0</div>
-      <div class="cp-hero-sub" id="cp-hero-sub">En ingresos futuros registrados</div>
-    </div>
-
-    <!-- Stats -->
-    <div class="grid2 cp-mb9">
-      <div class="stat"><div class="stat-label">Ya comprometido</div><div class="stat-value c-red" id="cp-stat-comprometido">$0</div></div>
-      <div class="stat"><div class="stat-label">Libre al llegar</div><div class="stat-value c-green" id="cp-stat-libre">$0</div></div>
-    </div>
-
-    <!-- Lista -->
-    <div class="cp-sec-cab">
-      <div class="sec-title cp-mt0">Ingresos comprometidos</div>
-      <button type="button" ${Events.attr('plata-comprometida:abrirNuevo')} class="btn-chip btn-chip-amber">
-        <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        Nuevo
-      </button>
-    </div>
-    <div id="cp-lista"></div>
-
-    <!-- Tip -->
-    <div class="cp-ayuda-caja">
-      <div class="cp-ayuda-cap">¿Cómo funciona?</div>
-      <div class="cp-ayuda-txt">Registra aquí ingresos que todavía no te han llegado pero que ya sabes que van a tener destino. Cuando la plata llegue de verdad, tocas <b class="cp-c-text2">Recibir</b> y la app te guía a distribuirla sin enredos.</div>
-    </div>
-  `;
-  main.appendChild(screen);
-}
-
-/* ── INYECTAR ÍTEM EN MENÚ MÁS ──────────────────────────────────── */
-function _injectMasItem(){
-  const masMenu = document.getElementById('mas-menu');
-  if(!masMenu || document.getElementById('mas-comprometida')) return;
-  const item = document.createElement('div');
-  item.className = 'mas-item';
-  item.id = 'mas-comprometida';
-  item.setAttribute('data-screen', 'comprometida');
-  item.innerHTML = `
-    <div class="mas-item-icon cp-ico-amber">
-      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="2" y="6" width="20" height="13" rx="2"/>
-        <path d="M2 10h20"/>
-        <path d="M12 14v2M8 14h2M14 14h2"/>
-        <path d="M6 6V4M18 6V4"/>
-      </svg>
-    </div>
-    <div>
-      <div class="mas-item-label">Plata comprometida</div>
-      <div class="mas-item-sub">Ingresos futuros con destino</div>
-    </div>
-  `;
-  // Insertar antes de Alcancía o antes de Configuración
-  const masAlcancia = document.getElementById('mas-alcancia');
-  const masConfig   = document.getElementById('mas-config');
-  const anchor = masAlcancia || masConfig;
-  if(anchor) masMenu.insertBefore(item, anchor);
-  else masMenu.appendChild(item);
-
-  item.addEventListener('click', ()=>{
-    closeMas();
-    _injectScreen();
-    _injectSheet();
-    showScreen('comprometida');
-  });
-}
 
 /* ── INYECTAR SHEET PRINCIPAL ───────────────────────────────────── */
 function _injectSheet(){
@@ -1949,13 +1862,10 @@ function _plataComprometidaInitSwipe(){
 
 /* ── INICIALIZAR ─────────────────────────────────────────────────── */
 function _plataComprometidaInit(){
-  _injectScreen();
-  _injectMasItem();
   _injectSheet();
   _plataComprometidaInitSwipe();
 
-  // El acceso a Plata comprometida está en el menú Más (#mas-comprometida).
-  // El listener se conecta en _injectMasItem() al inyectar el ítem.
+  // El acceso a Plata comprometida está en el menú Más (#mas-comprometida, estático en index.html; lo abre la navegación por data-screen).
 
   // Actualizar input de balance en tiempo real cuando cambia el monto total
   const montoInput = document.getElementById('cp-monto-total');

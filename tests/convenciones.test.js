@@ -201,7 +201,8 @@ test('toda función de borrado pide confirmación (o es un ayudante interno revi
   const CONFIRMA = /confirmarEliminar|confirmarBorrarMovimientoViejo|confirmarAccion|dialogo\(|confirmarDestructivo|confirm\(/;
   // «archivo:función» → por qué no confirma por sí misma
   const AYUDANTES = {
-    'core/movimientos.js:eliminarMovimiento': 'solo envuelve a _eliminarMovimientoImpl (con protecciones y diálogos propios)',
+    'core/movimientos.js:eliminarMovimiento': 'solo envuelve a _eliminarMovimientoImpl (que lee la fila y llama a eliminarMovimientoDe) (con protecciones y diálogos propios)',
+    'core/movimientos.js:_eliminarMovimientoImpl': 'adaptador de la vista: lee la fila y llama a eliminarMovimientoDe, que confirma',
     'core/patrimonio.js:quitarDeHistorial': 'ajusta la serie de patrimonio al revertir; no borra datos de la persona',
     'core/personas-core.js:eliminar': 'núcleo de datos; _eliminarPersona (personas.js) confirma antes de llamarlo',
     'core/respaldos.js:borrarRespaldosNube': 'núcleo; eliminarRespaldo (configuracion.js) confirma antes',

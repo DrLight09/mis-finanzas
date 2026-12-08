@@ -91,7 +91,7 @@ import { save } from './persistencia.js';
 import { refresh } from './refresh.js';
 import { Ui } from './ui.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ registrarDueno, _filaSecundariaTieneDueno, abrirDetalleMovimiento, _cuentaOperacionesPosteriores, _movimientoExiste, eliminarMovimiento, _eliminarMovimientoImpl, _rerenderCuentaActiva, toggleExtraordinario });
+exponerGlobales({ registrarDueno, _filaSecundariaTieneDueno, abrirDetalleMovimiento, _cuentaOperacionesPosteriores, _movimientoExiste, eliminarMovimiento, _eliminarMovimientoImpl, eliminarMovimientoDe, _rerenderCuentaActiva, toggleExtraordinario });
 
 // ── Libro (js/core/cuentas-fuentes.js) ─────────────────────────────────────────────────────────────────────────────────
 // _origenLibroMovimiento(ref, rev): al borrar un movimiento desde el feed o el historial de una cuenta, todo lo que se devuelve queda en el libro como reversión de ese movimiento (ref = id borrado). Con rev=true es una reversión (tipo 'reversion', mismo ref que lo que deshace).
@@ -599,15 +599,23 @@ function _duenoDeFilaSecundaria(movimientoId) {
 // Para el historial de la cuenta: ¿esta fila secundaria se puede borrar desde aquí (hay sección dueña)? Si no, queda el candado.
 export function _filaSecundariaTieneDueno(movimientoId) { return !!_duenoDeFilaSecundaria(movimientoId); }
 
+// Adaptador de la vista: lee los datos de la fila tocada y llama a la lógica, que no sabe nada del DOM.
 export async function _eliminarMovimientoImpl(btn) {
   const item = btn.closest('.gasto-item');
   if (!item) return;
-  const movimientoId = item.dataset.movimientoId;
-  const movimientoTipoEl = item.dataset.movimientoTipo;
-  const fuenteOrigen = item.dataset.movimientoFuente;
-  const fuenteDestino = item.dataset.movimientoDestino;
-  const monto = parseFloat(item.dataset.movimientoMonto) || 0;
-  const fechaItem = item.dataset.movimientoFecha || '';
+  return eliminarMovimientoDe({
+    movimientoId: item.dataset.movimientoId,
+    tipo: item.dataset.movimientoTipo,
+    fuenteOrigen: item.dataset.movimientoFuente,
+    fuenteDestino: item.dataset.movimientoDestino,
+    monto: parseFloat(item.dataset.movimientoMonto) || 0,
+    fecha: item.dataset.movimientoFecha || '',
+  });
+}
+
+// Borra un movimiento genérico y revierte su efecto. Recibe datos, no un elemento: se puede llamar desde búsqueda, detalle o pruebas.
+// `tipo`, `fuenteOrigen`, `fuenteDestino`, `monto` y `fecha` son el respaldo de lo que la fila mostraba; el registro se vuelve a ubicar en `S` por `movimientoId`.
+export async function eliminarMovimientoDe({ movimientoId, tipo: movimientoTipoEl, fuenteOrigen, fuenteDestino, monto = 0, fecha: fechaItem = '' }) {
 
   // Bloquear si es un movimiento secundario (generado automáticamente por otra sección)
   const filaDelLibro = Libro.filaPropiaPorRef(movimientoId); // Mesada e Ingresos fijos: la fila vive en el libro, no en S.movimientos

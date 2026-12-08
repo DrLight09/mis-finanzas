@@ -33,6 +33,12 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-07 — Código muerto de Plata comprometida y borrado genérico sin DOM
+
+Probado: 1 412 pruebas, `lint` 0 errores, `navegador` (axe, 66 botones) y `escenarios` (56). NO probado: celular real (abrir Plata comprometida desde «Más», borrar un movimiento desde una cuenta y desde el feed).
+- **`plata-comprometida.js`:** se borran `_injectScreen` y `_injectMasItem`: eran no-op (su guard por id siempre encuentra el HTML estático de `index.html`) y eran una segunda copia del markup. Se corrigen los comentarios que decían lo contrario.
+- **`core/movimientos.js`:** `_eliminarMovimientoImpl(btn)` queda como adaptador que lee los `data-movimiento-*` de la fila y llama a la nueva `eliminarMovimientoDe({ movimientoId, tipo, fuenteOrigen, fuenteDestino, monto, fecha })`, que contiene toda la lógica y no toca el DOM (se puede llamar desde búsqueda, detalle o pruebas). Comportamiento idéntico. `tests/convenciones.test.js` registra el adaptador como ayudante revisado.
+
 ## 2026-12-07 — Huella sin hoja sobre la app abierta, y hojas fuera del HTML inicial
 
 Probado: 1 412 pruebas (`node --test`; 2 de la huella y 4 de `tests/hojas.test.js` nuevas, las de la huella con mutación comprobada: fallan con el `pin-bio.js` anterior), `lint` 0 errores, `tsc` limpio, y contra `dist/` `navegador` (axe: 12 pantallas y 55 hojas, 66 botones), `saldos`, `buscador`, `archivar`, `smoke`, `smoke:wrapped`, `smoke:cierre`, `escenarios` (56) y `teclado`. El DOM resultante tras insertar las hojas es idéntico al anterior (comparado con jsdom, sin espacios ni comentarios). Medido con Chromium, CPU 20×, solo HTML+CSS: elementos 3 108 a 1 466 y `DOMContentLoaded` 1 325 a 629 ms (mediana de 5). NO probado: celular real (la hoja de la huella de Android, el arranque instalado como PWA, Lighthouse).

@@ -7,6 +7,7 @@ import { exponerGlobales, exponerVariables } from './puente.js';
 import { S, _claseValida, fmtInput, hoy, setEstado } from './estado.js';
 import { Libro, _cuentasArr } from './cuentas-fuentes.js';
 import { Personas } from './personas-core.js';
+import { Invariantes } from './invariantes.js';
 import { recalcularMontoBaseHistorial, snapshotPatrimonio } from './patrimonio.js';
 import { toast } from './dialogos.js';
 import { _ensureMesadas, _getCuotaAnio } from './calc-helpers.js';
@@ -44,6 +45,12 @@ export function movimientosSinClase(estado){
   });
   return out;
 }
+
+Invariantes.registrar({
+  id: 'clase', titulo: 'Cada movimiento tiene su clase', gravedad: 'aviso', vigilar: true,
+  ayuda: 'Un movimiento sin clase no cuenta como ingreso ni como gasto en los totales: algún módulo lo creó sin decir qué es.',
+  verificar: estado => movimientosSinClase(estado).map(m => ({ texto: m.lista + ' · ' + (m.desc || m.id), detalle: m })),
+});
 
 /* ---- VERSIÓN DEL MODELO DE DATOS ----
    Esta versión de la app nació limpia en el esquema 9 (2026-10-18): NO migra datos de versiones anteriores y no arrastra
@@ -202,26 +209,9 @@ export function save(){
   (S.cajitas||[]).forEach(c=>{
     if(!c.fecha)c.fecha=hoy();
   });
-  // La clase de cada movimiento la escribe el módulo que lo crea (no hay deducción de respaldo). Si alguno llega sin ella se
-  // avisa UNA vez por sesión (consola; detalle en window._movimientosSinClase): sin clase un movimiento no cuenta como ingreso.
-  {
-    const _scroller = movimientosSinClase(S);
-    window._movimientosSinClase = _scroller;
-    if(_scroller.length && !window._claseAvisada){
-      window._claseAvisada = true;
-      console.warn('[clase] ' + _scroller.length + ' movimiento(s) sin clase: revisar qué módulo los creó.', _scroller);
-    }
-  }
-  // Invariantes de Personas (I1–I4, personas-core.js): un registro huérfano o repetido significa que algún código creó una relación sin
-  // pasar por Personas. Se avisa UNA vez por sesión en la consola (detalle en window._personasViolaciones).
-  {
-    const _pv = Personas.verificar();
-    window._personasViolaciones = _pv;
-    if (_pv.length && !window._personasAvisado) {
-      window._personasAvisado = true;
-      console.warn('[personas] ' + _pv.length + ' violación(es) de invariantes:', _pv);
-    }
-  }
+  // Comprobaciones baratas de integridad (js/core/invariantes.js): avisan UNA vez por sesión y por regla en consola. El informe completo,
+  // con las demás reglas, está en Configuración → «Integridad de tus datos».
+  Invariantes.vigilar(S);
   snapshotPatrimonio();
   // Guardar en Firebase con debounce de 1.5s
   if(typeof window._firebaseSaveToCloud === 'function') {

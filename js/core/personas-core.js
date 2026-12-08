@@ -24,6 +24,7 @@
 
 import { exponerGlobales, exponerVariables } from './puente.js';
 import { S, fmt, hoy, uid } from './estado.js';
+import { Invariantes } from './invariantes.js';
 import { Deudas, encargoSaldo, getDeudorSaldo, getMiDeudaSaldo } from './calc-helpers.js';
 
 export const Personas = (() => {
@@ -289,6 +290,12 @@ export const Personas = (() => {
   return { COLOR_DEFECTO, norm, registrarRelacion, declaradas, relaciones, registros, posicionNeta, lista, activas, obtener, nombre, color, buscarPorNombre, crear, editar, archivar, pendientes, restaurar, reabrirConPendientes, eliminar, huerfanos, verificar };
 })();
 if (typeof window !== 'undefined') window.Personas = Personas; // los tests lo leen como ctx.Personas
+
+Invariantes.registrar({
+  id: 'personas', titulo: 'Personas y sus relaciones', gravedad: 'grave', vigilar: true,
+  ayuda: 'Todo préstamo, encargo o integrante debe apuntar a una persona que exista, sin personas ni relaciones repetidas.',
+  verificar: estado => Personas.verificar(estado).map(v => ({ texto: v.regla + ' ' + v.tipo + (v.nombre ? ' (' + v.nombre + ')' : '') + (v.relacion ? ' en ' + v.relacion : ''), detalle: v })),
+});
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
 exponerGlobales({ Personas });

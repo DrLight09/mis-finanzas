@@ -33,6 +33,14 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-08 — M-19: registro único de invariantes, visible en la app
+
+- **Antes:** cada comprobación de integridad (`Libro.verificar`, `Libro.verificarEspejo`, `Personas.verificar`, `movimientosSinClase`, `validarEstado`) vivía por su lado; `save()` avisaba solo de dos y nada se veía en la app.
+- **Ahora:** `js/core/invariantes.js` (pura, sin DOM) es el registro. Contrato: `{ id, titulo, gravedad: 'grave'|'aviso', ayuda, vigilar?, verificar(estado) → problemas }`. Cada archivo dueño registra la suya: `saldos-libro` y `espejo-libro` (cuentas-fuentes), `personas` (personas-core), `clase` (persistencia), `estructura` e `ids-repetidos` (validar-estado). `Invariantes.verificar()` corre todas; `Invariantes.vigilar()` solo las marcadas `vigilar` (personas, clase), y `save()` la llama en lugar de los dos bloques sueltos (mismo aviso único por sesión en consola, ahora con prefijo `[integridad]`; desaparecen `window._personasViolaciones` y `window._movimientosSinClase`, que nadie leía). Una regla que lanza error no tumba a las demás ni a `save()`.
+- **Pantalla:** Configuración → «Integridad de tus datos»: resumen («Todo en orden» o N graves y avisos), qué significa cada regla rota y los primeros problemas, «Revisar de nuevo» y «Copiar para reportar». Solo lee; no corrige nada a ciegas.
+- **Pruebas:** `tests/invariantes.test.js` (11: contrato, error aislado, vigilar una vez, reglas de cuentas/personas/clase/estructura, `save()` vigila; validadas rompiendo el código a propósito) y `npm run integridad` (Chromium real contra `dist/`; ya está en `ci.yml`). `tests/support/nucleo-estado.js` y los arneses de `respaldos` y `sesion-y-despliegue` cargan el archivo nuevo.
+- **Sin probar:** la tarjeta en el celular real. Una regla nueva se registra en el archivo dueño del dato, con su prueba.
+
 ## 2026-12-08 — Anexo B de la revisión de arquitectura consolidado en `docs/pendientes-y-decisiones.md`
 
 - Se cruzó el anexo B de `revision-arquitectura-mis-finanzas.md` con `docs/`: casi todo el trabajo pendiente solo aparecía como historia. Nuevo `docs/pendientes-y-decisiones.md` (abiertos, notas, arnés, pruebas manuales, decisiones, reglas, diagnósticos cerrados y limpieza). Con él, ese informe ya se puede borrar.

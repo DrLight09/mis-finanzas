@@ -6,6 +6,7 @@
 import { exponerGlobales, exponerVariables } from './puente.js';
 import { S, escHtml, fmt, fmtInput, hoy } from './estado.js';
 import { Ui } from './ui.js';
+import { Invariantes } from './invariantes.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ _buildFuentesOpts, opcionesCuenta, esCuentaFija, asegurarEfectivo, esFuenteCuenta, fuenteDeCuenta, idDeFuenteCuenta, _cuentasArr, getCuenta, getCuentaDeFuente, esCuentaAhorro, cuentasTodas, cuentasActivas, cuentasAhorro, cuentasConSaldo, cajitasDeCuenta, cuentaDeCajita, nombreCuenta, _luminancia, colorLegible, colorCuenta, saldoCuentas, redondearCentavos, ajustarSaldoCuenta, descontarFuente, sumarFuente, _fuenteHuerfana, _listaFuentes, getFuentes, getFuentesSinTC, fuenteTexto, fuenteHtml, fuenteLabel, _clasePorCuenta, fuenteBadgeClass, poblarFuente, getSaldoFuente });
 
@@ -367,6 +368,17 @@ export const Libro = (() => {
   return api;
 })();
 if (typeof window !== 'undefined') window.Libro = Libro; // los tests lo leen como ctx.Libro
+
+Invariantes.registrar({
+  id: 'saldos-libro', titulo: 'Saldos = suma del libro', gravedad: 'grave',
+  ayuda: 'El saldo de cada cuenta debe ser la suma de sus movimientos del libro. Si no, algún código movió plata sin dejar rastro: no corrijas a mano, reporta los datos.',
+  verificar: estado => Libro.verificar(estado).descuadres.map(f => ({ texto: f.nombre + ': saldo ' + f.guardado + ', libro ' + f.libro, cuenta: f.cuenta })),
+});
+Invariantes.registrar({
+  id: 'espejo-libro', titulo: 'Cada movimiento del libro tiene su registro', gravedad: 'grave',
+  ayuda: 'Una entrada del libro apunta a un registro (gasto, ingreso, pago…) que ya no existe: se borró el registro sin devolver la plata, o al revés.',
+  verificar: estado => Libro.verificarEspejo(estado).huerfanas.map(h => ({ texto: (h.modulo || 'módulo') + ' · ' + h.cuenta + ': ' + h.monto + ' sin registro (' + h.ref + ')', ref: h.ref, cuenta: h.cuenta })),
+});
 
 /* ---- MOVER PLATA ENTRE CUENTAS ---- */
 // Todo cambio de saldo de una cuenta con saldo (cuentas y cajitas de las cuentas de ahorro) pasa por sumarFuente /

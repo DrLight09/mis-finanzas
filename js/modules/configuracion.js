@@ -51,7 +51,7 @@ import { showScreen } from '../core/navegacion.js';
 import { Ui } from '../core/ui.js';
 import { erroresATexto, limpiarErrores, listarErrores } from '../core/registro-errores.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _textoImpacto, verContenidoRespaldo, eliminarRespaldo, renderCatsConfig, renderMisWrapped, eliminarWrapped, renderTamanoDatos, renderErroresRecientes, renderCierrePeriodos, cerrarPeriodosAntiguos, agregarCat, eliminarCat, exportarJSON, importarJSON, _validarEstructuraJSON, _reemplazarDatos, leerArchivoImport, _respFechaLarga, _respDescripcion, renderRespaldos, _respBotonVer, verRespaldos, restaurarRespaldo, exportarCSV, exportarCSVMovimientos, toggleModulo, borrarTodo });
+exponerGlobales({ _textoImpacto, verContenidoRespaldo, eliminarRespaldo, renderCatsConfig, renderMisWrapped, eliminarWrapped, renderTamanoDatos, renderIntegridad, renderErroresRecientes, renderCierrePeriodos, cerrarPeriodosAntiguos, agregarCat, eliminarCat, exportarJSON, importarJSON, _validarEstructuraJSON, _reemplazarDatos, leerArchivoImport, _respFechaLarga, _respDescripcion, renderRespaldos, _respBotonVer, verRespaldos, restaurarRespaldo, exportarCSV, exportarCSVMovimientos, toggleModulo, borrarTodo });
 
 /* ---- CATEGORÍAS PERSONALIZADAS ---- */
 // Migrado a html`` (js/core/html-tag.js, ver auditoria-tecnica.md "Auditoría
@@ -82,6 +82,7 @@ export function renderCatsConfig(){
   elFijo.innerHTML=html`<div class="cat-chips">${renderCatChips(getCatsFijo(),CATS_FIJO_DEFAULT,'fijo')}</div>`;
   renderTamanoDatos();
   renderCierrePeriodos();
+  renderIntegridad();
   renderErroresRecientes();
   renderRespaldos();
   renderMisWrapped();
@@ -130,6 +131,29 @@ export async function eliminarWrapped(anio){
 // cerrar períodos antiguos es la etapa siguiente (docs/cierre-de-periodos.md) y solo se plantea al pasar del disparador. El aviso no ofrece
 // ningún botón porque esa función aún no existe: solo dice que ya toca revisarla.
 export let _tamanoSeq=0;
+// «Integridad de tus datos»: corre TODAS las reglas del registro único (js/core/invariantes.js) sobre los datos de ahora. Solo lee; no corrige nada
+// (un dato descuadrado se reporta, no se «arregla» a ciegas). Se calcula al abrir Configuración y con «Revisar de nuevo».
+export function renderIntegridad(){
+  const el=document.getElementById('cfg-integridad');
+  if(!el)return;
+  const informe=Invariantes.verificar(S);
+  const malas=informe.resultados.filter(r=>!r.ok);
+  const resumen=informe.ok?'Todo en orden.':(informe.graves?informe.graves+(informe.graves===1?' problema grave':' problemas graves'):'')+(informe.graves&&informe.avisos?' y ':'')+(informe.avisos?informe.avisos+(informe.avisos===1?' aviso':' avisos'):'')+'.';
+  el.innerHTML=html`<div class="cfg-tamano-titulo">Integridad de tus datos</div>
+    <div class="${informe.graves?'cfg-tamano-alerta':'cfg-tamano-nota'}">${resumen} ${informe.resultados.length} comprobaciones.</div>
+    ${malas.map(r=>html`<div class="cfg-tamano-nota"><strong>${r.titulo}</strong> (${r.gravedad==='grave'?'grave':'aviso'}, ${r.problemas.length}): ${r.ayuda}${r.problemas.slice(0,3).map(p=>html`<br>${p.texto}`)}</div>`)}
+    <div class="backup-row">
+      <button type="button" class="btn" data-integridad="revisar">Revisar de nuevo</button>
+      ${informe.ok?'':html`<button type="button" class="btn" data-integridad="copiar">Copiar para reportar</button>`}
+    </div>`;
+  el.querySelector('[data-integridad="revisar"]').addEventListener('click',()=>{renderIntegridad();toast('Datos revisados','ok');});
+  const copiar=el.querySelector('[data-integridad="copiar"]');
+  if(copiar)copiar.addEventListener('click',async()=>{
+    try{await navigator.clipboard.writeText(Invariantes.aTexto(informe));toast('Informe copiado','ok');}
+    catch(_){toast('No se pudo copiar','err');}
+  });
+}
+
 // Errores no atrapados de este dispositivo (js/core/registro-errores.js): qué falló y un botón para copiarlo y reportarlo.
 export function renderErroresRecientes(){
   const el=document.getElementById('cfg-errores');

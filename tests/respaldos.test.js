@@ -270,7 +270,7 @@ describe('respaldos — integración con el guardado (firebase-sync.js)', () => 
   const escribir = (nombre, codigo) => { const p = path.join(TMP, nombre); fs.writeFileSync(p, codigo); return p; };
   const CODEC = escribir('codec.js', leer('payload-codec.js').replace(/^export\s+/gm, ''));
   const RESPALDOS = escribir('respaldos.js', leer('respaldos.js').replace(/^export\s+/gm, ''));
-  const FUSION = escribir('fusion.js', leer('fusion.js').replace(/^export\s+/gm, '') + '\n' + leer('validar-estado.js').replace(/^export\s+/gm, ''));
+  const FUSION = escribir('fusion.js', leer('fusion.js').replace(/^export\s+/gm, '') + '\n' + leer('invariantes.js').replace(/^export\s+/gm, '') + '\n' + leer('validar-estado.js').replace(/^export\s+/gm, ''));
   const SYNC = escribir('sync.js', 'const waitFor = () => {};\n' + leer('firebase-sync.js').replace(/^import .*$/gm, ''));
   const guardar = app => { const p = app._firebaseSaveToCloud(); app._firebaseFlushSave(); return p; };
   let R;

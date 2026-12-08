@@ -12,6 +12,8 @@ export const LISTAS_CON_ID = ['cuentas', 'cajitas', 'libro', 'movimientos', 'gas
 // Campos de dinero que, si existen, deben ser números finitos.
 export const CAMPOS_DINERO = ['monto', 'saldo', 'deuda'];
 
+import { Invariantes } from './invariantes.js';
+
 const esRegistro = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 
 // → { ok, graves:[texto], leves:[texto] }
@@ -35,3 +37,14 @@ export function validarEstado(estado) {
   }
   return { ok: graves.length === 0, graves, leves };
 }
+
+Invariantes.registrar({
+  id: 'estructura', titulo: 'Forma de los datos', gravedad: 'grave',
+  ayuda: 'Las listas deben ser listas y el dinero números válidos: si no, esos datos no se escriben en la nube (se conserva el último estado bueno).',
+  verificar: estado => validarEstado(estado).graves,
+});
+Invariantes.registrar({
+  id: 'ids-repetidos', titulo: 'Identificadores únicos', gravedad: 'aviso',
+  ayuda: 'Hay registros con el mismo identificador en una lista. Suele venir de una fusión entre dispositivos; reporta los datos antes de borrar nada.',
+  verificar: estado => validarEstado(estado).leves,
+});

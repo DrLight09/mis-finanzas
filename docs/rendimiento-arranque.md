@@ -49,6 +49,23 @@ Performance 50, FCP 2,4 s, LCP 4,5 s, TBT 6 820 ms, CLS 0,001, Speed Index 3,6 s
 - **Dato consistente en las cinco mediciones del proyecto:** el trozo `chunk-AM3SLLBF` (`sheet-teclado` + `fuentes-filtro`) evalúa entre 636 y 865 ms y origina la tarea larga de 1,2 a 1,5 s. Perfilado con CPU 20× más lenta: la causa era `entorno()`, una lectura de geometría de depuración (ver `docs/CHANGELOG.md`, 2026-12-07).
 - **HECHO (2026-12-07): hojas fuera del HTML inicial.** Las 48 hojas son texto inerte en `<script type="text/html" id="hojas-plantilla">` y `js/core/hojas.js` las inserta al empezar el JS (mismo lugar y orden; DOM idéntico). Medido (Chromium, CPU 20×, solo HTML+CSS, mediana de 5): elementos 3 108 a 1 466 y `DOMContentLoaded` 1 325 a 629 ms (−52 %; en el celular emulado del análisis anterior eran 3,4 s a 1,5 s sin hojas). El costo de insertarlas se paga tras leer la página, no antes del primer pintado. Falta MEDIR en el celular y con Lighthouse (sesión iniciada, perfil limpio, 3 corridas). Siguiente idea, sin hacer: insertarlas en reposo (`requestIdleCallback`) en vez de al empezar el JS; exige que los módulos que las tocan al cargar (`sheet-behavior.js`, `sheet-teclado.js`, listeners de cada módulo) esperen o se enganchen a la inserción.
 
+## Lighthouse del 2026-12-08 (fases 34 a 36 aplicadas, cuenta sin datos, otra ventana abierta en el mismo PC)
+
+| | Móvil 1 | Móvil 2 | Escritorio |
+|---|---|---|---|
+| Performance | 50 | 39 | 62 |
+| FCP | 3,0 s | 4,3 s | 1,4 s |
+| LCP | 4,0 s | 4,5 s | 1,4 s |
+| TBT | 6 080 ms | 4 020 ms | 570 ms |
+| CLS | 0,001 | 0,001 | 0 |
+| Speed Index | 4,1 s | 7,1 s | 3,0 s |
+
+- **Lectura:** el LCP y el CLS son iguales o mejores que el 12-06 (LCP 4,6 s, CLS 0,001); el TBT y el puntaje se mueven de 39 a 50 entre corridas iguales, es ruido de esa máquina. Ambas corridas móviles traen 4,8 a 5 s de tiempo «sin atribuir» y 5 a 5,6 s de «Other» (hilo principal del propio navegador), y el HTML aparece con 4 a 6 s de CPU; la corrida de escritorio con CPU normal baja a 570 ms de TBT.
+- **Medido aquí (Chromium, CPU 4×, `dist/`, Firebase bloqueado, 2 repeticiones por variante):** con las hojas insertadas, 3 196 elementos, tarea total 546 a 624 ms y TBT estimado ~200 ms; sin hojas (solo para medir el techo), 1 553 elementos, 431 a 441 ms y ~130 a 180 ms. Es decir, insertar las hojas cuesta ~100 a 180 ms a 4×, no los 4 a 6 s de Lighthouse: el código de la app no explica ese TBT. **Insertar las hojas «en reposo» o al primer `openSheet` NO se hace**: ganaría ~100 ms a cambio de tocar todo el código que busca hojas por id al arrancar.
+- **LCP = `.fb-loading-text`** (la pantalla de carga) con ~1,7 s de retraso de pintado: depende de que baje `firebase-init.js` (156 KiB, 1,9 s en 4G lenta) y de la red de Firebase. En esta cuenta sin datos, de nuevo faltan `Listen` y Firestore en la captura de la corrida 1.
+- **Las advertencias de preconnect** («sin usar») cambian entre corridas del mismo código; se deja como está (ver los comentarios de `index.html`).
+- **Para comparar de verdad:** perfil limpio, sin otra ventana del navegador, equipo conectado a la corriente y 3 corridas con mediana. Con este equipo, mirar proporciones, no valores absolutos.
+
 ## Hecho
 
 - **El SDK sale del CDN y entra al paquete** (`dist/js/core/firebase-init.js`, 158 KB gzip): sin conexión nueva a `gstatic`, sin la cadena de 3 módulos, minificado, y la primera apertura sin conexión ya no depende de que el CDN esté en caché. Se quitaron del `index.html` los tres `modulepreload` y el `preconnect` a `www.gstatic.com` (quedan 4 preconnect, el máximo que recomienda Lighthouse).

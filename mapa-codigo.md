@@ -40,6 +40,7 @@ Lista solo declaraciones de nivel superior (funciones, y constantes/objetos glob
 | `js/core/html-tag.js` | módulo ES — importado por `js/core/firebase-sync.js`, `js/core/movimientos.js`, `js/core/refresh.js`, `js/core/utilidades-ui.js`, `js/main.js`, `js/modules/actividad-reciente.js`, `js/modules/analisis.js`, `js/modules/configuracion.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/mesada.js`, `js/modules/nu.js`, `js/modules/personas.js`, `js/modules/plata-comprometida.js`, `js/modules/prestado.js`, `js/modules/spotify.js`, `js/modules/tarjetas-credito.js` | 3 | 0 |
 | `js/core/huella.js` | lazy — grupo `cierre` | 1 | 0 |
 | `js/core/ingresos.js` | módulo ES — importado por `js/core/cobros.js`, `js/core/firebase-sync.js`, `js/core/movimientos.js`, `js/core/periodo.js`, `js/core/refresh.js`, `js/core/wrapped-gate.js`, `js/main.js`, `js/modules/analisis.js`, `js/modules/configuracion.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/tarjetas-credito.js`, `js/modules/wrapped.js` | 6 | 0 |
+| `js/core/invariantes.js` | módulo ES — importado por `js/core/cuentas-fuentes.js`, `js/core/globales-logica.js`, `js/core/persistencia.js`, `js/core/personas-core.js`, `js/core/validar-estado.js`, `js/main.js` | 7 | 1 |
 | `js/core/lazy-loader.js` | módulo ES — importado por `js/core/busqueda-global.js`, `js/core/firebase-sync.js`, `js/core/huella.js`, `js/core/movimientos.js`, `js/main.js`, `js/modules/configuracion.js`, `js/modules/inicio.js`, `js/modules/prestado.js` | 1 | 0 |
 | `js/core/mas-menu.js` | módulo ES — importado por `js/main.js`, `js/modules/alcancia.js`, `js/modules/plata-comprometida.js`, `js/modules/tarjetas-credito.js` | 1 | 0 |
 | `js/core/modulos-activos.js` | módulo ES — importado por `js/core/firebase-sync.js`, `js/core/lazy-loader.js`, `js/main.js`, `js/modules/configuracion.js` | 1 | 0 |
@@ -78,7 +79,7 @@ Lista solo declaraciones de nivel superior (funciones, y constantes/objetos glob
 | `js/modules/actividad-reciente.js` | lazy — grupo `historial` | 0 | 0 |
 | `js/modules/alcancia.js` | lazy — grupo `alcancia` | 31 | 0 |
 | `js/modules/analisis.js` | lazy — grupo `analisis` | 16 | 0 |
-| `js/modules/configuracion.js` | lazy — grupo `config` | 28 | 1 |
+| `js/modules/configuracion.js` | lazy — grupo `config` | 29 | 1 |
 | `js/modules/cuentas.js` | lazy — grupo `cuentas` | 88 | 3 |
 | `js/modules/encargos.js` | lazy — grupo `encargos` | 90 | 0 |
 | `js/modules/gastos.js` | módulo ES — importado por `js/core/eventos-base.js`, `js/main.js` | 26 | 1 |
@@ -301,6 +302,14 @@ Carga: lazy — grupo `cierre`
 Carga: módulo ES — importado por `js/core/cobros.js`, `js/core/firebase-sync.js`, `js/core/movimientos.js`, `js/core/periodo.js`, `js/core/refresh.js`, `js/core/wrapped-gate.js`, `js/main.js`, `js/modules/analisis.js`, `js/modules/configuracion.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/tarjetas-credito.js`, `js/modules/wrapped.js`
 
 **Funciones:** `_esEntradaEspejoNoIngreso`, `_esGastoVarNoReal`, `entradasIngresoReal`, `gastosMes`, `ingresosRealesDelMes`, `mesActual`
+
+### `js/core/invariantes.js`
+
+Carga: módulo ES — importado por `js/core/cuentas-fuentes.js`, `js/core/globales-logica.js`, `js/core/persistencia.js`, `js/core/personas-core.js`, `js/core/validar-estado.js`, `js/main.js`
+
+**Funciones:** `_correr`, `_estadoGlobal`, `_normalizar`, `aTexto`, `registrar`, `verificar`, `vigilar`
+
+**Globales:** `Invariantes`
 
 ### `js/core/lazy-loader.js`
 
@@ -564,7 +573,7 @@ Carga: lazy — grupo `analisis`
 
 Carga: lazy — grupo `config`
 
-**Funciones:** `_nombreMes`, `_reemplazarDatos`, `_respBotonVer`, `_respDescripcion`, `_respFechaLarga`, `_textoImpacto`, `_validarEstructuraJSON`, `agregarCat`, `borrarTodo`, `cerrarPeriodosAntiguos`, `eliminarCat`, `eliminarRespaldo`, `eliminarWrapped`, `exportarCSV`, `exportarCSVMovimientos`, `exportarJSON`, `importarJSON`, `leerArchivoImport`, `renderCatsConfig`, `renderCierrePeriodos`, `renderErroresRecientes`, `renderMisWrapped`, `renderRespaldos`, `renderTamanoDatos`, `restaurarRespaldo`, `toggleModulo`, `verContenidoRespaldo`, `verRespaldos`
+**Funciones:** `_nombreMes`, `_reemplazarDatos`, `_respBotonVer`, `_respDescripcion`, `_respFechaLarga`, `_textoImpacto`, `_validarEstructuraJSON`, `agregarCat`, `borrarTodo`, `cerrarPeriodosAntiguos`, `eliminarCat`, `eliminarRespaldo`, `eliminarWrapped`, `exportarCSV`, `exportarCSVMovimientos`, `exportarJSON`, `importarJSON`, `leerArchivoImport`, `renderCatsConfig`, `renderCierrePeriodos`, `renderErroresRecientes`, `renderIntegridad`, `renderMisWrapped`, `renderRespaldos`, `renderTamanoDatos`, `restaurarRespaldo`, `toggleModulo`, `verContenidoRespaldo`, `verRespaldos`
 
 **Globales:** `MOTIVOS_CIERRE`
 
@@ -775,6 +784,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_confirmarMovimientoConGuard` | `js/modules/prestado.js` |
 | `_confirmarMovimientoInterno` | `js/modules/prestado.js` |
 | `_confirmarUsarParte` | `js/modules/encargos.js` |
+| `_correr` | `js/core/invariantes.js` |
 | `_crearEncargoPicker` | `js/modules/mesada.js` |
 | `_crearGrupoDeudor` | `js/modules/prestado.js` |
 | `_crearPersonaGlobal` | `js/modules/personas.js` |
@@ -835,6 +845,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_esGastoVarNoReal` | `js/core/ingresos.js` |
 | `_esPcPersonas` | `js/modules/personas.js` |
 | `_estaArchivada` | `js/modules/prestado.js` |
+| `_estadoGlobal` | `js/core/invariantes.js` |
 | `_estadoPush` | `js/core/notificaciones-push.js` |
 | `_eventosCaja` | `js/modules/inicio.js` |
 | `_fechaCorta` | `js/modules/inicio.js` |
@@ -958,6 +969,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_nombreAhorro` | `js/modules/nu.js` |
 | `_nombreMes` | `js/modules/configuracion.js` |
 | `_nombreTramo` | `js/modules/inicio.js` |
+| `_normalizar` | `js/core/invariantes.js` |
 | `_normTxt` | `js/modules/mesada.js` |
 | `_nuActualizarBotonesTransferir` | `js/modules/nu.js` |
 | `_nuMovimientoActualizarPreview` | `js/modules/nu.js` |
@@ -1348,6 +1360,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `archivarCuenta` | `js/modules/cuentas.js` |
 | `arrancar` | `js/core/sheet-teclado.js` |
 | `asegurarEfectivo` | `js/core/cuentas-fuentes.js` |
+| `aTexto` | `js/core/invariantes.js` |
 | `avisarAlmacenFirestoreDanado` | `js/core/registro-errores.js` |
 | `avisarMovimientoBloqueado` | `js/core/dialogos.js` |
 | `avisarNoSePuede` | `js/core/dialogos.js` |
@@ -1651,6 +1664,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `initMovimientoSheet` | `js/modules/prestado.js` |
 | `insertarHojas` | `js/core/hojas.js` |
 | `instalarDiagnosticoFoco` | `js/core/diagnostico-foco.js` |
+| `Invariantes` | `js/core/invariantes.js` |
 | `kbVisible` | `js/core/sheet-teclado.js` |
 | `leerArchivoImport` | `js/modules/configuracion.js` |
 | `leerRespaldo` | `js/core/respaldos.js` |
@@ -1759,6 +1773,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `redondearCentavos` | `js/core/cuentas-fuentes.js` |
 | `Refresh` | `js/core/refresh.js` |
 | `refresh` | `js/core/refresh.js` |
+| `registrar` | `js/core/invariantes.js` |
 | `registrarDueno` | `js/core/movimientos.js` |
 | `registrarEntradaConApertura` | `js/modules/cuentas.js` |
 | `registrarError` | `js/core/registro-errores.js` |
@@ -1791,6 +1806,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `renderIconGrid` | `js/modules/cuentas.js` |
 | `renderIconoCustom` | `js/modules/cuentas.js` |
 | `renderIngresosFijos` | `js/modules/analisis.js` |
+| `renderIntegridad` | `js/modules/configuracion.js` |
 | `renderMesada` | `js/modules/mesada.js` |
 | `renderMesFiltros` | `js/modules/gastos.js` |
 | `renderMisDeudasList` | `js/modules/prestado.js` |
@@ -1905,9 +1921,11 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `validarEstado` | `js/core/validar-estado.js` |
 | `validarTransferencia` | `js/modules/cuentas.js` |
 | `verContenidoRespaldo` | `js/modules/configuracion.js` |
+| `verificar` | `js/core/invariantes.js` |
 | `verificarTasaAhorro` | `js/modules/nu.js` |
 | `verificarVencimientosCDT` | `js/modules/nu.js` |
 | `verRespaldos` | `js/modules/configuracion.js` |
+| `vigilar` | `js/core/invariantes.js` |
 | `vincularMesadaPersona` | `js/modules/mesada.js` |
 | `volverADetalleCajita` | `js/modules/nu.js` |
 | `volverANu` | `js/modules/nu.js` |

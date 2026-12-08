@@ -72,6 +72,9 @@ jobs:
       - name: Buscador global (navegador real)
         run: npm run buscador
 
+      - name: Integridad de los datos en Configuración (navegador real)
+        run: npm run integridad
+
       - name: Archivar personas (navegador real)
         run: npm run archivar
 

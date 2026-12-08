@@ -34,6 +34,7 @@ async function arrastrar(page, cdp, x, y0, y1, pausa = 12) {
   });
   await dormir(300);
   const cdp = await page.context().newCDPSession(page);
+  await page.evaluate(() => document.addEventListener('touchstart', e => { window.__toqueEnCampo = !!(e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')); }, true));
   const ids = await page.evaluate(() => [...document.querySelectorAll('.overlay[id^="sheet-"]')].map(e => e.id.slice(6)));
   const fallan = [];
   for (const id of ids) {
@@ -43,13 +44,15 @@ async function arrastrar(page, cdp, x, y0, y1, pausa = 12) {
       const r = await page.evaluate(i => { const s = document.querySelector('#sheet-' + i + ' .sheet'); if (!s) return null; const b = s.getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), top: Math.round(b.top), h: Math.round(b.height) }; }, id);
       if (!r || r.h < 40) { continue; }
       const y0 = zona === 'agarre' ? r.top + 14 : r.top + Math.min(r.h - 20, 120);
+      await page.evaluate(() => { window.__toqueEnCampo = false; });
       await arrastrar(page, cdp, r.x, y0, y0 + 330);
       await dormir(500);
       const abierta = await page.evaluate(i => document.getElementById('sheet-' + i).classList.contains('open'), id);
       if (abierta && zona === 'agarre') fallan.push(id + ' (agarre)');
       // Desde el cuerpo, un campo bajo el dedo es del campo (cursor, selección): no cuenta como fallo.
       else if (abierta) {
-        const sobreCampo = await page.evaluate(([x, y]) => { const el = document.elementFromPoint(x, y); return !!(el && el.closest('input, textarea, select, [contenteditable]')); }, [r.x, y0]);
+        // Dónde cayó el toque de verdad: el navegador «imanta» el toque al campo cercano, así que no basta con mirar el punto exacto.
+        const sobreCampo = await page.evaluate(() => !!window.__toqueEnCampo);
         if (!sobreCampo) fallan.push(id + ' (cuerpo)');
       }
     }

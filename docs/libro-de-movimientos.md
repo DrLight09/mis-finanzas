@@ -56,13 +56,13 @@ S.libro = [{
 
 `S.movimientos` (historial de cuentas): `{ id, tipo: 'entrada' | 'salida' | 'apertura' | 'transferencia' | 'salida_manual', fuente, monto, fecha, desc, clase, _secundario?, _origenSeccion?, … }`.
 
-`c.saldo` (de cuentas y cajitas) se guarda como dato de lectura rápida; el libro es contra lo que se verifica.
+`c.saldo` (de cuentas y cajitas) **no se guarda**: es una propiedad derivada (no enumerable) que suma el libro (`_saldoDe` en `cuentas-fuentes.js`). El espejo que se verifica contra el libro son los registros de cada módulo (`Libro.verificarEspejo`).
 
 **Versión del esquema:** `S.schemaVersion` (hoy 12; `SCHEMA_BASE` = 12 es la primera compatible y `MIGRACIONES` está vacía: la v11 se plegó el 2026-11-13 y la v12 el 2026-11-14). La app no migra datos de versiones anteriores a 12: `aplicarMigraciones` los marca (`S._esquemaAnterior`) y el import de un backup así se rechaza. El mecanismo de `MIGRACIONES` queda para cambios futuros del modelo; ver §6.
 
 ## 5. Flujo
 
-**Escribir.** Un módulo crea su registro y llama `sumarFuente(cuenta, monto, { origen: { modulo, ref } })` o `descontarFuente(…)`. La puerta única cambia `c.saldo` y llama `Libro.registrar`. Intereses, chequeo y CDT usan `ajustarSaldoCuenta(cuenta, nuevoSaldo, opts)`, que registra la *diferencia*.
+**Escribir.** Un módulo crea su registro y llama `sumarFuente(cuenta, monto, { origen: { modulo, ref } })` o `descontarFuente(…)`. La puerta única llama `Libro.registrar` (el saldo se deriva solo del libro). Intereses, chequeo y CDT usan `ajustarSaldoCuenta(cuenta, nuevoSaldo, opts)`, que registra la *diferencia*.
 
 **Revertir.** Borrar un movimiento principal lo deshace todo lo que generó (cuentas, espejos y márgenes de "El valor era diferente"), como si no hubiera pasado; por eso todo efecto secundario se enlaza al principal (`_encargoMovimientoId` / `linkId` en `diffAplicar`). Al borrar un movimiento, el módulo devuelve el saldo con `origen: { …, rev: true }`; queda una `reversion` con el mismo `ref`. Cada módulo tiene su helper (`_origenLibro…(ref, rev)`) y los que revierten en varios pasos usan `Libro.conOrigen`.
 

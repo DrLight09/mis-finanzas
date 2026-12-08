@@ -33,6 +33,11 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+## 2026-12-08 — Anexo B de la revisión de arquitectura consolidado en `docs/pendientes-y-decisiones.md`
+
+- Se cruzó el anexo B de `revision-arquitectura-mis-finanzas.md` con `docs/`: casi todo el trabajo pendiente solo aparecía como historia. Nuevo `docs/pendientes-y-decisiones.md` (abiertos, notas, arnés, pruebas manuales, decisiones, reglas, diagnósticos cerrados y limpieza). Con él, ese informe ya se puede borrar.
+- Limpieza: `libro-de-movimientos.md` §4 ya no dice que `c.saldo` se guarda (es derivado); nota en la parte 5 sobre las abreviaturas.
+
 ## 2026-12-07 — Tras probar en el celular: cerrar sesión sin red, login sin amague, hojas que se arrastran, huella sin rojo
 
 Probado: 1 418 pruebas, `lint` 0 errores, `tsc` limpio, y contra `dist/` `navegador`, `smoke`, `smoke:cierre`, `teclado` y la nueva `arrastre` (toques táctiles reales sobre las 52 hojas; con mutación comprobada para los dos arreglos de hojas y para cerrar sesión). NO probado: celular real.
@@ -1033,7 +1038,7 @@ Según el prototipo (copia subida como `…Prototipo_9e3bfe.html`).
 ## Mejora 12 (parte 4): `enc`, `mov` y `movs` escritas completas (2026-11-12, SW v126)
 
 - **Último lote grande de abreviaturas:** 395 variables y funciones, 26 referencias a globales de otros archivos, 101 propiedades y 18 claves abreviadas, en 34 archivos de `js/`, `tests/` y `scripts/`; además 65 menciones en comentarios, 15 cadenas de tests y smokes que llaman funciones por nombre, y 92 en `docs/`. Ejemplos: `registrarMovEspejo` → `registrarMovimientoEspejo`, `_aplicarMovMiDeuda` → `_aplicarMovimientoMiDeuda`, `renderMovsCuenta` → `renderMovimientosCuenta`, `confirmarMoverEncCuentas` → `confirmarMoverEncargoCuentas`, y la variable local `movs` → `movimientos`.
-- **Qué se dejó como estaba (a propósito):** los campos guardados con `enc`/`mov` (`_movId`, `_encMovId`, `_tcMovId`, `movId`, `extraMovId`…), los atributos `data-mov-*` (`movFecha`, `movTipo`…), las acciones de los eventos (`abrirMov`, `verMov`, `abrirDetalleMov`, `eliminarMovMiDeuda`…), las etiquetas de búsqueda `prestamo_mov`/`encargo_mov` y los ids de datos de prueba `encCerrado`/`encAbierto`. Lista completa en `docs/glosario-dominio.md` §4.
+- **Qué se dejó como estaba (a propósito):** los campos guardados con `enc`/`mov` (`_movId`, `_encMovId`, `_tcMovId`, `movId`, `extraMovId`…), los atributos `data-mov-*` (`movFecha`, `movTipo`…), las acciones de los eventos (`abrirMov`, `verMov`, `abrirDetalleMov`, `eliminarMovMiDeuda`…), las etiquetas de búsqueda `prestamo_mov`/`encargo_mov` y los ids de datos de prueba `encCerrado`/`encAbierto`. Lista completa en `docs/glosario-dominio.md` §4. *(Nota 2026-12-08: es historia de ese día; los campos y acciones con abreviatura se renombraron después, ver «Mejora 12 (parte 10)» y el esquema 12.)*
 - **Cuando un nombre cumple dos papeles** (por ejemplo `abrirDetalleMov` es una función y también el nombre de una acción en `data-action`), solo se renombra la función; en el código de producción la herramienta no toca ninguna cadena. En tests y smokes solo se reescriben los nombres de funciones realmente renombradas.
 - **Una comprobación de código fuente por texto** en `tests/interfaz.test.js` (`!movs.length`) se actualizó a `!movimientos.length`.
 - **Trinquete:** de 2.132 a 364 apariciones; todas las que quedan son campos guardados, atributos, acciones o textos de la lista anterior (`mov` 201, `enc` 63, `sp` 25, `cp` 21, `rte` 19, `dif` 17, `mpp` 10, `ctc` 3, `movs` 2, `alc`, `ing` y `prtc` 1).

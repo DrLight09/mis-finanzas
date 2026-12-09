@@ -95,7 +95,7 @@ import { Deudas, getTCById, tcCupoDisponible, tcCupoUsadoPct } from '../core/cal
 import { marcarColorSeleccionado } from '../core/color-picker.js';
 import { avisarMovimientoBloqueado, confirmarBorrarMovimientoViejo, confirmarEliminar, dialogo, nivelAntiguedadMovimiento, toast } from '../core/dialogos.js';
 import { Refresh, refresh } from '../core/refresh.js';
-import { botonEliminarFila, emptyState } from '../core/utilidades-ui.js';
+import { Reversibles, botonEliminarFila, emptyState } from '../core/utilidades-ui.js';
 import { Events } from '../core/events.js';
 import { calcC } from '../core/nu-calc.js';
 import { FuentesFiltro } from '../core/fuentes-filtro.js';
@@ -1091,58 +1091,42 @@ export function abrirDetalleTCSheet(tcId){
   _tcMarcarActiva();
 }
 
-export async function eliminarCompraTC(tcId,compraId){
-  const tc=getTCById(tcId);
-  if(!tc)return;
-  const compra=(tc.compras||[]).find(c=>c.id===compraId&&!c.eliminado);
-  if(!compra)return;
-
-  // Protección por antigüedad — ver docs/proteccion-antiguedad-movimientos.md.
-  const operacionesPosteriores=_tcOperacionesPosteriores(tc,compra.fecha,compraId);
-  const nivel=nivelAntiguedadMovimiento(compra.fecha,operacionesPosteriores,'tarjetas');
-  if(nivel==='bloqueado'){
-    await avisarMovimientoBloqueado();
-    return;
-  }
-  const ok=nivel==='viejo'
-    ? await confirmarBorrarMovimientoViejo(tc.nombre,compra.monto||0,'baja','deuda')
-    : await confirmarEliminar({titulo:'Eliminar compra',objeto:'esta compra de '+fmt(compra.monto),detalle:'Se reducirá la deuda de la tarjeta.',irreversible:false});
-  if(!ok)return;
-  const _historialAntes=medirPatrimonioParaHistorial(); // el historial de patrimonio deja de contar esta compra
-  tcEliminarCompraInterna(tc,compraId);
-  if(S.gastosVar)S.gastosVar=S.gastosVar.filter(g=>!(g._esCompraTC&&g._tcCompraId===compraId));
-  purgarEfectoEnHistorial(_historialAntes,compra);
-  save();refresh();renderTCScreen();
-  abrirDetalleTCSheet(tcId);
-  toast('Compra eliminada — deuda actualizada','ok');
-}
-
-export async function eliminarPagoTC(tcId,pagoId){
-  const tc=getTCById(tcId);
-  if(!tc)return;
-  const pago=(tc.pagos||[]).find(p=>p.id===pagoId&&!p.eliminado);
-  if(!pago)return;
-
-  // Protección por antigüedad — ver docs/proteccion-antiguedad-movimientos.md.
-  const operacionesPosteriores=_tcOperacionesPosteriores(tc,pago.fecha,pagoId);
-  const nivel=nivelAntiguedadMovimiento(pago.fecha,operacionesPosteriores,'tarjetas');
-  if(nivel==='bloqueado'){
-    await avisarMovimientoBloqueado();
-    return;
-  }
-  const ok=nivel==='viejo'
-    ? await confirmarBorrarMovimientoViejo(tc.nombre,pago.monto||0,'sube','deuda')
-    : await confirmarEliminar({titulo:'Eliminar pago',objeto:'este pago de '+fmt(pago.monto),detalle:'Se devolverá el dinero a '+fuenteLabel(pago.fuente)+' y aumentará la deuda de la tarjeta.',irreversible:false});
-  if(!ok)return;
-  const _historialAntes=medirPatrimonioParaHistorial(); // el historial de patrimonio deja de contar este pago
-  tcEliminarPagoInterna(tc,pagoId);
-  if(pago.fuente) sumarFuente(pago.fuente,pago.monto,_origenLibroTc(pagoId,true));
-  if(S.gastosVar)S.gastosVar=S.gastosVar.filter(g=>!(g._esPagoTC&&g._tcPagoId===pagoId));
-  purgarEfectoEnHistorial(_historialAntes,pago);
-  save();refresh();renderTCScreen();
-  abrirDetalleTCSheet(tcId);
-  toast('Pago eliminado — deuda actualizada','ok');
-}
+// Eliminar una compra o un pago: lo hace el flujo común de Reversibles (js/core/utilidades-ui.js, contrato de eliminar): buscar → protección por
+// antigüedad → confirmación → revertir → guardar y repintar. Aquí solo se declara lo propio de la tarjeta. Protección por antigüedad: ver
+// docs/proteccion-antiguedad-movimientos.md (la ancla de la tarjeta son las compras y pagos posteriores de la MISMA tarjeta: `tc.deuda` no es cuenta del libro).
+const _tcVivo=(tcId,lista,id)=>{const tc=getTCById(tcId);const reg=tc&&(tc[lista]||[]).find(x=>x.id===id&&!x.eliminado);return reg?{tc,reg}:null;};
+const _terminarTC=(tcId)=>{save();refresh();renderTCScreen();abrirDetalleTCSheet(tcId);};
+Reversibles.registrar({
+  tipo:'tc-compra',
+  buscar:(id,ctx)=>_tcVivo(ctx.tcId,'compras',id),
+  proteccion:({tc,reg})=>({fecha:reg.fecha,operaciones:_tcOperacionesPosteriores(tc,reg.fecha,reg.id),modulo:'tarjetas',nombre:tc.nombre,monto:reg.monto||0,direccion:'baja',campo:'deuda'}),
+  confirmacion:({reg})=>({titulo:'Eliminar compra',objeto:'esta compra de '+fmt(reg.monto),detalle:'Se reducirá la deuda de la tarjeta.',irreversible:false}),
+  revertir:({tc,reg})=>{
+    const _historialAntes=medirPatrimonioParaHistorial(); // el historial de patrimonio deja de contar esta compra
+    tcEliminarCompraInterna(tc,reg.id);
+    if(S.gastosVar)S.gastosVar=S.gastosVar.filter(g=>!(g._esCompraTC&&g._tcCompraId===reg.id));
+    purgarEfectoEnHistorial(_historialAntes,reg);
+  },
+  terminar:(_ref,ctx)=>_terminarTC(ctx.tcId),
+  aviso:'Compra eliminada — deuda actualizada',
+});
+Reversibles.registrar({
+  tipo:'tc-pago',
+  buscar:(id,ctx)=>_tcVivo(ctx.tcId,'pagos',id),
+  proteccion:({tc,reg})=>({fecha:reg.fecha,operaciones:_tcOperacionesPosteriores(tc,reg.fecha,reg.id),modulo:'tarjetas',nombre:tc.nombre,monto:reg.monto||0,direccion:'sube',campo:'deuda'}),
+  confirmacion:({reg})=>({titulo:'Eliminar pago',objeto:'este pago de '+fmt(reg.monto),detalle:'Se devolverá el dinero a '+fuenteLabel(reg.fuente)+' y aumentará la deuda de la tarjeta.',irreversible:false}),
+  revertir:({tc,reg})=>{
+    const _historialAntes=medirPatrimonioParaHistorial(); // el historial de patrimonio deja de contar este pago
+    tcEliminarPagoInterna(tc,reg.id);
+    if(reg.fuente) sumarFuente(reg.fuente,reg.monto,_origenLibroTc(reg.id,true));
+    if(S.gastosVar)S.gastosVar=S.gastosVar.filter(g=>!(g._esPagoTC&&g._tcPagoId===reg.id));
+    purgarEfectoEnHistorial(_historialAntes,reg);
+  },
+  terminar:(_ref,ctx)=>_terminarTC(ctx.tcId),
+  aviso:'Pago eliminado — deuda actualizada',
+});
+export async function eliminarCompraTC(tcId,compraId){return Reversibles.eliminar('tc-compra',compraId,{tcId});}
+export async function eliminarPagoTC(tcId,pagoId){return Reversibles.eliminar('tc-pago',pagoId,{tcId});}
 
 // ── Registro de acciones (reemplaza los onclick inline) ───────────
 Events.registerAll('tarjetas', {

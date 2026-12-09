@@ -195,10 +195,11 @@ test('«Registrar gasto»: al abrir el formulario se borra el texto «Saldo disp
 // Nada obliga a una función de borrado a pedir confirmación (cada módulo llama a confirmarEliminar por su cuenta): «Yo debo» se escribió sin ella y
 // el botón de basura borraba al instante. Esta prueba recorre TODA función de borrado de js/ y exige que confirme, o que esté en la lista de
 // ayudantes internos revisados a mano (se llaman DESPUÉS de que quien los invoca confirmó). Una función nueva sin confirmación falla aquí.
+// `Reversibles.eliminar` cuenta como confirmar: el flujo común pide la confirmación del tipo (y tests/reversibles-contrato.test.js exige que todo tipo con contrato la declare).
 test('toda función de borrado pide confirmación (o es un ayudante interno revisado)', () => {
   const acorn = require('acorn');
   const NOMBRE = /^(delete|eliminar|borrar|quitar|remover|remove|_?delete|_?eliminar|_?borrar|_?quitar)/i;
-  const CONFIRMA = /confirmarEliminar|confirmarBorrarMovimientoViejo|confirmarAccion|dialogo\(|confirmarDestructivo|confirm\(/;
+  const CONFIRMA = /confirmarEliminar|Reversibles\.eliminar|confirmarBorrarMovimientoViejo|confirmarAccion|dialogo\(|confirmarDestructivo|confirm\(/;
   // «archivo:función» → por qué no confirma por sí misma
   const AYUDANTES = {
     'core/movimientos.js:eliminarMovimiento': 'solo envuelve a _eliminarMovimientoImpl (que lee la fila y llama a eliminarMovimientoDe) (con protecciones y diálogos propios)',

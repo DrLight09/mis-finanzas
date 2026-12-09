@@ -23,7 +23,8 @@
     "arrastre": "node scripts/pruebas-arrastre.js",
     "integridad": "node scripts/pruebas-integridad.js",
     "foco": "node scripts/pruebas-foco.js",
-    "nube": "node scripts/pruebas-nube.js"
+    "nube": "node scripts/pruebas-nube.js",
+    "reversibles": "node scripts/pruebas-reversibles.js"
   },
   "engines": {
     "node": "^20.19.0 || ^22.13.0 || >=24"

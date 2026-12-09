@@ -92,7 +92,7 @@ Lista solo declaraciones de nivel superior (funciones, y constantes/objetos glob
 | `js/modules/plata-comprometida.js` | lazy — grupo `comprometida` | 31 | 0 |
 | `js/modules/prestado.js` | lazy — grupo `prestamos` | 121 | 0 |
 | `js/modules/spotify.js` | lazy — grupo `spotify` | 40 | 2 |
-| `js/modules/tarjetas-credito.js` | lazy — grupo `tarjetas` | 36 | 2 |
+| `js/modules/tarjetas-credito.js` | lazy — grupo `tarjetas` | 38 | 2 |
 | `js/modules/wrapped.js` | lazy — grupo `wrapped` | 115 | 3 |
 
 ## 2. Qué declara cada archivo
@@ -573,7 +573,7 @@ Carga: lazy — grupo `historial`
 
 Carga: lazy — grupo `alcancia`
 
-**Funciones:** `_actualizarDiferenciaHint`, `_alcanciaDecode`, `_alcanciaDesgloseHtml`, `_alcanciaDeudorSaldoHintActualizar`, `_alcanciaDeudorSelActualizar`, `_alcanciaEjecutarEliminarDeposito`, `_alcanciaEncode`, `_alcanciaInit`, `_alcanciaMejorCiclo`, `_alcanciaNombreFuente`, `_alcanciaOrigenActualizar`, `_alcanciaOrigenOptsHtml`, `_alcanciaParteDesdeValor`, `_alcanciaQuitarMirrorCuenta`, `_alcanciaRachaAhorro`, `_alcanciaSplitPreview`, `_alcanciaToggleDesglose`, `_alcanciaWrappedBarrasSvg`, `_alcanciaWrappedProgresoHtml`, `_diasDesde`, `_fmtTiempo`, `_getA`, `_getMoneyVal`, `_getSaldoOfuscado`, `_initA`, `_inyectarAlcanciaSheets`, `_inyectarMasMenuItem`, `_saldoRegistrado`, `_setSaldoOfuscado`, `_sumarASaldo`, `closeSwipeSheet`
+**Funciones:** `_actualizarDiferenciaHint`, `_alcanciaDecode`, `_alcanciaDesgloseHtml`, `_alcanciaDeudorSaldoHintActualizar`, `_alcanciaDeudorSelActualizar`, `_alcanciaEncode`, `_alcanciaInit`, `_alcanciaMejorCiclo`, `_alcanciaNombreFuente`, `_alcanciaOrigenActualizar`, `_alcanciaOrigenOptsHtml`, `_alcanciaParteDesdeValor`, `_alcanciaQuitarMirrorCuenta`, `_alcanciaRachaAhorro`, `_alcanciaRevertirDeposito`, `_alcanciaSplitPreview`, `_alcanciaToggleDesglose`, `_alcanciaWrappedBarrasSvg`, `_alcanciaWrappedProgresoHtml`, `_diasDesde`, `_fmtTiempo`, `_getA`, `_getMoneyVal`, `_getSaldoOfuscado`, `_initA`, `_inyectarAlcanciaSheets`, `_inyectarMasMenuItem`, `_saldoRegistrado`, `_setSaldoOfuscado`, `_sumarASaldo`, `closeSwipeSheet`
 
 **Asigna a `window`:** `_alcanciaQuitarPorCobroDeuda`, `alcanciaAgregarOrigen`, `alcanciaConfirmarDeposito`, `alcanciaConfirmarDestapar`, `alcanciaEliminarDeposito`, `alcanciaIniciarNueva`, `alcanciaToggleDividir`, `alcanciaToggleMontoDeposito`, `renderAlcancia`
 
@@ -669,7 +669,7 @@ Carga: lazy — grupo `spotify`
 
 Carga: lazy — grupo `tarjetas`
 
-**Funciones:** `_tcCerrarDetalle`, `_tcEsCargoExterno`, `_tcFechaCorta`, `_tcFila`, `_tcMarcarActiva`, `_tcOperacionesPosteriores`, `_tcPanelPc`, `_tcPoblarSelectCajita`, `abrirCargoEspecialTC`, `abrirCompraTC`, `abrirDetalleTCSheet`, `abrirEditarTC`, `abrirNuevaTarjeta`, `abrirPagarTC`, `confirmarCargoEspecialTC`, `confirmarCompraTC`, `confirmarPagarTC`, `eliminarCompraTC`, `eliminarPagoTC`, `eliminarTC`, `guardarTC`, `ptcActualizarPreview`, `ptcSetMonto`, `renderTCDashboard`, `renderTCScreen`, `tcBuscarCompraPorId`, `tcCrearCompra`, `tcCrearPago`, `tcDeudaCalculada`, `tcDeudaTotal`, `tcEliminarCompraInterna`, `tcEliminarPagoInterna`, `tcEstadoInfo`, `tcNormalizarTarjetas`, `tcRecalcular`, `tcSelColor`
+**Funciones:** `_tcCerrarDetalle`, `_tcEsCargoExterno`, `_tcFechaCorta`, `_tcFila`, `_tcMarcarActiva`, `_tcOperacionesPosteriores`, `_tcPanelPc`, `_tcPoblarSelectCajita`, `_tcVivo`, `_terminarTC`, `abrirCargoEspecialTC`, `abrirCompraTC`, `abrirDetalleTCSheet`, `abrirEditarTC`, `abrirNuevaTarjeta`, `abrirPagarTC`, `confirmarCargoEspecialTC`, `confirmarCompraTC`, `confirmarPagarTC`, `eliminarCompraTC`, `eliminarPagoTC`, `eliminarTC`, `guardarTC`, `ptcActualizarPreview`, `ptcSetMonto`, `renderTCDashboard`, `renderTCScreen`, `tcBuscarCompraPorId`, `tcCrearCompra`, `tcCrearPago`, `tcDeudaCalculada`, `tcDeudaTotal`, `tcEliminarCompraInterna`, `tcEliminarPagoInterna`, `tcEstadoInfo`, `tcNormalizarTarjetas`, `tcRecalcular`, `tcSelColor`
 
 **Globales:** `TC_ESTADOS`, `TC_MOTIVOS_CARGO`
 
@@ -739,7 +739,6 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_alcanciaDesgloseHtml` | `js/modules/alcancia.js` |
 | `_alcanciaDeudorSaldoHintActualizar` | `js/modules/alcancia.js` |
 | `_alcanciaDeudorSelActualizar` | `js/modules/alcancia.js` |
-| `_alcanciaEjecutarEliminarDeposito` | `js/modules/alcancia.js` |
 | `_alcanciaEncode` | `js/modules/alcancia.js` |
 | `_alcanciaInit` | `js/modules/alcancia.js` |
 | `_alcanciaMejorCiclo` | `js/modules/alcancia.js` |
@@ -750,6 +749,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_alcanciaQuitarMirrorCuenta` | `js/modules/alcancia.js` |
 | `_alcanciaQuitarPorCobroDeuda` | `js/modules/alcancia.js` (window._alcanciaQuitarPorCobroDeuda = …) |
 | `_alcanciaRachaAhorro` | `js/modules/alcancia.js` |
+| `_alcanciaRevertirDeposito` | `js/modules/alcancia.js` |
 | `_alcanciaSplitPreview` | `js/modules/alcancia.js` |
 | `_alcanciaToggleDesglose` | `js/modules/alcancia.js` |
 | `_alcanciaWrappedBarrasSvg` | `js/modules/alcancia.js` |
@@ -1120,6 +1120,8 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_tcOperacionesPosteriores` | `js/modules/tarjetas-credito.js` |
 | `_tcPanelPc` | `js/modules/tarjetas-credito.js` |
 | `_tcPoblarSelectCajita` | `js/modules/tarjetas-credito.js` |
+| `_tcVivo` | `js/modules/tarjetas-credito.js` |
+| `_terminarTC` | `js/modules/tarjetas-credito.js` |
 | `_textoImpacto` | `js/modules/configuracion.js` |
 | `_textoSaldoNegativo` | `js/modules/encargos.js` |
 | `_tituloCuentaHtml` | `js/modules/cuentas.js` |

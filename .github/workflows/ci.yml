@@ -75,6 +75,9 @@ jobs:
       - name: Foco e inerte de las hojas (navegador real)
         run: npm run foco
 
+      - name: Contrato de eliminar de Reversibles (navegador real)
+        run: npm run reversibles
+
       - name: Integridad de los datos en Configuración (navegador real)
         run: npm run integridad
 

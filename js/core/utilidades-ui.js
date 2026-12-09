@@ -4,7 +4,7 @@
 // Parte del antiguo core-state.js (dividido por responsabilidad). Módulo ES. El orden de carga lo fija js/main.js y sale del grafo de imports: cada archivo carga después de los que importa.
 
 import { exponerGlobales, exponerVariables } from './puente.js';
-import { avisarMovimientoBloqueado, confirmarBorrarMovimientoViejo, nivelAntiguedadMovimiento, toast } from './dialogos.js';
+import { avisarMovimientoBloqueado, confirmarBorrarMovimientoViejo, confirmarEliminar, nivelAntiguedadMovimiento, toast } from './dialogos.js';
 import { Events } from './events.js';
 import { escHtml } from './estado.js';
 import { saveAndRefresh } from './refresh.js';
@@ -12,20 +12,47 @@ import { html, raw } from './html-tag.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ debounceSave, emptyState, emptyInline, botonEliminarFila, filaMovimiento, pedirPinAntesDe, mostrarSi, apagarBoton });
 
+// CONTRATO DE ELIMINAR (opcional, además de `proteccion`): un tipo que declara `revertir` se elimina con UN solo flujo, `Reversibles.eliminar(tipo, id, ctx)`:
+//   buscar(id, ctx) → ref | null          el registro vivo (null: ya no existe; se avisa con `noEncontrado` y no se toca nada)
+//   proteccion(ref, ctx)                  (ya existía) la protección por antigüedad: 'bloqueado' avisa y corta; 'viejo' pide SU confirmación (una sola)
+//   confirmacion(ref, ctx) → { titulo, objeto, detalle, irreversible? }   el diálogo normal, solo si no se pidió ya el de «viejo»
+//   revertir(ref, ctx)                    deshace TODO el efecto del registro (saldos, libro, espejos); síncrona o async; sin guardar
+//   terminar(ref, ctx)                    guardar, repintar y lo propio de la pantalla (si no lo declara, no se guarda: el tipo debe declararlo)
+//   aviso: texto del toast al terminar    noEncontrado: texto del toast si ya no existe
+// Devuelve { ok:true } o { ok:false, motivo:'no-existe'|'bloqueado'|'cancelado' }. La regla de oro («eliminar lo creado lo deshace todo») se prueba para
+// todos los tipos con contrato en tests/reversibles-contrato.test.js; un tipo nuevo se integra declarando estos campos, no escribiendo otro flujo.
 export var Reversibles = (() => {
   const _registro = new Map();
   return {
     registrar(def) { [].concat(def.tipo).forEach(t => _registro.set(t, def)); },
     tiene(tipo) { return _registro.has(tipo); },
+    // Tipos que declaran el contrato completo de eliminar (los que la prueba genérica debe cubrir).
+    conContrato() { return [..._registro.entries()].filter(([, d]) => typeof d.revertir === 'function').map(([t]) => t); },
+    async eliminar(tipo, id, ctx) {
+      const def = _registro.get(tipo);
+      if (!def || typeof def.revertir !== 'function') throw new Error('Reversibles.eliminar: el tipo «' + tipo + '» no declara revertir');
+      const ref = typeof def.buscar === 'function' ? def.buscar(id, ctx) : id;
+      if (!ref) { if (def.noEncontrado) toast(def.noEncontrado, 'err'); return { ok: false, motivo: 'no-existe' }; }
+      const prot = await this.proteger(tipo, ref, ctx);
+      if (!prot.ok) return { ok: false, motivo: prot.motivo || 'cancelado' };
+      if (!prot.confirmado) {
+        const c = typeof def.confirmacion === 'function' ? def.confirmacion(ref, ctx) : null;
+        if (c && !(await confirmarEliminar(c))) return { ok: false, motivo: 'cancelado' };
+      }
+      await def.revertir(ref, ctx);
+      if (typeof def.terminar === 'function') await def.terminar(ref, ctx);
+      if (def.aviso) toast(typeof def.aviso === 'function' ? def.aviso(ref, ctx) : def.aviso, 'ok');
+      return { ok: true };
+    },
     async proteger(tipo, ref, ctx) {
       const def = _registro.get(tipo);
       const p = def && def.proteccion ? def.proteccion(ref, ctx) : null;
       if (!p) return { ok: true, confirmado: false };
       const nivel = nivelAntiguedadMovimiento(p.fecha, p.operaciones, p.modulo);
-      if (nivel === 'bloqueado') { await avisarMovimientoBloqueado(); return { ok: false, confirmado: false }; }
+      if (nivel === 'bloqueado') { await avisarMovimientoBloqueado(); return { ok: false, confirmado: false, motivo: 'bloqueado' }; }
       if (nivel === 'viejo') {
         const si = p.dialogo ? await p.dialogo() : await confirmarBorrarMovimientoViejo(p.nombre, p.monto, p.direccion, p.campo || 'saldo');
-        return { ok: !!si, confirmado: !!si };
+        return si ? { ok: true, confirmado: true } : { ok: false, confirmado: false, motivo: 'cancelado' };
       }
       return { ok: true, confirmado: false };
     }

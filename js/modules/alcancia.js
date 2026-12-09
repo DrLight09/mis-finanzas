@@ -30,7 +30,7 @@ import { registrarDueno } from '../core/movimientos.js';
 import { Gestos } from '../core/sheet-behavior.js';
 import { Ui } from '../core/ui.js';
 import { Personas } from '../core/personas-core.js';
-import { emptyInline } from '../core/utilidades-ui.js';
+import { Reversibles, emptyInline } from '../core/utilidades-ui.js';
 import { avisarMovimientoBloqueado, confirmarBorrarMovimientoViejo, confirmarEliminar, nivelAntiguedadMovimiento, toast } from '../core/dialogos.js';
 import { refresh } from '../core/refresh.js';
 import { waitFor } from '../core/wait-for.js';
@@ -1261,55 +1261,46 @@ window.alcanciaToggleMontoDeposito = function(movimientoId, el){
    quedan marcados _secundario (ver arriba), así que esa función los
    bloquea a propósito — este es el único camino real para deshacerlos. */
 window.alcanciaEliminarDeposito = async function(movimientoId){
-  _initA();
-  const a = window.S.alcancia;
-  if(!a || !a.movimientos) return;
-  const idx = a.movimientos.findIndex(m => m.id === movimientoId);
-  if(idx === -1){ toast('No se encontró ese depósito', 'err'); return; }
-  const entry = a.movimientos[idx];
-
-  // Protección por antigüedad — ver docs/proteccion-antiguedad-movimientos.md.
-  // A diferencia de un ingreso neto-cero suelto, acá SIEMPRE hay algo que
-  // proteger: a.saldoRegistrado es un total corrido que se ajusta
-  // incrementalmente al borrar (igual que enc.movimientos en Encargos o
-  // tc.deuda en Tarjetas), así que se mezcla con depósitos/retiros
-  // posteriores muevan o no, además, una cuenta externa. "Operaciones
-  // posteriores" se cuenta contra la alcancía completa (mismo criterio que
-  // se usa en Encargos desde 2026-09-01 — ver changelog/encargos.md).
-  let deudorParaAviso = null;
-  if(entry.tipo === TIPO_ALCANCIA.cobroDeuda && entry._prestamoDeudorId){
-    deudorParaAviso = Deudas.lista('favor').find(x => x.id === entry._prestamoDeudorId) || null;
-  }
-  {
-    const operacionesPosteriores = entry.fecha ? (a.movimientos||[]).filter(m => m.id!==entry.id && m.fecha && m.fecha>entry.fecha).length : 0;
-    const nivel = nivelAntiguedadMovimiento(entry.fecha, operacionesPosteriores, 'alcancia');
-    if(nivel === 'bloqueado'){
-      await avisarMovimientoBloqueado();
-      return;
-    }
-    if((nivel === 'viejo')){
-      let nombreCuenta, direccion;
-      if(entry.tipo === TIPO_ALCANCIA.yoCuenta && entry.fuenteOrigen){ nombreCuenta = fuenteLabel(entry.fuenteOrigen); direccion = 'sube'; }
-      else if(entry.tipo === TIPO_ALCANCIA.multi && (entry.partes||[]).some(pt => pt.origen === 'cuenta')){ nombreCuenta = entry.partes.filter(pt => pt.origen === 'cuenta').map(pt => _alcanciaNombreFuente(pt.fuente)).join(' y '); direccion = 'sube'; }
-      else if(entry.tipo === TIPO_ALCANCIA.cobroDeuda && deudorParaAviso){ nombreCuenta = 'la deuda de ' + deudorParaAviso.nombre; direccion = 'sube'; }
-      else { nombreCuenta = 'tu alcancía'; direccion = 'baja'; }
-      const ok = await confirmarBorrarMovimientoViejo(nombreCuenta, entry.monto || 0, direccion);
-      if(!ok) return;
-
-      // Ya se confirmó con el aviso específico de arriba — no repetir con el
-      // genérico de abajo, igual que en Spotify (_borrarSpotifyHistorial).
-      return _alcanciaEjecutarEliminarDeposito(a, idx, entry);
-    }
-  }
-
-  const dialogoDetalle = entry.tipo === TIPO_ALCANCIA.cobroDeuda
-    ? 'Se le volverá a sumar esa plata a la deuda de la persona.'
-    : (entry.fuenteOrigen || (entry.tipo === TIPO_ALCANCIA.multi && (entry.partes||[]).some(pt => pt.origen === 'cuenta')) ? 'Se devolverá el dinero a la cuenta de origen.' : 'No afecta ningún saldo (fue un ingreso registrado sin mover plata real).');
-  const ok = await confirmarEliminar({ titulo: 'Eliminar depósito', objeto: `este depósito de ${fmt(entry.monto)} del ${entry.fecha}`, detalle: dialogoDetalle });
-  if(!ok) return;
-
-  return _alcanciaEjecutarEliminarDeposito(a, idx, entry);
+  return Reversibles.eliminar('alcancia-deposito', movimientoId);
 };
+
+// Eliminar un depósito lo hace el flujo común de Reversibles (js/core/utilidades-ui.js, contrato de eliminar). Protección por antigüedad
+// (docs/proteccion-antiguedad-movimientos.md): a diferencia de un ingreso neto-cero suelto, acá SIEMPRE hay algo que proteger, porque
+// a.saldoRegistrado es un total corrido que se ajusta incrementalmente al borrar (igual que enc.movimientos en Encargos o tc.deuda en Tarjetas) y se
+// mezcla con depósitos/retiros posteriores muevan o no una cuenta externa. «Operaciones posteriores» se cuenta contra la alcancía completa.
+Reversibles.registrar({
+  tipo: 'alcancia-deposito',
+  noEncontrado: 'No se encontró ese depósito',
+  buscar: (movimientoId) => {
+    _initA();
+    const a = window.S.alcancia;
+    if(!a || !a.movimientos) return null;
+    const idx = a.movimientos.findIndex(m => m.id === movimientoId);
+    return idx === -1 ? null : { a, idx, entry: a.movimientos[idx] };
+  },
+  proteccion: ({ a, entry }) => {
+    const operaciones = entry.fecha ? (a.movimientos||[]).filter(m => m.id!==entry.id && m.fecha && m.fecha>entry.fecha).length : 0;
+    let nombre, direccion;
+    if(entry.tipo === TIPO_ALCANCIA.yoCuenta && entry.fuenteOrigen){ nombre = fuenteLabel(entry.fuenteOrigen); direccion = 'sube'; }
+    else if(entry.tipo === TIPO_ALCANCIA.multi && (entry.partes||[]).some(pt => pt.origen === 'cuenta')){ nombre = entry.partes.filter(pt => pt.origen === 'cuenta').map(pt => _alcanciaNombreFuente(pt.fuente)).join(' y '); direccion = 'sube'; }
+    else if(entry.tipo === TIPO_ALCANCIA.cobroDeuda && entry._prestamoDeudorId){
+      const d = Deudas.lista('favor').find(x => x.id === entry._prestamoDeudorId);
+      if(d){ nombre = 'la deuda de ' + d.nombre; direccion = 'sube'; }
+    }
+    if(!nombre){ nombre = 'tu alcancía'; direccion = 'baja'; }
+    return { fecha: entry.fecha, operaciones, modulo: 'alcancia', nombre, monto: entry.monto || 0, direccion };
+  },
+  confirmacion: ({ entry }) => ({
+    titulo: 'Eliminar depósito',
+    objeto: `este depósito de ${fmt(entry.monto)} del ${entry.fecha}`,
+    detalle: entry.tipo === TIPO_ALCANCIA.cobroDeuda
+      ? 'Se le volverá a sumar esa plata a la deuda de la persona.'
+      : (entry.fuenteOrigen || (entry.tipo === TIPO_ALCANCIA.multi && (entry.partes||[]).some(pt => pt.origen === 'cuenta')) ? 'Se devolverá el dinero a la cuenta de origen.' : 'No afecta ningún saldo (fue un ingreso registrado sin mover plata real).'),
+  }),
+  revertir: ({ a, idx, entry }) => _alcanciaRevertirDeposito(a, idx, entry),
+  terminar: () => { save(); refresh(); window.renderAlcancia(); },
+  aviso: 'Depósito eliminado',
+});
 
 // Quita el movimiento espejo de un depósito con cuenta de origen (vive en S.transferencias).
 function _alcanciaQuitarMirrorCuenta(id){
@@ -1317,7 +1308,7 @@ function _alcanciaQuitarMirrorCuenta(id){
   window.S.transferencias = (window.S.transferencias || []).filter(x => x.id !== id);
 }
 
-async function _alcanciaEjecutarEliminarDeposito(a, idx, entry){
+function _alcanciaRevertirDeposito(a, idx, entry){
   // Revertir el/los registro(s) reales según el tipo
   if(entry.tipo === TIPO_ALCANCIA.yoCuenta){
     _alcanciaQuitarMirrorCuenta(entry.id);
@@ -1352,11 +1343,6 @@ async function _alcanciaEjecutarEliminarDeposito(a, idx, entry){
   a.saldoRegistrado = Math.max(0, (a.saldoRegistrado || 0) - entry.monto);
   a.depositos = Math.max(0, (a.depositos || 0) - 1);
   _setSaldoOfuscado(a.saldoRegistrado);
-
-  save();
-  refresh();
-  window.renderAlcancia();
-  toast('Depósito eliminado', 'ok');
 }
 
 /* Quita SOLO el lado de la alcancía de un depósito 'cobro_deuda', sin tocar

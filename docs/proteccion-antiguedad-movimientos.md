@@ -81,3 +81,8 @@ Ajustar un umbral (ej. bajar de 1 año a 6 meses) es un solo cambio, no uno por 
 ## Candado del cierre de períodos (2026-11-23)
 
 `nivelAntiguedadMovimiento` (`js/core/dialogos.js`) devuelve `'bloqueado'` para cualquier fecha de un mes ≤ `S.cierre.corte`, sin importar `diasBloqueo` ni las operaciones posteriores: el resumen congelado de ese mes dejaría de coincidir con el detalle si se editara o eliminara algo. Sin `S.cierre` no cambia nada. Ver `docs/cierre-de-periodos.md` §5.7.
+
+
+## Contrato común de eliminar (2026-12-09)
+
+`Reversibles` también ofrece el flujo completo de eliminar para los tipos que declaran `revertir` (hoy `tc-compra`, `tc-pago` y `alcancia-deposito`): `Reversibles.eliminar(tipo, id, ctx)` busca el registro, aplica **esta misma protección** (`proteccion`), pide la confirmación (`confirmacion`, salvo que «viejo» ya pidió la suya), deshace el efecto (`revertir`), guarda y repinta (`terminar`) y avisa. Los campos y el resultado están descritos sobre `Reversibles` en `js/core/utilidades-ui.js`; la regla de oro se prueba en `tests/reversibles-contrato.test.js`. Los tipos que todavía eliminan por su camino propio (Spotify, deudas, Encargos, Mesada y el borrado genérico) siguen usando solo `Reversibles.proteger`.

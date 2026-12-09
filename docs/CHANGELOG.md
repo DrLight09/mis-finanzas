@@ -35,6 +35,15 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+
+## 2026-12-09 · Reversión por tipo: contrato común de eliminar
+
+- `Reversibles` (js/core/utilidades-ui.js) ya no solo protege por antigüedad: un tipo que declara `revertir` se elimina con `Reversibles.eliminar(tipo, id, ctx)`, un solo flujo (buscar → protección → confirmación → revertir → terminar → aviso) que devuelve `{ ok }` o `{ ok:false, motivo:'no-existe'|'bloqueado'|'cancelado' }`. `proteger` ahora indica el `motivo` cuando dice que no.
+- Migrados: **Tarjetas** (`tc-compra`, `tc-pago`; `eliminarCompraTC` y `eliminarPagoTC` quedan como envoltorios) y **Alcancía** (`alcancia-deposito`; `window.alcanciaEliminarDeposito`). El comportamiento visible no cambia; ya no hay dos copias del mismo esqueleto «proteger, confirmar, deshacer, guardar, repintar».
+- Nuevo `tests/reversibles-contrato.test.js` (13 pruebas): el flujo con tipos de mentira (orden, ya no existe, cancelado, «viejo» con una sola confirmación, bloqueado, tipo sin `revertir`), la regla de oro de Tarjetas con las funciones reales (compra y pago: deuda, saldos, gastos espejo y libro como estaban), y guardas: todo tipo con `revertir` declara `confirmacion` y `buscar`, y está anotado en `COBERTURA`. Validé quitando la devolución de plata del pago y renombrando la `confirmacion` de Alcancía: fallan.
+- `npm run reversibles` (en el CI): Chromium real, bundle publicado, Tarjetas cargada bajo demanda; toca el botón de eliminar, cancela y confirma el diálogo.
+- `tests/convenciones.test.js`: `Reversibles.eliminar` cuenta como confirmar en «toda función de borrado pide confirmación».
+
 ## 2026-12-09 · Fusión: Personas (corrección), Encargos y cierres (pruebas)
 
 - **Bug de diseño encontrado al escribir las pruebas:** si un dispositivo borra una persona sin relaciones y otro le presta o le encarga algo a la vez, la fusión aplicaba el borrado y el registro nuevo quedaba apuntando a una persona que no existe (I1 «persona-inexistente»), con plata asignada a nadie. Ahora `fusion.js` (regla 8, `reponerPersonasReferenciadas`) repone a la persona desde el lado que aún la tenía. Recorre todo el estado buscando `personaId`, así que cubre préstamos, encargos, Spotify, márgenes y mesada.

@@ -202,7 +202,7 @@ describe('firebase-sync', () => {
   const respaldosSrc = leer('respaldos.js').replace(/^export\s+/gm, ''); // firebase-sync.js importa sus funciones (respaldos automáticos)
   const syncSrc = leer('firebase-sync.js').replace(/^import .*$/gm, '');
   const CODEC = escribir('codec.js', codecSrc);
-  const FUSION = escribir('fusion.js', leer('fusion.js').replace(/^export\s+/gm, '') + '\n' + leer('invariantes.js').replace(/^export\s+/gm, '') + '\n' + leer('validar-estado.js').replace(/^export\s+/gm, ''));
+  const FUSION = escribir('fusion.js', leer('fusion.js').replace(/^export\s+/gm, '') + '\n' + leer('invariantes.js').replace(/^export\s+/gm, '') + '\n' + leer('nube-rev.js').replace(/^export\s+/gm, '') + '\n' + leer('validar-estado.js').replace(/^export\s+/gm, ''));
   const RESPALDOS = escribir('respaldos.js', respaldosSrc);
   const SYNC = escribir('sync.js', 'const waitFor = () => {};\n' + syncSrc);
   const plano = x => JSON.parse(JSON.stringify(x));

@@ -5,7 +5,7 @@
 // forma explícita lo que usa de los que cargan antes; lo que no puede importar (módulos lazy, llamadas que cerrarían un ciclo) se resuelve por el
 // puente global (js/core/puente.js) o por registros (Refresh.registrar, Ui.en). Los módulos de pantallas lazy (Loader.GROUPS en lazy-loader.js)
 // NO van aquí: se cargan con import() la primera vez que se entra a su pantalla.
-// invariantes.js, umbrales.js, reglas.js, salud.js y plan-deudas.js son lógica pura que también carga Node (notificaciones y tests): no importan el puente; globales-logica.js los deja en `window`.
+// nube-rev.js, invariantes.js, umbrales.js, reglas.js, salud.js y plan-deudas.js son lógica pura que también carga Node (notificaciones y tests): no importan el puente; globales-logica.js los deja en `window`.
 
 import './core/puente.js';
 import './core/fecha.js';
@@ -16,6 +16,7 @@ import './core/umbrales.js';
 import './core/reglas.js';
 import './core/salud.js';
 import './core/plan-deudas.js';
+import './core/nube-rev.js'; // escritura con revisión (rev) de finanzas; la prueban las pruebas del emulador (npm run nube)
 import './core/invariantes.js'; // registro único de comprobaciones de integridad; cada dueño del dato registra la suya (lógica pura, sin puente)
 import './core/globales-logica.js';
 import './core/async-css.js';

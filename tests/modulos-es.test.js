@@ -19,7 +19,7 @@ const GRUPO = (() => { const g = {}; for (const m of leer('js/core/lazy-loader.j
 const ES_DE_FUERA = ['js/core/firebase-init.js'];
 // Lógica pura que no es de la app (también la carga Node o solo la importa firebase-sync): no va en main.js, la arrastra quien la importa.
 const DEPENDENCIAS_PURAS = ['js/core/payload-codec.js', 'js/core/fusion.js', 'js/core/validar-estado.js', 'js/core/respaldos.js'];
-const LOGICA = ['js/core/invariantes.js', 'js/core/umbrales.js', 'js/core/reglas.js', 'js/core/salud.js', 'js/core/plan-deudas.js'];
+const LOGICA = ['js/core/nube-rev.js', 'js/core/invariantes.js', 'js/core/umbrales.js', 'js/core/reglas.js', 'js/core/salud.js', 'js/core/plan-deudas.js'];
 const modulosApp = [...ordenMain, ...lazy.filter(f => !ordenMain.includes(f))];
 const exportados = f => new Set([...leer(f).matchAll(/^export\s+(?:async\s+)?(?:function\s*\*?|class|const|let|var)\s+([A-Za-z_$][\w$]*)/gm)].map(m => m[1]));
 const importsDe = f => [...leer(f).matchAll(/^import\s+\{([^}]*)\}\s+from\s+'([^']+)';/gm)].map(m => ({ nombres: m[1].split(',').map(x => x.trim()).filter(Boolean), de: path.posix.normalize(path.posix.join(path.posix.dirname(f), m[2])) }));

@@ -4,6 +4,7 @@
 // inline). Ver auditoria-tecnica.md #2 y changelog/infraestructura-seguridad.md.
 //
 // Lo carga js/main.js al final (con el núcleo ya evaluado): importa lo que usa y no espera a nadie con waitFor ni reintentos.
+import { escribirConBase, revDe } from './nube-rev.js';
 import { S, getCatsFijo, getCatsVar, poblarCatSelect } from './estado.js';
 import { Events } from './events.js';
 import { dialogo, toast } from './dialogos.js';
@@ -82,7 +83,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
   // `_revEnVuelo` es la revisión que este dispositivo está escribiendo ahora: el eco de su propio guardado no es «otro dispositivo».
   window._revNube = null;
   window._revEnVuelo = 0;
-  const _revDe = datos => (datos && typeof datos.rev === 'number') ? datos.rev : 0;
+  const _revDe = revDe; // js/core/nube-rev.js
   function _errorSinRed(e) {
     return !!e && (e.code === 'unavailable' || /offline|sin conexi/i.test(String(e.message || '')));
   }
@@ -195,15 +196,10 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
       return directa(Math.max(revBase || 0, base || 0));
     }
     try {
-      const res = await runTransaction(db, async (tx) => {
-        const s = await tx.get(ref);
-        const revNube = s.exists() ? _revDe(s.data()) : 0;
-        if (revNube !== base) return { conflicto: true, snap: s };
-        window._revEnVuelo = base + 1;
-        window._ultimaEscrituraPropia = { rev: base + 1, ts };
-        tx.set(ref, { payload: payloadNube, updatedAt: ts, rev: base + 1 });
-        return { rev: base + 1 };
-      });
+      const res = await escribirConBase({ runTransaction, db, ref, payload: payloadNube, ts, base, alIntentar: rev => {
+        window._revEnVuelo = rev;
+        window._ultimaEscrituraPropia = { rev, ts };
+      } });
       if (res.conflicto) return { ok: false, reason: 'conflict', snap: res.snap };
       window._revNube = res.rev;
       return { ok: true, rev: res.rev };

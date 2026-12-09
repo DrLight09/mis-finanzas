@@ -33,6 +33,15 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 ---
 
+
+## 2026-12-08 · M-20: pruebas contra el Emulador de Firestore
+
+- Nuevo `js/core/nube-rev.js` (`revDe`, `escribirConBase`): la transacción de guardado con `rev` salió de `_escribirNube` a un módulo puro, sin cambiar su comportamiento. Así las pruebas ejercitan el código de producción y no una copia.
+- Nuevo `tests-nube/` con `reglas.nube.js` (`firestore.rules`: solo el dueño, forma exacta del documento, topes de payload, 100 ítems de índice y 50 tokens) y `sincronizacion.nube.js` (conflicto entre dos dispositivos, guardados simultáneos, reintento sobre la revisión nueva, documento viejo sin `rev`, rechazo de las reglas dentro de la transacción). `npm run nube` arranca el emulador con `firebase emulators:exec` (Java 11+; `firebase-tools` se baja con `npx`, no es dependencia) y las corre.
+- `tests/nube-rev.test.js` prueba la misma lógica con una nube en memoria dentro de `node --test` (la validé invirtiendo la comparación de `rev`: 3 pruebas fallan).
+- CI: job `nube` aparte, con `continue-on-error`, que no frena el despliegue. Dependencia nueva: `@firebase/rules-unit-testing`; `firebase.json` declara el emulador de Firestore (127.0.0.1:8080).
+- **Las pruebas de `tests-nube/` no se vieron correr** donde se escribieron: el entorno no pudo bajar el emulador. Se comprobó la sintaxis y la lógica de `escribirConBase` en memoria; el primer resultado real es el del job `nube` en GitHub o `npm run nube` en el PC de Sebas.
+
 ## 2026-12-08 — M-18: fondo inerte y foco contenido en las hojas
 
 - **Antes:** las hojas ya eran `role="dialog"` `aria-modal`, el foco entraba a la hoja al abrir y volvía al botón de origen al cerrar (eso ya existía), pero con una hoja abierta **Tab podía salir hacia el fondo** (cabecera, pantalla, barra de navegación) y un lector de pantalla podía leerlo.

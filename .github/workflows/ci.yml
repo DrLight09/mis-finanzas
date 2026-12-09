@@ -91,6 +91,25 @@ jobs:
       - name: mapa-codigo.md al día
         run: node scripts/generar-mapa.js --check
 
+  # Reglas de seguridad y guardado con revisión contra el Emulador de Firestore (npm run nube). Aparte de `ci` y sin bloquear el despliegue:
+  # baja el emulador de internet, y un fallo de red no debe impedir publicar. Cuando lleve varias ejecuciones verdes, se puede añadir a `needs`
+  # de deploy y quitar continue-on-error.
+  nube:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - name: Reglas y sincronización contra el Emulador de Firestore
+        run: npm run nube
+
   deploy:
     needs: ci
     # Un solo despliegue a la vez; uno nuevo reemplaza al que esté esperando, pero no corta el que ya está publicando.

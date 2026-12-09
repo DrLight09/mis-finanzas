@@ -33,7 +33,7 @@ Lista solo declaraciones de nivel superior (funciones, y constantes/objetos glob
 | `js/core/formulario.js` | módulo ES — importado por `js/main.js`, `js/modules/gastos.js`, `js/modules/prestado.js` | 1 | 0 |
 | `js/core/formularios-ui.js` | módulo ES — importado por `js/main.js`, `js/modules/gastos.js`, `js/modules/prestado.js` | 1 | 0 |
 | `js/core/fuentes-filtro.js` | módulo ES — importado por `js/main.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/gastos.js`, `js/modules/nu.js`, `js/modules/prestado.js`, `js/modules/spotify.js`, `js/modules/tarjetas-credito.js` | 1 | 0 |
-| `js/core/fusion.js` | módulo ES — importado por `js/core/firebase-sync.js` | 16 | 3 |
+| `js/core/fusion.js` | módulo ES — importado por `js/core/firebase-sync.js` | 18 | 3 |
 | `js/core/gastos-fijos-progress.js` | módulo ES — importado por `js/main.js` | 0 | 0 |
 | `js/core/globales-logica.js` | módulo ES — importado por `js/main.js` | 0 | 0 |
 | `js/core/historia.js` | módulo ES — importado por `js/core/movimientos.js`, `js/main.js` | 3 | 0 |
@@ -265,7 +265,7 @@ Carga: módulo ES — importado por `js/main.js`, `js/modules/cuentas.js`, `js/m
 
 Carga: módulo ES — importado por `js/core/firebase-sync.js`
 
-**Funciones:** `_alcanciaCoherente`, `_centavos`, `_firmaReversion`, `ADITIVOS_POR_RUTA`, `clon`, `conciliarAlcancia`, `conId`, `deduplicarReversionesConcurrentes`, `esObjeto`, `fusionarConjunto`, `fusionarEstados`, `fusionarListaConId`, `fusionarRegistro`, `fusionarValor`, `igual`, `MAXIMOS_POR_RUTA`
+**Funciones:** `_alcanciaCoherente`, `_centavos`, `_firmaReversion`, `_personaIdsUsadas`, `ADITIVOS_POR_RUTA`, `clon`, `conciliarAlcancia`, `conId`, `deduplicarReversionesConcurrentes`, `esObjeto`, `fusionarConjunto`, `fusionarEstados`, `fusionarListaConId`, `fusionarRegistro`, `fusionarValor`, `igual`, `MAXIMOS_POR_RUTA`, `reponerPersonasReferenciadas`
 
 **Globales:** `ADITIVOS`, `CLAVES_NATURALES`, `MAXIMOS`
 
@@ -1003,6 +1003,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_perfilSeccionLeDebo` | `js/modules/personas.js` |
 | `_perfilSeccionPrestamos` | `js/modules/personas.js` |
 | `_perfilSeccionSpotify` | `js/modules/personas.js` |
+| `_personaIdsUsadas` | `js/core/fusion.js` |
 | `_pieTarjetaPersona` | `js/modules/personas.js` |
 | `_pintarAdministrarCuenta` | `js/modules/cuentas.js` |
 | `_pintarAtencion` | `js/modules/inicio.js` |
@@ -1845,6 +1846,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `renderWrapped` | `js/modules/wrapped.js` (window.renderWrapped = …) |
 | `rendimientoCajitaPorMes` | `js/core/nu-calc.js` |
 | `Reordenable` | `js/core/reordenable.js` |
+| `reponerPersonasReferenciadas` | `js/core/fusion.js` |
 | `resolverPendienteSpotifyHistorial` | `js/modules/spotify.js` |
 | `respaldarEnEquipo` | `js/core/respaldos.js` |
 | `respaldarEnNube` | `js/core/respaldos.js` |

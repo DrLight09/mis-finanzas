@@ -34,6 +34,13 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 ---
 
 
+
+## 2026-12-09 · Fusión de Personas: persona borrada mientras otro dispositivo la usa
+
+- **Bug de diseño encontrado al escribir las pruebas:** si un dispositivo borra una persona sin relaciones y otro le presta o le encarga algo a la vez, la fusión aplicaba el borrado y el registro nuevo quedaba apuntando a una persona que no existe (I1 «persona-inexistente»), con plata asignada a nadie. Ahora `fusion.js` (regla 8, `reponerPersonasReferenciadas`) repone a la persona desde el lado que aún la tenía. Recorre todo el estado buscando `personaId`, así que cubre préstamos, encargos, Spotify, márgenes y mesada.
+- Nuevo `tests/fusion-personas.test.js` (30 pruebas): «A archiva y B presta» (la persona se reabre con `hidratarEstado`), persona borrada y usada a la vez, una referencia ya rota no se inventa, renombrar + archivar conviven, camino «sin base» (se unen las altas sin duplicar ids), y una mezcla aleatoria de 20 semillas (crear, archivar, borrar, prestar) fusionada en los dos sentidos. Validé rompiendo la regla 8: fallan 4 pruebas.
+- Se fijan dos límites conocidos que la fusión NO arregla pero la integridad (M-19) delata: dos personas con el mismo nombre creadas a la vez (I3) y dos filas «Me deben» de la misma persona creadas a la vez (I4). La plata no se pierde en ningún caso.
+
 ## 2026-12-08 · M-20: pruebas contra el Emulador de Firestore
 
 - Nuevo `js/core/nube-rev.js` (`revDe`, `escribirConBase`): la transacción de guardado con `rev` salió de `_escribirNube` a un módulo puro, sin cambiar su comportamiento. Así las pruebas ejercitan el código de producción y no una copia.

@@ -21,6 +21,9 @@
 //      los dos cambios sobre la base en vez de elegir uno (y se redondea a centavos: base + Δlocal + Δremoto en coma flotante deja residuos).
 //   7. Fechas que solo avanzan (`MAXIMOS`: la fecha de esa misma entrada de intereses, que cada dispositivo adelanta al sumar): si los dos
 //      la cambiaron queda la mayor. Sin esto el resultado dependía de qué lado era «local» (no era conmutativa).
+//   8. Personas que un lado borró mientras el otro las usaba (`reponerPersonasReferenciadas`): si algún registro del estado fusionado apunta a un
+//      `personaId` que ya no está en `personas`, la persona se repone desde el lado que aún la tenía. Una persona sin relaciones se puede
+//      borrar (personas-core.js); si el otro dispositivo le prestó o le encargó algo a la vez, el borrado ganaba y el registro quedaba huérfano.
 //
 // Es una función pura (sin DOM, sin red, no modifica sus entradas): se prueba sola en tests/fusion.test.js.
 
@@ -185,8 +188,38 @@ function conciliarAlcancia(base, local, remoto, fusionado) {
   return res;
 }
 
+// PERSONAS: borrar una persona solo se permite sin relaciones (personas-core.js, `eliminar`), pero un dispositivo que no se había enterado puede
+// crearle un préstamo, un encargo o una mesada a la vez. Al fusionar, la baja de la persona (sin tocar en el otro lado) se aplica y el registro nuevo
+// se conserva: queda apuntando a una persona que no existe (I1 «persona-inexistente»), con plata real asignada a nadie. Como la regla 3 (baja en
+// uno y editado en el otro → se conserva), aquí lo que cuenta como «editado» es que algo la use: se repone la persona desde el lado que todavía
+// la tiene (el remoto, el local y por último la base). Se recorre el estado entero buscando `personaId` (así no depende de qué módulo la usa:
+// préstamos, encargos, Spotify, márgenes, mesada). Una referencia que ya venía rota en los tres lados no se inventa: no hay de dónde sacar a la persona.
+// Dos personas distintas con el mismo nombre (creadas a la vez en los dos lados) NO se unen aquí: habría que unir también sus registros, y una
+// relación `unica` (Me deben) quedaría con dos filas. Eso lo delata la integridad (`Personas.verificar`, I3) y se arregla renombrando una.
+function _personaIdsUsadas(x, salida) {
+  if (Array.isArray(x)) { x.forEach(v => _personaIdsUsadas(v, salida)); return salida; }
+  if (!esObjeto(x)) return salida;
+  Object.keys(x).forEach(k => { if (k === 'personaId' && typeof x[k] === 'string' && x[k]) salida.add(x[k]); else _personaIdsUsadas(x[k], salida); });
+  return salida;
+}
+function reponerPersonasReferenciadas(base, local, remoto, fusionado) {
+  const sinPersonas = Object.assign({}, fusionado); delete sinPersonas.personas;
+  const usadas = _personaIdsUsadas(sinPersonas, new Set());
+  if (!usadas.size) return fusionado;
+  const enLista = x => (x && Array.isArray(x.personas) ? x.personas.filter(p => esObjeto(p) && p.id != null) : []);
+  const presentes = new Set(enLista(fusionado).map(p => p.id));
+  const faltan = [...usadas].filter(id => !presentes.has(id)).sort();
+  if (!faltan.length) return fusionado;
+  const repuestas = [];
+  faltan.forEach(id => {
+    for (const lado of [remoto, local, base]) { const p = enLista(lado).find(q => q.id === id); if (p) { repuestas.push(clon(p)); return; } }
+  });
+  if (!repuestas.length) return fusionado;
+  return Object.assign({}, fusionado, { personas: (Array.isArray(fusionado.personas) ? fusionado.personas : []).concat(repuestas) });
+}
+
 // Punto de entrada. `base`, `local` y `remoto` son los estados ya como objetos. Devuelve un objeto nuevo.
 export function fusionarEstados(base, local, remoto) {
   const b = base || {}, l = local || {}, r = remoto || {};
-  return conciliarAlcancia(b, l, r, deduplicarReversionesConcurrentes(b, l, r, fusionarValor(b, l, r)));
+  return conciliarAlcancia(b, l, r, reponerPersonasReferenciadas(b, l, r, deduplicarReversionesConcurrentes(b, l, r, fusionarValor(b, l, r))));
 }

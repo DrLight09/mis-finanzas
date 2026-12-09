@@ -39,3 +39,10 @@ test('borrar un movimiento relee la nube sin freno antes de decidir', () => {
   assert.match(sync, /opciones\.forzar === true/);
   assert.match(sync, /_mismoEstado\(fusion, snap\.data\(\)\.payload\)/);
 });
+
+test('la altura de la barra del navegador no se aprende ni se aplica en la app instalada', () => {
+  const src = leer('js', 'core', 'sheet-teclado.js');
+  assert.match(src, /display-mode: standalone/);
+  assert.match(src, /if\(!instalada\) barra=parseInt/);
+  assert.match(src, /if\(instalada\) return;/);
+});

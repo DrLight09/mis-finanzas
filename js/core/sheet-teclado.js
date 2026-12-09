@@ -69,7 +69,10 @@ function iniciarNuevo(){
   var AP={}; try{ AP=JSON.parse(localStorage.getItem('sheetKb.kbEstable.v2')||'{}'); }catch(_){}
   try{ fuente=localStorage.getItem('sheetKb.fuente')||''; }catch(_){}
   // Alto fijo del overlay: nunca crece cuando la barra del navegador se esconde un instante (Quetta 784->820->784). Solo baja y se reinicia al girar.
-  var Wref=innerWidth, Hfijo=innerHeight, barra=0; try{ barra=parseInt(localStorage.getItem('sheetKb.barra')||'0',10)||0; }catch(_){}
+  // Instalada (PWA) no hay barra del navegador: `barra` es 0 y no se aprende ni se lee de lo guardado. Antes el valor aprendido en la pestaña del navegador
+  // (mismo localStorage) se aplicaba también en la app instalada y le restaba esa altura al ascenso: el teclado tapaba el pie del sheet.
+  var instalada=false; try{ instalada=!!(window.matchMedia&&(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: minimal-ui)').matches))||navigator.standalone===true; }catch(_){}
+  var Wref=innerWidth, Hfijo=innerHeight, barra=0; try{ if(!instalada) barra=parseInt(localStorage.getItem('sheetKb.barra')||'0',10)||0; }catch(_){}
   // v14: «teclado que ENCOGE la ventana» (Chrome 156 con meta resizes-content: inner baja 300+ px y VirtualKeyboard avisa h=0). Ese encogimiento NO es la barra del navegador:
   // el alto fijo (Hfijo) y el de .app no deben seguirlo, o el sheet y la barra de abajo se quedan arriba al cerrar el teclado.
   function tecladoEncoge(){ return typeof restH==='number' && (restH-innerHeight)>100; }
@@ -93,6 +96,7 @@ function iniciarNuevo(){
     sh.classList.remove('flip-ini'); sh.style.setProperty('--flip','0px');
   }
   function aprenderBarra(){   // con el teclado abierto la barra queda entre sheet y teclado; al cerrarlo la pantalla crece un instante esa cantidad
+    if(instalada) return;
     var d=innerHeight-Hfijo; if(kb>0&&d>=8&&d<=60&&d!==barra){ barra=d; try{ localStorage.setItem('sheetKb.barra',String(d)); }catch(_){} LOG('barra del navegador aprendida='+d+'px'); }
   }
   // Alto estable de .app (la barra de abajo vive al fondo de .app): solo cambia cuando el alto lleva 1 s sin moverse, así el parpadeo 784->820->784 de la barra del navegador no la mueve.

@@ -34,7 +34,7 @@ import { save } from '../core/persistencia.js';
 import { refresh } from '../core/refresh.js';
 import { Ui } from '../core/ui.js';
 import { Fecha } from '../core/fecha.js';
-import { showScreen } from '../core/navegacion.js';
+import { closeSheet, openSheet, showScreen } from '../core/navegacion.js';
 import { focusSheetField } from '../core/sheet-teclado.js';
 import { Duenos } from '../core/movimientos.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
@@ -325,7 +325,7 @@ export function abrirSelPersona(callback, titulo, opts) {
   const buscarEl = document.getElementById('sel-persona-buscar');
   if (buscarEl) buscarEl.value = '';
   _selPersonaFiltrar();
-  document.getElementById('sheet-sel-persona').classList.add('open');
+  openSheet('sel-persona');
   focusSheetField(buscarEl);
 }
 
@@ -395,7 +395,7 @@ export function _selPersonaFiltrar() {
 }
 
 export function _selPersonaElegir(personaId) {
-  document.getElementById('sheet-sel-persona').classList.remove('open');
+  closeSheet('sel-persona');
   if (typeof _selPersonaCallback === 'function') {
     setTimeout(() => { _selPersonaCallback(personaId); }, 180);
   }
@@ -423,21 +423,14 @@ export function _abrirCrearPersonaGlobal(desdeListaPersonas) {
   _cpgColorSel = PERSONA_COLORES[0];
   document.getElementById('cpg_nombre').value = '';
   _renderColorPicker('cpg_colores', '_cpgColorSel');
-  // Abrir el nuevo sheet primero (antes de cerrar el anterior) para evitar el flash del fondo
-  document.getElementById('sheet-crear-persona-global').classList.add('open');
-  if (!desdeListaPersonas) {
-    document.getElementById('sheet-sel-persona').classList.remove('open');
-  }
+  // Va APILADA sobre el selector (si lo hay): cerrarla de cualquier forma (Volver, fondo, arrastre, Esc) deja ver el selector de nuevo.
+  openSheet('crear-persona-global');
   focusSheetField('cpg_nombre');
 }
 
 export function _volverASelPersona() {
-  if (_cpgDesdeListaPersonas) {
-    _abrirListaPersonas();
-  } else {
-    abrirSelPersona(_selPersonaCallback, _selPersonaTitulo, { excluir: _selPersonaExcluir });
-  }
-  document.getElementById('sheet-crear-persona-global').classList.remove('open');
+  closeSheet('crear-persona-global');
+  if (_cpgDesdeListaPersonas) _abrirListaPersonas();   // desde un selector no hay nada que reabrir: el selector sigue debajo
 }
 
 export function _crearPersonaGlobal() {
@@ -450,7 +443,7 @@ export function _crearPersonaGlobal() {
     if (_cpgDesdeListaPersonas) { toast('Ya existe «' + p.nombre + '». Si es otra persona, añade un apellido o apodo.', 'err', 4200); return; }
     // Desde un selector: se usa la existente en vez de obligar a cerrar y buscarla.
     toast('Ya existía «' + p.nombre + '»: se eligió esa persona', 'info', 3500);
-    document.getElementById('sheet-crear-persona-global').classList.remove('open');
+    closeSheet('crear-persona-global'); closeSheet('sel-persona');
     setTimeout(() => { if (typeof _selPersonaCallback === 'function') _selPersonaCallback(p.id); }, 180);
     return;
   }
@@ -458,10 +451,10 @@ export function _crearPersonaGlobal() {
   toast(nombre + ' creado/a', 'ok');
   if (_cpgDesdeListaPersonas) {
     _renderListaPersonas();
-    document.getElementById('sheet-crear-persona-global').classList.remove('open');
+    closeSheet('crear-persona-global'); closeSheet('sel-persona');
     showScreen('personas');
   } else {
-    document.getElementById('sheet-crear-persona-global').classList.remove('open');
+    closeSheet('crear-persona-global'); closeSheet('sel-persona');
     setTimeout(() => {
       if (typeof _selPersonaCallback === 'function') _selPersonaCallback(p.id);
     }, 180);

@@ -7,7 +7,8 @@
 //     como la de "¿De quién es la plata?");
 //   · seguimiento 1:1 del dedo, escritura por rAF, velocidad medida sobre ~100 ms, cierre/rebote con duración proporcional al
 //     recorrido y fondo (backdrop) que se atenúa sin tocar el sheet.
-// Con el teclado abierto el gesto del cuerpo del sheet no arranca (el dedo es para scrollear el formulario).
+// Con el teclado abierto el gesto del cuerpo del sheet no arranca (el dedo es para scrollear el formulario); desde el agarre, el arrastre cierra el
+// teclado y la hoja sigue al dedo (compensando lo que baja sola con el teclado).
 //
 // El TECLADO (subir el sheet, mostrar el campo enfocado, focusSheetField) vive en js/core/sheet-teclado.js; ver docs/sheets-teclado.md.
 // Depende de closeSheet (navegacion.js) y de kbVisible (sheet-teclado.js). Expone:
@@ -79,7 +80,7 @@ export const Gestos = {};
     var curY = 0, rafId = 0, settleTimer = 0, teHandler = null;
     var samples = [];                          // [{t, y}] para la velocidad
     var overlayEl = null, panelH = 1, kbPull = false;
-    var kbSoltado = false, kbDy = 0;           // con teclado: el arrastre ya lo cerró y sigue contando hasta soltar el dedo
+    var rawY = 0, kbL0 = 0;                    // con teclado: desplazamiento del dedo sin compensar, y cuánto estaba subida la hoja al cerrarse el teclado
 
     function point(e){
       return e.touches && e.touches.length ? e.touches[0] :
@@ -89,12 +90,25 @@ export const Gestos = {};
     function paint(){
       rafId = 0;
       if(!dragging) return;
+      if(kbL0 > 0) curY = posicionConTeclado();
       panel.style.transform = 'translate3d(0,' + curY + 'px,0)';
       if(overlayEl && overlayEl !== panel){
         var k = Math.max(0, 1 - Math.max(0, curY) / (panelH * 0.9));
         overlayEl.style.setProperty('--ov-k', k.toFixed(3));
       }
     }
+    // Cuánto está subida ahora la hoja por el teclado (--lift → `translate`, ver sheet-teclado.js).
+    function liftActual(){
+      try{
+        var t = getComputedStyle(panel).translate;
+        if(!t || t === 'none') return 0;
+        var partes = t.split(/\s+/);
+        return Math.max(0, -(parseFloat(partes[1]) || 0));
+      }catch(_){ return 0; }
+    }
+    // Con el teclado, al soltarse el foco la hoja baja SOLA hasta su sitio de reposo (el `translate` del teclado se anima). Para que siga al dedo sin
+    // adelantarse, a lo que ha bajado el dedo se le resta lo que la hoja ya bajó por su cuenta: primero acompaña al teclado y luego al dedo.
+    function posicionConTeclado(){ return Math.max(0, rawY - Math.max(0, kbL0 - liftActual())); }
     function schedulePaint(){ if(!rafId) rafId = requestAnimationFrame(paint); }
 
     function clearSettle(){
@@ -133,7 +147,7 @@ export const Gestos = {};
       // Con el teclado abierto el sheet NO se mueve (sheet y teclado se desincronizan):
       // un deslizamiento hacia abajo desde la zona de agarre solo cierra el teclado,
       // y el siguiente cierra el sheet. Desde el cuerpo, el dedo scrollea.
-      kbPull = false; kbSoltado = false; kbDy = 0;
+      kbPull = false; kbL0 = 0; rawY = 0;
       if(kbVisible()){
         if(!fromGrab){ disarm(); return; }
         kbPull = true;
@@ -168,15 +182,26 @@ export const Gestos = {};
       var dx = p.clientX - startX;
       var now = Date.now();
 
-      if(kbPull){
+      if(kbPull && !dragging){
+        // Con el teclado abierto el arrastre empieza cerrándolo; en cuanto baja lo bastante, la hoja pasa a seguir el dedo como siempre.
         if(dy < -CANCEL_UP_PX){ disarm(); return; }
-        if(dy > 14 && !kbSoltado){
-          var ka = document.activeElement;
-          if(ka && ka !== document.body && typeof ka.blur === 'function') ka.blur();
-          kbSoltado = true;
-        }
-        if(dy > 1 && e.cancelable) e.preventDefault();
-        kbDy = dy;
+        if(dy <= 14){ if(dy > 1 && e.cancelable) e.preventDefault(); return; }
+        var ka = document.activeElement;
+        kbL0 = liftActual();
+        if(ka && ka !== document.body && typeof ka.blur === 'function') ka.blur();
+        if(kbL0 <= 0) kbL0 = 0;
+        dragging = true;
+        panel.style.transition = 'none';
+        panel.style.willChange = 'transform';
+        if(overlayEl && overlayEl !== panel) overlayEl.style.transition = 'none';
+        startY += 14;                       // sin salto al arrancar
+        dy = p.clientY - startY;
+      }
+      if(kbPull && dragging && kbL0 >= 0){
+        rawY = originY + dy;
+        curY = kbL0 > 0 ? posicionConTeclado() : Math.max(0, rawY);
+        if(e.cancelable) e.preventDefault();
+        schedulePaint();
         samples.push({ t: now, y: p.clientY });
         while(samples.length > 2 && now - samples[0].t > VELOCITY_WINDOW_MS) samples.shift();
         return;
@@ -222,7 +247,7 @@ export const Gestos = {};
       var was = dragging;
       armed = false; dragging = false;
       detachMouse();
-      if(was) settle(false, 0);
+      if(was){ if(kbL0 > 0) curY = posicionConTeclado(); settle(false, 0); }
     }
 
     function onEnd(e){
@@ -230,20 +255,9 @@ export const Gestos = {};
       var wasDragging = dragging;
       armed = false; dragging = false;
       detachMouse();
-      // Con teclado abierto el arrastre solo cierra el teclado mientras el dedo baja. Si se suelta pasado el umbral de cierre (o con un
-      // empujón claro), la persona quería cerrar la hoja: se espera a que el teclado termine de irse y se cierra, sin mover la hoja con el dedo.
-      if(kbPull && kbSoltado && e.type !== 'touchcancel'){
-        var velocidadSoltar = velocity();
-        var limiteK = Math.min(panelH * CLOSE_FRACTION, CLOSE_MAX_PX);
-        kbPull = false; kbSoltado = false;
-        if(kbDy > limiteK || (kbDy > FLICK_MIN_DIST && velocidadSoltar > FLICK_VELOCITY)){
-          var espera = 0, hasta = function(){ if(!kbVisible() || ++espera > 14) { try{ closeFn(); }catch(_){} } else setTimeout(hasta, 50); };
-          hasta();
-        }
-        return;
-      }
       if(!wasDragging) return;
       var cancelled = e.type === 'touchcancel';   // el sistema interrumpió el gesto: nunca cerrar
+      if(kbL0 > 0) curY = posicionConTeclado();
       var v = velocity();
       var limit = Math.min(panelH * CLOSE_FRACTION, CLOSE_MAX_PX);
       var shouldClose = !cancelled && (curY > limit || (curY > FLICK_MIN_DIST && v > FLICK_VELOCITY));

@@ -550,6 +550,9 @@ export async function _eliminarMovimientoImpl(btn) {
 
 // Borra un movimiento genérico y revierte su efecto. Recibe un id, no un elemento: se puede llamar desde búsqueda, detalle o pruebas.
 export async function eliminarMovimientoDe({ movimientoId }) {
+  // Antes de decidir nada se relee la nube sin freno: si otra pestaña u otro dispositivo ya lo borró y este aún no se enteró, aquí se entera ya
+  // y el borrado dice «ya se eliminó» en vez de ejecutarse dos veces (lo que luego obligaba a fusionar dos borrados iguales).
+  if (typeof window._refrescarDesdeServidor === 'function') await window._refrescarDesdeServidor({ forzar: true });
   const hallado = Historia.ubicar(movimientoId);
   const movimientoObj = hallado && hallado.rama !== 'transferencia' ? hallado.registro : null;
   if (!hallado) { // otro clic, otra pestaña u otro dispositivo ya lo borró: no se revierte nada (revertir dos veces duplicaría la plata)

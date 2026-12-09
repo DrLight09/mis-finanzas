@@ -50,6 +50,7 @@ Cómo suben y bajan los sheets con el teclado, y las reglas para no romperlo. Mo
 
 ## Límites conocidos
 
+- Arrastre con teclado abierto: desde el agarre cierra el teclado y, pasados 14 px, la hoja sigue al dedo (se resta lo que baja sola con el teclado). Desde el cuerpo de la hoja el dedo scrollea el formulario.
 - Gesto «atrás» mantenido: el teléfono avisa `h=0` al empezar el gesto; el sheet baja y vuelve a subir si lo cancelas.
 - Durante ~0,4 s al abrir, el teclado puede solapar ~34 px el borde del sheet (el teléfono informa 354 y luego 320).
 - Primer uso en un teléfono, sin altura aprendida: una lectura 354 → 320 hace subir y bajar 34 px una vez; desde la segunda apertura no.

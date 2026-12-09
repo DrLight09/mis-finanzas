@@ -263,6 +263,11 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
   }
   // Fusiona lo local con lo que hay en la nube (js/core/fusion.js). `baseTxt` = último estado común. Devuelve el texto JSON fusionado o
   // null si no se puede (sin base, o alguno ilegible): entonces vale lo de siempre, se carga la nube y lo local queda como copia.
+  // ¿Dos textos de estado son el mismo estado (sin importar el orden de las claves)?
+  function _mismoEstado(a, b) {
+    const canon = (v) => Array.isArray(v) ? v.map(canon) : (v && typeof v === 'object' ? Object.keys(v).sort().reduce((o, k) => { o[k] = canon(v[k]); return o; }, {}) : v);
+    try { return JSON.stringify(canon(JSON.parse(a))) === JSON.stringify(canon(JSON.parse(b))); } catch (_) { return false; }
+  }
   function _fusionarConNube(baseTxt, localTxt, remotoTxt) {
     try {
       if (!baseTxt || !localTxt || !remotoTxt) return null;
@@ -514,15 +519,17 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
   // Al volver a la app (o recuperar red) NO se confía solo en el listener: en un celular con la app en segundo plano o la pantalla apagada
   // el canal de Firestore se suspende y, al despertar, puede tardar mucho en reconectar o quedarse con datos viejos. Se lee el documento
   // DIRECTO del servidor y se pasa por el mismo manejador de cambios (_alRecibirSnapshot): solo se aplica si de verdad es más nuevo.
-  async function _refrescarDesdeServidor() {
+  // `forzar`: salta el freno de 3 s (lo usa el borrado de movimientos para no actuar sobre datos viejos). Devuelve una promesa que termina cuando
+  // el cambio ya se aplicó (o no había nada nuevo).
+  async function _refrescarDesdeServidor(opciones) {
     try {
       if(!_manejarSnapshotNube || !_docRefNube || !window._dataLoaded || window._importing) return;
       const ahora = Date.now();
-      if(ahora - _ultimoRefrescoServidor < 3000) return; // visibilitychange + online + pageshow suelen llegar juntos
+      if(!(opciones && opciones.forzar === true) && ahora - _ultimoRefrescoServidor < 3000) return; // visibilitychange + online + pageshow suelen llegar juntos
       _ultimoRefrescoServidor = ahora;
       const { getDocFromServer } = window._firebase || {};
       if(typeof getDocFromServer !== 'function') return;
-      _manejarSnapshotNube(await getDocFromServer(_docRefNube));
+      await _manejarSnapshotNube(await getDocFromServer(_docRefNube));
     } catch(_) { /* sin red o Firestore ocupado: el listener lo reintentará */ }
   }
   window._refrescarDesdeServidor = _refrescarDesdeServidor;
@@ -752,6 +759,9 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
               if(hayLocal) {
                 const baseTxt = mismaRevOtroEscritor ? window._baseAntesDeEscribir : window._lastSavedPayload;
                 fusion = _fusionarConNube(baseTxt, planoLocal, snap.data().payload);
+                // Si lo combinado es idéntico a la nube, lo local ya estaba allí (p. ej. el mismo borrado hecho en dos pestañas): no hay nada que
+                // combinar ni que volver a subir, y no se avisa (antes cada pestaña avisaba «se combinaron» y re-guardaba, y el otro lado repetía).
+                if(fusion && _mismoEstado(fusion, snap.data().payload)) fusion = null;
                 if(fusion) _baseParaRevisarCierre = { baseTxt, planoLocal, remotoTxt: snap.data().payload };
                 _guardarCopiaConflicto(planoLocal).then(donde => {
                   if(fusion) return; // se fusionó: la copia es solo un seguro y no hace falta avisar de ella
@@ -774,7 +784,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
             }
           }
         }
-      }).catch(e => console.error('[Sync] Error procesando snapshot:', e)); };
+      }).catch(e => console.error('[Sync] Error procesando snapshot:', e)); return _colaSnapshots; };
     _manejarSnapshotNube = _alRecibirSnapshot; _docRefNube = docRef;
 
     _unsubscribeSnapshot = onSnapshot(docRef,

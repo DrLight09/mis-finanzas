@@ -39,15 +39,21 @@ export function _initEventListeners() {
     btnBuscar.click();
   });
 
-  // --- Esc cierra la hoja de arriba si tiene botón X (las de PC): mismo cierre que la X. Con un diálogo de confirmación abierto no hace nada ---
+  // --- Esc cierra la hoja de arriba (cualquiera, no solo las que tienen botón X). Con un diálogo de confirmación abierto no hace nada ---
+  // Se cierra como lo haría la persona: con el botón X o, si no tiene, con su botón «Cancelar»/«Cerrar»/«Volver» (los que cierran con data-close-sheet o
+  // con su propia acción), para que cada hoja haga su limpieza. La de arriba sale de las hojas abiertas del DOM (algunas se abren sin pasar por openSheet).
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || e.defaultPrevented) return;
     const dialogo = document.getElementById('dialog-overlay');
     if (dialogo && dialogo.classList.contains('open')) return;
-    const id = _sheetStack[_sheetStack.length - 1];
-    if (!id || !document.querySelector('#sheet-' + id + ' .sheet-x')) return;
+    const abiertas = Array.from(document.querySelectorAll('.overlay[id^="sheet-"].open:not(.sheet-background)'));
+    const arriba = abiertas.find(o => o.dataset.sheetId === _sheetStack[_sheetStack.length - 1]) || abiertas[abiertas.length - 1];
+    if (!arriba) return;
+    const id = arriba.dataset.sheetId || arriba.id.slice(6);
     e.preventDefault();
-    closeSheet(id);
+    const hoja = arriba.querySelector('.sheet');
+    const boton = hoja && (hoja.querySelector('.sheet-x') || hoja.querySelector('[data-close-sheet="' + id + '"]'));
+    if (boton) boton.click(); else closeSheet(id);
   });
 
   // --- Teclado dentro de una hoja abierta: Tab no se escapa de la hoja de arriba (es modal) ---

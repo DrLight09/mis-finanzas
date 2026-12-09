@@ -36,6 +36,16 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-09 · Tras las pruebas 43 y 39: Esc, hojas apiladas, arrastre con teclado y borrado en dos pestañas
+
+Probado: 1 495 pruebas, `lint` 0 errores, `tsc` limpio. NO probado: celular real ni navegador (en este entorno no hay Chromium: `teclado`, `arrastre`, `foco` y `navegador` no se corrieron).
+- **Esc (`eventos-base.js`):** solo cerraba hojas con botón X (6 de 53). Ahora cierra la hoja de arriba, tomada de las abiertas en el DOM: pulsa su X o su botón con `data-close-sheet` (así hace su propia limpieza) o, si no, `closeSheet`. El foco vuelve al botón que la abrió (`closeSheet`).
+- **«Nueva persona» sobre «¿A quién le debes?» (`personas.js`):** el selector se cerraba a mano al abrir «Nueva persona», que solo volvía con «Volver». Ahora ambas van por `openSheet`/`closeSheet`: «Nueva persona» queda apilada y cerrarla por fondo, arrastre, Esc o «Volver» deja ver el selector (con lo escrito). Al crear la persona se cierran las dos.
+- **Arrastre con teclado abierto (`sheet-behavior.js`):** la hoja no se movía hasta soltar el dedo y arrastrar arriba/abajo la dejaba sin cerrar. Ahora el arrastre desde el agarre cierra el teclado y, pasados 14 px, la hoja sigue al dedo como siempre; a lo que baja el dedo se le resta lo que la hoja baja sola con el teclado (`posicionConTeclado`), para que no se adelante. Subir y volver a bajar no pierde el gesto.
+- **Borrar el mismo movimiento en dos pestañas (`movimientos.js`, `firebase-sync.js`):** la segunda pestaña actuaba con datos viejos. `eliminarMovimientoDe` relee la nube sin el freno de 3 s (`_refrescarDesdeServidor({ forzar: true })`, que ahora espera a que se aplique) antes de decidir; si ya no existe dice «Este movimiento ya se eliminó». Además, si lo «fusionado» es idéntico a la nube (el mismo borrado en ambos lados) ya no se avisa «Se combinaron tus cambios» ni se vuelve a guardar: era lo que hacía repetirse el aviso.
+- **Pendiente:** el posicionamiento de hojas pequeñas sobre el teclado (punto 2) no se pudo reproducir ni explicar solo leyendo el código; ver `PRUEBAS-AL-FINAL.md` (Fase48) para los datos que hacen falta.
+- Pruebas: `tests/hojas-cierre.test.js` (guardas de los cuatro arreglos).
+
 ## 2026-12-09 · Reversión por tipo: contrato común de eliminar
 
 - `Reversibles` (js/core/utilidades-ui.js) ya no solo protege por antigüedad: un tipo que declara `revertir` se elimina con `Reversibles.eliminar(tipo, id, ctx)`, un solo flujo (buscar → protección → confirmación → revertir → terminar → aviso) que devuelve `{ ok }` o `{ ok:false, motivo:'no-existe'|'bloqueado'|'cancelado' }`. `proteger` ahora indica el `motivo` cuando dice que no.

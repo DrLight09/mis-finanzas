@@ -264,10 +264,16 @@ const COBERTURA = {
   'encargo-saldo-inicial': 'tests/libro.test.js',
   'mesada-pago': 'tests/mesada.test.js',
   'mesada-abono': 'tests/mesada.test.js',
+  transferencia: 'tests/secuencias-libro.test.js',
+  salida_manual: 'tests/secuencias-libro.test.js',
+  entrada: 'tests/secuencias-libro.test.js',
+  apertura: 'tests/cuentas.test.js',
+  ingreso: 'tests/secuencias-libro.test.js',
+  gasto: 'tests/secuencias-fijos-tc.test.js',
 };
 // Tipos que todavía eliminan por su camino propio, no por el contrato (los del borrado genérico de movimientos.js y las ramas de Historia). Migrar uno:
-// sacarlo de aquí y anotarlo en COBERTURA. Spotify ya migró (cobro/pago y abono); la suscripción de un integrante no mueve plata ni libro y se queda aparte. Me deben / Yo debo ya migró (`deuda-favor` y `deuda-contra`). Encargos (movimiento y saldo inicial) y Mesada (mes y abono) también. Solo queda el borrado genérico de `movimientos.js`.
-const PENDIENTES_DE_MIGRAR = ['entrada', 'apertura', 'salida_manual', 'gasto', 'transferencia'];
+// sacarlo de aquí y anotarlo en COBERTURA. Spotify ya migró (cobro/pago y abono); la suscripción de un integrante no mueve plata ni libro y se queda aparte. Me deben / Yo debo ya migró (`deuda-favor` y `deuda-contra`). Encargos (movimiento y saldo inicial) y Mesada (mes y abono) también. El borrado genérico de `movimientos.js` (transferencia, salida manual, entrada, apertura y gasto) también.
+const PENDIENTES_DE_MIGRAR = []; // todos los tipos ya tienen contrato; si aparece uno nuevo sin migrar, se anota aquí hasta migrarlo
 
 function tiposConContratoEnElCodigo() {
   const salida = [];

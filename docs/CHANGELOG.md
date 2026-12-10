@@ -36,6 +36,14 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-09 · Reversión por tipo: el borrado genérico de movimientos.js al contrato común
+
+Probado: suite completa, `lint` 0 errores, `tsc` limpio; las secuencias aleatorias y las pruebas de cuentas fallan (19) si se quita a propósito la devolución de un gasto y de una salida manual. NO probado: celular real ni `npm run reversibles` (Chromium).
+- `movimientos.js`: `eliminarMovimientoDe` conserva sus pasos previos (releer la nube, «ya se eliminó», fila secundaria que se borra desde su sección dueña, préstamo/abono hacia Préstamos) y desde la protección en adelante llama a `Reversibles.eliminar`. Los tipos `transferencia`, `salida_manual`, `ingreso`/`apertura`/`entrada` y `gasto` declaran ahora `buscar`, `simular`, `confirmacion`, `revertir`, `terminar` y `aviso` además de su protección. Antes ese flujo estaba escrito a mano en la función, con una cadena de `if` por tipo.
+- Misma regla de seguridad de antes: si mientras se confirmaba el movimiento ya lo borró otro clic, otra pestaña u otro dispositivo, `revertir` no toca nada (revertir dos veces duplicaría la plata). Si Tarjetas no carga o la transferencia no se puede revertir, se aborta sin dejar nada a medias.
+- Con esto todos los tipos con borrado de plata pasan por el mismo contrato: `PENDIENTES_DE_MIGRAR` queda vacío en `tests/reversibles-contrato.test.js`.
+- Sin cambios: `deleteGastoVar` (gastos.js) sigue siendo la ruta de borrado de un gasto desde la pantalla de Gastos; solo comparte con este flujo la protección por antigüedad (`Reversibles.proteger('gasto', …)`). Unificarla es el siguiente paso si se quiere un único camino para los gastos.
+
 ## 2026-12-09 · Reversión por tipo: Encargos y Mesada al contrato común
 
 Probado: suite completa, `lint` 0 errores, `tsc` limpio; las pruebas de ida y vuelta existentes de Encargos y Mesada fallan si se quita un paso de la reversión (comprobado rompiendo a propósito la deuda de la TC y el borrado del pago de mesada). NO probado: celular real ni `npm run reversibles` (Chromium).

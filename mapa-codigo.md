@@ -46,7 +46,7 @@ Lista solo declaraciones de nivel superior (funciones, y constantes/objetos glob
 | `js/core/mas-menu.js` | módulo ES — importado por `js/main.js`, `js/modules/alcancia.js`, `js/modules/plata-comprometida.js`, `js/modules/tarjetas-credito.js` | 1 | 0 |
 | `js/core/modulos-activos.js` | módulo ES — importado por `js/core/firebase-sync.js`, `js/core/lazy-loader.js`, `js/main.js`, `js/modules/configuracion.js` | 1 | 0 |
 | `js/core/money-input.js` | módulo ES — importado por `js/main.js`, `js/modules/analisis.js` | 5 | 0 |
-| `js/core/movimientos.js` | módulo ES — importado por `js/main.js`, `js/modules/alcancia.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/mesada.js`, `js/modules/personas.js`, `js/modules/plata-comprometida.js`, `js/modules/prestado.js`, `js/modules/tarjetas-credito.js` | 12 | 1 |
+| `js/core/movimientos.js` | módulo ES — importado por `js/main.js`, `js/modules/alcancia.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/mesada.js`, `js/modules/personas.js`, `js/modules/plata-comprometida.js`, `js/modules/prestado.js`, `js/modules/tarjetas-credito.js` | 17 | 1 |
 | `js/core/navegacion.js` | módulo ES — importado por `js/core/busqueda-global.js`, `js/core/eventos-base.js`, `js/core/mas-menu.js`, `js/core/modulos-activos.js`, `js/core/movimientos.js`, `js/core/sheet-behavior.js`, `js/core/wrapped-gate.js`, `js/main.js`, `js/modules/alcancia.js`, `js/modules/analisis.js`, `js/modules/configuracion.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/mesada.js`, `js/modules/nu.js`, `js/modules/personas.js`, `js/modules/plata-comprometida.js`, `js/modules/prestado.js`, `js/modules/spotify.js`, `js/modules/tarjetas-credito.js`, `js/modules/wrapped.js` | 7 | 0 |
 | `js/core/notificaciones-push.js` | módulo ES — importado por `js/main.js` | 7 | 0 |
 | `js/core/nu-calc.js` | módulo ES — importado por `js/core/busqueda-global.js`, `js/core/patrimonio.js`, `js/core/periodo.js`, `js/core/refresh.js`, `js/main.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/inicio.js`, `js/modules/nu.js`, `js/modules/prestado.js`, `js/modules/tarjetas-credito.js` | 28 | 0 |
@@ -347,7 +347,7 @@ Carga: módulo ES — importado por `js/main.js`, `js/modules/analisis.js`
 
 Carga: módulo ES — importado por `js/main.js`, `js/modules/alcancia.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/mesada.js`, `js/modules/personas.js`, `js/modules/plata-comprometida.js`, `js/modules/prestado.js`, `js/modules/tarjetas-credito.js`
 
-**Funciones:** `_cuentaOperacionesPosteriores`, `_duenoDeFilaSecundaria`, `_eliminarMovimientoImpl`, `_filaSecundariaTieneDueno`, `_indiceDeDuenos`, `_rerenderCuentaActiva`, `abrirDetalleMovimiento`, `confirmarSimulacionReversion`, `eliminarMovimiento`, `eliminarMovimientoDe`, `registrarDueno`, `toggleExtraordinario`
+**Funciones:** `_confirmacionMovimientoGenerico`, `_cuentaOperacionesPosteriores`, `_duenoDeFilaSecundaria`, `_eliminarMovimientoImpl`, `_filaSecundariaTieneDueno`, `_indiceDeDuenos`, `_rerenderCuentaActiva`, `_revertirMovimientoGenerico`, `_simularMovimientoGenerico`, `_terminarMovimientoGenerico`, `_ubicarMovimientoGenerico`, `abrirDetalleMovimiento`, `confirmarSimulacionReversion`, `eliminarMovimiento`, `eliminarMovimientoDe`, `registrarDueno`, `toggleExtraordinario`
 
 **Globales:** `Duenos`
 
@@ -795,6 +795,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_compraConTcMiAgregarRow` | `js/modules/encargos.js` |
 | `_compraConTcMiSplitToggle` | `js/modules/encargos.js` |
 | `_confirmacionEliminarDeuda` | `js/modules/prestado.js` |
+| `_confirmacionMovimientoGenerico` | `js/core/movimientos.js` |
 | `_confirmarMoverEncargoCuentasSplit` | `js/modules/encargos.js` |
 | `_confirmarMovimientoConGuard` | `js/modules/prestado.js` |
 | `_confirmarMovimientoInterno` | `js/modules/prestado.js` |
@@ -1082,6 +1083,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_revertirDestinosAbono` | `js/modules/prestado.js` |
 | `_revertirMovimientoDeudor` | `js/modules/prestado.js` |
 | `_revertirMovimientoDeudorImpl` | `js/modules/prestado.js` |
+| `_revertirMovimientoGenerico` | `js/core/movimientos.js` |
 | `_revertirMovimientoMiDeuda` | `js/modules/prestado.js` |
 | `_revertirMovimientoMiDeudaImpl` | `js/modules/prestado.js` |
 | `_ritmosPorTercio` | `js/modules/inicio.js` |
@@ -1103,6 +1105,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_sheetFondoInerte` | `js/core/navegacion.js` |
 | `_showCuentasPanel` | `js/modules/cuentas.js` |
 | `_showScreenLoading` | `js/core/navegacion.js` |
+| `_simularMovimientoGenerico` | `js/core/movimientos.js` |
 | `_sincronizarFichaPersonas` | `js/modules/personas.js` |
 | `_situacion` | `js/modules/inicio.js` |
 | `_spotifyEditPicker` | `js/modules/spotify.js` |
@@ -1125,6 +1128,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_tcPanelPc` | `js/modules/tarjetas-credito.js` |
 | `_tcPoblarSelectCajita` | `js/modules/tarjetas-credito.js` |
 | `_tcVivo` | `js/modules/tarjetas-credito.js` |
+| `_terminarMovimientoGenerico` | `js/core/movimientos.js` |
 | `_terminarTC` | `js/modules/tarjetas-credito.js` |
 | `_textoImpacto` | `js/modules/configuracion.js` |
 | `_textoSaldoNegativo` | `js/modules/encargos.js` |
@@ -1134,6 +1138,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_trDestinoCambio` | `js/modules/cuentas.js` |
 | `_trOrigenCambio` | `js/modules/cuentas.js` |
 | `_trPodarSelect` | `js/modules/cuentas.js` |
+| `_ubicarMovimientoGenerico` | `js/core/movimientos.js` |
 | `_updateMetaCuotaPreview` | `js/modules/nu.js` |
 | `_updateMisDeudasSplitResumen` | `js/modules/prestado.js` |
 | `_updatePrestSplitResumen` | `js/modules/prestado.js` |

@@ -614,111 +614,10 @@ export async function eliminarMovimientoDe({ movimientoId }) {
     await avisarNoSePuede('No se puede eliminar desde aquí', 'Este registro se elimina desde la sección donde se creó.');
     return;
   }
-  const ref = hallado.registro; // gasto, transferencia, salida manual o entrada: el registro tal cual está en S
-  const prot = await Reversibles.proteger(movimientoTipoEl, ref, {});
-  if (!prot.ok) return;
-  let confirmado = prot.confirmado;
-  if (!confirmado) {
-    const sim = await confirmarSimulacionReversion(movimientoId);
-    if (!sim.ok) return;
-    confirmado = sim.avisado;
-  }
-
-  // Confirmación
-  // Seguridad: si el movimiento ya no existe (otro clic, otra pestaña, otro dispositivo) no se pregunta ni se revierte nada:
-  // revertir dos veces el mismo movimiento duplica la plata.
-  if (!Historia.existe(movimientoId)) {
-    toast('Este movimiento ya se eliminó', 'info', 3000);
-    _rerenderCuentaActiva();
-    return;
-  }
-  if (!confirmado) {
-    const ok = await confirmarEliminar({ titulo: 'Eliminar movimiento', objeto: 'este movimiento', detalle: 'Se revertirá el efecto en los saldos de todas las cuentas involucradas.', irreversible: false });
-    if (!ok) return;
-  }
-  if (!Historia.existe(movimientoId)) { _rerenderCuentaActiva(); return; }
-
-  // Lo que cambie el patrimonio al revertir se quita también de las instantáneas del historial (el núcleo).
-  const _historialAntes = medirPatrimonioParaHistorial();
-  const _historialItem = hallado.registro;
-  let _historialApertura = null;
-
-  // Revertir según el tipo
-  if (movimientoTipoEl === 'transferencia') {
-    // Una transferencia afecta dos cuentas: origen pierde, destino gana.
-    // Para revertir: origen recupera, destino pierde.
-    const tr = (S.transferencias || []).find(t => t.id === movimientoId);
-    if (tr) {
-      // Se revierte con la misma regla única (los dos lados o ninguno). sinSaldo: revertir nunca se bloquea por saldo, y
-      // permitirArchivada: una cuenta archivada igual debe poder deshacer su historial.
-      const rev = Plata.transferir(tr.destino, tr.origen, tr.monto, { origenLibro: _origenLibroMovimiento(movimientoId, true), sinSaldo: true, permitirArchivada: true });
-      if (!rev.ok) { toast('No se pudo revertir la transferencia: ' + rev.motivo, 'err', 4500); _rerenderCuentaActiva(); return; }
-      S.transferencias = S.transferencias.filter(t => t.id !== movimientoId);
-    }
-  } else if (movimientoTipoEl === 'salida_manual') {
-    // Fue una salida manual (S.movimientos tipo 'salida_manual')
-    const m = (S.movimientos || []).find(x => x.id === movimientoId);
-    if (m) {
-      sumarFuente(m.fuente, m.monto, _origenLibroMovimiento(movimientoId, true));
-      S.movimientos = S.movimientos.filter(x => x.id !== movimientoId);
-    }
-  } else if (movimientoTipoEl === 'entrada' || movimientoTipoEl === 'apertura') {
-    // Fue una entrada manual (S.movimientos tipo 'entrada' o 'apertura')
-    const m = (S.movimientos || []).find(x => x.id === movimientoId);
-    if (m) {
-      if (m.fuente) descontarFuente(m.fuente, m.monto, _origenLibroMovimiento(movimientoId, true));
-      if (m.tipo === 'apertura') _historialApertura = m;
-      S.movimientos = S.movimientos.filter(x => x.id !== movimientoId);
-    }
-  } else if (movimientoTipoEl === 'gasto') {
-    // Gasto variable (S.gastosVar)
-    const g = (S.gastosVar || []).find(x => x.id === movimientoId);
-    if (g) {
-      if (g._esCompraTC && g._tcId) {
-        // Compra de TC: marcar como eliminada en tc.compras (nunca se borra
-        // físicamente) y recalcular la deuda — NO usar sumarFuente aquí.
-        // FIX: tcEliminarCompraInterna es una mutación real (revierte deuda),
-        // no un render — si tarjetas-credito.js no está cargado, hay que
-        // esperarlo (Loader.ensure) y abortar todo el borrado si falla, en
-        // vez de borrar el gasto y dejar la tarjeta con la deuda vieja.
-        if (!Duenos.tarjetas) {
-          try { await Loader.ensure('tarjetas'); }
-          catch(err) { toast('No se pudo cargar Tarjetas de Crédito. Intenta de nuevo.', 'err', 4000); return; }
-        }
-        const tc = (S.tarjetasCredito || []).find(x => x.id === g._tcId);
-        if (tc && g._tcCompraId) Duenos.tarjetas.tcEliminarCompraInterna(tc, g._tcCompraId);
-      } else if (g._esPagoTC && g._tcId) {
-        // Pago de TC: restaurar la deuda en la tarjeta Y devolver la plata a
-        // la cuenta origen (antes solo se hacía lo segundo — la deuda de la
-        // TC quedaba mal para siempre).
-        if (!Duenos.tarjetas) {
-          try { await Loader.ensure('tarjetas'); }
-          catch(err) { toast('No se pudo cargar Tarjetas de Crédito. Intenta de nuevo.', 'err', 4000); return; }
-        }
-        const tc = (S.tarjetasCredito || []).find(x => x.id === g._tcId);
-        if (tc && g._tcPagoId) Duenos.tarjetas.tcEliminarPagoInterna(tc, g._tcPagoId);
-        if (g.fuente) sumarFuente(g.fuente, g.monto, _origenLibroMovimiento(movimientoId, true));
-      } else if (g.fuente) {
-        sumarFuente(g.fuente, g.monto, _origenLibroMovimiento(movimientoId, true)); // devolver el dinero
-      } else if (g.splits && g.splits.length) {
-        // Gasto dividido entre varias cuentas (`fuente` vacío): se devuelve cada parte a su cuenta, igual que deleteGastoVar() en
-        // gastos.js. Antes esta rama no las devolvía y la plata se perdía al borrar desde la cuenta o desde el feed.
-        g.splits.forEach(parte => { if (parte.fuente) sumarFuente(parte.fuente, parte.monto || 0, _origenLibroMovimiento(movimientoId, true)); });
-      }
-      // Bug fix: si era pago de gasto fijo, desmarcar como pagado
-      if(g.esPagoGastoFijo && g.gastoFijoId){
-        const mes = g.mesCubre || mesKey(g.fecha); // el mes que CUBRE el pago (puede no ser el de su fecha); los pagos viejos sin el campo usan la fecha
-        if(S.pagosGastosFijos) delete S.pagosGastosFijos[g.gastoFijoId+'_'+mes];
-      }
-      S.gastosVar = S.gastosVar.filter(x => x.id !== movimientoId);
-    }
-  }
-
-  if (_historialApertura) purgarAperturaDelHistorial(_historialApertura);
-  else purgarEfectoEnHistorial(_historialAntes, _historialItem);
-  save(); refresh();
-  _rerenderCuentaActiva();
-  toast('Movimiento eliminado y saldos revertidos', 'ok');
+  // Gasto, transferencia, salida manual o entrada: lo hace el flujo común de Reversibles (js/core/utilidades-ui.js, contrato de eliminar); cada tipo
+  // declara sus piezas más abajo en este archivo. El resultado ya avisó lo que tenía que avisar: aquí solo se repinta la cuenta si no se llegó a borrar.
+  const resultado = await Reversibles.eliminar(movimientoTipoEl, movimientoId, { movimientoId });
+  if (!resultado.ok) _rerenderCuentaActiva();
 }
 
 // Vuelve a pintar la cuenta que está abierta (saldo + movimientos) después de
@@ -745,40 +644,141 @@ export function toggleExtraordinario(id) {
 Events.on('core:toggleExtraordinario', toggleExtraordinario);
 
 
-/* ---- Reversibles: protección por antigüedad de cada tipo de movimiento (ver js/core/utilidades-ui.js) ---- */
-Reversibles.registrar({ tipo: 'transferencia', proteccion(tr, c) {
-  if (!tr) return null;
-  const fecha = tr.fecha || (c && c.fechaItem);
-  return { fecha, operaciones: 0, modulo: 'cuentas',
-    // Dos cuentas en direcciones opuestas: no encaja en el aviso estándar.
-    dialogo: () => dialogo('Movimiento antiguo',
-      `Esta transferencia ya tiene tiempo y puede estar mezclada con operaciones más recientes. Si la eliminas, "${fuenteLabel(tr.origen)}" recupera ${fmt(tr.monto)} y "${fuenteLabel(tr.destino)}" pierde ${fmt(tr.monto)} ahora mismo — no se recalcula el historial completo. ¿Eliminar de todas formas?`,
-      'Eliminar de todas formas', true) };
-} });
-Reversibles.registrar({ tipo: 'salida_manual', proteccion(m, c) {
-  if (!m || !m.fuente) return null;
-  const fecha = m.fecha || (c && c.fechaItem);
-  return { fecha, operaciones: 0, modulo: 'cuentas', nombre: fuenteLabel(m.fuente), monto: m.monto || 0, direccion: 'sube' };
-} });
-Reversibles.registrar({ tipo: ['ingreso', 'apertura', 'entrada'], proteccion(r) {
-  if (!r || !r.fuente) return null;
-  return { fecha: r.fecha, operaciones: 0, modulo: 'cuentas', nombre: fuenteLabel(r.fuente), monto: r.monto || 0, direccion: 'baja' };
-} });
-Reversibles.registrar({ tipo: 'gasto', proteccion(g) {
-  if (!g) return null;
-  if ((g._esCompraTC || g._esPagoTC) && g._tcId) {
-    const tc = (S.tarjetasCredito || []).find(x => x.id === g._tcId);
-    const it = g._esCompraTC ? (tc && (tc.compras || []).find(c => c.id === g._tcCompraId)) : (tc && (tc.pagos || []).find(p => p.id === g._tcPagoId));
-    if (!tc || !it) return null;
-    return { fecha: it.fecha, operaciones: Duenos.tarjetas._tcOperacionesPosteriores(tc, it.fecha, it.id), modulo: 'tarjetas', nombre: tc.nombre, monto: it.monto || 0, direccion: g._esCompraTC ? 'baja' : 'sube', campo: 'deuda' };
-  }
-  if (g.fuente) return { fecha: g.fecha, operaciones: 0, modulo: 'gastos', nombre: fuenteLabel(g.fuente), monto: g.monto || 0, direccion: 'sube' };
-  // Dividido entre cuentas: g.fuente queda vacío (ver addGastoVar).
-  const conFuente = (g.splits || []).filter(s => s.fuente);
-  if (!conFuente.length) return null;
-  return { fecha: g.fecha, operaciones: 0, modulo: 'gastos',
-    nombre: conFuente.length > 1 ? `${conFuente.length} cuentas` : fuenteLabel(conFuente[0].fuente), monto: g.monto || 0, direccion: 'sube' };
-} });
+/* ---- Reversibles: contrato de eliminar de cada tipo de movimiento genérico (ver js/core/utilidades-ui.js) ---- */
+// Piezas comunes. `buscar` devuelve el registro tal cual está en S (gasto, transferencia, salida manual o entrada); la protección por antigüedad
+// (docs/proteccion-antiguedad-movimientos.md) y la reversión son de cada tipo. Revertir dos veces el mismo movimiento duplica la plata: por eso, si
+// mientras se confirmaba ya lo borró otro clic, otra pestaña u otro dispositivo, `revertir` no toca nada.
+const _ubicarMovimientoGenerico = (movimientoId) => { const hallado = Historia.ubicar(movimientoId); return hallado ? hallado.registro : null; };
+const _simularMovimientoGenerico = async (_registro, ctx) => { const sim = await confirmarSimulacionReversion(ctx.movimientoId); return { ok: sim.ok, confirmado: sim.avisado }; };
+const _confirmacionMovimientoGenerico = () => ({ titulo: 'Eliminar movimiento', objeto: 'este movimiento', detalle: 'Se revertirá el efecto en los saldos de todas las cuentas involucradas.', irreversible: false });
+const _terminarMovimientoGenerico = () => { save(); refresh(); _rerenderCuentaActiva(); };
+// Corre `revertirTipo(ctx.movimientoId)` entre la medición del historial de patrimonio y su purga. Devuelve false (nada tocado) si ya no existe o si la
+// reversión del tipo se abortó (devuelve false).
+async function _revertirMovimientoGenerico(ctx, registro, revertirTipo) {
+  if (!Historia.existe(ctx.movimientoId)) return false;
+  const historialAntes = medirPatrimonioParaHistorial(); // lo que cambie el patrimonio al revertir se quita también de las instantáneas del historial
+  const aperturaBorrada = await revertirTipo(ctx.movimientoId);
+  if (aperturaBorrada === false) return false;
+  if (aperturaBorrada) purgarAperturaDelHistorial(aperturaBorrada);
+  else purgarEfectoEnHistorial(historialAntes, registro);
+}
+const _AVISO_MOVIMIENTO_GENERICO = 'Movimiento eliminado y saldos revertidos';
+
+Reversibles.registrar({
+  tipo: 'transferencia',
+  buscar: _ubicarMovimientoGenerico,
+  proteccion(tr, c) {
+    if (!tr) return null;
+    const fecha = tr.fecha || (c && c.fechaItem);
+    return { fecha, operaciones: 0, modulo: 'cuentas',
+      // Dos cuentas en direcciones opuestas: no encaja en el aviso estándar.
+      dialogo: () => dialogo('Movimiento antiguo',
+        `Esta transferencia ya tiene tiempo y puede estar mezclada con operaciones más recientes. Si la eliminas, "${fuenteLabel(tr.origen)}" recupera ${fmt(tr.monto)} y "${fuenteLabel(tr.destino)}" pierde ${fmt(tr.monto)} ahora mismo — no se recalcula el historial completo. ¿Eliminar de todas formas?`,
+        'Eliminar de todas formas', true) };
+  },
+  simular: _simularMovimientoGenerico,
+  confirmacion: _confirmacionMovimientoGenerico,
+  // Una transferencia afecta dos cuentas: origen pierde, destino gana. Para revertir: origen recupera, destino pierde.
+  revertir: (tr, ctx) => _revertirMovimientoGenerico(ctx, tr, (movimientoId) => {
+    // Se revierte con la misma regla única (los dos lados o ninguno). sinSaldo: revertir nunca se bloquea por saldo, y permitirArchivada: una cuenta
+    // archivada igual debe poder deshacer su historial.
+    const rev = Plata.transferir(tr.destino, tr.origen, tr.monto, { origenLibro: _origenLibroMovimiento(movimientoId, true), sinSaldo: true, permitirArchivada: true });
+    if (!rev.ok) { toast('No se pudo revertir la transferencia: ' + rev.motivo, 'err', 4500); return false; }
+    S.transferencias = S.transferencias.filter(t => t.id !== movimientoId);
+  }),
+  terminar: _terminarMovimientoGenerico,
+  aviso: _AVISO_MOVIMIENTO_GENERICO,
+});
+Reversibles.registrar({
+  tipo: 'salida_manual',
+  buscar: _ubicarMovimientoGenerico,
+  proteccion(m, c) {
+    if (!m || !m.fuente) return null;
+    const fecha = m.fecha || (c && c.fechaItem);
+    return { fecha, operaciones: 0, modulo: 'cuentas', nombre: fuenteLabel(m.fuente), monto: m.monto || 0, direccion: 'sube' };
+  },
+  simular: _simularMovimientoGenerico,
+  confirmacion: _confirmacionMovimientoGenerico,
+  revertir: (m, ctx) => _revertirMovimientoGenerico(ctx, m, (movimientoId) => { // salida manual (S.movimientos tipo 'salida_manual')
+    sumarFuente(m.fuente, m.monto, _origenLibroMovimiento(movimientoId, true));
+    S.movimientos = S.movimientos.filter(x => x.id !== movimientoId);
+  }),
+  terminar: _terminarMovimientoGenerico,
+  aviso: _AVISO_MOVIMIENTO_GENERICO,
+});
+Reversibles.registrar({
+  tipo: ['ingreso', 'apertura', 'entrada'],
+  buscar: _ubicarMovimientoGenerico,
+  proteccion(r) {
+    if (!r || !r.fuente) return null;
+    return { fecha: r.fecha, operaciones: 0, modulo: 'cuentas', nombre: fuenteLabel(r.fuente), monto: r.monto || 0, direccion: 'baja' };
+  },
+  simular: _simularMovimientoGenerico,
+  confirmacion: _confirmacionMovimientoGenerico,
+  revertir: (m, ctx) => _revertirMovimientoGenerico(ctx, m, (movimientoId) => { // entrada manual (S.movimientos tipo 'entrada' o 'apertura')
+    if (m.fuente) descontarFuente(m.fuente, m.monto, _origenLibroMovimiento(movimientoId, true));
+    S.movimientos = S.movimientos.filter(x => x.id !== movimientoId);
+    return m.tipo === 'apertura' ? m : null; // la apertura sale del historial de patrimonio por su propio camino
+  }),
+  terminar: _terminarMovimientoGenerico,
+  aviso: _AVISO_MOVIMIENTO_GENERICO,
+});
+Reversibles.registrar({
+  tipo: 'gasto',
+  buscar: _ubicarMovimientoGenerico,
+  proteccion(g) {
+    if (!g) return null;
+    if ((g._esCompraTC || g._esPagoTC) && g._tcId) {
+      const tc = (S.tarjetasCredito || []).find(x => x.id === g._tcId);
+      const it = g._esCompraTC ? (tc && (tc.compras || []).find(c => c.id === g._tcCompraId)) : (tc && (tc.pagos || []).find(p => p.id === g._tcPagoId));
+      if (!tc || !it) return null;
+      return { fecha: it.fecha, operaciones: Duenos.tarjetas._tcOperacionesPosteriores(tc, it.fecha, it.id), modulo: 'tarjetas', nombre: tc.nombre, monto: it.monto || 0, direccion: g._esCompraTC ? 'baja' : 'sube', campo: 'deuda' };
+    }
+    if (g.fuente) return { fecha: g.fecha, operaciones: 0, modulo: 'gastos', nombre: fuenteLabel(g.fuente), monto: g.monto || 0, direccion: 'sube' };
+    // Dividido entre cuentas: g.fuente queda vacío (ver addGastoVar).
+    const conFuente = (g.splits || []).filter(s => s.fuente);
+    if (!conFuente.length) return null;
+    return { fecha: g.fecha, operaciones: 0, modulo: 'gastos',
+      nombre: conFuente.length > 1 ? `${conFuente.length} cuentas` : fuenteLabel(conFuente[0].fuente), monto: g.monto || 0, direccion: 'sube' };
+  },
+  simular: _simularMovimientoGenerico,
+  confirmacion: _confirmacionMovimientoGenerico,
+  revertir: (g, ctx) => _revertirMovimientoGenerico(ctx, g, async (movimientoId) => { // gasto variable (S.gastosVar)
+    if (g._esCompraTC && g._tcId) {
+      // Compra de TC: marcar como eliminada en tc.compras (nunca se borra físicamente) y recalcular la deuda — NO usar sumarFuente aquí.
+      // tcEliminarCompraInterna es una mutación real (revierte deuda), no un render: si tarjetas-credito.js no está cargado hay que esperarlo
+      // (Loader.ensure) y abortar todo el borrado si falla, en vez de borrar el gasto y dejar la tarjeta con la deuda vieja.
+      if (!Duenos.tarjetas) {
+        try { await Loader.ensure('tarjetas'); }
+        catch (err) { toast('No se pudo cargar Tarjetas de Crédito. Intenta de nuevo.', 'err', 4000); return false; }
+      }
+      const tc = (S.tarjetasCredito || []).find(x => x.id === g._tcId);
+      if (tc && g._tcCompraId) Duenos.tarjetas.tcEliminarCompraInterna(tc, g._tcCompraId);
+    } else if (g._esPagoTC && g._tcId) {
+      // Pago de TC: restaurar la deuda en la tarjeta Y devolver la plata a la cuenta origen.
+      if (!Duenos.tarjetas) {
+        try { await Loader.ensure('tarjetas'); }
+        catch (err) { toast('No se pudo cargar Tarjetas de Crédito. Intenta de nuevo.', 'err', 4000); return false; }
+      }
+      const tc = (S.tarjetasCredito || []).find(x => x.id === g._tcId);
+      if (tc && g._tcPagoId) Duenos.tarjetas.tcEliminarPagoInterna(tc, g._tcPagoId);
+      if (g.fuente) sumarFuente(g.fuente, g.monto, _origenLibroMovimiento(movimientoId, true));
+    } else if (g.fuente) {
+      sumarFuente(g.fuente, g.monto, _origenLibroMovimiento(movimientoId, true)); // devolver el dinero
+    } else if (g.splits && g.splits.length) {
+      // Gasto dividido entre varias cuentas (`fuente` vacío): se devuelve cada parte a su cuenta, igual que deleteGastoVar() en gastos.js.
+      g.splits.forEach(parte => { if (parte.fuente) sumarFuente(parte.fuente, parte.monto || 0, _origenLibroMovimiento(movimientoId, true)); });
+    }
+    // Si era pago de gasto fijo, desmarcar como pagado
+    if (g.esPagoGastoFijo && g.gastoFijoId) {
+      const mes = g.mesCubre || mesKey(g.fecha); // el mes que CUBRE el pago (puede no ser el de su fecha); los pagos viejos sin el campo usan la fecha
+      if (S.pagosGastosFijos) delete S.pagosGastosFijos[g.gastoFijoId + '_' + mes];
+    }
+    S.gastosVar = S.gastosVar.filter(x => x.id !== movimientoId);
+  }),
+  terminar: _terminarMovimientoGenerico,
+  aviso: _AVISO_MOVIMIENTO_GENERICO,
+});
 
 Ui.hoja('registrar-movimiento', () => { poblarFuente('mov_fuente'); poblarFuente('mov_destino'); }, { key: 'movimientos-fuentes' });
 

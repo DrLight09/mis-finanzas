@@ -73,7 +73,7 @@ Lista solo declaraciones de nivel superior (funciones, y constantes/objetos glob
 | `js/core/split.js` | módulo ES — importado por `js/main.js`, `js/modules/alcancia.js`, `js/modules/analisis.js`, `js/modules/encargos.js`, `js/modules/gastos.js`, `js/modules/mesada.js`, `js/modules/prestado.js`, `js/modules/spotify.js` | 10 | 0 |
 | `js/core/sw-registro.js` | módulo ES — importado por `js/main.js` | 1 | 0 |
 | `js/core/ui.js` | módulo ES — importado por `js/core/arranque-ui.js`, `js/core/cuentas-fuentes.js`, `js/core/disposicion-pc.js`, `js/core/eventos-base.js`, `js/core/formularios-ui.js`, `js/core/mas-menu.js`, `js/core/modulos-activos.js`, `js/core/movimientos.js`, `js/core/navegacion.js`, `js/core/nu-calc.js`, `js/core/refresh.js`, `js/main.js`, `js/modules/alcancia.js`, `js/modules/analisis.js`, `js/modules/configuracion.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/mesada.js`, `js/modules/nu.js`, `js/modules/personas.js`, `js/modules/plata-comprometida.js`, `js/modules/prestado.js`, `js/modules/spotify.js`, `js/modules/tarjetas-credito.js`, `js/modules/wrapped.js` | 1 | 0 |
-| `js/core/umbrales.js` | módulo ES — importado por `js/core/globales-logica.js`, `js/core/reglas.js`, `js/core/salud.js`, `js/core/wrapped-gate.js`, `js/main.js`, `js/modules/analisis.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/wrapped.js` | 1 | 0 |
+| `js/core/umbrales.js` | módulo ES — importado por `js/core/globales-logica.js`, `js/core/reglas.js`, `js/core/salud.js`, `js/core/wrapped-gate.js`, `js/main.js`, `js/modules/analisis.js`, `js/modules/configuracion.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/wrapped.js` | 1 | 0 |
 | `js/core/utilidades-ui.js` | módulo ES — importado por `js/core/eventos-base.js`, `js/core/movimientos.js`, `js/main.js`, `js/modules/actividad-reciente.js`, `js/modules/alcancia.js`, `js/modules/analisis.js`, `js/modules/configuracion.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/mesada.js`, `js/modules/nu.js`, `js/modules/personas.js`, `js/modules/plata-comprometida.js`, `js/modules/prestado.js`, `js/modules/spotify.js`, `js/modules/tarjetas-credito.js`, `js/modules/wrapped.js` | 9 | 2 |
 | `js/core/validar-estado.js` | módulo ES — importado por `js/core/firebase-sync.js` | 2 | 2 |
 | `js/core/wait-for.js` | módulo ES — importado por `js/main.js`, `js/modules/alcancia.js` | 1 | 0 |
@@ -81,7 +81,7 @@ Lista solo declaraciones de nivel superior (funciones, y constantes/objetos glob
 | `js/modules/actividad-reciente.js` | lazy — grupo `historial` | 0 | 0 |
 | `js/modules/alcancia.js` | lazy — grupo `alcancia` | 31 | 0 |
 | `js/modules/analisis.js` | lazy — grupo `analisis` | 16 | 0 |
-| `js/modules/configuracion.js` | lazy — grupo `config` | 29 | 1 |
+| `js/modules/configuracion.js` | lazy — grupo `config` | 30 | 1 |
 | `js/modules/cuentas.js` | lazy — grupo `cuentas` | 88 | 3 |
 | `js/modules/encargos.js` | lazy — grupo `encargos` | 91 | 0 |
 | `js/modules/gastos.js` | módulo ES — importado por `js/core/eventos-base.js`, `js/main.js` | 26 | 1 |
@@ -525,7 +525,7 @@ Carga: módulo ES — importado por `js/core/arranque-ui.js`, `js/core/cuentas-f
 
 ### `js/core/umbrales.js`
 
-Carga: módulo ES — importado por `js/core/globales-logica.js`, `js/core/reglas.js`, `js/core/salud.js`, `js/core/wrapped-gate.js`, `js/main.js`, `js/modules/analisis.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/wrapped.js`
+Carga: módulo ES — importado por `js/core/globales-logica.js`, `js/core/reglas.js`, `js/core/salud.js`, `js/core/wrapped-gate.js`, `js/main.js`, `js/modules/analisis.js`, `js/modules/configuracion.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/wrapped.js`
 
 **Funciones:** `UMBRALES`
 
@@ -587,7 +587,7 @@ Carga: lazy — grupo `analisis`
 
 Carga: lazy — grupo `config`
 
-**Funciones:** `_nombreMes`, `_reemplazarDatos`, `_respBotonVer`, `_respDescripcion`, `_respFechaLarga`, `_textoImpacto`, `_validarEstructuraJSON`, `agregarCat`, `borrarTodo`, `cerrarPeriodosAntiguos`, `eliminarCat`, `eliminarRespaldo`, `eliminarWrapped`, `exportarCSV`, `exportarCSVMovimientos`, `exportarJSON`, `importarJSON`, `leerArchivoImport`, `renderCatsConfig`, `renderCierrePeriodos`, `renderErroresRecientes`, `renderIntegridad`, `renderMisWrapped`, `renderRespaldos`, `renderTamanoDatos`, `restaurarRespaldo`, `toggleModulo`, `verContenidoRespaldo`, `verRespaldos`
+**Funciones:** `_avisosDelRespaldo`, `_nombreMes`, `_reemplazarDatos`, `_respBotonVer`, `_respDescripcion`, `_respFechaLarga`, `_textoImpacto`, `_validarEstructuraJSON`, `agregarCat`, `borrarTodo`, `cerrarPeriodosAntiguos`, `eliminarCat`, `eliminarRespaldo`, `eliminarWrapped`, `exportarCSV`, `exportarCSVMovimientos`, `exportarJSON`, `importarJSON`, `leerArchivoImport`, `renderCatsConfig`, `renderCierrePeriodos`, `renderErroresRecientes`, `renderIntegridad`, `renderMisWrapped`, `renderRespaldos`, `renderTamanoDatos`, `restaurarRespaldo`, `toggleModulo`, `verContenidoRespaldo`, `verRespaldos`
 
 **Globales:** `MOTIVOS_CIERRE`
 
@@ -771,6 +771,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_archivarPersona` | `js/modules/personas.js` |
 | `_autoCerrarGruposEnCero` | `js/modules/prestado.js` |
 | `_autoGrupoIdMovimiento` | `js/modules/prestado.js` |
+| `_avisosDelRespaldo` | `js/modules/configuracion.js` |
 | `_bienPoblar` | `js/modules/gastos.js` |
 | `_bindInputsAS` | `js/core/eventos-base.js` |
 | `_buildFuentesOpts` | `js/core/cuentas-fuentes.js` |

@@ -43,6 +43,7 @@ import { refresh } from '../core/refresh.js';
 import { _esGastoVarNoReal } from '../core/ingresos.js';
 import { fuenteLabel, fuenteTexto } from '../core/cuentas-fuentes.js';
 import { aCSV, descargarCSV, filasLibro } from '../core/exportar-csv.js';
+import { UMBRALES } from '../core/umbrales.js';
 import { Periodo } from '../core/periodo.js';
 import { saldosNegativosEnEstado } from '../core/calc-helpers.js';
 import { Fecha } from '../core/fecha.js';
@@ -51,7 +52,7 @@ import { showScreen } from '../core/navegacion.js';
 import { Ui } from '../core/ui.js';
 import { erroresATexto, limpiarErrores, listarErrores } from '../core/registro-errores.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _textoImpacto, verContenidoRespaldo, eliminarRespaldo, renderCatsConfig, renderMisWrapped, eliminarWrapped, renderTamanoDatos, renderIntegridad, renderErroresRecientes, renderCierrePeriodos, cerrarPeriodosAntiguos, agregarCat, eliminarCat, exportarJSON, importarJSON, _validarEstructuraJSON, _reemplazarDatos, leerArchivoImport, _respFechaLarga, _respDescripcion, renderRespaldos, _respBotonVer, verRespaldos, restaurarRespaldo, exportarCSV, exportarCSVMovimientos, toggleModulo, borrarTodo });
+exponerGlobales({ _avisosDelRespaldo, _textoImpacto, verContenidoRespaldo, eliminarRespaldo, renderCatsConfig, renderMisWrapped, eliminarWrapped, renderTamanoDatos, renderIntegridad, renderErroresRecientes, renderCierrePeriodos, cerrarPeriodosAntiguos, agregarCat, eliminarCat, exportarJSON, importarJSON, _validarEstructuraJSON, _reemplazarDatos, leerArchivoImport, _respFechaLarga, _respDescripcion, renderRespaldos, _respBotonVer, verRespaldos, restaurarRespaldo, exportarCSV, exportarCSVMovimientos, toggleModulo, borrarTodo });
 
 /* ---- CATEGORÍAS PERSONALIZADAS ---- */
 // Migrado a html`` (js/core/html-tag.js, ver auditoria-tecnica.md "Auditoría
@@ -323,11 +324,40 @@ export function exportarJSON(){
 
 // Texto con lo que CAMBIARÍA reemplazar los datos actuales por `nuevo` (un archivo importado o un respaldo), para el diálogo de confirmación.
 // `S` se pasa tal cual: sus cuentas ya traen el saldo derivado, igual que lo mostrará la app tras cargar `nuevo`.
+// Cosas raras de un respaldo que NO impiden importarlo (la estructura ya la validó _validarEstructuraJSON): se muestran junto al impacto para que la persona
+// decida con los ojos abiertos. Pura sobre el estado a revisar; nunca lanza (un respaldo viejo o raro simplemente no aporta avisos).
+//  · puntos del historial de patrimonio con fecha futura (un reloj mal puesto al guardar: distorsionan la gráfica y la conciliación);
+//  · meses cuyo cambio de patrimonio queda sin explicar por encima del umbral de la conciliación (Periodo.conciliar): señal de datos a medias.
+export function _avisosDelRespaldo(data){
+  const avisos=[];
+  try{
+    const puntosHistorial=(data&&Array.isArray(data.patrimonioHistorial)?data.patrimonioHistorial:[]).filter(h=>h&&typeof h.fecha==='string');
+    const hoyStr=hoy();
+    const futuros=puntosHistorial.filter(h=>h.fecha.slice(0,10)>hoyStr).map(h=>h.fecha.slice(0,10)).sort();
+    if(futuros.length){
+      avisos.push(futuros.length+(futuros.length===1?' punto':' puntos')+' del historial de patrimonio tienen fecha futura (hasta el '+futuros[futuros.length-1]+'): revisa el reloj del dispositivo donde se guardó.');
+    }
+    const meses=[...new Set(puntosHistorial.map(h=>h.fecha.slice(0,7)))].sort().slice(-36); // los últimos 3 años bastan y acotan el costo
+    const raros=[];
+    meses.forEach(mes=>{
+      let c=null;
+      try{ c=Periodo.conciliar(mes,data); }catch(_){ c=null; }
+      if(c&&Math.abs(c.sinExplicar)>=UMBRALES.conciliacion.minimo)raros.push(mes+' ('+fmt(Math.abs(c.sinExplicar))+')');
+    });
+    if(raros.length){
+      avisos.push('En '+(raros.length===1?'este mes':'estos meses')+' el cambio del patrimonio no cuadra con los ingresos y gastos registrados (sin explicar): '+raros.slice(-3).join(', ')+(raros.length>3?' y '+(raros.length-3)+' más':'')+'.');
+    }
+  }catch(_){ /* un respaldo raro no debe impedir ver el impacto */ }
+  return avisos;
+}
+
 export function _textoImpacto(nuevo,deDonde){
   const resumen=resumirDatos(nuevo);
   const valor=(f,x)=>f.dinero?fmt(x):String(x);
   const lineas=compararResumenes(resumirDatos(S),resumen).map(f=>f.etiqueta+': ahora '+valor(f,f.actual)+', '+deDonde+' '+valor(f,f.nuevo));
   if(resumen.primeraFecha)lineas.push('Movimientos de '+resumen.primeraFecha+' a '+resumen.ultimaFecha+' ('+deDonde+')');
+  const avisos=_avisosDelRespaldo(nuevo);
+  if(avisos.length)lineas.push('\nAvisos (no impiden continuar):',...avisos.map(a=>'• '+a));
   return lineas.join('\n');
 }
 

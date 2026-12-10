@@ -36,6 +36,19 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-09 · Secuencias aleatorias: compra de encargo con tarjeta y mesada con plata de un encargo
+
+Probado: `tests/secuencias-modulos.test.js` (8 semillas × 120 pasos); fallan las 8 si se quita a propósito la reversión de la deuda de la tarjeta (`encargos.js`) o la de la salida del encargo en la mesada (`mesada.js`). Solo pruebas, sin cambios en la app.
+- Dos operaciones nuevas en la mezcla: «encargo: compra pagada con tarjeta» (la plata del encargo llega a una cuenta y sube la deuda de la tarjeta) y «mesada: pago con plata que ya estaba guardada en un encargo». Se crean, se borran en orden cualquiera y entre medias de las demás.
+- Además del saldo, el libro, el historial de cada cuenta y el espejo, ahora se vigila tras cada paso la deuda de la tarjeta contra un modelo, y al final que vuelva a 0 y que no quede ningún cargo de encargo en su historial.
+- Misma limitación de siempre: la creación en Encargos se arma a mano replicando lo que escribe el formulario (lee el DOM); la eliminación y el pago de mesada usan las funciones reales.
+
+## 2026-12-09 · Validar al importar: avisos que no bloquean
+
+Probado: `tests/avisos-respaldo.test.js` (5 pruebas), `lint` y `tsc` limpios. NO probado en pantalla.
+- `configuracion.js`: `_avisosDelRespaldo(data)` revisa un respaldo antes de importarlo o restaurarlo y `_textoImpacto` los añade al diálogo bajo «Avisos (no impiden continuar)»: (1) puntos del historial de patrimonio con fecha futura (reloj mal puesto al guardar) y (2) meses, de los últimos 36, cuyo cambio de patrimonio queda sin explicar por encima del umbral de la conciliación (`UMBRALES.conciliacion.minimo`, vía `Periodo.conciliar` sobre el propio respaldo). La fecha que cubre el respaldo ya la daba la línea «Movimientos de X a Y».
+- No bloquea nada y nunca lanza: un respaldo viejo o raro simplemente no trae avisos. La validación de estructura (`_validarEstructuraJSON`) no cambia. El resumen lo usan Importar JSON, Restaurar respaldo y Ver respaldo.
+
 ## 2026-12-09 · Reversión por tipo: el borrado genérico de movimientos.js al contrato común
 
 Probado: suite completa, `lint` 0 errores, `tsc` limpio; las secuencias aleatorias y las pruebas de cuentas fallan (19) si se quita a propósito la devolución de un gasto y de una salida manual. NO probado: celular real ni `npm run reversibles` (Chromium).

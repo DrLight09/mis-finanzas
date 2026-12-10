@@ -55,10 +55,12 @@ async function correrSecuencia(semilla, pasos) {
   const elegir = lista => lista[Math.floor(azar() * lista.length)];
   const modelo = INICIAL.slice();
   const delta = (cuenta, valor) => { const d = CUENTAS.map(() => 0); d[CUENTAS.indexOf(cuenta)] += valor; return d; };
+  let deudaTc = 0;  // lo que debe la tarjeta según el modelo
   const aplicar = efecto => efecto.forEach((v, i) => { modelo[i] += v; });
   const vivos = []; // { que, efecto: [delta por cuenta], borrar: async () => void }
   const revisar = (paso, que) => {
     assert.deepEqual(saldosApp(app), modelo, `semilla ${semilla}, paso ${paso} (${que}): el saldo no coincide con el modelo`);
+    assert.equal(app.S.tarjetasCredito[0].deuda, deudaTc, `semilla ${semilla}, paso ${paso} (${que}): la deuda de la tarjeta no coincide con el modelo`);
     assert.equal(app.Libro.verificar(app.S).ok, true, `semilla ${semilla}, paso ${paso} (${que}): el libro no cuadra con los saldos`);
     // M-11 (spike): el historial de cada cuenta (getMovimientosCuenta, que parte de los espejos de S.movimientos) tiene EXACTAMENTE los montos que dice el
     // libro netos por registro (ref): lo que no se revirtió. Es la «prueba dorada» que permitirá generar el historial desde el libro y quitar los espejos.
@@ -134,6 +136,23 @@ async function correrSecuencia(semilla, pasos) {
       app.S.movimientos.push({ id: 'esp-' + id, tipo: 'entrada', fuente: destino, monto, fecha: FECHA, desc: 'Regalo (de encargo)', _encargoMovimientoId: id, clase: 'ingreso', _esExtraIngreso: true });
       return { efecto: delta(destino, monto), borrar: () => app.deleteMovimientoEncargo('e1', id) };
     }],
+    ['encargo: compra pagada con tarjeta (la plata del encargo llega a mi cuenta y sube la deuda de la tarjeta)', monto => {
+      const destino = elegir(CUENTAS), id = 'mov-tc-' + (++contador), tc = app.S.tarjetasCredito[0];
+      app.S.encargos[0].movimientos.push({ id, tipo: 'salida', desc: 'Compra pagada con TC: Zapatos', monto, cuenta: '', fecha: FECHA, nota: 'Compra de encargo pagada con TC', _esTcEncargo: true, _encargoId: 'e1', _destino: destino, _tcId: tc.id, _tcMonto: monto, _dijoMonto: monto, _destinoMonto: monto, ts: contador });
+      app.sumarFuente(destino, monto, app.Libro.origen('encargos')(id));
+      app.S.movimientos.push({ id: 'esp-' + id, tipo: 'entrada', fuente: destino, _encargoMovimientoId: id, clase: 'neutro', _esTcEncargo: true, monto, fecha: FECHA, desc: 'TC encargo: Zapatos', ts: contador });
+      tc.deuda = (tc.deuda || 0) + monto;
+      app.S.tcMovimientos.push({ id: 'tcm-' + id, tcId: tc.id, tipo: 'cargo_encargo', desc: 'Compra encargo: Zapatos', monto, fecha: FECHA, encargoId: 'e1', _encargoMovimientoId: id });
+      return { efecto: delta(destino, monto), deudaTc: monto, borrar: () => app.deleteMovimientoEncargo('e1', id) };
+    }],
+    ['mesada: pago con plata que ya estaba guardada en un encargo', monto => {
+      const destino = elegir(CUENTAS), parent = elegir(['papa', 'mama']), key = (2000 + (++contador)) + '-0', encargo = app.S.encargos[0], idEntrada = 'ent-enc-' + contador;
+      // La plata ajena que ya tenía el encargo (sin cuenta, no es de nadie de las cuentas propias): lo justo para cubrir este pago aunque otras salidas ya la hayan usado.
+      const disponible = app.mesadaDisponibleEncargo('e1', '').disponible;
+      encargo.movimientos.push({ id: idEntrada, tipo: 'entrada', desc: 'Plata guardada', monto: Math.max(0, monto - disponible), cuenta: '', fecha: FECHA, ts: contador });
+      assert.equal(app.mesadaRegistrarPago({ parent, key, monto, fecha: FECHA, nota: '', destino, encargo: { id: 'e1', cuentaSel: '' } }).ok, true);
+      return { efecto: delta(destino, monto), borrar: () => { app.mesadaBorrarPago(parent, key); encargo.movimientos = encargo.movimientos.filter(m => m.id !== idEntrada); } };
+    }],
     ['alcancía: depósito desde una cuenta', monto => {
       const fuente = elegir(CUENTAS), id = 'dep-' + (++contador), a = app.S.alcancia;
       app.S.transferencias.push({ id, fecha: FECHA, origen: fuente, destino: 'alcancia', monto, desc: 'Depósito en alcancía', _esAlcancia: true, _secundario: true, _origenSeccion: 'Alcancía', ts: contador });
@@ -148,18 +167,20 @@ async function correrSecuencia(semilla, pasos) {
     if (vivos.length && azar() < 0.4) {
       const i = Math.floor(azar() * vivos.length), v = vivos[i];
       await v.borrar();
-      vivos.splice(i, 1); aplicar(v.efecto.map(x => -x)); revisar(paso, 'eliminar ' + v.que);
+      vivos.splice(i, 1); aplicar(v.efecto.map(x => -x)); deudaTc -= v.deudaTc || 0; revisar(paso, 'eliminar ' + v.que);
     } else {
       const [que, crear] = elegir(OPERACIONES), monto = (1 + Math.floor(azar() * 99)) * 100; // 100 … 9.900
       const r = crear(monto);
-      vivos.push({ que, efecto: r.efecto, borrar: r.borrar }); aplicar(r.efecto); revisar(paso, que);
+      vivos.push({ que, efecto: r.efecto, deudaTc: r.deudaTc, borrar: r.borrar }); aplicar(r.efecto); deudaTc += r.deudaTc || 0; revisar(paso, que);
     }
   }
   // Se elimina TODO lo que quedó, en orden aleatorio: los saldos vuelven al inicial y el libro no deja plata neta por ningún ref.
   while (vivos.length) {
     const i = Math.floor(azar() * vivos.length), v = vivos[i];
-    await v.borrar(); vivos.splice(i, 1); aplicar(v.efecto.map(x => -x));
+    await v.borrar(); vivos.splice(i, 1); aplicar(v.efecto.map(x => -x)); deudaTc -= v.deudaTc || 0;
   }
+  assert.equal(app.S.tarjetasCredito[0].deuda, 0, `semilla ${semilla}: la tarjeta no volvió a deuda 0 tras eliminar todo`);
+  assert.equal(app.S.tcMovimientos.length, 0, 'no queda ningún cargo de encargo en el historial de la tarjeta');
   assert.deepEqual(saldosApp(app), INICIAL, `semilla ${semilla}: tras eliminar todo los saldos no vuelven al inicial`);
   assert.equal(JSON.stringify(netoPorRef(app)), '[]', `semilla ${semilla}: quedó plata neta en el libro tras eliminar todo`);
   assert.equal(app.S.encargos[0].movimientos.length + app.S.movimientos.length + app.S.transferencias.length + app.S.alcancia.movimientos.length, 0, 'no queda ningún registro de encargos ni alcancía');
@@ -170,7 +191,7 @@ async function correrSecuencia(semilla, pasos) {
 }
 
 for (const semilla of [3, 77, 2026, 90210, 424242, 1234567, 31337, 8675309]) {
-  test('secuencia aleatoria que mezcla Préstamos, Encargos, Alcancía y Mesada, semilla ' + semilla + ': saldos, libro y espejo coherentes en cada paso', async () => {
+  test('secuencia aleatoria que mezcla Préstamos, Encargos (con tarjeta), Alcancía y Mesada (con plata de encargo), semilla ' + semilla + ': saldos, libro y espejo coherentes en cada paso', async () => {
     await correrSecuencia(semilla, 120);
   });
 }

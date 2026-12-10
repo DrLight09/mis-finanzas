@@ -40,3 +40,13 @@ for (const [nombre, armar] of Object.entries(ESCENARIOS)) {
     assert.equal(app.Libro.verificar(app.S).ok, true);
   });
 }
+
+test('Encargos — eliminar dos veces el mismo movimiento (o uno que no existe) no cambia nada', async () => {
+  const app = cargar(), id = Object.values(ESCENARIOS)[0](app);
+  assert.equal((await app.deleteMovimientoEncargo('e1', id)).ok, true);
+  const despues = sinLibro(app);
+  assert.equal((await app.deleteMovimientoEncargo('e1', id)).motivo, 'no-existe');
+  assert.equal((await app.deleteMovimientoEncargo('e1', 'no-hay')).motivo, 'no-existe');
+  assert.equal((await app.deleteMovimientoEncargo('no-hay', id)).motivo, 'no-existe');
+  assert.deepEqual(sinLibro(app), despues);
+});

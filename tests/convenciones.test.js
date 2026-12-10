@@ -210,7 +210,6 @@ test('toda función de borrado pide confirmación (o es un ayudante interno revi
     'core/respaldos.js:borrarRespaldo': 'núcleo; eliminarRespaldo (configuracion.js) confirma antes',
     'modules/prestado.js:eliminarMovimientoDeudor': 'solo envuelve a _eliminarMovimientoDeuda (que confirma)',
     'modules/prestado.js:eliminarMovimientoMiDeuda': 'solo envuelve a _eliminarMovimientoDeuda (que confirma)',
-    'modules/spotify.js:_borrarSpotifyHistorial': 'lo llama deleteSpotifyHistorial, que confirma',
   };
   const sin = [];
   (function recorrer(d) {

@@ -81,6 +81,37 @@ test('un tipo sin `revertir` (solo protección) no se elimina por este flujo, y 
   assert.ok(lista.includes('prueba-x') && !lista.includes('solo-proteccion'));
 });
 
+test('ganchos opcionales: `simular` corta antes de preguntar y `revertir` que devuelve false no termina ni avisa', async () => {
+  const { app, llamadas, toasts } = flujo();
+  app.Reversibles.registrar({ tipo: 'con-simulacion', buscar: () => ({ id: 's' }), simular: () => { llamadas.push('simular'); return { ok: app._simulacion !== false }; }, confirmacion: () => ({ titulo: 't' }), revertir: () => { llamadas.push('revertir'); return app._noCargo ? false : undefined; }, terminar: () => { llamadas.push('terminar'); }, aviso: 'listo' });
+  app._simulacion = false;
+  assert.deepEqual({ ...(await app.Reversibles.eliminar('con-simulacion', 's', {})) }, { ok: false, motivo: 'cancelado' });
+  assert.deepEqual(llamadas, ['simular']);
+  app._simulacion = true; app._noCargo = true; llamadas.length = 0;
+  assert.deepEqual({ ...(await app.Reversibles.eliminar('con-simulacion', 's', {})) }, { ok: false, motivo: 'no-revertido' });
+  assert.ok(!llamadas.includes('terminar') && !toasts.includes('listo'));
+  app._noCargo = false; llamadas.length = 0;
+  assert.equal((await app.Reversibles.eliminar('con-simulacion', 's', {})).ok, true); assert.deepEqual(llamadas, ['simular', 'confirmar:t', 'revertir', 'terminar'].filter(x => x !== 'confirmar:t' || llamadas.includes(x)));
+});
+
+test('gancho `validar`: un impedimento propio corta antes de la protección, sin preguntar ni tocar nada', async () => {
+  const { app, llamadas } = flujo();
+  app.Reversibles.registrar({ tipo: 'con-validar', buscar: () => ({ id: 'v' }), validar: () => { llamadas.push('validar'); return { ok: app._valido !== false }; },
+    proteccion: () => { llamadas.push('proteccion'); return null; }, confirmacion: () => ({ titulo: 't' }), revertir: () => { llamadas.push('revertir'); } });
+  app._valido = false;
+  assert.deepEqual({ ...(await app.Reversibles.eliminar('con-validar', 'v', {})) }, { ok: false, motivo: 'bloqueado' });
+  assert.deepEqual(llamadas, ['validar']);
+  app._valido = true; llamadas.length = 0;
+  assert.equal((await app.Reversibles.eliminar('con-validar', 'v', {})).ok, true);
+  assert.deepEqual(llamadas.filter(l => l !== 'confirmar:t'), ['validar', 'proteccion', 'revertir']);
+});
+test('`simular` con confirmado:true no repite la confirmación normal', async () => {
+  const { app, llamadas } = flujo();
+  app.Reversibles.registrar({ tipo: 'sim-avisada', buscar: () => ({}), simular: () => ({ ok: true, confirmado: true }), confirmacion: () => ({ titulo: 'otra' }), revertir: () => { llamadas.push('revertir'); } });
+  assert.equal((await app.Reversibles.eliminar('sim-avisada', 'x', {})).ok, true);
+  assert.deepEqual(llamadas, ['revertir'], 'ya se aceptó en el aviso de la simulación');
+});
+
 // ── 2. La regla de oro con Tarjetas (funciones reales) ──
 function tarjetas() {
   const app = loadApp([core('core-state.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), modulo('tarjetas-credito.js')], { permissive: true });
@@ -156,16 +187,87 @@ test('Tarjetas — una compra con 5 operaciones posteriores en la misma tarjeta 
   assert.equal(aviso, 1); assert.equal(foto(app), antes);
 });
 
+
+// ── 2b. La regla de oro con Spotify (funciones reales: cobro, pago y abono de lo pendiente) ──
+function spotify() {
+  const app = loadApp([core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), core('split.js'), modulo('tarjetas-credito.js'), modulo('spotify.js')], { permissive: true });
+  Object.assign(app.S, {
+    modulos: {}, libro: [], movimientos: [], gastosVar: [], cajitas: [], transferencias: [], deudores: [], misDeudas: [], encargos: [], tcMovimientos: [], tarjetasCredito: [],
+    cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi' }],
+    spotify: { integrantes: [{ id: 'i1', personaId: 'p1', monto: 10000, pagado: true, proximoPago: FECHA }], costo: 30000, fuenteId: 'cuenta:nequi', historial: [] },
+  });
+  app.Libro.hidratar(app.S);
+  app.sumarFuente('cuenta:nequi', 200000, { origen: { modulo: 'test' } });
+  app.confirmarEliminar = async () => true; app.toast = () => {}; app.refresh = () => {}; app.save = () => {};
+  return app;
+}
+const fotoSp = app => JSON.stringify({ saldo: app.getSaldoFuente('cuenta:nequi'), historial: app.S.spotify.historial.length, pagado: app.S.spotify.integrantes[0].pagado, gastos: app.S.gastosVar.length });
+function cobrar(app, monto) { // lo que deja un cobro simple
+  const h = { id: 'h' + app.S.spotify.historial.length, tipo: 'cobro', spotifyId: 'i1', nombre: 'Ana', monto, fecha: FECHA, fuente: 'cuenta:nequi' };
+  app.sumarFuente('cuenta:nequi', monto, app.Libro.origen('spotify')(h.id, true)); app.S.spotify.historial.push(h); return h;
+}
+function pagarSpotify(app, monto) { // lo que deja el pago a Spotify desde una cuenta
+  const h = { id: 'pg' + app.S.spotify.historial.length, tipo: 'pago', monto, fecha: FECHA, fuente: 'cuenta:nequi', _gastoVarId: 'gv1' };
+  app.descontarFuente('cuenta:nequi', monto, app.Libro.origen('spotify')(h.id, true));
+  app.S.gastosVar.push({ id: 'gv1', desc: 'Spotify', monto, fecha: FECHA, cat: 'Servicios', fuente: 'cuenta:nequi', clase: 'gasto' });
+  app.S.spotify.historial.push(h); return h;
+}
+test('Spotify — cobro: crear y eliminar deja el saldo como estaba y el libro cuadra; la persona vuelve a Pendiente', async () => {
+  const app = spotify(); const antes = fotoSp(app); const h = cobrar(app, 10000);
+  assert.equal(app.getSaldoFuente('cuenta:nequi'), 210000);
+  assert.equal((await app.deleteSpotifyHistorial(0)).ok, true);
+  assert.equal(app.S.spotify.historial.length, 0); assert.equal(app.S.spotify.integrantes[0].pagado, false);
+  assert.equal(app.getSaldoFuente('cuenta:nequi'), 200000); coherente(app, 'tras eliminar el cobro'); assert.deepEqual(netoLibro(app), []);
+  assert.equal(h.tipo, 'cobro'); assert.notEqual(fotoSp(app), antes, 'solo cambia «pagado»: el cobro la había marcado como pagada');
+});
+test('Spotify — pago: crear y eliminar devuelve la plata y borra el gasto que se generó', async () => {
+  const app = spotify(); const antes = fotoSp(app); pagarSpotify(app, 30000);
+  assert.equal(app.getSaldoFuente('cuenta:nequi'), 170000); assert.equal(app.S.gastosVar.length, 1);
+  assert.equal((await app.deleteSpotifyHistorial(0)).ok, true);
+  assert.equal(fotoSp(app), antes); coherente(app, 'tras eliminar el pago'); assert.deepEqual(netoLibro(app), []);
+});
+test('Spotify — abono de lo pendiente: deshacerlo devuelve esa plata y vuelve a dejar el monto como pendiente', async () => {
+  const app = spotify(); const h = cobrar(app, 10000); h.pendiente = 0;
+  const abono = { id: 'ab1', monto: 4000, fecha: FECHA, destino: 'cuenta:nequi', _secundario: true };
+  app.sumarFuente('cuenta:nequi', 4000, app.Libro.origen('spotify')(h.id, true)); h.monto += 4000; h.pendienteHistorial = [abono];
+  assert.equal((await app.deshacerAbonoPendienteSpotify(0, 0)).ok, true);
+  assert.equal(h.pendiente, 4000); assert.equal(h.monto, 10000); assert.equal(h.pendienteHistorial.length, 0);
+  assert.equal(app.getSaldoFuente('cuenta:nequi'), 210000); coherente(app, 'tras deshacer el abono');
+});
+test('Spotify — eliminar dos veces lo mismo no cambia nada; si no confirmas, tampoco', async () => {
+  const app = spotify(); cobrar(app, 10000); const h = app.S.spotify.historial[0];
+  app.confirmarEliminar = async () => false; const antes = fotoSp(app);
+  assert.equal((await app.deleteSpotifyHistorial(0)).motivo, 'cancelado'); assert.equal(fotoSp(app), antes);
+  app.confirmarEliminar = async () => true;
+  assert.equal((await app.Reversibles.eliminar('spotify-historial', h.id, {})).ok, true); const despues = fotoSp(app);
+  assert.equal((await app.Reversibles.eliminar('spotify-historial', h.id, {})).motivo, 'no-existe'); assert.equal(fotoSp(app), despues);
+});
+test('Spotify — un pago con 5 pagos posteriores queda bloqueado (la protección de antigüedad sigue funcionando)', async () => {
+  const app = spotify(); const viejo = pagarSpotify(app, 1000); viejo.fecha = haceDias(10);
+  for (let i = 0; i < 5; i++) pagarSpotify(app, 1000);
+  let aviso = 0; app.avisarMovimientoBloqueado = async () => { aviso++; };
+  const antes = fotoSp(app);
+  assert.equal((await app.deleteSpotifyHistorial(0)).motivo, 'bloqueado'); assert.equal(aviso, 1); assert.equal(fotoSp(app), antes);
+});
+
 // ── 3. Guardas ──
 // Tipos que declaran el contrato completo: cada uno con la prueba que cubre su regla de oro. Un tipo nuevo con `revertir` debe anotarse aquí.
 const COBERTURA = {
   'tc-compra': 'este archivo (Tarjetas — compra)',
   'tc-pago': 'este archivo (Tarjetas — pago)',
   'alcancia-deposito': 'tests/ida-y-vuelta-alcancia.test.js',
+  'spotify-historial': 'este archivo (Spotify — cobro y pago)',
+  'spotify-abono': 'este archivo (Spotify — abono de lo pendiente)',
+  'deuda-favor': 'tests/reversibles-deudas.test.js (Me deben)',
+  'deuda-contra': 'tests/reversibles-deudas.test.js (Yo debo)',
+  'encargo-movimiento': 'tests/ida-y-vuelta-encargos.test.js',
+  'encargo-saldo-inicial': 'tests/libro.test.js',
+  'mesada-pago': 'tests/mesada.test.js',
+  'mesada-abono': 'tests/mesada.test.js',
 };
 // Tipos que todavía eliminan por su camino propio, no por el contrato (los del borrado genérico de movimientos.js y las ramas de Historia). Migrar uno:
-// sacarlo de aquí y anotarlo en COBERTURA. Spotify (3 flujos: pago, abono pendiente y suscripción) es el siguiente.
-const PENDIENTES_DE_MIGRAR = ['entrada', 'apertura', 'salida_manual', 'gasto', 'transferencia', 'prestamo', 'abono', 'spotify', 'spotify-abono', 'encargo'];
+// sacarlo de aquí y anotarlo en COBERTURA. Spotify ya migró (cobro/pago y abono); la suscripción de un integrante no mueve plata ni libro y se queda aparte. Me deben / Yo debo ya migró (`deuda-favor` y `deuda-contra`). Encargos (movimiento y saldo inicial) y Mesada (mes y abono) también. Solo queda el borrado genérico de `movimientos.js`.
+const PENDIENTES_DE_MIGRAR = ['entrada', 'apertura', 'salida_manual', 'gasto', 'transferencia'];
 
 function tiposConContratoEnElCodigo() {
   const salida = [];
@@ -177,8 +279,9 @@ function tiposConContratoEnElCodigo() {
       const src = fs.readFileSync(path.join(RAIZ, rel), 'utf8');
       for (const m of src.matchAll(/Reversibles\.registrar\(\{([\s\S]*?)\n\}\);/g)) {
         if (!/\brevertir\b/.test(m[1])) continue;
-        const tipo = /tipo:\s*'([^']+)'/.exec(m[1]);
-        salida.push({ archivo: rel, tipo: tipo && tipo[1], confirma: /\bconfirmacion\b/.test(m[1]), pregunta: /\bbuscar\b/.test(m[1]) });
+        const tipos = /tipo:\s*(\[[^\]]*\]|'[^']+')/.exec(m[1]); // un tipo, o varios que comparten contrato
+        const nombres = tipos ? [...tipos[1].matchAll(/'([^']+)'/g)].map(x => x[1]) : [null];
+        nombres.forEach(tipo => salida.push({ archivo: rel, tipo, confirma: /\bconfirmacion\b/.test(m[1]), pregunta: /\bbuscar\b/.test(m[1]) }));
       }
     }
   })('js');

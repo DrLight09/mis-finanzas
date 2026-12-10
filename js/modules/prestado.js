@@ -43,7 +43,7 @@ import { Personas } from '../core/personas-core.js';
 import { avisarMovimientoBloqueado, avisarNoSePuede, confirmarBorrarMovimientoViejo, confirmarEliminar, nivelAntiguedadMovimiento, toast } from '../core/dialogos.js';
 import { filaPropiaViva, moverEnCuenta } from '../core/cuenta-efectos.js';
 import { _actualizarMasPersonasSub, _inyectarPersonaSheets, _renderColorPicker, abrirEditarPersonaGlobal, abrirPerfilPersona, abrirSelPersona } from './personas.js';
-import { apagarBoton, emptyInline, emptyState, mostrarSi } from '../core/utilidades-ui.js';
+import { Reversibles, apagarBoton, emptyInline, emptyState, mostrarSi } from '../core/utilidades-ui.js';
 import { Events } from '../core/events.js';
 import { Refresh, refresh } from '../core/refresh.js';
 import { Loader } from '../core/lazy-loader.js';
@@ -835,67 +835,75 @@ const _SENTIDO_ELIMINAR = {
   }
 };
 
-// Eliminar un movimiento de una deuda (ambos sentidos). Orden: protección (cierre/antigüedad + simulación exacta en el libro) → confirmación que dice
-// cómo cambia la deuda → (Alcancía, solo «Me deben») → reversión → grupos, integridad, historial de patrimonio → guardar. Ningún `return` después
-// de empezar a revertir: si algo puede impedir el borrado, se resuelve antes. { desdeFeed: true }: se llama desde el historial de una cuenta
-// (movimientos.js) y el usuario se queda ahí en vez de saltar al detalle de la deuda.
-async function _eliminarMovimientoDeuda(sentido, deudaId, movimientoId, opts) {
+// Eliminar un movimiento de una deuda (ambos sentidos): lo hace el flujo común de Reversibles (js/core/utilidades-ui.js, contrato de eliminar).
+// Orden: buscar → protección (cierre/antigüedad) → simulación exacta en el libro → confirmación que dice cómo cambia la deuda → reversión (Alcancía,
+// cuentas, espejos, grupos, integridad, historial de patrimonio) → guardar. Si algo puede impedir el borrado (Alcancía sin cargar) se resuelve al
+// empezar `revertir`, antes de tocar nada. { desdeFeed: true }: se llama desde el historial de una cuenta (movimientos.js) y el usuario se queda
+// ahí en vez de saltar al detalle de la deuda. Solo si el movimiento toca alguna cuenta real hay protección y simulación: uno 100 % «Sin especificar» o
+// «Ganancia» no revierte ningún saldo.
+function _datosEliminarDeuda(sentido, d, m) {
   const cfg = _SENTIDO_ELIMINAR[sentido];
-  const desdeFeed = !!(opts && opts.desdeFeed === true);
-  const d = Deudas.porId(cfg.lista, deudaId);
-  if (!d) return;
-  const m = (d.movimientos || []).find(x => x.id === movimientoId);
-  if (!m) return;
-
-  // Solo si el movimiento toca alguna cuenta real: uno 100% «Sin especificar»/«Ganancia» no revierte ningún saldo, no hay nada que proteger.
-  // (También se borra desde la vista de cuenta: eliminarMovimiento() de movimientos.js delega acá con { desdeFeed: true }.)
-  let nivel = 'reciente';
-  if (_deudaTieneCuentaAfectada(m)) {
-    nivel = nivelAntiguedadMovimiento(m.fecha, 0, 'prestamos');
-    if (nivel === 'bloqueado') {
-      await avisarMovimientoBloqueado();
-      return;
-    }
-    if (nivel === 'reciente' && !(await confirmarSimulacionReversion(m.id)).ok) return;
-  }
-  const aumenta = cfg.aumentaDeuda(m);
-  const esPerdon = !aumenta && !!m._perdon;
-  const label = aumenta ? cfg.etiquetaAumenta : esPerdon ? 'perdón' : 'pago';
-  const antiguedadAviso = nivel === 'viejo' ? ' Este movimiento ya tiene tiempo y puede estar mezclado con operaciones más recientes de esa cuenta — revisa bien antes de confirmar.' : '';
-  // Cómo va a cambiar la deuda: así se detecta a tiempo si el número resultante no cuadra con lo esperado.
+  const aumenta = cfg.aumentaDeuda(m), esPerdon = !aumenta && !!m._perdon;
+  return { cfg, aumenta, esPerdon, label: aumenta ? cfg.etiquetaAumenta : esPerdon ? 'perdón' : 'pago' };
+}
+// Cómo va a cambiar la deuda: así se detecta a tiempo si el número resultante no cuadra con lo esperado.
+function _confirmacionEliminarDeuda(sentido, d, m, viejo) {
+  const { cfg, aumenta, esPerdon, label } = _datosEliminarDeuda(sentido, d, m);
+  const antiguedadAviso = viejo ? ' Este movimiento ya tiene tiempo y puede estar mezclado con operaciones más recientes de esa cuenta — revisa bien antes de confirmar.' : '';
   const saldoAntes = Deudas.saldo(d);
   const delta = aumenta ? -m.monto : m.monto;
   const efectoAviso = esPerdon
     ? 'El ' + (sentido === 'favor' ? 'gasto' : 'ingreso') + ' que se registró al perdonarla también se borrará.'
     : `El saldo de ${cfg.cuentaAviso(m, aumenta)} se revertirá automáticamente.`;
-  const ok = await confirmarEliminar({
+  return {
     titulo: 'Eliminar ' + label,
     objeto: `este ${label} de ${fmt(m.monto)}`,
     detalle: `${efectoAviso} ${cfg.textoDeuda(Personas.nombre(d.personaId), fmt(saldoAntes), fmt(saldoAntes + delta))}${cfg.avisosExtra(m, aumenta)}${antiguedadAviso}`,
     irreversible: false // los avisos de efecto ya dicen qué se revierte; el movimiento se puede volver a registrar
-  });
-  if (!ok) return;
-
-  const historialAntes = medirPatrimonioParaHistorial(); // el historial de patrimonio deja de contar este movimiento
-
-  // Abono guardado directo en la Alcancía (ver alcancia.md): su único rastro fuera de este deudor vive en S.alcancia.movimientos[]. Se revierte
-  // antes de tocar d.movimientos y se aborta si Alcancía no carga, para no dejar el borrado a medias.
-  if (m._viaAlcancia && m._alcanciaMovimientoId) {
-    if (!(await _prEnsureAlcancia())) {
-      toast('No se pudo cargar Alcancía para revertir el depósito — intenta de nuevo', 'err', 4000);
-      return;
+  };
+}
+Reversibles.registrar({
+  tipo: ['deuda-favor', 'deuda-contra'],
+  noEncontrado: 'Este movimiento ya se eliminó',
+  buscar: (movimientoId, ctx) => {
+    const d = Deudas.porId(_SENTIDO_ELIMINAR[ctx.sentido].lista, ctx.deudaId);
+    const m = d && (d.movimientos || []).find(x => x.id === movimientoId);
+    return m ? { d, m } : null;
+  },
+  // En «viejo» la única confirmación es la normal con el aviso de antigüedad añadido (no el diálogo genérico de movimientos viejos).
+  proteccion: ({ d, m }, ctx) => _deudaTieneCuentaAfectada(m)
+    ? { fecha: m.fecha, operaciones: 0, modulo: 'prestamos', dialogo: () => confirmarEliminar(_confirmacionEliminarDeuda(ctx.sentido, d, m, true)) }
+    : null,
+  simular: ({ m }) => _deudaTieneCuentaAfectada(m) ? confirmarSimulacionReversion(m.id) : { ok: true },
+  confirmacion: ({ d, m }, ctx) => _confirmacionEliminarDeuda(ctx.sentido, d, m, false),
+  revertir: async ({ d, m }, ctx) => {
+    const { cfg, aumenta } = _datosEliminarDeuda(ctx.sentido, d, m);
+    const saldoAntes = Deudas.saldo(d);
+    const delta = aumenta ? -m.monto : m.monto;
+    const historialAntes = medirPatrimonioParaHistorial(); // el historial de patrimonio deja de contar este movimiento
+    // Abono guardado directo en la Alcancía (ver alcancia.md): su único rastro fuera de este deudor vive en S.alcancia.movimientos[]. Se revierte
+    // antes de tocar d.movimientos y se aborta si Alcancía no carga, para no dejar el borrado a medias.
+    if (m._viaAlcancia && m._alcanciaMovimientoId) {
+      if (!(await _prEnsureAlcancia())) {
+        toast('No se pudo cargar Alcancía para revertir el depósito — intenta de nuevo', 'err', 4000);
+        return false;
+      }
+      window._alcanciaQuitarPorCobroDeuda(m._alcanciaMovimientoId);
     }
-    window._alcanciaQuitarPorCobroDeuda(m._alcanciaMovimientoId);
+    cfg.revertir(d, m);
+    d.movimientos = (d.movimientos || []).filter(x => x.id !== m.id); // idempotente: la reversión de «Me deben» ya lo quita
+    _autoCerrarGruposEnCero(d); // el grupo pudo saldarse (o reabrirse) al borrar este movimiento
+    _verificarIntegridadSaldoDeudor(d, saldoAntes, delta);
+    purgarEfectoEnHistorial(historialAntes, m);
+  },
+  terminar: (_ref, ctx) => { save(); refresh(); if (!ctx.desdeFeed) _SENTIDO_ELIMINAR[ctx.sentido].abrir(ctx.deudaId); },
+  aviso: ({ d, m }, ctx) => {
+    const { aumenta, esPerdon, cfg } = _datosEliminarDeuda(ctx.sentido, d, m);
+    return `${aumenta ? cfg.tituloAumenta : esPerdon ? 'Perdón' : 'Pago'} eliminado — ${esPerdon ? 'la deuda y el ' + (ctx.sentido === 'favor' ? 'gasto' : 'ingreso') + ' se revirtieron' : 'saldo revertido'}`;
   }
-
-  cfg.revertir(d, m);
-  d.movimientos = (d.movimientos || []).filter(x => x.id !== m.id); // idempotente: la reversión de «Me deben» ya lo quita
-  _autoCerrarGruposEnCero(d); // el grupo pudo saldarse (o reabrirse) al borrar este movimiento
-  _verificarIntegridadSaldoDeudor(d, saldoAntes, delta);
-  purgarEfectoEnHistorial(historialAntes, m);
-  save(); refresh();
-  if (!desdeFeed) cfg.abrir(deudaId);
-  toast(`${aumenta ? cfg.tituloAumenta : esPerdon ? 'Perdón' : 'Pago'} eliminado — ${esPerdon ? 'la deuda y el ' + (sentido === 'favor' ? 'gasto' : 'ingreso') + ' se revirtieron' : 'saldo revertido'}`, 'ok');
+});
+function _eliminarMovimientoDeuda(sentido, deudaId, movimientoId, opts) {
+  return Reversibles.eliminar('deuda-' + sentido, movimientoId, { sentido, deudaId, desdeFeed: !!(opts && opts.desdeFeed === true) });
 }
 
 export async function eliminarMovimientoDeudor(deudorId, movimientoId, opts) { return _eliminarMovimientoDeuda('favor', deudorId, movimientoId, opts); }

@@ -26,12 +26,12 @@ import { crearSplitWidget } from '../core/split.js';
 import { FuentesFiltro } from '../core/fuentes-filtro.js';
 import { S, escHtml, fmt, fmtInput, hoy, pintarAvatarPersona, uid } from '../core/estado.js';
 import { closeSheet, openSheet } from '../core/navegacion.js';
-import { _fechaSafe, avisarMovimientoBloqueado, confirmarBorrarMovimientoViejo, confirmarEliminar, nivelAntiguedadMovimiento, toast } from '../core/dialogos.js';
+import { _fechaSafe, confirmarEliminar, toast } from '../core/dialogos.js';
 import { parseMoney, save } from '../core/persistencia.js';
 import { Refresh, refresh } from '../core/refresh.js';
 import { Fecha } from '../core/fecha.js';
 import { getTCById, spotifyPersonaPagadaVigente, tcCupoDisponible } from '../core/calc-helpers.js';
-import { SIN_DATO, emptyInline, emptyState, mostrarSi } from '../core/utilidades-ui.js';
+import { Reversibles, SIN_DATO, emptyInline, emptyState, mostrarSi } from '../core/utilidades-ui.js';
 import { html, raw } from '../core/html-tag.js';
 import { Personas } from '../core/personas-core.js';
 import { Events } from '../core/events.js';
@@ -41,7 +41,7 @@ import { PersonaPicker } from './personas.js';
 import { Ui } from '../core/ui.js';
 import { tcRecalcular } from './tarjetas-credito.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _spotifyProporcionarSplits, getSpotifyFuente, getSpotifyFuenteSaldo, abrirElegirFuenteSpotify, guardarFuenteSpotify, spotifyPeriodosVencidos, spotifyCicloCobrosActual, spotifySumarDias, spotifyTramosDeCobro, spotifyMontoAntesDe, spotifyAsignarPeriodos, spotifyResumenCicloActual, spotifyCostoValido, abrirPagarSpotify, renderSpotify, renderSpotifyHistorial, renderSpotifyStats, deleteSpotifyHistorial, _borrarSpotifyHistorial, deshacerAbonoPendienteSpotify, marcarPagoSpotify, selSpotifyMeses, _syncSpotifyDebeWrap, _spotifyExtraOpts, _syncSpotifyExtraWrap, actualizarSpotifyDestinoPreview, confirmarSpotifyDestino, resolverPendienteSpotifyHistorial, actualizarSpotifyResolverPreview, confirmarSpotifyResolverPendiente, openSheet_pagarSpotify, actualizarSpotifyPagarPreview, confirmarPagarSpotify, addSpotify, deleteSpotify, editarSpotify, guardarEditarSpotify, _spotifyPintarAvatares });
+exponerGlobales({ _spotifyProporcionarSplits, getSpotifyFuente, getSpotifyFuenteSaldo, abrirElegirFuenteSpotify, guardarFuenteSpotify, spotifyPeriodosVencidos, spotifyCicloCobrosActual, spotifySumarDias, spotifyTramosDeCobro, spotifyMontoAntesDe, spotifyAsignarPeriodos, spotifyResumenCicloActual, spotifyCostoValido, abrirPagarSpotify, renderSpotify, renderSpotifyHistorial, renderSpotifyStats, deleteSpotifyHistorial, deshacerAbonoPendienteSpotify, marcarPagoSpotify, selSpotifyMeses, _syncSpotifyDebeWrap, _spotifyExtraOpts, _syncSpotifyExtraWrap, actualizarSpotifyDestinoPreview, confirmarSpotifyDestino, resolverPendienteSpotifyHistorial, actualizarSpotifyResolverPreview, confirmarSpotifyResolverPendiente, openSheet_pagarSpotify, actualizarSpotifyPagarPreview, confirmarPagarSpotify, addSpotify, deleteSpotify, editarSpotify, guardarEditarSpotify, _spotifyPintarAvatares });
 
 /* ---- SPOTIFY ---- */
 export let spotifyDestinoIdx=null;
@@ -691,46 +691,31 @@ export function renderSpotifyStats(){
   html+=`</div>`;
   el.innerHTML=html;
 }
-export async function deleteSpotifyHistorial(i){
-  const h=S.spotify.historial[i];
-  if(!h)return;
-
-  // Protección por antigüedad — ver docs/proteccion-antiguedad-movimientos.md.
-  // Aplica solo a 'pago' (el pago real a Spotify): un 'cobro' individual sigue
-  // borrándose igual que siempre, su alcance ya es pequeño y contenido (solo
-  // revierte el proximoPago de un integrante).
-  if(h.tipo==='pago'){
-    const operacionesPosteriores=S.spotify.historial.filter((h2,idx2)=>idx2>i&&h2.tipo==='pago').length;
-    const nivel=nivelAntiguedadMovimiento(h.fecha,operacionesPosteriores,'spotify');
-    if(nivel==='bloqueado'){
-      await avisarMovimientoBloqueado();
-      return;
-    }
-    if(nivel==='viejo'){
-      const viaTC=!!h._tcMovimientoId;
-      const ok=await confirmarBorrarMovimientoViejo(fuenteLabel(h.fuente),h.monto||0,viaTC?'baja':'sube',viaTC?'deuda':'saldo');
-      if(!ok)return;
-      // Ya se confirmó con el aviso específico de arriba — no repetir con el genérico de abajo.
-      return _borrarSpotifyHistorial(i,h);
-    }
-  }
-
-  const tienePendienteAlBorrar=h.tipo==='cobro'&&(h.pendiente||0)>0;
-  const detalleBorrar=tienePendienteAlBorrar
-    ?'Esto revierte la plata movida por este registro (incluyendo abonos de lo pendiente ya recibidos) y cancela la deuda de '+fmt(h.pendiente)+' que quedaba abierta.'
-    :'Esto también revierte la plata movida por este registro'+((h.tipo==='cobro'&&(h.extra||0)>0)?', incluido el extra de '+fmt(h.extra):'')+'.';
-  const ok=await confirmarEliminar({titulo:'Eliminar movimiento',objeto:'este registro del historial',detalle:detalleBorrar});
-  if(!ok)return;
-  return _borrarSpotifyHistorial(i,h);
-}
-
-// Cuerpo real del borrado — separado de deleteSpotifyHistorial() para que tanto el
-// camino normal (confirmación genérica) como el de aviso por antigüedad
-// (confirmación específica, ver arriba) terminen en el mismo lugar sin
-// duplicar la reversión de saldos.
-export async function _borrarSpotifyHistorial(i,h){
-  const _historialAntes=medirPatrimonioParaHistorial(); // el historial de patrimonio deja de contar este registro
-
+// Eliminar un cobro o un pago del historial, y deshacer un abono de lo pendiente: lo hace el flujo común de Reversibles (js/core/utilidades-ui.js,
+// contrato de eliminar): buscar → protección por antigüedad → confirmación → revertir → guardar y repintar. Aquí solo se declara lo propio de Spotify.
+// Se busca por `id` (no por la posición, que cambia si llega un cambio de otro dispositivo mientras se confirma).
+// Protección por antigüedad: ver docs/proteccion-antiguedad-movimientos.md. Aplica solo a 'pago' (el pago real a Spotify): un 'cobro' individual
+// no tiene protección, su alcance es pequeño y contenido (solo revierte el proximoPago de un integrante).
+const _historialSpotifyVivo=(id)=>{const h=(S.spotify.historial||[]).find(x=>x.id===id);return h?{h}:null;};
+Reversibles.registrar({
+  tipo:'spotify-historial',
+  noEncontrado:'Este movimiento ya se eliminó',
+  buscar:(id)=>_historialSpotifyVivo(id),
+  proteccion:({h})=>{
+    if(h.tipo!=='pago')return null;
+    const lista=S.spotify.historial,i=lista.indexOf(h),viaTC=!!h._tcMovimientoId;
+    return {fecha:h.fecha,operaciones:lista.filter((h2,idx2)=>idx2>i&&h2.tipo==='pago').length,modulo:'spotify',nombre:fuenteLabel(h.fuente),monto:h.monto||0,direccion:viaTC?'baja':'sube',campo:viaTC?'deuda':'saldo'};
+  },
+  confirmacion:({h})=>{
+    const tienePendienteAlBorrar=h.tipo==='cobro'&&(h.pendiente||0)>0;
+    const detalle=tienePendienteAlBorrar
+      ?'Esto revierte la plata movida por este registro (incluyendo abonos de lo pendiente ya recibidos) y cancela la deuda de '+fmt(h.pendiente)+' que quedaba abierta.'
+      :'Esto también revierte la plata movida por este registro'+((h.tipo==='cobro'&&(h.extra||0)>0)?', incluido el extra de '+fmt(h.extra):'')+'.';
+    return {titulo:'Eliminar movimiento',objeto:'este registro del historial',detalle};
+  },
+  revertir:({h})=>{
+    const i=S.spotify.historial.indexOf(h);
+    const _historialAntes=medirPatrimonioParaHistorial(); // el historial de patrimonio deja de contar este registro
   if(h.tipo==='cobro'){
     // Si este cobro tuvo pago parcial con deuda pendiente (ver §3 de docs/spotify.md),
     // h.monto incluye tanto el monto original como los abonos de pendienteHistorial ya
@@ -812,30 +797,45 @@ export async function _borrarSpotifyHistorial(i,h){
     }
   }
 
-  S.spotify.historial.splice(i,1);
-  purgarEfectoEnHistorial(_historialAntes,h);
-  save();refresh();
-  toast('Movimiento eliminado y plata revertida','ok');
+    S.spotify.historial.splice(i,1);
+    purgarEfectoEnHistorial(_historialAntes,h);
+  },
+  terminar:()=>{save();refresh();},
+  aviso:'Movimiento eliminado y plata revertida',
+});
+export async function deleteSpotifyHistorial(i){
+  const h=S.spotify.historial[i];
+  if(!h)return;
+  return Reversibles.eliminar('spotify-historial',h.id,{});
 }
 
-// Deshace un abono puntual de lo pendiente (equivalente a deshacerPendienteMesada
-// en mesada.js) sin tocar el resto del cobro: revierte solo la plata de ESE abono,
-// se lo quita a pendienteHistorial, y devuelve ese monto de h.monto a h.pendiente.
-// Distinto de deleteSpotifyHistorial/_borrarSpotifyHistorial, que borran el cobro completo
-// (con todos sus abonos) de una sola vez.
+// Deshace un abono puntual de lo pendiente (equivalente a deshacerPendienteMesada en mesada.js) sin tocar el resto del cobro: revierte solo la
+// plata de ESE abono, se lo quita a pendienteHistorial, y devuelve ese monto de h.monto a h.pendiente. Distinto de 'spotify-historial', que borra
+// el cobro completo (con todos sus abonos) de una sola vez.
+const _abonoSpotifyVivo=(abonoId,ctx)=>{
+  const h=(S.spotify.historial||[]).find(x=>x.id===ctx.historialId);
+  const abono=h&&(h.pendienteHistorial||[]).find(a=>a.id===abonoId);
+  return abono?{h,abono}:null;
+};
+Reversibles.registrar({
+  tipo:'spotify-abono',
+  noEncontrado:'Este abono ya se deshizo',
+  buscar:_abonoSpotifyVivo,
+  confirmacion:({abono})=>({titulo:'Deshacer abono',verbo:'Deshacer',etiqueta:'Deshacer',objeto:'este abono de '+fmt(abono.monto),detalle:'Esto revierte esa plata de '+(abono.destino?fuenteLabel(abono.destino):'la cuenta elegida')+' y vuelve a marcar esa parte como pendiente.'}),
+  revertir:({h,abono})=>{
+    if(abono.destino)descontarFuente(abono.destino,abono.monto||0,_origenLibroSpotify(h.id,true));
+    h.monto=Math.max(0,(h.monto||0)-(abono.monto||0));
+    h.pendiente=(h.pendiente||0)+(abono.monto||0);
+    h.pendienteHistorial.splice(h.pendienteHistorial.indexOf(abono),1);
+  },
+  terminar:()=>{save();refresh();},
+  aviso:({h})=>'Abono deshecho — vuelve a quedar pendiente '+fmt(h.pendiente),
+});
 export async function deshacerAbonoPendienteSpotify(i,abonoIdx){
   const h=S.spotify.historial[i];
-  if(!h||!h.pendienteHistorial)return;
-  const abono=h.pendienteHistorial[abonoIdx];
+  const abono=h&&h.pendienteHistorial&&h.pendienteHistorial[abonoIdx];
   if(!abono)return;
-  const ok=await confirmarEliminar({titulo:'Deshacer abono',verbo:'Deshacer',etiqueta:'Deshacer',objeto:'este abono de '+fmt(abono.monto),detalle:'Esto revierte esa plata de '+(abono.destino?fuenteLabel(abono.destino):'la cuenta elegida')+' y vuelve a marcar esa parte como pendiente.'});
-  if(!ok)return;
-  if(abono.destino)descontarFuente(abono.destino,abono.monto||0,_origenLibroSpotify(h.id,true));
-  h.monto=Math.max(0,(h.monto||0)-(abono.monto||0));
-  h.pendiente=(h.pendiente||0)+(abono.monto||0);
-  h.pendienteHistorial.splice(abonoIdx,1);
-  save();refresh();
-  toast('Abono deshecho — vuelve a quedar pendiente '+fmt(h.pendiente),'ok',3000);
+  return Reversibles.eliminar('spotify-abono',abono.id,{historialId:h.id});
 }
 
 export function marcarPagoSpotify(i){

@@ -47,14 +47,14 @@ import { exponerGlobales, exponerVariables } from '../core/puente.js';
 import { Fuente, Libro, Plata, cajitasDeCuenta, colorCuenta, descontarFuente, esCuentaAhorro, fuenteBadgeClass, fuenteLabel, getCuentaDeFuente, getFuentes, getFuentesSinTC, getSaldoFuente, opcionesCuenta, sumarFuente } from '../core/cuentas-fuentes.js';
 import { Personas } from '../core/personas-core.js';
 import { closeSheet, openSheet, showScreen } from '../core/navegacion.js';
-import { avisarMovimientoBloqueado, avisarNoSePuede, confirmarEliminar, dialogo, nivelAntiguedadMovimiento, toast } from '../core/dialogos.js';
+import { avisarNoSePuede, confirmarEliminar, dialogo, toast } from '../core/dialogos.js';
 import { parseMoney, registrarSonda, save, setMoneyInput } from '../core/persistencia.js';
 import { S, escHtml, fmt, hoy, iniciales, pintarAvatarPersona, uid } from '../core/estado.js';
 import { calcC, getTasaCuenta } from '../core/nu-calc.js';
 import { html, raw } from '../core/html-tag.js';
 import { Events } from '../core/events.js';
 import { Deudas, _mesNombreDeKey, encargoComprometido, encargoLibre, encargoQuedariaNegativo, encargoSaldo, mesadaOrigenDeMovimientoEncargo } from '../core/calc-helpers.js';
-import { apagarBoton, botonEliminarFila, emptyInline, emptyState, filaMovimiento, mostrarSi } from '../core/utilidades-ui.js';
+import { Reversibles, apagarBoton, botonEliminarFila, emptyInline, emptyState, filaMovimiento, mostrarSi } from '../core/utilidades-ui.js';
 import { _diffFuentesOptsHtml, diffAplicar, diffCalcular, diffEstaAbierto, diffRegistrarInstancia, diffRenderHistorial, diffReset, diffValidarMiCuenta } from '../core/diferencial.js';
 import { Fecha } from '../core/fecha.js';
 import { crearSplitWidget, splitAgregarRow, splitGetData, splitReset, splitToggle } from '../core/split.js';
@@ -1956,206 +1956,199 @@ function _textoSaldoNegativo(encargo, neg) {
   return `El encargo de ${Personas.nombre(encargo.personaId)} quedaría en ${fmt(neg.saldo)}${donde}: esa plata ya se usó en otras salidas. Elimina primero esas salidas y luego este movimiento.`;
 }
 
+// Eliminar un movimiento de un encargo (y el «saldo inicial», que no es un movimiento): lo hace el flujo común de Reversibles (js/core/utilidades-ui.js,
+// contrato de eliminar). Orden: buscar (una porción de una salida dividida se redirige a la que lleva los efectos) → impedimentos propios (la salida viene de
+// Mesada; el encargo quedaría en negativo) → protección por antigüedad → simulación exacta en el libro → confirmación → reversión → guardar y repintar.
+// Protección por antigüedad — ver docs/proteccion-antiguedad-movimientos.md. A diferencia de los demás módulos no se afirma si la cuenta «sube» o «baja»: el
+// motor de diferencial/intercambios hace que la dirección dependa del tipo de movimiento (entrada, salida, «lo cubrí yo», «lo adelanté yo»), así que el aviso
+// de «viejo» es genérico. Operaciones posteriores: se cuenta contra el ENCARGO completo (0 aquí: la antigüedad sola decide), no contra la cuenta, porque un
+// encargo con plata en varias cuentas sigue siendo una sola bolsa que se mezcla con cada movimiento nuevo.
+const _encargoMovimientoVivo = (movimientoId, ctx) => {
+  const encargo = getEncargo(ctx.encargoId);
+  let movimiento = encargo && (encargo.movimientos || []).find(m => m.id === movimientoId);
+  if (!movimiento) return null;
+  // Salida dividida: se borra como UN movimiento. Si llegó el id de una porción que no es la que lleva los efectos secundarios (diferencial / «Yo puse la
+  // plata»), se redirige a esa.
+  const grupo = _encargoGrupoSplit(encargo, movimiento);
+  if (grupo) {
+    const carrier = _encargoSplitCarrier(grupo);
+    if (carrier && carrier.id !== movimiento.id) movimiento = carrier;
+  }
+  return { encargo, movimiento, grupo: grupo || null };
+};
+Reversibles.registrar({
+  tipo: 'encargo-movimiento',
+  noEncontrado: 'Este movimiento ya se eliminó',
+  buscar: _encargoMovimientoVivo,
+  validar: async ({ encargo, movimiento, grupo }) => {
+    // Salida creada por un pago de Mesada: su efecto real vive en Mesada (suma a la cuenta destino y deja un movimiento espejo). Borrarla desde acá
+    // devolvería la plata al encargo pero dejaría el pago de mesada contándola y la cuenta destino inflada — se borra desde Mesada, que revierte todo.
+    const origenMesada = mesadaOrigenDeMovimientoEncargo(movimiento.id);
+    if (origenMesada) {
+      toast('Esta salida viene de la mesada de ' + (origenMesada.parent === 'papa' ? 'papá' : 'mamá') + ' (' + _mesNombreDeKey(origenMesada.key) + '). Para deshacerla, bórrala desde Mesada.', 'info', 4500);
+      return { ok: false, motivo: 'mesada' };
+    }
+    // Un encargo no puede quedar con saldo negativo: si lo que se va a quitar (este movimiento, su grupo de salidas o su espejo en otro encargo) es plata que
+    // otras salidas ya usaron, se bloquea ANTES de pedir confirmación y de tocar nada.
+    const quitar = _idsQueSeQuitanAlBorrar(encargo, movimiento, grupo);
+    const negPropio = encargoQuedariaNegativo(encargo, { ids: quitar.propios });
+    if (negPropio) { await avisarNoSePuede('No se puede eliminar este movimiento', _textoSaldoNegativo(encargo, negPropio)); return { ok: false, motivo: 'bloqueado' }; }
+    if (quitar.otro) {
+      const negOtro = encargoQuedariaNegativo(quitar.otro.encargo, { ids: quitar.otro.ids });
+      if (negOtro) { await avisarNoSePuede('No se puede eliminar este movimiento', _textoSaldoNegativo(quitar.otro.encargo, negOtro)); return { ok: false, motivo: 'bloqueado' }; }
+    }
+    return { ok: true };
+  },
+  proteccion: ({ movimiento }) => ({
+    fecha: movimiento.fecha, operaciones: 0, modulo: 'encargos',
+    dialogo: () => dialogo('Movimiento antiguo', `Este movimiento de ${fmt(movimiento.monto)} ya tiene tiempo y puede estar mezclado con operaciones más recientes de este encargo${movimiento.cuenta ? ' en '+fuenteLabel(movimiento.cuenta) : ''}. Si lo eliminas, se revertirán sus efectos en tus cuentas ahora mismo — no se recalcula el historial completo. ¿Eliminar de todas formas?`, 'Eliminar de todas formas', true),
+  }),
+  simular: async ({ movimiento }) => { const sim = await confirmarSimulacionReversion(movimiento.id); return { ok: sim.ok, confirmado: sim.avisado }; },
+  confirmacion: () => ({ titulo: 'Eliminar movimiento', objeto: 'este movimiento del encargo', detalle: 'Se revertirán todos los efectos en tus cuentas.', irreversible: false }),
+  revertir: ({ encargo, movimiento, grupo }) => {
+    const _grupoDel = grupo, movimientoId = movimiento.id;
+    // Revertir efectos secundarios de un pago de préstamo vía encargo
+    if (movimiento && movimiento._esAbonoDeudor && movimiento._deudorId) {
+      const d = Deudas.lista('favor').find(x => x.id === movimiento._deudorId);
+      if (d) {
+        // Eliminar el abono correspondiente del deudor (vinculado por _encargoMovimientoId,
+        // o por _encargoMovimientoIds si el pago salió de varias cuentas del encargo)
+        d.movimientos = (d.movimientos || []).filter(x => !(x._viaEncargo && (x._encargoMovimientoId === movimientoId || (x._encargoMovimientoIds && x._encargoMovimientoIds.includes(movimientoId)))));
+      }
+      // Si este pago salió de varias cuentas del encargo (mismo _grupoAbonoId),
+      // borrar TODAS esas salidas ahora — no solo la que el usuario clickeó —
+      // para no dejar un pago "a medias" repartido entre cuentas.
+      if (movimiento._grupoAbonoId) {
+        encargo.movimientos = (encargo.movimientos || []).filter(x => x._grupoAbonoId !== movimiento._grupoAbonoId);
+      }
+    }
+
+    // Revertir efectos secundarios de una compra TC de encargo
+    if (movimiento && movimiento._esTcEncargo) {
+      // Revertir el sumarFuente del paso 2: usar _destinoMonto si existe (tcMonto guardado),
+      // con fallback a _tcMonto y luego a monto para compatibilidad con registros anteriores.
+      let destinoRevertido = false; // la fila espejo de abajo (S.movimientos, _esTcEncargo) trae la MISMA plata: no se revierte dos veces
+      if (movimiento._destino) {
+        const montoARevertir = movimiento._destinoMonto || movimiento._tcMonto || movimiento.monto;
+        if (montoARevertir) { descontarFuente(movimiento._destino, montoARevertir, _origenLibroEncargo(movimientoId, true)); destinoRevertido = true; }
+      }
+
+      // Revertir la deuda de la TC (paso 3)
+      if (movimiento._tcId && movimiento._tcMonto) {
+        const tc = (S.tarjetasCredito||[]).find(t=>t.id===movimiento._tcId);
+        if (tc) tc.deuda = Math.max(0, (tc.deuda||0) - movimiento._tcMonto);
+      }
+
+      // Borrar el movimiento de historial de TC vinculado (paso 4)
+      if (S.tcMovimientos) {
+        S.tcMovimientos = S.tcMovimientos.filter(t => t._encargoMovimientoId !== movimientoId);
+      }
+
+      // Borrar todos los S.movimientos vinculados (destino + diferencial, pasos 2 y 5)
+      // y revertir sus sumas. Excluye los de intercambio — esos los maneja el bloque siguiente.
+      if (S.movimientos) {
+        const diferencialMovimientos = S.movimientos.filter(m => m._encargoMovimientoId === movimientoId && !m._esIntercambioEncargo);
+        // La fila del DESTINO (_esTcEncargo) solo se revierte aquí si el bloque de arriba no lo hizo (registros viejos sin `_destino`): antes se
+        // revertía dos veces y la cuenta destino quedaba con menos plata de la que tenía (ver changelog/encargos.md).
+        diferencialMovimientos.forEach(m => { if (m._esTcEncargo && destinoRevertido) return; if (m.fuente && m.monto) descontarFuente(m.fuente, m.monto, _origenLibroEncargo(movimientoId, true)); });
+        S.movimientos = S.movimientos.filter(m => !(m._encargoMovimientoId === movimientoId && !m._esIntercambioEncargo));
+      }
+    }
+
+    // Revertir transferencia entre encargos: eliminar también el movimiento
+    // espejo en el OTRO encargo (vinculado por _transfId), sea cual sea el
+    // lado desde el que se eliminó — nunca dejar una transferencia a medias.
+    if (movimiento && movimiento._transfEncargo && movimiento._transfId) {
+      const otroEncargoId = movimiento._encargoDestino || movimiento._encargoOrigen;
+      const otroEncargo = otroEncargoId ? getEncargo(otroEncargoId) : null;
+      if (otroEncargo) {
+        otroEncargo.movimientos = (otroEncargo.movimientos||[]).filter(m => m._transfId !== movimiento._transfId);
+      }
+    }
+
+    // Revertir "Me lo regalaron" (traspaso de encargo a cuenta propia)
+    if (movimiento && movimiento._traspasoEncargo) {
+      // Revertir el sumarFuente que se hizo en el paso 2
+      if (movimiento._destino && movimiento.monto) descontarFuente(movimiento._destino, movimiento.monto, _origenLibroEncargo(movimientoId, true));
+      // Borrar el movimiento de ingreso vinculado (vive en S.movimientos, como el de toda cuenta).
+      if (S.movimientos) {
+        S.movimientos = S.movimientos.filter(m => m._encargoMovimientoId !== movimientoId);
+      }
+    }
+
+    // Revertir intercambios "lo pagué yo" del diferencial (salida normal sin _esTcEncargo)
+    if (movimiento && movimiento.diferencial && (movimiento.diferencial.beneficiarios || []).some(b => b.pagadoPorMi)) {
+      if (S.movimientos) {
+        const intercambioMovimientos = S.movimientos.filter(m => m._encargoMovimientoId === movimientoId && m._esIntercambioEncargo);
+        intercambioMovimientos.forEach(m => {
+          if (!m.fuente || !m.monto) return;
+          if (m._intercambioSalida) {
+            sumarFuente(m.fuente, m.monto, _origenLibroEncargo(movimientoId, true));
+          } else if (m._intercambioEntrada) {
+            descontarFuente(m.fuente, m.monto, _origenLibroEncargo(movimientoId, true));
+          }
+        });
+        S.movimientos = S.movimientos.filter(m => !(m._encargoMovimientoId === movimientoId && m._esIntercambioEncargo));
+      }
+    }
+
+    // Revertir intercambio simple "Yo puse la plata" (sin diferencial — _miaCuentaSale en el mov principal)
+    if (movimiento && movimiento._miaCuentaSale && !(movimiento.diferencial && (movimiento.diferencial.beneficiarios || []).some(b => b.pagadoPorMi))) {
+      if (S.movimientos) {
+        const intercambioMovimientos = S.movimientos.filter(m => m._encargoMovimientoId === movimientoId && m._esIntercambioEncargo);
+        intercambioMovimientos.forEach(m => {
+          if (!m.fuente || !m.monto) return;
+          if (m._intercambioSalida) {
+            // Pagué de mi bolsillo → revertir sumando de vuelta a esa cuenta
+            sumarFuente(m.fuente, m.monto, _origenLibroEncargo(movimientoId, true));
+          } else if (m._intercambioEntrada) {
+            // Recuperé en mi cuenta → revertir descontando
+            descontarFuente(m.fuente, m.monto, _origenLibroEncargo(movimientoId, true));
+          }
+        });
+        S.movimientos = S.movimientos.filter(m => !(m._encargoMovimientoId === movimientoId && m._esIntercambioEncargo));
+      }
+    }
+
+    // Revertir el margen que entró a mis cuentas (sobrante libre del diferencial — una entrada
+    // por cuenta si se repartió con "Dividir"). La compra con TC ya lo limpió arriba.
+    if (movimiento && movimiento.diferencial && !movimiento._esTcEncargo && S.movimientos) {
+      S.movimientos.filter(m => m._encargoMovimientoId === movimientoId && m._esDiferencialEncargo)
+        .forEach(m => { if (m.fuente && m.monto) descontarFuente(m.fuente, m.monto, _origenLibroEncargo(movimientoId, true)); });
+      S.movimientos = S.movimientos.filter(m => !(m._encargoMovimientoId === movimientoId && m._esDiferencialEncargo));
+    }
+
+    encargo.movimientos = (encargo.movimientos||[]).filter(m => m.id!==movimientoId && !(_grupoDel && _grupoDel.some(x => x.id === m.id)));
+  },
+  terminar: ({ movimiento }, ctx) => {
+    save();
+    refresh();
+    // Cuentas es lazy: si no cargó no hay cuenta abierta que repintar.
+    const cuentas = Duenos.cuentas;
+    if (cuentas && cuentas.cuentaActual()) cuentas.renderDetalleCuenta(cuentas.cuentaActual());
+    abrirEncargoDetalle(ctx.encargoId);
+  },
+  aviso: 'Movimiento eliminado y saldos revertidos',
+});
+// El «saldo inicial» no es un registro real en enc.movimientos: son dos campos sueltos del encargo (saldoInicial/cuentaInicial), mostrados con un id fijo
+// ('__saldo_ini__', igual en todo encargo) solo para pintarlo en el historial (ver renderEncargoDetalle()). Es plata AJENA que ya estaba guardada en esa
+// cuenta: nunca formó parte de `c.saldo` (el saldo propio), así que borrarlo solo quita la anotación del encargo y no mueve ninguna cuenta ni el libro.
+Reversibles.registrar({
+  tipo: 'encargo-saldo-inicial',
+  buscar: (_id, ctx) => { const encargo = getEncargo(ctx.encargoId); return encargo && encargo.saldoInicial > 0 ? { encargo } : null; },
+  // Un encargo no puede quedar en negativo: si ya salió plata que dependía de este saldo, no se puede quitar.
+  validar: async ({ encargo }) => {
+    const neg = encargoQuedariaNegativo(encargo, { saldoInicial: true });
+    if (neg) { await avisarNoSePuede('No se puede eliminar el saldo inicial', _textoSaldoNegativo(encargo, neg)); return { ok: false, motivo: 'bloqueado' }; }
+    return { ok: true };
+  },
+  confirmacion: ({ encargo }) => ({ titulo: 'Eliminar saldo inicial', objeto: `el saldo inicial de ${fmt(encargo.saldoInicial)}`, detalle: 'Solo se quita del encargo; no cambia el saldo de ninguna cuenta.', irreversible: false }),
+  revertir: ({ encargo }) => { encargo.saldoInicial = 0; encargo.cuentaInicial = ''; },
+  terminar: (_ref, ctx) => { save(); refresh(); abrirEncargoDetalle(ctx.encargoId); },
+  aviso: 'Saldo inicial eliminado',
+});
 export async function deleteMovimientoEncargo(encargoId, movimientoId) {
-  const encargo = getEncargo(encargoId);
-  if (!encargo) return;
-
-  // Caso especial: "Saldo inicial" no es un registro real en enc.movimientos —
-  // son dos campos sueltos del encargo (saldoInicial/cuentaInicial), mostrados
-  // con un id fijo ('__saldo_ini__', igual en todo encargo) solo para pintarlo
-  // en el historial (ver renderEncargoDetalle()). Antes no tenía botón de
-  // eliminar porque el flujo de abajo (que busca en enc.movimientos) nunca
-  // lo hubiera encontrado — ver changelog/encargos.md.
-  if (movimientoId === '__saldo_ini__') {
-    if (!(encargo.saldoInicial > 0)) return;
-    // Un encargo no puede quedar en negativo: si ya salió plata que dependía de este saldo, no se puede quitar.
-    const _neg = encargoQuedariaNegativo(encargo, { saldoInicial: true });
-    if (_neg) { await avisarNoSePuede('No se puede eliminar el saldo inicial', _textoSaldoNegativo(encargo, _neg)); return; }
-    // El saldo inicial es plata AJENA que ya estaba guardada en esa cuenta: nunca formó parte de `c.saldo` (el saldo propio),
-    // así que borrarlo solo quita la anotación del encargo y no mueve ninguna cuenta ni el libro.
-    const ok = await confirmarEliminar({ titulo: 'Eliminar saldo inicial', objeto: `el saldo inicial de ${fmt(encargo.saldoInicial)}`, detalle: 'Solo se quita del encargo; no cambia el saldo de ninguna cuenta.', irreversible: false });
-    if (!ok) return;
-    encargo.saldoInicial = 0;
-    encargo.cuentaInicial = '';
-    save(); refresh();
-    abrirEncargoDetalle(encargoId);
-    toast('Saldo inicial eliminado', 'ok');
-    return;
-  }
-
-  const movimiento = (encargo.movimientos||[]).find(m=>m.id===movimientoId);
-  if (!movimiento) return;
-
-  // Salida creada por un pago de Mesada: su efecto real vive en Mesada (suma a la cuenta destino y
-  // deja un movimiento espejo). Borrarla desde acá devolvería la plata al encargo pero dejaría el
-  // pago de mesada contándola y la cuenta destino inflada — se borra desde Mesada, que revierte todo.
-  const _origenMesada = mesadaOrigenDeMovimientoEncargo(movimientoId);
-  if (_origenMesada) {
-    toast('Esta salida viene de la mesada de ' + (_origenMesada.parent === 'papa' ? 'papá' : 'mamá') + ' (' + _mesNombreDeKey(_origenMesada.key) + '). Para deshacerla, bórrala desde Mesada.', 'info', 4500);
-    return;
-  }
-
-  // Salida dividida: se borra como UN movimiento. Si llegó el id de una porción que no es la
-  // que lleva los efectos secundarios (diferencial / "Yo puse la plata"), se redirige a esa.
-  const _grupoDel = _encargoGrupoSplit(encargo, movimiento);
-  if (_grupoDel) {
-    const _carrier = _encargoSplitCarrier(_grupoDel);
-    if (_carrier && _carrier.id !== movimientoId) return deleteMovimientoEncargo(encargoId, _carrier.id);
-  }
-
-  // Un encargo no puede quedar con saldo negativo: si lo que se va a quitar (este movimiento, su grupo de salidas o su espejo en otro
-  // encargo) es plata que otras salidas ya usaron, se bloquea ANTES de pedir confirmación y de tocar nada.
-  const _quitar = _idsQueSeQuitanAlBorrar(encargo, movimiento, _grupoDel);
-  const _negPropio = encargoQuedariaNegativo(encargo, { ids: _quitar.propios });
-  if (_negPropio) { await avisarNoSePuede('No se puede eliminar este movimiento', _textoSaldoNegativo(encargo, _negPropio)); return; }
-  if (_quitar.otro) {
-    const _negOtro = encargoQuedariaNegativo(_quitar.otro.encargo, { ids: _quitar.otro.ids });
-    if (_negOtro) { await avisarNoSePuede('No se puede eliminar este movimiento', _textoSaldoNegativo(_quitar.otro.encargo, _negOtro)); return; }
-  }
-
-  // Protección por antigüedad — ver docs/proteccion-antiguedad-movimientos.md.
-  // Nota: a diferencia de los demás módulos, acá no afirmamos si la cuenta
-  // "sube" o "baja" — el motor de diferencial/intercambios de Encargos hace
-  // que la dirección exacta dependa del tipo de movimiento (entrada, salida,
-  // "lo cubrí yo", "lo adelanté yo"), así que el aviso de nivel 'viejo' queda
-  // genérico en vez de arriesgar un dato incorrecto.
-  // Ops posteriores: se cuenta contra el ENCARGO completo, no solo contra
-  // mov.cuenta.
-  // Un encargo con plata repartida en varias cuentas (o sin cuenta asignada)
-  // sigue siendo una sola bolsa de plata que se mezcla con cada movimiento
-  // nuevo, toque o no la misma cuenta externa — filtrar por cuenta subestimaba
-  // esa mezcla en encargos con movimientos en cuentas distintas.
-  const nivel = nivelAntiguedadMovimiento(movimiento.fecha, 0, 'encargos');
-  if (nivel === 'bloqueado') {
-    await avisarMovimientoBloqueado();
-    return;
-  }
-  const sim = nivel === 'viejo' ? { ok: true, avisado: false } : await confirmarSimulacionReversion(movimientoId);
-  if (!sim.ok) return;
-  const ok = sim.avisado ? true : nivel === 'viejo'
-    ? await dialogo('Movimiento antiguo', `Este movimiento de ${fmt(movimiento.monto)} ya tiene tiempo y puede estar mezclado con operaciones más recientes de este encargo${movimiento.cuenta ? ' en '+fuenteLabel(movimiento.cuenta) : ''}. Si lo eliminas, se revertirán sus efectos en tus cuentas ahora mismo — no se recalcula el historial completo. ¿Eliminar de todas formas?`, 'Eliminar de todas formas', true)
-    : await confirmarEliminar({ titulo: 'Eliminar movimiento', objeto: 'este movimiento del encargo', detalle: 'Se revertirán todos los efectos en tus cuentas.', irreversible: false });
-  if (!ok) return;
-
-  // Revertir efectos secundarios de un pago de préstamo vía encargo
-  if (movimiento && movimiento._esAbonoDeudor && movimiento._deudorId) {
-    const d = Deudas.lista('favor').find(x => x.id === movimiento._deudorId);
-    if (d) {
-      // Eliminar el abono correspondiente del deudor (vinculado por _encargoMovimientoId,
-      // o por _encargoMovimientoIds si el pago salió de varias cuentas del encargo)
-      d.movimientos = (d.movimientos || []).filter(x => !(x._viaEncargo && (x._encargoMovimientoId === movimientoId || (x._encargoMovimientoIds && x._encargoMovimientoIds.includes(movimientoId)))));
-    }
-    // Si este pago salió de varias cuentas del encargo (mismo _grupoAbonoId),
-    // borrar TODAS esas salidas ahora — no solo la que el usuario clickeó —
-    // para no dejar un pago "a medias" repartido entre cuentas.
-    if (movimiento._grupoAbonoId) {
-      encargo.movimientos = (encargo.movimientos || []).filter(x => x._grupoAbonoId !== movimiento._grupoAbonoId);
-    }
-  }
-
-  // Revertir efectos secundarios de una compra TC de encargo
-  if (movimiento && movimiento._esTcEncargo) {
-    // Revertir el sumarFuente del paso 2: usar _destinoMonto si existe (tcMonto guardado),
-    // con fallback a _tcMonto y luego a monto para compatibilidad con registros anteriores.
-    let destinoRevertido = false; // la fila espejo de abajo (S.movimientos, _esTcEncargo) trae la MISMA plata: no se revierte dos veces
-    if (movimiento._destino) {
-      const montoARevertir = movimiento._destinoMonto || movimiento._tcMonto || movimiento.monto;
-      if (montoARevertir) { descontarFuente(movimiento._destino, montoARevertir, _origenLibroEncargo(movimientoId, true)); destinoRevertido = true; }
-    }
-
-    // Revertir la deuda de la TC (paso 3)
-    if (movimiento._tcId && movimiento._tcMonto) {
-      const tc = (S.tarjetasCredito||[]).find(t=>t.id===movimiento._tcId);
-      if (tc) tc.deuda = Math.max(0, (tc.deuda||0) - movimiento._tcMonto);
-    }
-
-    // Borrar el movimiento de historial de TC vinculado (paso 4)
-    if (S.tcMovimientos) {
-      S.tcMovimientos = S.tcMovimientos.filter(t => t._encargoMovimientoId !== movimientoId);
-    }
-
-    // Borrar todos los S.movimientos vinculados (destino + diferencial, pasos 2 y 5)
-    // y revertir sus sumas. Excluye los de intercambio — esos los maneja el bloque siguiente.
-    if (S.movimientos) {
-      const diferencialMovimientos = S.movimientos.filter(m => m._encargoMovimientoId === movimientoId && !m._esIntercambioEncargo);
-      // La fila del DESTINO (_esTcEncargo) solo se revierte aquí si el bloque de arriba no lo hizo (registros viejos sin `_destino`): antes se
-      // revertía dos veces y la cuenta destino quedaba con menos plata de la que tenía (ver changelog/encargos.md).
-      diferencialMovimientos.forEach(m => { if (m._esTcEncargo && destinoRevertido) return; if (m.fuente && m.monto) descontarFuente(m.fuente, m.monto, _origenLibroEncargo(movimientoId, true)); });
-      S.movimientos = S.movimientos.filter(m => !(m._encargoMovimientoId === movimientoId && !m._esIntercambioEncargo));
-    }
-  }
-
-  // Revertir transferencia entre encargos: eliminar también el movimiento
-  // espejo en el OTRO encargo (vinculado por _transfId), sea cual sea el
-  // lado desde el que se eliminó — nunca dejar una transferencia a medias.
-  if (movimiento && movimiento._transfEncargo && movimiento._transfId) {
-    const otroEncargoId = movimiento._encargoDestino || movimiento._encargoOrigen;
-    const otroEncargo = otroEncargoId ? getEncargo(otroEncargoId) : null;
-    if (otroEncargo) {
-      otroEncargo.movimientos = (otroEncargo.movimientos||[]).filter(m => m._transfId !== movimiento._transfId);
-    }
-  }
-
-  // Revertir "Me lo regalaron" (traspaso de encargo a cuenta propia)
-  if (movimiento && movimiento._traspasoEncargo) {
-    // Revertir el sumarFuente que se hizo en el paso 2
-    if (movimiento._destino && movimiento.monto) descontarFuente(movimiento._destino, movimiento.monto, _origenLibroEncargo(movimientoId, true));
-    // Borrar el movimiento de ingreso vinculado (vive en S.movimientos, como el de toda cuenta).
-    if (S.movimientos) {
-      S.movimientos = S.movimientos.filter(m => m._encargoMovimientoId !== movimientoId);
-    }
-  }
-
-  // Revertir intercambios "lo pagué yo" del diferencial (salida normal sin _esTcEncargo)
-  if (movimiento && movimiento.diferencial && (movimiento.diferencial.beneficiarios || []).some(b => b.pagadoPorMi)) {
-    if (S.movimientos) {
-      const intercambioMovimientos = S.movimientos.filter(m => m._encargoMovimientoId === movimientoId && m._esIntercambioEncargo);
-      intercambioMovimientos.forEach(m => {
-        if (!m.fuente || !m.monto) return;
-        if (m._intercambioSalida) {
-          sumarFuente(m.fuente, m.monto, _origenLibroEncargo(movimientoId, true));
-        } else if (m._intercambioEntrada) {
-          descontarFuente(m.fuente, m.monto, _origenLibroEncargo(movimientoId, true));
-        }
-      });
-      S.movimientos = S.movimientos.filter(m => !(m._encargoMovimientoId === movimientoId && m._esIntercambioEncargo));
-    }
-  }
-
-  // Revertir intercambio simple "Yo puse la plata" (sin diferencial — _miaCuentaSale en el mov principal)
-  if (movimiento && movimiento._miaCuentaSale && !(movimiento.diferencial && (movimiento.diferencial.beneficiarios || []).some(b => b.pagadoPorMi))) {
-    if (S.movimientos) {
-      const intercambioMovimientos = S.movimientos.filter(m => m._encargoMovimientoId === movimientoId && m._esIntercambioEncargo);
-      intercambioMovimientos.forEach(m => {
-        if (!m.fuente || !m.monto) return;
-        if (m._intercambioSalida) {
-          // Pagué de mi bolsillo → revertir sumando de vuelta a esa cuenta
-          sumarFuente(m.fuente, m.monto, _origenLibroEncargo(movimientoId, true));
-        } else if (m._intercambioEntrada) {
-          // Recuperé en mi cuenta → revertir descontando
-          descontarFuente(m.fuente, m.monto, _origenLibroEncargo(movimientoId, true));
-        }
-      });
-      S.movimientos = S.movimientos.filter(m => !(m._encargoMovimientoId === movimientoId && m._esIntercambioEncargo));
-    }
-  }
-
-  // Revertir el margen que entró a mis cuentas (sobrante libre del diferencial — una entrada
-  // por cuenta si se repartió con "Dividir"). La compra con TC ya lo limpió arriba.
-  if (movimiento && movimiento.diferencial && !movimiento._esTcEncargo && S.movimientos) {
-    S.movimientos.filter(m => m._encargoMovimientoId === movimientoId && m._esDiferencialEncargo)
-      .forEach(m => { if (m.fuente && m.monto) descontarFuente(m.fuente, m.monto, _origenLibroEncargo(movimientoId, true)); });
-    S.movimientos = S.movimientos.filter(m => !(m._encargoMovimientoId === movimientoId && m._esDiferencialEncargo));
-  }
-
-  encargo.movimientos = (encargo.movimientos||[]).filter(m => m.id!==movimientoId && !(_grupoDel && _grupoDel.some(x => x.id === m.id)));
-  save();
-  refresh();
-  // Cuentas es lazy: si no cargó no hay cuenta abierta que repintar.
-  const cuentas = Duenos.cuentas;
-  if (cuentas && cuentas.cuentaActual()) cuentas.renderDetalleCuenta(cuentas.cuentaActual());
-  abrirEncargoDetalle(encargoId);
-  toast('Movimiento eliminado y saldos revertidos', 'ok');
+  return Reversibles.eliminar(movimientoId === '__saldo_ini__' ? 'encargo-saldo-inicial' : 'encargo-movimiento', movimientoId, { encargoId });
 }
 
 export async function eliminarEncargoActual() {

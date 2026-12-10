@@ -36,6 +36,31 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-09 · Reversión por tipo: Encargos y Mesada al contrato común
+
+Probado: suite completa, `lint` 0 errores, `tsc` limpio; las pruebas de ida y vuelta existentes de Encargos y Mesada fallan si se quita un paso de la reversión (comprobado rompiendo a propósito la deuda de la TC y el borrado del pago de mesada). NO probado: celular real ni `npm run reversibles` (Chromium).
+- `encargos.js`: `deleteMovimientoEncargo` ya no tiene flujo propio; declara `encargo-movimiento` y `encargo-saldo-inicial`. `buscar` redirige una porción de una salida dividida a la que lleva los efectos (antes era una llamada recursiva); `validar` conserva, antes de cualquier pregunta, los dos impedimentos de siempre (la salida viene de Mesada; el encargo, o el otro de una transferencia, quedaría en negativo); en «viejo» sigue el diálogo «Movimiento antiguo» propio; el aviso de la simulación exacta sigue contando como confirmación. Cuerpo de la reversión sin cambios.
+- `mesada.js`: `eliminarMesadaPago` y `deshacerPendienteMesada` declaran `mesada-pago` y `mesada-abono`. Mismos textos y misma protección (solo si el pago toca una cuenta o encargo; en «viejo» el diálogo genérico de movimiento viejo).
+- Si el registro ya no existe ahora avisa («Este movimiento ya se eliminó», «Este registro ya se eliminó», «Este abono ya se deshizo»); antes salía sin decir nada. Las funciones devuelven `{ ok, motivo }`; los llamadores no usan el valor.
+- Contrato (`utilidades-ui.js`): gancho `validar` (impedimentos propios, antes de la protección) y `simular` puede devolver `confirmado: true` (la persona ya aceptó en el aviso; no se repite la confirmación normal). Deudas no lo usa y no cambia.
+- Pruebas: doble borrado en Encargos y en Mesada, y los dos ganchos en `tests/reversibles-contrato.test.js`. Solo queda por migrar el borrado genérico de `movimientos.js`.
+
+## 2026-12-09 · Reversión por tipo: Me deben / Yo debo al contrato común
+
+Probado: 1 508 pruebas, `lint` 0 errores, `tsc` limpio; las pruebas nuevas fallan si se quita la reversión del movimiento. NO probado: celular real ni `npm run reversibles` (Chromium).
+- `prestado.js`: `_eliminarMovimientoDeuda` ya no tiene flujo propio; los tipos `deuda-favor` y `deuda-contra` (un solo registro, `ctx.sentido`) pasan por `Reversibles.eliminar`. Mismo orden y mismos textos: protección solo si toca una cuenta real → simulación exacta en el libro → confirmación que dice cómo cambia la deuda → reversión (Alcancía, cuentas, espejos, grupos, integridad, historial de patrimonio) → guardar. En «viejo» sigue siendo UNA sola confirmación, la normal con el aviso de antigüedad (se pasa como `dialogo` de la protección). Ahora, si el movimiento ya no existe, dice «Este movimiento ya se eliminó» (antes salía sin avisar).
+- Contrato (`utilidades-ui.js`): dos ganchos opcionales, `simular` (comprobación exacta en el libro, solo si no hubo confirmación de «viejo») y `revertir` que devuelve `false` para abortar antes de tocar nada (Alcancía sin cargar): `{ ok:false, motivo:'no-revertido' }`, sin guardar ni avisar.
+- Las funciones `eliminarMovimientoDeudor` y `eliminarMovimientoMiDeuda` ahora devuelven `{ ok, motivo }`; los llamadores (`movimientos.js`, Alcancía) no usan el valor.
+- Pruebas: `tests/reversibles-deudas.test.js` (abono, perdón, pago de Yo debo, doble borrado, cancelar, viejo, simulación rechazada) y los ganchos nuevos en `tests/reversibles-contrato.test.js`; la guarda del contrato acepta varios tipos por registro. Quedan por migrar: Encargos, Mesada y el borrado genérico.
+
+## 2026-12-09 · Reversión por tipo: Spotify (cobro, pago y abono) al contrato común
+
+Probado: 1 501 pruebas, `lint` 0 errores, `tsc` limpio; las 5 pruebas nuevas de Spotify fallan si se rompe a propósito la reversión del cobro. NO probado: celular real; `npm run reversibles` (Chromium) no se pudo correr en este entorno.
+- `spotify.js`: `deleteSpotifyHistorial` y `deshacerAbonoPendienteSpotify` ya no tienen flujo propio; declaran los tipos `spotify-historial` (cobro o pago) y `spotify-abono` y pasan por `Reversibles.eliminar`. Se busca por `id` (antes por posición en la lista, que cambia si llega un cambio de otro dispositivo mientras se confirma): si ya no existe dice «Este movimiento ya se eliminó» / «Este abono ya se deshizo». Se borró `_borrarSpotifyHistorial` (su cuerpo es el `revertir`).
+- Sin cambios de comportamiento: la protección por antigüedad sigue solo en el pago (el cobro no la tiene), con los mismos textos y una sola confirmación.
+- La suscripción de un integrante (`deleteSpotify`) no mueve plata ni libro y se queda aparte, sin contrato.
+- Pruebas: `tests/reversibles-contrato.test.js` (cobro, pago, abono, eliminar dos veces/cancelar, bloqueo por antigüedad, con las funciones reales). Quedan por migrar: Me deben / Yo debo, Encargos, Mesada y el borrado genérico.
+
 ## 2026-12-09 · Tras las pruebas 43 y 39: Esc, hojas apiladas, arrastre con teclado y borrado en dos pestañas
 
 Probado: 1 495 pruebas, `lint` 0 errores, `tsc` limpio. NO probado: celular real ni navegador (en este entorno no hay Chromium: `teclado`, `arrastre`, `foco` y `navegador` no se corrieron).

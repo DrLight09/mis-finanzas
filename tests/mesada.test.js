@@ -567,6 +567,16 @@ describe('mesada-ui', () => {
   });
   function hoyISO() { return require('./support/fechas').hoyLocal(); }
 
+  test('UI — borrar dos veces el mismo mes, o uno que no existe, no cambia nada', async () => {
+    const { ctx } = ui();
+    ctx.mesadaRegistrarPago({ parent: 'papa', key: '2026-3', monto: 80000, fecha: hoyISO(), destino: 'cuenta:nequi' });
+    assert.equal((await ctx.eliminarMesadaPago('papa', '2026-3')).ok, true);
+    const despues = JSON.stringify(ctx.S.cuentas);
+    assert.equal((await ctx.eliminarMesadaPago('papa', '2026-3')).motivo, 'no-existe');
+    assert.equal((await ctx.eliminarMesadaPago('papa', '2026-9')).motivo, 'no-existe');
+    assert.equal(JSON.stringify(ctx.S.cuentas), despues);
+  });
+
   test('UI — aviso informativo si la fecha del pago cae en otro mes que el que cubre (la Mesada cuenta en el mes en que te pagan)', () => {
     const { ctx, d } = ui();
     ctx.abrirRegistrarMesada('papa', '2026-0', 'Ene 2026');

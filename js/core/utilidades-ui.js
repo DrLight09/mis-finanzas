@@ -14,12 +14,17 @@ exponerGlobales({ debounceSave, emptyState, emptyInline, botonEliminarFila, fila
 
 // CONTRATO DE ELIMINAR (opcional, además de `proteccion`): un tipo que declara `revertir` se elimina con UN solo flujo, `Reversibles.eliminar(tipo, id, ctx)`:
 //   buscar(id, ctx) → ref | null          el registro vivo (null: ya no existe; se avisa con `noEncontrado` y no se toca nada)
+//   validar(ref, ctx) → { ok, motivo? }   (opcional) impedimentos propios del tipo, ANTES de la protección y sin tocar nada (p. ej. «quedaría en negativo»);
+//                                         quien lo declara avisa a la persona; si no ok se corta con { ok:false, motivo: motivo || 'bloqueado' }
 //   proteccion(ref, ctx)                  (ya existía) la protección por antigüedad: 'bloqueado' avisa y corta; 'viejo' pide SU confirmación (una sola)
+//   simular(ref, ctx) → { ok, confirmado? }  (opcional) comprobación exacta sobre el libro, solo cuando NO se pidió la confirmación de «viejo»; si no ok, se corta;
+//                                         `confirmado: true` = la persona ya aceptó en el aviso de la simulación y no se repite `confirmacion`
 //   confirmacion(ref, ctx) → { titulo, objeto, detalle, irreversible? }   el diálogo normal, solo si no se pidió ya el de «viejo»
-//   revertir(ref, ctx)                    deshace TODO el efecto del registro (saldos, libro, espejos); síncrona o async; sin guardar
+//   revertir(ref, ctx)                    deshace TODO el efecto del registro (saldos, libro, espejos); síncrona o async; sin guardar. Si devuelve `false`
+//                                         sin haber tocado nada (algo necesario no cargó), el flujo termina sin terminar ni avisar: { ok:false, motivo:'no-revertido' }
 //   terminar(ref, ctx)                    guardar, repintar y lo propio de la pantalla (si no lo declara, no se guarda: el tipo debe declararlo)
 //   aviso: texto del toast al terminar    noEncontrado: texto del toast si ya no existe
-// Devuelve { ok:true } o { ok:false, motivo:'no-existe'|'bloqueado'|'cancelado' }. La regla de oro («eliminar lo creado lo deshace todo») se prueba para
+// Devuelve { ok:true } o { ok:false, motivo:'no-existe'|'bloqueado'|'cancelado'|'no-revertido' }. La regla de oro («eliminar lo creado lo deshace todo») se prueba para
 // todos los tipos con contrato en tests/reversibles-contrato.test.js; un tipo nuevo se integra declarando estos campos, no escribiendo otro flujo.
 export var Reversibles = (() => {
   const _registro = new Map();
@@ -33,13 +38,23 @@ export var Reversibles = (() => {
       if (!def || typeof def.revertir !== 'function') throw new Error('Reversibles.eliminar: el tipo «' + tipo + '» no declara revertir');
       const ref = typeof def.buscar === 'function' ? def.buscar(id, ctx) : id;
       if (!ref) { if (def.noEncontrado) toast(def.noEncontrado, 'err'); return { ok: false, motivo: 'no-existe' }; }
+      if (typeof def.validar === 'function') {
+        const v = await def.validar(ref, ctx);
+        if (!v || !v.ok) return { ok: false, motivo: (v && v.motivo) || 'bloqueado' };
+      }
       const prot = await this.proteger(tipo, ref, ctx);
       if (!prot.ok) return { ok: false, motivo: prot.motivo || 'cancelado' };
-      if (!prot.confirmado) {
+      let confirmado = prot.confirmado;
+      if (!confirmado && typeof def.simular === 'function') {
+        const sim = await def.simular(ref, ctx);
+        if (!sim || !sim.ok) return { ok: false, motivo: 'cancelado' };
+        confirmado = sim.confirmado === true;
+      }
+      if (!confirmado) {
         const c = typeof def.confirmacion === 'function' ? def.confirmacion(ref, ctx) : null;
         if (c && !(await confirmarEliminar(c))) return { ok: false, motivo: 'cancelado' };
       }
-      await def.revertir(ref, ctx);
+      if ((await def.revertir(ref, ctx)) === false) return { ok: false, motivo: 'no-revertido' };
       if (typeof def.terminar === 'function') await def.terminar(ref, ctx);
       if (def.aviso) toast(typeof def.aviso === 'function' ? def.aviso(ref, ctx) : def.aviso, 'ok');
       return { ok: true };

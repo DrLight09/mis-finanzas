@@ -20,8 +20,7 @@
      - El núcleo compartido: S, save, refresh, escHtml, fmt, fmtInput,
        parseMoney, hoy, uid, toast, openSheet, closeSheet, dialogo,
        opcionesCuenta, fuenteLabel, fuenteBadgeClass, getSaldoFuente,
-       MC, nivelAntiguedadMovimiento,
-       avisarMovimientoBloqueado, confirmarBorrarMovimientoViejo, html/raw.
+       MC, html/raw.
      - js/core/calc-helpers.js: _ensureMesadas, getMesadaData, _getCuotaAnio,
        _mesNombreDeKey, mesadaOrigenDeMovimientoEncargo.
      - js/core/cuenta-efectos.js: entrarEnCuenta, sacarDeCuenta.
@@ -48,9 +47,9 @@ import { parseMoney, save, setMoneyInput } from '../core/persistencia.js';
 import { Events } from '../core/events.js';
 import { crearSplitWidget, splitAgregarRow, splitGetData, splitReset, splitToggle } from '../core/split.js';
 import { closeSheet, openSheet } from '../core/navegacion.js';
-import { avisarMovimientoBloqueado, confirmarBorrarMovimientoViejo, confirmarEliminar, nivelAntiguedadMovimiento, toast } from '../core/dialogos.js';
+import { toast } from '../core/dialogos.js';
 import { Refresh, refresh } from '../core/refresh.js';
-import { SIN_DATO } from '../core/utilidades-ui.js';
+import { Reversibles, SIN_DATO } from '../core/utilidades-ui.js';
 import { medirPatrimonioParaHistorial, purgarEfectoEnHistorial } from '../core/patrimonio.js';
 import { abrirSelPersona } from './personas.js';
 import { Ui } from '../core/ui.js';
@@ -807,39 +806,44 @@ export function abrirDetalleMesada(parent, key, nombre) {
 
 /* ── Borrar un mes ────────────────────────────────────────────────── */
 
-export async function eliminarMesadaPago(parent, key) {
-  const info = getMesadaData(parent)[key];
-  if (!info) return;
-
-  // Protección por antigüedad (docs/proteccion-antiguedad-movimientos.md): solo si borrar
-  // realmente movería el saldo de alguna cuenta o encargo. Un pago 100% "no especificar"
-  // no revierte nada, así que no hay saldo que proteger.
-  let confirmadoViejo = false;
-  if (mesadaTieneCuentaAfectada(info)) {
-    const nivel = nivelAntiguedadMovimiento(info.fecha, 0, 'mesada');
-    if (nivel === 'bloqueado') { await avisarMovimientoBloqueado(); return; }
-    if (nivel === 'viejo') {
-      const fuentes = mesadaFuentesDe(info);
-      const nombreCuenta = fuentes.length > 1 ? `${fuentes.length} cuentas` : (fuentes.length ? fuenteLabel(fuentes[0]) : 'Encargos');
-      if (!await confirmarBorrarMovimientoViejo(nombreCuenta, info.monto || 0, 'baja')) return;
-      confirmadoViejo = true;
-    } else {
-      const refs = [info._movimientoSecId, ...((info.splits || []).map(s => s._movimientoSecId))].filter(Boolean);
-      const sim = await confirmarSimulacionReversion(refs);
-      if (!sim.ok) return;
-      confirmadoViejo = sim.avisado;
-    }
-  }
-  // Borrar siempre pide confirmación; si ya se pidió la de «movimiento viejo» (arriba), no se repite.
-  if (!confirmadoViejo && !await confirmarEliminar({ titulo: 'Borrar registro', verbo: 'Borrar', etiqueta: 'Borrar',
-    objeto: 'el registro de ' + mesadaNombrePadre(parent) + ' · ' + _mesNombreDeKey(key),
-    detalle: mesadaTieneCuentaAfectada(info) ? 'La plata se restará de la cuenta (o encargo) donde entró.' : '' })) return;
-  const _historialAntes = medirPatrimonioParaHistorial(); // el historial de patrimonio deja de contar este pago
-  mesadaBorrarPago(parent, key);
-  purgarEfectoEnHistorial(_historialAntes, info);
-  save(); refresh();
-  closeSheet('mesada-det');
-}
+// Eliminar un mes y deshacer un abono de lo pendiente: lo hace el flujo común de Reversibles (js/core/utilidades-ui.js, contrato de eliminar).
+// Protección por antigüedad (docs/proteccion-antiguedad-movimientos.md): solo si borrar realmente movería el saldo de alguna cuenta o encargo; un
+// pago 100 % «no especificar» no revierte nada, así que no hay saldo que proteger.
+Reversibles.registrar({
+  tipo: 'mesada-pago',
+  noEncontrado: 'Este registro ya se eliminó',
+  buscar: (key, ctx) => { const info = getMesadaData(ctx.parent)[key]; return info ? { info } : null; },
+  proteccion: ({ info }) => {
+    if (!mesadaTieneCuentaAfectada(info)) return null;
+    const fuentes = mesadaFuentesDe(info);
+    return { fecha: info.fecha, operaciones: 0, modulo: 'mesada', nombre: fuentes.length > 1 ? `${fuentes.length} cuentas` : (fuentes.length ? fuenteLabel(fuentes[0]) : 'Encargos'), monto: info.monto || 0, direccion: 'baja' };
+  },
+  simular: async ({ info }) => {
+    if (!mesadaTieneCuentaAfectada(info)) return { ok: true };
+    const refs = [info._movimientoSecId, ...((info.splits || []).map(s => s._movimientoSecId))].filter(Boolean);
+    const sim = await confirmarSimulacionReversion(refs);
+    return { ok: sim.ok, confirmado: sim.avisado };
+  },
+  confirmacion: ({ info }, ctx) => ({ titulo: 'Borrar registro', verbo: 'Borrar', etiqueta: 'Borrar',
+    objeto: 'el registro de ' + mesadaNombrePadre(ctx.parent) + ' · ' + _mesNombreDeKey(ctx.key),
+    detalle: mesadaTieneCuentaAfectada(info) ? 'La plata se restará de la cuenta (o encargo) donde entró.' : '' }),
+  revertir: ({ info }, ctx) => {
+    const historialAntes = medirPatrimonioParaHistorial(); // el historial de patrimonio deja de contar este pago
+    mesadaBorrarPago(ctx.parent, ctx.key);
+    purgarEfectoEnHistorial(historialAntes, info);
+  },
+  terminar: () => { save(); refresh(); closeSheet('mesada-det'); },
+});
+Reversibles.registrar({
+  tipo: 'mesada-abono',
+  noEncontrado: 'Este abono ya se deshizo',
+  buscar: (idx, ctx) => { const info = getMesadaData(ctx.parent)[ctx.key]; return info && info.pendienteHistorial && info.pendienteHistorial[idx] ? { info } : null; },
+  confirmacion: () => ({ titulo: 'Deshacer abono', verbo: 'Deshacer', etiqueta: 'Deshacer', objeto: 'este abono de lo pendiente', detalle: 'La plata se restará de la cuenta donde la registraste y volverá a quedar como deuda.', irreversible: false }),
+  revertir: (_ref, ctx) => { mesadaDeshacerAbono(ctx.parent, ctx.key, ctx.idx); },
+  terminar: (_ref, ctx) => { save(); refresh(); abrirDetalleMesada(ctx.parent, ctx.key, _mesNombreDeKey(ctx.key)); },
+  aviso: 'Abono deshecho',
+});
+export async function eliminarMesadaPago(parent, key) { return Reversibles.eliminar('mesada-pago', key, { parent, key }); }
 
 /* ── Pago parcial con deuda pendiente ─────────────────────────────── */
 
@@ -908,17 +912,8 @@ export function confirmarPendienteMesada() {
   abrirDetalleMesada(f.parent, f.key, _mesNombreDeKey(f.key));
 }
 
-// Deshace un abono puntual de lo pendiente (por si se registró por error).
-export async function deshacerPendienteMesada(parent, key, idx) {
-  const info = getMesadaData(parent)[key];
-  if (!info || !info.pendienteHistorial || !info.pendienteHistorial[idx]) return;
-  const ok = await confirmarEliminar({ titulo: 'Deshacer abono', verbo: 'Deshacer', etiqueta: 'Deshacer', objeto: 'este abono de lo pendiente', detalle: 'La plata se restará de la cuenta donde la registraste y volverá a quedar como deuda.', irreversible: false });
-  if (!ok) return;
-  mesadaDeshacerAbono(parent, key, idx);
-  save(); refresh();
-  toast('Abono deshecho', 'ok', 2000);
-  abrirDetalleMesada(parent, key, _mesNombreDeKey(key));
-}
+// Deshace un abono puntual de lo pendiente (por si se registró por error): tipo 'mesada-abono' de arriba.
+export async function deshacerPendienteMesada(parent, key, idx) { return Reversibles.eliminar('mesada-abono', idx, { parent, key, idx }); }
 
 /* ── Wiring de controles estáticos de la pantalla ─────────────────────
    Los ids ya existen en el DOM antes de este script (index.html). Todo el wiring

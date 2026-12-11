@@ -52,7 +52,7 @@ El maestro (§5.5) pliega el libro por componente en una entrada `tipo: 'cierre'
 - Como la suma de enteros no cambia al plegar, no hay que reajustar nada guardado.
 - `rendimiento`, `ajuste` y `cdt` no se pliegan (siguen el maestro).
 
-### 4.1 Corrección a `pendientes.md` §3.8
+### 4.1 Corrección al antiguo `pendientes.md` §3.8 (hoy `docs/pendientes-y-decisiones.md`)
 El documento dice «no hace falta particionar». Ya se decidió construir la etapa 2 ahora y no esperar a 2028. La regla de 24 meses y el disparador por tamaño solo gobiernan **cuándo se ofrece** el botón en la UI, no si el código existe. Se desarrolla y prueba con datos sintéticos pasando el corte por parámetro (`Cierre.analizar(corte)` ya lo admite). Con datos reales el botón aparecerá cuando haya algo cerrable.
 
 ### 4.2 Riesgo nuevo que el maestro no cubre: cierre y fusión
@@ -66,7 +66,7 @@ Un dispositivo B atrasado podría traer entradas con fecha ≤ corte que el cier
 Cada módulo que mueve plata deja una fila en su espejo y patas en el libro. Hoy nada comprueba que coincidan. La prueba de propiedades (ver abajo) ejecuta secuencias aleatorias de operaciones (crear, editar, borrar, revertir) sobre datos sintéticos y exige, tras cada paso:
 - el saldo derivado de cada cuenta = suma de las patas del libro de esa cuenta;
 - las patas de cada `origen.ref` suman lo que dice su fila del espejo;
-- crear + borrar deja el estado idéntico al inicial (contrato «aplicar / revertir» de §5.5 de `pendientes.md`).
+- crear + borrar deja el estado idéntico al inicial (contrato «aplicar / revertir» de §5.5 del antiguo `pendientes.md`).
 
 ## 6. Pruebas nuevas
 
@@ -87,7 +87,7 @@ Cada módulo que mueve plata deja una fila en su espejo y patas en el libro. Hoy
 2. Simplificar la fusión y añadir la prueba de propiedades.
 3. Prueba de consistencia espejo ↔ libro; arreglar lo que encuentre.
 4. Cierre etapa 2 según el maestro §5.2–§5.9, con §4.2 de este documento.
-5. Actualizar `docs/libro-de-movimientos.md`, `docs/cierre-de-periodos.md`, `pendientes.md` (quitar #2 parcial, #6, #15), `mapa-codigo.md` y el CHANGELOG.
+5. Actualizar `docs/libro-de-movimientos.md`, `docs/cierre-de-periodos.md`, el antiguo `pendientes.md` (quitar #2 parcial, #6, #15), `mapa-codigo.md` y el CHANGELOG.
 
 ## 8. Lo que no se sabe todavía
 

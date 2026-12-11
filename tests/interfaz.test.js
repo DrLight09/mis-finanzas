@@ -58,9 +58,8 @@ const CONVERTIDOS = [
   { f: 'js/modules/encargos.js', prefijos: ['enc-'], permitidos: ['display:none;', 'cursor:pointer;', /^color:\$\{/] },
   // personas: quedan solo valores calculados — el ancho de las barras de progreso, el color elegido por el usuario para cada avatar (color/fondo/borde con ${color}) y el fondo de cada muestra de la paleta
   { f: 'js/modules/personas.js', prefijos: ['pe-'], permitidos: [/^width:\$\{/, /^(color|background):\$\{/] },
-  // plata comprometida: quedan 11 display:none que JS conmuta (selects ocultos, bloques de origen/destino, ingreso libre y recordatorios), el estilo inicial de #cp-balance-preview
-  // (el JS lo reemplaza o lo vacía con cssText; una clase no se vaciaría) y el ancho calculado de la barra de comprometido
-  { f: 'js/modules/plata-comprometida.js', prefijos: ['cp-'], armadas: ['cp-tbg-', 'cp-tc-', 'cp-c-'], permitidos: ['display:none;', "font-size:12px;font-family:'DM Mono',monospace;min-height:18px;padding:8px 0;", /^width:\$\{/] },
+  // plata comprometida: quedan 11 display:none que JS conmuta (selects ocultos, bloques de origen/destino, ingreso libre y recordatorios) y el ancho calculado de la barra de comprometido (los estados del balance y de los botones de origen son clases is-…)
+  { f: 'js/modules/plata-comprometida.js', prefijos: ['cp-'], armadas: ['cp-tbg-', 'cp-tc-', 'cp-c-'], permitidos: ['display:none;', /^width:\$\{/] },
   // index.html: quedan 110 style="". 98 son display:none que JS conmuta (style.display=''); 1 min-height y 1 avatar que JS vacía con ''; y el PRIMER PINTADO
   // (#fb-loading-screen, #fb-login-screen, #pin-screen, #toast-container: styles.css es async y eso se ve antes de que llegue; ver comentario del <head>)
   { f: 'index.html', prefijos: ['ix-'], permitidos: ['display:none;', 'display:flex;', 'display:flex', 'display:contents;', 'min-height:148px;', 'visibility:hidden;',
@@ -92,6 +91,45 @@ CONVERTIDOS.forEach(({ f, prefijos, permitidos, cssEn = [], armadas = [], sinCss
     const faltan = clases.filter(c => !new RegExp('\\.' + c.replace(/-/g, '\\-') + '(?![\\w-])').test(css));
     assert.deepEqual(faltan, []);
   });
+});
+
+// La guardia de arriba solo mira la lista CONVERTIDOS. Esta vale para TODO js/: un archivo nuevo (o uno de la lista) no puede traer
+// style="" estático ni armar estilos con .style.cssText = '…' (una clase de estado `is-…` en css/styles.css hace lo mismo y se puede revisar).
+// Lo único permitido fuera de la lista: el panel de diagnóstico #sheetdebug (herramienta de desarrollo, no es interfaz).
+const _archivosJs = (() => {
+  const salida = [];
+  (function recorrer(d) {
+    for (const e of fs.readdirSync(path.join(RAIZ, d), { withFileTypes: true })) {
+      const rel = d + '/' + e.name;
+      if (e.isDirectory()) recorrer(rel); else if (e.name.endsWith('.js')) salida.push(rel);
+    }
+  })('js');
+  return salida;
+})();
+const _CSSTEXT_PERMITIDO = new Set(['js/core/sheet-behavior.js']);
+
+test('ningún archivo de js/ fuera de la lista trae style="" estático', () => {
+  const cubiertos = new Set(CONVERTIDOS.map(c => c.f));
+  const extra = _archivosJs.filter(f => !cubiertos.has(f) && /style=\\?["']/.test(leer(f)));
+  assert.deepEqual(extra, [], 'style="" estático en un archivo sin guardia: usa una clase en css/styles.css (o agrégalo a CONVERTIDOS con lo permitido)');
+});
+
+test('ningún archivo de js/ arma estilos con .style.cssText (clase de estado is-… en su lugar)', () => {
+  const extra = _archivosJs.filter(f => !_CSSTEXT_PERMITIDO.has(f) && /\.style\.cssText\b/.test(leer(f)));
+  assert.deepEqual(extra, []);
+});
+
+test('las clases de estado que el JS pone por classList existen en styles.css', () => {
+  const pares = [
+    ['js/modules/plata-comprometida.js', ['is-origen-cajita', 'is-origen-tarjeta', 'is-origen-inactivo', 'is-exceso', 'is-libre', 'is-asignado', 'is-sin-comprometer']],
+    ['js/modules/encargos.js', ['encargo-perfil-chip']],
+    ['js/modules/analisis.js', ['analisis-barra-tooltip']],
+    ['js/core/navegacion.js', ['screen-loading']],
+  ];
+  pares.forEach(([archivo, clases]) => clases.forEach(c => {
+    assert.ok(leer(archivo).includes("'" + c + "'"), archivo + ' ya no usa ' + c);
+    assert.match(CSS, new RegExp('\\.' + c.replace(/-/g, '\\-') + '(?![\\w-])'), 'falta .' + c + ' en styles.css');
+  }));
 });
 
 test('el resumen vacío del diferencial se colapsa (antes lo hacía [style*="min-height"]:empty sobre el style inline)', () => {

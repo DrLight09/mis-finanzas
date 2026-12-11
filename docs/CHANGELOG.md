@@ -36,6 +36,21 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-11 · Estilos armados por JS pasan a clases, y la guardia de estilos vale para todo `js/`
+
+Probado: suite completa (1533 pruebas, 0 fallos), `npm run lint`, `npm run tipos`, `npm run smoke` y `npm run navegador` (axe en 12 pantallas y 55 hojas, 66 botones tocados en Chromium real); las tres guardias nuevas se comprobaron rompiéndolas a propósito. NO probado: el aspecto en el celular de los botones «De una cajita / De la tarjeta» y del balance de Plata comprometida, ni del tooltip de las barras de Análisis, el chip del perfil en Encargos y el «Cargando…» de pantalla (el CSS es el mismo texto de antes, ahora en clases).
+
+- `plata-comprometida.js`: los botones de origen usaban `style.cssText += …` en cada cambio (el texto de estilo crecía sin límite); ahora llevan una sola clase de estado (`is-origen-cajita`, `is-origen-tarjeta`, `is-origen-inactivo`). El balance usa `is-exceso`, `is-libre`, `is-asignado` e `is-sin-comprometer`.
+- `encargos.js` (chip del perfil → `.encargo-perfil-chip`), `analisis.js` (tooltip de barras → `.analisis-barra-tooltip`) y `navegacion.js` (`.screen-loading`, que ya tenía la clase pero no la regla) dejan de poner estilos con `cssText`.
+- Los tooltips de Análisis, Inicio y barras comparten ahora las variables `--tooltip-fondo` y `--tooltip-borde`: los colores hex fuera de `:root` bajan de 60 a 56 (trinquete actualizado).
+- `tests/interfaz.test.js`: tres guardias nuevas que valen para TODO `js/` (antes solo miraban la lista CONVERTIDOS): sin `style=""` estático, sin `.style.cssText` (salvo el panel de diagnóstico de `sheet-behavior.js`), y las clases de estado existen en `css/styles.css`.
+
+## 2026-12-11 · Corrección: la herramienta del Paso 5 no está en ningún tag (solo documentación)
+
+Probado: `convenciones`, `interfaz`, `finanzas` y `sesion-y-despliegue` sin fallos nuevos frente a los archivos originales (2 fallan igual en ambos por falta de `npm ci` en el entorno). NO probado: suite completa.
+
+Sin cambios de código. `docs/mis-finanzas.md`, `docs/guia-estilo-sheets.md` y `tests/README.md` decían que `scripts/paso5/` se conserva en el tag `paso5-cerrado`. Ese tag no existe (ni en GitHub ni en local) y la carpeta nunca estuvo en un commit. Ahora dicen que no se conserva. No hace falta: todos los archivos con estilos convertidos están vigilados por `tests/interfaz.test.js` y lo que queda inline es `display:none` que JS conmuta o valores calculados. Tampoco se conserva la foto «antes» de aquella conversión (esquema 9, sin uso).
+
 ## 2026-12-10 · Lighthouse de arranque: lectura de las tres corridas (solo documentación)
 
 Sin cambios de código. Se registró en `pendientes-y-decisiones.md` («Rendimiento de arranque») la lectura de las tres corridas del 10-dic: móvil 56 y 51, escritorio 69; el LCP depende de que lleguen la sesión y la escucha de Firestore, el mayor costo de CPU es evaluar `firebase-init.js`, y la fila de CLS de `#health-score-card` se reemplazó porque el único cambio de diseño medido fue `#inicio-gastos` (0,044). Las palancas quedaron ordenadas allí.

@@ -219,7 +219,7 @@ export function renderAnalisis(){
       const tooltip = document.createElement('div');
       tooltip.id = '_bar-tt';
       tooltip._lastBar = bar;
-      tooltip.style.cssText = 'position:fixed;background:#1a1a1a;border:1px solid #383838;border-radius:9px;padding:9px 13px;font-family:\'DM Mono\',monospace;z-index:99999;pointer-events:none;box-shadow:0 4px 24px rgba(0,0,0,.8);text-align:center;min-width:90px;';
+      tooltip.className = 'analisis-barra-tooltip';
       tooltip.innerHTML = `<div class="an-tt-lbl">${label}</div><div class="an-tt-val ${val>0?'an-tt-val-pos':''}">Gasto ${fmt2(val)}</div><div class="an-tt-val">Ingreso ${fmt2(ingresoVal)}</div>`;
       document.body.appendChild(tooltip);
       const rect = bar.getBoundingClientRect();

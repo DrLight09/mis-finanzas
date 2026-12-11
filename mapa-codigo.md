@@ -89,7 +89,7 @@ Lista solo declaraciones de nivel superior (funciones, y constantes/objetos glob
 | `js/modules/mesada.js` | lazy — grupo `mesada` | 58 | 1 |
 | `js/modules/nu.js` | lazy — grupo `cuentas` | 60 | 0 |
 | `js/modules/personas.js` | módulo ES — importado por `js/core/busqueda-global.js`, `js/core/diferencial.js`, `js/core/personas-init.js`, `js/main.js`, `js/modules/encargos.js`, `js/modules/mesada.js`, `js/modules/prestado.js`, `js/modules/spotify.js` | 40 | 1 |
-| `js/modules/plata-comprometida.js` | lazy — grupo `comprometida` | 31 | 0 |
+| `js/modules/plata-comprometida.js` | lazy — grupo `comprometida` | 32 | 0 |
 | `js/modules/prestado.js` | lazy — grupo `prestamos` | 123 | 0 |
 | `js/modules/spotify.js` | lazy — grupo `spotify` | 41 | 2 |
 | `js/modules/tarjetas-credito.js` | lazy — grupo `tarjetas` | 38 | 2 |
@@ -647,7 +647,7 @@ Carga: módulo ES — importado por `js/core/busqueda-global.js`, `js/core/difer
 
 Carga: lazy — grupo `comprometida`
 
-**Funciones:** `_destinoNuevoConfirmar`, `_destinoNuevoPoblarGastoSelectores`, `_destinoNuevoRepoblarFuentes`, `_destinoNuevoSetGastoOrigen`, `_destinoNuevoSetTipo`, `_destinoNuevoSetYaPague`, `_destinoNuevoSetYaSaque`, `_destinoNuevoTipoChange`, `_injectSheet`, `_plataComprometidaAbrirEditar`, `_plataComprometidaAbrirNuevo`, `_plataComprometidaAbrirRecibir`, `_plataComprometidaAgregarDestino`, `_plataComprometidaCancelSheet`, `_plataComprometidaConfirmarRecibir`, `_plataComprometidaData`, `_plataComprometidaDiasHastaStr`, `_plataComprometidaEliminar`, `_plataComprometidaGuardar`, `_plataComprometidaGuardarMarcados`, `_plataComprometidaInit`, `_plataComprometidaInitSwipe`, `_plataComprometidaMarcarPagos`, `_plataComprometidaPoblarCuentas`, `_plataComprometidaPoblarPersonas`, `_plataComprometidaPoblarTC`, `_plataComprometidaQuitarDestino`, `_plataComprometidaRenderDestinosTmp`, `_plataComprometidaRenderLista`, `_plataComprometidaRenderMarcarList`, `_plataComprometidaToggleMarcar`
+**Funciones:** `_destinoNuevoConfirmar`, `_destinoNuevoMarcarOrigen`, `_destinoNuevoPoblarGastoSelectores`, `_destinoNuevoRepoblarFuentes`, `_destinoNuevoSetGastoOrigen`, `_destinoNuevoSetTipo`, `_destinoNuevoSetYaPague`, `_destinoNuevoSetYaSaque`, `_destinoNuevoTipoChange`, `_injectSheet`, `_plataComprometidaAbrirEditar`, `_plataComprometidaAbrirNuevo`, `_plataComprometidaAbrirRecibir`, `_plataComprometidaAgregarDestino`, `_plataComprometidaCancelSheet`, `_plataComprometidaConfirmarRecibir`, `_plataComprometidaData`, `_plataComprometidaDiasHastaStr`, `_plataComprometidaEliminar`, `_plataComprometidaGuardar`, `_plataComprometidaGuardarMarcados`, `_plataComprometidaInit`, `_plataComprometidaInitSwipe`, `_plataComprometidaMarcarPagos`, `_plataComprometidaPoblarCuentas`, `_plataComprometidaPoblarPersonas`, `_plataComprometidaPoblarTC`, `_plataComprometidaQuitarDestino`, `_plataComprometidaRenderDestinosTmp`, `_plataComprometidaRenderLista`, `_plataComprometidaRenderMarcarList`, `_plataComprometidaToggleMarcar`
 
 ### `js/modules/prestado.js`
 
@@ -818,6 +818,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_descriptorCuenta` | `js/modules/cuentas.js` |
 | `_descriptorDeCuenta` | `js/modules/cuentas.js` |
 | `_destinoNuevoConfirmar` | `js/modules/plata-comprometida.js` |
+| `_destinoNuevoMarcarOrigen` | `js/modules/plata-comprometida.js` |
 | `_destinoNuevoPoblarGastoSelectores` | `js/modules/plata-comprometida.js` |
 | `_destinoNuevoRepoblarFuentes` | `js/modules/plata-comprometida.js` |
 | `_destinoNuevoSetGastoOrigen` | `js/modules/plata-comprometida.js` |

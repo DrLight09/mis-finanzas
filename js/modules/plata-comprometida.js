@@ -787,6 +787,14 @@ function _destinoNuevoPoblarGastoSelectores(){
   _destinoNuevoRepoblarFuentes(document.getElementById('cpd-gasto-tc-cajita'));
 }
 
+// Un botón de origen lleva a la vez UNA sola clase de estado (la elegida o la inactiva).
+const _ESTADOS_BALANCE=['is-exceso','is-libre','is-asignado','is-sin-comprometer'];
+const _ESTADOS_ORIGEN=['is-origen-cajita','is-origen-tarjeta','is-origen-inactivo'];
+function _destinoNuevoMarcarOrigen(boton,estado){
+  boton.classList.remove(..._ESTADOS_ORIGEN);
+  boton.classList.add(estado);
+}
+
 function _destinoNuevoSetGastoOrigen(val){
   _destinoNuevoGastoOrigenVal = val;
   const cajitaBtn  = document.getElementById('cpd-origen-cajita-btn');
@@ -795,8 +803,8 @@ function _destinoNuevoSetGastoOrigen(val){
   const tcWrap  = document.getElementById('cpd-gasto-tc-wrap');
   if(!cajitaBtn) return;
   if(val==='cajita'){
-    cajitaBtn.style.cssText += ';background:rgba(176,144,240,.15);border-color:var(--purple);color:var(--purple);';
-    tcBtn.style.cssText  += ';background:transparent;border-color:var(--border2);color:var(--text2);';
+    _destinoNuevoMarcarOrigen(cajitaBtn,'is-origen-cajita');
+    _destinoNuevoMarcarOrigen(tcBtn,'is-origen-inactivo');
     if(cajitaWrap) cajitaWrap.style.display = '';
     if(tcWrap)  tcWrap.style.display  = 'none';
     _destinoNuevoPoblarGastoSelectores();
@@ -804,8 +812,8 @@ function _destinoNuevoSetGastoOrigen(val){
     const fechaPagoWrapG = document.getElementById('cpd-fecha-pago-wrap');
     if(fechaPagoWrapG) fechaPagoWrapG.style.display = _destinoNuevoYaPagueVal ? 'none' : '';
   } else {
-    tcBtn.style.cssText  += ';background:rgba(240,104,104,.12);border-color:rgba(240,104,104,.5);color:var(--red);';
-    cajitaBtn.style.cssText += ';background:transparent;border-color:var(--border2);color:var(--text2);';
+    _destinoNuevoMarcarOrigen(tcBtn,'is-origen-tarjeta');
+    _destinoNuevoMarcarOrigen(cajitaBtn,'is-origen-inactivo');
     if(tcWrap)  tcWrap.style.display  = '';
     if(cajitaWrap) cajitaWrap.style.display = 'none';
     _destinoNuevoPoblarGastoSelectores();
@@ -1039,22 +1047,22 @@ function _plataComprometidaRenderDestinosTmp(){
     const total = (parseMoney(montoStr)||0);
     const comp = _plataComprometidaDestinosTmp.reduce((a,d)=>a+(d.monto||0),0);
     const ganancia = total - comp;
+    balEl.classList.remove(..._ESTADOS_BALANCE);
     if(total > 0){
       if(ganancia < 0){
-        balEl.style.cssText = 'color:var(--red);font-size:11px;font-family:"DM Mono",monospace;padding:8px 10px;background:rgba(240,104,104,.07);border:1px solid rgba(240,104,104,.2);border-radius:var(--radius-sm);';
+        balEl.classList.add('is-exceso');
         balEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation cp-ico-r5"></i>Los destinos superan el total por ${fmt(Math.abs(ganancia))}`;
       } else if(ganancia > 0.99){
-        balEl.style.cssText = 'font-size:11px;font-family:"DM Mono",monospace;padding:8px 10px;background:rgba(200,240,96,.07);border:1px solid rgba(200,240,96,.2);border-radius:var(--radius-sm);display:flex;justify-content:space-between;align-items:center;';
+        balEl.classList.add('is-libre');
         balEl.innerHTML = `<span class="cp-c-text3">Comprometido: ${fmt(comp)}</span><b class="cp-c-accent">Libre: ${fmt(ganancia)} <i class="fa-solid fa-check cp-fs10"></i></b>`;
       } else if(comp > 0){
-        balEl.style.cssText = 'font-size:11px;font-family:"DM Mono",monospace;padding:8px 10px;background:rgba(200,240,96,.05);border:1px solid rgba(200,240,96,.15);border-radius:var(--radius-sm);color:var(--text3);text-align:center;';
+        balEl.classList.add('is-asignado');
         balEl.innerHTML = `<i class="fa-solid fa-circle-check cp-ico-ok-acc"></i>Todo asignado — ${fmt(comp)} comprometido`;
       } else {
-        balEl.style.cssText = 'font-size:11px;font-family:"DM Mono",monospace;padding:8px 10px;background:rgba(200,240,96,.05);border:1px solid rgba(200,240,96,.15);border-radius:var(--radius-sm);color:var(--accent);';
+        balEl.classList.add('is-sin-comprometer');
         balEl.innerHTML = `<i class="fa-solid fa-infinity cp-ico-r5"></i>Libre: ${fmt(total)} (nada comprometido)`;
       }
     } else {
-      balEl.style.cssText = '';
       balEl.textContent = '';
     }
   }

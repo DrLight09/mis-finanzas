@@ -156,7 +156,6 @@ export function _showScreenLoading(name) {
   if (!scr || scr.querySelector('.screen-loading')) return;
   const el = document.createElement('div');
   el.className = 'screen-loading';
-  el.style.cssText = 'display:flex;align-items:center;justify-content:center;padding:60px 20px;color:var(--text3);font-family:"DM Mono",monospace;font-size:13px;';
   el.textContent = 'Cargando…';
   scr.appendChild(el);
 }

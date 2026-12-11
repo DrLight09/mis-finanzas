@@ -36,6 +36,10 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-10 · Lighthouse de arranque: lectura de las tres corridas (solo documentación)
+
+Sin cambios de código. Se registró en `pendientes-y-decisiones.md` («Rendimiento de arranque») la lectura de las tres corridas del 10-dic: móvil 56 y 51, escritorio 69; el LCP depende de que lleguen la sesión y la escucha de Firestore, el mayor costo de CPU es evaluar `firebase-init.js`, y la fila de CLS de `#health-score-card` se reemplazó porque el único cambio de diseño medido fue `#inicio-gastos` (0,044). Las palancas quedaron ordenadas allí.
+
 ## 2026-12-10 · CDT cerrado antes de vencer, año de Mesada fuera de los datos y «Eliminar varios» respaldos
 
 Probado: suite completa (1 530 pruebas), `lint` y `tsc` limpios; cada cambio fallaría si se quita su pieza clave (comprobado rompiendo a propósito la protección del respaldo más reciente). NO probado en pantalla ni en celular.

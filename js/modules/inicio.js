@@ -661,7 +661,7 @@ export function renderProyeccion(){
   const deudaTCPropia = calcDeudaTcPropia();
   const deudaTCTotal = _dp ? _dp.deudaTC : deudaTCPropia;
   const deudaInfo = deudaTCTotal > 0
-    ? `<div class="inicio-proy-deuda">Deuda TC: ${fmt(deudaTCTotal)}${Math.abs(deudaTCTotal - deudaTCPropia) > 0.5 ? ' (propia ' + fmt(deudaTCPropia) + ')' : ''} ya descontada del patrimonio</div>` : '';
+    ? `<div class="inicio-proy-deuda">${Math.abs(deudaTCTotal - deudaTCPropia) > 0.5 ? 'Deuda TC total ' + fmt(deudaTCTotal) + ': ' + fmt(deudaTCPropia) + ' tuya y ' + fmt(deudaTCTotal - deudaTCPropia) + ' de encargos y préstamos' : 'Deuda TC: ' + fmt(deudaTCTotal)} (ya descontada del patrimonio)</div>` : '';
   // Compras grandes dentro de la ventana: se dice en claro que bajaron el patrimonio (ya está descontado del punto de partida) y que la
   // proyección usa el ritmo SIN ellas. No se esconde el golpe: solo se separa de lo que se repite.
   const _cgTotal = comprasGrandes.reduce((a, g) => a + (g.monto||0), 0);
@@ -707,7 +707,7 @@ export function renderProyeccion(){
       <span class="inicio-proy-valor inicio-proy-valor-nulo">${SIN_DATO}</span>
     </div>
     <div class="inicio-proy-aviso">
-      <div class="inicio-proy-aviso-txt">Tendencia en construcción: llevas ${Math.min(diasReales, MIN_DIAS_PARA_TENDENCIA)} de ${MIN_DIAS_PARA_TENDENCIA} días de historial.<br>Vuelve en unos días para ver tendencias y proyecciones.</div>
+      <div class="inicio-proy-aviso-txt">Tendencia en construcción: llevas ${Math.min(diasReales, MIN_DIAS_PARA_TENDENCIA)} de ${MIN_DIAS_PARA_TENDENCIA} días de historial.<br>Estará lista en ${Math.max(1, MIN_DIAS_PARA_TENDENCIA - diasReales)} día${MIN_DIAS_PARA_TENDENCIA - diasReales > 1 ? 's' : ''}: vuelve entonces para ver tendencias y proyecciones.</div>
     </div>
     ${deudaInfo}
     ${cajaInfo}

@@ -93,13 +93,12 @@ import { Events } from '../core/events.js';
 import { Fecha } from '../core/fecha.js';
 import { _esGastoVarNoReal, mesActual } from '../core/ingresos.js';
 import { Formulario } from '../core/formulario.js';
-import { medirPatrimonioParaHistorial, purgarEfectoEnHistorial } from '../core/patrimonio.js';
 import { tcCupoDisponible } from '../core/calc-helpers.js';
 import { Ui } from '../core/ui.js';
 import { closeSheet, openSheet } from '../core/navegacion.js';
 import { mostrarAlertaFuente } from '../core/formularios-ui.js';
 import { calcImpactoCompra } from './inicio.js';
-import { Duenos, confirmarSimulacionReversion } from '../core/movimientos.js';
+import { Duenos } from '../core/movimientos.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ mostrarMasGastos, actualizarGastoVariableSplitPreview, switchGastoTab, actualizarGastoVariableImpacto, toggleCompraGrande, abrirNuevoGastoVar, _gastoFijoPoblar, _bienPoblar, abrirSheetBien, abrirEditarBien, guardarBien, eliminarBien, abrirNuevoGastoFijo, abrirEditarGastoFijo, renderMesFiltros, setMesFiltro, _gastoVariableDiaLabel, renderGastosVar, addGastoVar, deleteGastoVar, renderGastosFijos, addGastoFijo, deleteGastoFijo, abrirPagarGastoFijo, pgfActualizarSaldo, confirmarPagarGastoFijo });
 
@@ -587,59 +586,9 @@ export async function deleteGastoVar(id) {
     return;
   }
 
-  // Protección por antigüedad — ver docs/proteccion-antiguedad-movimientos.md.
-  // Este mismo gasto también se puede borrar desde la pantalla de movimientos
-  // de una cuenta (rama 'gasto' de eliminarMovimiento() en movimientos.js,
-  // que ya la tenía) — duplicado acá porque este botón (pantalla de Gastos)
-  // es un segundo punto de entrada que no pasaba por esa función, dejando
-  // este camino sin ninguna protección. Ver changelog/gastos.md.
-  // `confirmado` evita pedir dos confirmaciones seguidas cuando el nivel es
-  // 'viejo' (mismo patrón que eliminarMovimiento() en movimientos.js).
-  const prot = await Reversibles.proteger('gasto', g);
-  if (!prot.ok) return;
-  let confirmado = prot.confirmado;
-  if (!confirmado && g) {
-    const sim = await confirmarSimulacionReversion(g.id);
-    if (!sim.ok) return;
-    confirmado = sim.avisado;
-  }
-  if (!confirmado) {
-    const ok = await confirmarEliminar({ titulo: 'Eliminar gasto', objeto: 'este gasto' });
-    if (!ok) return;
-  }
-  const _historialAntes = medirPatrimonioParaHistorial(); // el historial de patrimonio deja de contar este gasto
-  if (g) {
-    if (g._esCompraTC && g._tcId) {
-      // Revertir: marcar la compra como eliminada (nunca se borra físicamente) y recalcular
-      const tc = (S.tarjetasCredito || []).find(x => x.id === g._tcId);
-      if (tc && g._tcCompraId) Duenos.tarjetas.tcEliminarCompraInterna(tc, g._tcCompraId);
-    } else if (g._esPagoTC && g._tcId) {
-      // Revertir pago: restaurar la deuda en la TC y devolver plata a la cuenta
-      const tc = (S.tarjetasCredito || []).find(x => x.id === g._tcId);
-      if (tc && g._tcPagoId) Duenos.tarjetas.tcEliminarPagoInterna(tc, g._tcPagoId);
-      if (g.fuente) sumarFuente(g.fuente, g.monto, _origenLibroGastoVariable(g.id, true));
-    } else {
-      // Gasto normal: devolver el dinero a la cuenta origen (una sola cuenta,
-      // o cada una de las cuentas del split si el gasto se dividió — ver
-      // addGastoVar)
-      if (g.splits && g.splits.length) {
-        g.splits.forEach(s => { if (s.fuente) sumarFuente(s.fuente, s.monto || 0, _origenLibroGastoVariable(g.id, true)); });
-      } else if (g.fuente) {
-        sumarFuente(g.fuente, g.monto, _origenLibroGastoVariable(g.id, true));
-      }
-    }
-    // Bug fix: si era pago de gasto fijo, desmarcar como pagado
-    if (g.esPagoGastoFijo && g.gastoFijoId) {
-      // El pago se marca en el mes que CUBRE (`mesCubre`, el mes actual al pagar), que puede ser distinto del mes de su fecha si se pagó con una
-      // fecha de otro mes. Pagos creados antes de este campo: se asume el mes de la fecha, como antes.
-      const mes = g.mesCubre || mesKey(g.fecha);
-      if (S.pagosGastosFijos) delete S.pagosGastosFijos[g.gastoFijoId + '_' + mes];
-    }
-  }
-  S.gastosVar = (S.gastosVar || []).filter(x => x.id !== id);
-  if (g) purgarEfectoEnHistorial(_historialAntes, g);
-  save(); refresh();
-  toast('Gasto eliminado', 'ok');
+  // Todo lo demás (protección por antigüedad, simulación exacta, confirmación, reversión y repintado) lo hace el tipo 'gasto' del flujo común de
+  // Reversibles, declarado en movimientos.js: es el mismo que usa el borrado desde el historial de una cuenta, con otros textos.
+  return Reversibles.eliminar('gasto', id, { movimientoId: id, desdeGastos: true });
 }
 
 /* ---- GASTOS FIJOS ---- */

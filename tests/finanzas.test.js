@@ -250,6 +250,19 @@ test('F1. patrimonio −200.000 bajando 150.000/mes: la Proyección muestra −1
   assert.match(h, /-\$?1\.100\.000|-\$ ?1\.100\.000/);
 });
 
+test('historial corto: «Tendencia en construcción» dice cuándo estará lista, con plural correcto', () => {
+  const h = proyeccion({ cuentas: cuentas(100000), patrimonioHistorial: historial(2, 100000, 0) });
+  const m = /llevas (\d+) de (\d+) días de historial\.<br>Estará lista en (\d+) días?:/.exec(h);
+  assert.ok(m, 'trae la frase con los días que faltan'); assert.equal(Number(m[3]), Math.max(1, Number(m[2]) - Number(m[1])));
+  assert.ok(!h.includes('Vuelve en unos días'));
+});
+
+test('deuda de tarjeta sin parte ajena: solo el total, con el aviso de que ya se descontó', () => {
+  const h = proyeccion({ cuentas: cuentas(5000000), tarjetasCredito: [{ id: 't', nombre: 'Visa', deuda: 500000, cupo: 2000000, estado: 'activa' }], patrimonioHistorial: historial(60, 5000000, 0) });
+  assert.match(h, /Deuda TC: \$ ?500\.000 \(ya descontada del patrimonio\)/);
+  assert.ok(!h.includes('tuya y'), 'sin encargos ni préstamos pagados con tarjeta no hay desglose');
+});
+
 test('patrimonio exactamente 0 con cuentas y deudas es un dato real, no «sin datos»', () => {
   const h = proyeccion({ cuentas: cuentas(100000), misDeudas: yoDebo(100000), patrimonioHistorial: historial(40, 0, 0) });
   assert.ok(!h.includes('Sin datos suficientes'));

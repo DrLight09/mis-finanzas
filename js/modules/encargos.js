@@ -430,8 +430,7 @@ export function _pintarEncargoDetalle(id) {
   // Desglose por cuenta
   const desgEl = document.getElementById('encargoDesgloseCuentas');
   if (desgEl) {
-    const cuentas = _getEncargoSaldoPorCuenta(encargo);
-    // También incluir sin especificar si hay plata ahí
+    // Incluye «sin especificar» si hay plata ahí
     const mapRaw = {};
     if (encargo.saldoInicial > 0) {
       const k = encargo.cuentaInicial || '__sin__';

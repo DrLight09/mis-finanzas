@@ -1367,6 +1367,28 @@ describe('gastos-ida-y-vuelta', () => {
     app.tcNormalizarTarjetas();
     assert.equal(app.S.tarjetasCredito[0].deuda, 0, 'y sigue en 0 tras recalcular');
   });
+
+  test('eliminar un gasto desde la pantalla de Gastos usa el contrato común: una sola pregunta con su texto, aviso propio, y dos veces no cambia nada', async () => {
+    const app = entorno({ gv_fuente: { value: 'cuenta:nequi' } });
+    app.addGastoVar(); const id = app.S.gastosVar[0].id;
+    const dialogos = [], avisos = [];
+    app.confirmarEliminar = async o => { dialogos.push(o); return true; }; app.toast = (m) => avisos.push(m);
+    await app.deleteGastoVar(id);
+    assert.equal(dialogos.length, 1); assert.equal(dialogos[0].titulo, 'Eliminar gasto'); assert.deepEqual(avisos, ['Gasto eliminado']);
+    const despues = sinLibro(app.S);
+    await app.deleteGastoVar(id);
+    assert.deepEqual(sinLibro(app.S), despues, 'el segundo borrado no toca nada');
+    assert.equal(app.getSaldoFuente('cuenta:nequi'), 100000);
+  });
+
+  test('un gasto generado desde otra sección no se borra desde Gastos (se avisa dónde borrarlo)', async () => {
+    const app = entorno({ gv_fuente: { value: 'cuenta:nequi' } });
+    app.addGastoVar(); const g = app.S.gastosVar[0]; g._secundario = true; g._origenSeccion = 'Spotify';
+    let aviso = '';
+    app.avisarNoSePuede = async (_t, texto) => { aviso = texto; };
+    await app.deleteGastoVar(g.id);
+    assert.equal(app.S.gastosVar.length, 1); assert.match(aviso, /Spotify/); assert.equal(app.getSaldoFuente('cuenta:nequi'), 75000);
+  });
 });
 
 describe('eliminar-movimiento', () => {

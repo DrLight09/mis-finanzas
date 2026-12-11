@@ -36,6 +36,29 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-09 · Textos de Inicio: tendencia en construcción y deuda de tarjeta; revisión de plurales y del puntaje de Salud
+
+Probado: suite completa, `lint` y `tsc` limpios; 2 pruebas nuevas en `tests/finanzas.test.js`. NO probado en pantalla.
+- «Tendencia en construcción» (`inicio.js`) ya no dice «Vuelve en unos días»: dice «Estará lista en N día(s)», con los días que faltan para `UMBRALES.proyeccion.diasMinimos` y el plural correcto.
+- «Deuda TC» de la tendencia: si hay deuda ajena (encargos o préstamos pagados con tarjeta) dice «Deuda TC total X: Y tuya y Z de encargos y préstamos (ya descontada del patrimonio)»; sin ajena, «Deuda TC: X (ya descontada del patrimonio)». Antes era «Deuda TC: X (propia Y) ya descontada…», que se leía como «debo X».
+- Revisión de plurales (búsqueda de cantidad + días/meses/semanas/movimientos en `js/`): no hay ningún «1 días» posible. Los textos con cantidad variable ya tienen plural (`día${…}`) o su umbral es de 2 o más (racha de déficit, días de la lista de pagos, día más movido ≥ 3).
+- Historial y reinicios: «borrar todo» devuelve el estado a su valor inicial (historial vacío, así que vuelve «Tendencia en construcción», lo esperado) e importar o restaurar trae el historial del archivo (si el archivo no lo trae queda vacío). No hay un reinicio inesperado.
+- Puntaje de Salud sin datos: ya estaba resuelto en la tarjeta de Inicio: con `sinBase` no se pinta el anillo ni el número (solo el estado, los consejos y los pilares en ámbar o rojo, o el bloque «Todavía no hay datos suficientes»); el puntaje no se muestra en ningún otro sitio. Se cierra la fila.
+
+## 2026-12-09 · `deleteGastoVar` unificado con el tipo `gasto` del contrato de eliminar
+
+Probado: suite completa, `lint` 0 errores, `tsc` limpio; las pruebas de ida y vuelta de gastos (`tests/cuentas.test.js`) y las secuencias fallan si se quita la devolución del gasto (comprobado en el borrado genérico, que comparte código). NO probado: celular real.
+- `gastos.js`: `deleteGastoVar` ya no tiene flujo propio: conserva solo el aviso de que un gasto generado desde otra sección se borra allí, y llama a `Reversibles.eliminar('gasto', id, { movimientoId: id, desdeGastos: true })`. Se borró su copia de la reversión, de la simulación y de la medición del historial de patrimonio, y los imports que quedaron sin uso.
+- `movimientos.js`: el tipo `gasto` sirve a las dos pantallas (historial de una cuenta y lista de Gastos): `buscar` lo encuentra directo en `S.gastosVar`; con `desdeGastos` la confirmación y el aviso conservan sus textos («Eliminar gasto», «Gasto eliminado»). Misma protección por antigüedad y misma simulación exacta que antes.
+- Dos diferencias a favor: si el gasto ya no existe dice «Este gasto ya se eliminó» (antes pedía confirmar y no hacía nada), y la reversión de compra/pago de tarjeta espera a que carguen las Tarjetas (antes asumía que ya estaban).
+- Pruebas nuevas en `tests/cuentas.test.js`: una sola pregunta con su texto y su aviso, doble borrado sin efecto, y gasto de otra sección bloqueado.
+
+## 2026-12-09 · Revisión de los avisos `no-unused-vars` (19 → 17)
+
+Probado: suite completa, `lint` 0 errores (17 avisos), `tsc` limpio.
+- Se revisaron los 19 a mano. Dos eran cálculo desperdiciado y se quitaron: `refresh.js` calculaba en cada refresco el interés diario de todas las cajitas (`interesesDe`, que llama a `calcC` por cajita) y no usaba el resultado; `encargos.js` llamaba a `_getEncargoSaldoPorCuenta` en el desglose por cuenta sin usar el resultado (el desglose se arma desde `mapRaw`).
+- Los 17 restantes son restos inofensivos, ninguno es lógica a medias: variables de desestructurar que no se usan (`normales`, `d`, `db/doc/setDoc`, `anioK`, `movimientos`, `y`, `svgH`), valores de color calculados y no aplicados (`colorOrigen` en la vista previa de transferir, `color` de «Encargos en esta cuenta», `diffCol` del tooltip de Análisis, `tipo` del chip de «llega pronto», que siempre usa la clase ámbar), el `cambiado` de marcar pagos en Plata comprometida y exportaciones `let` sin consumidor visible para el lint (`gastoTab`, `spotifyDestinoPago`, `spotifyDestinoNombre`). Se dejan: quitarlos no cambia nada visible y toca 10 archivos.
+
 ## 2026-12-09 · Secuencias aleatorias: compra de encargo con tarjeta y mesada con plata de un encargo
 
 Probado: `tests/secuencias-modulos.test.js` (8 semillas × 120 pasos); fallan las 8 si se quita a propósito la reversión de la deuda de la tarjeta (`encargos.js`) o la de la salida del encargo en la mesada (`mesada.js`). Solo pruebas, sin cambios en la app.

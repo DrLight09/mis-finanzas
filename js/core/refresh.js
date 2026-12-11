@@ -125,15 +125,6 @@ export function _refreshNucleo(){
   const gastoFijoTotal=_gastosMesHoy.gastoFijoTotal;
   const gastoVariableMes=_gastosMesHoy.gastoVariableTotal;
 
-  // Total intereses generados hoy en cajitas libres (base = saldo propio + encargos en la cajita)
-  const interesesDe=cajitas=>cajitas.reduce((a,c)=>{
-    const k=calcC(c);
-    const tasaCajita=getTasaCuenta(c.cuentaId); // la tasa EA de la cuenta de ahorro a la que pertenece
-    // Incluir saldo de encargos en la base del interés (son intereses a mi favor)
-    const baseInteres=k.val+(k.saldoEncargos||0);
-    return a+(baseInteres>0?baseInteres*(Math.pow(1+tasaCajita/100,1/365)-1):0);
-  },0);
-  const interesesTotalHoy=interesesDe(S.cajitas||[]);
 
   // El patrimonio del hero NO se arma aquí: sale de calcPatrimonioDesglose() (arriba, junto a calcPatrimonioTotal), la misma
   // cuenta que usan el historial, la gráfica de Análisis, la Proyección y Salud. Así el hero no puede desalinearse de ellos

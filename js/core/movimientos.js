@@ -723,9 +723,12 @@ Reversibles.registrar({
   terminar: _terminarMovimientoGenerico,
   aviso: _AVISO_MOVIMIENTO_GENERICO,
 });
+// El gasto se borra desde dos pantallas: el historial de una cuenta (ctx { movimientoId }) y la lista de Gastos (deleteGastoVar en gastos.js, ctx
+// { movimientoId, desdeGastos: true }). Misma protección, simulación y reversión; solo cambian los textos y dónde se repinta cada una.
 Reversibles.registrar({
   tipo: 'gasto',
-  buscar: _ubicarMovimientoGenerico,
+  noEncontrado: 'Este gasto ya se eliminó',
+  buscar: (movimientoId) => (S.gastosVar || []).find(x => x.id === movimientoId) || _ubicarMovimientoGenerico(movimientoId),
   proteccion(g) {
     if (!g) return null;
     if ((g._esCompraTC || g._esPagoTC) && g._tcId) {
@@ -742,7 +745,7 @@ Reversibles.registrar({
       nombre: conFuente.length > 1 ? `${conFuente.length} cuentas` : fuenteLabel(conFuente[0].fuente), monto: g.monto || 0, direccion: 'sube' };
   },
   simular: _simularMovimientoGenerico,
-  confirmacion: _confirmacionMovimientoGenerico,
+  confirmacion: (_g, ctx) => ctx.desdeGastos ? { titulo: 'Eliminar gasto', objeto: 'este gasto' } : _confirmacionMovimientoGenerico(),
   revertir: (g, ctx) => _revertirMovimientoGenerico(ctx, g, async (movimientoId) => { // gasto variable (S.gastosVar)
     if (g._esCompraTC && g._tcId) {
       // Compra de TC: marcar como eliminada en tc.compras (nunca se borra físicamente) y recalcular la deuda — NO usar sumarFuente aquí.
@@ -777,7 +780,7 @@ Reversibles.registrar({
     S.gastosVar = S.gastosVar.filter(x => x.id !== movimientoId);
   }),
   terminar: _terminarMovimientoGenerico,
-  aviso: _AVISO_MOVIMIENTO_GENERICO,
+  aviso: (_g, ctx) => ctx.desdeGastos ? 'Gasto eliminado' : _AVISO_MOVIMIENTO_GENERICO,
 });
 
 Ui.hoja('registrar-movimiento', () => { poblarFuente('mov_fuente'); poblarFuente('mov_destino'); }, { key: 'movimientos-fuentes' });

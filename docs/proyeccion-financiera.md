@@ -82,7 +82,7 @@ Las compras marcadas como «compra grande» (`gv.grande`, ver `docs/gastos.md`) 
 - «Sin datos» solo si no hay **ningún** activo visible ni deuda (la alcancía no cuenta: está oculta). Un patrimonio exactamente 0 con cuentas y deudas es un dato real y sí se proyecta.
 - Fechas del historial leídas con `_fechaSafe` (una «2026-9-26» sin cero no produce `NaN`).
 - **«A este ritmo, tu plata disponible duraría unos N meses»:** solo con tendencia negativa y liquidez neta positiva (`calcLiquidez().neta ÷ |tendencia|`, máximo `UMBRALES.proyeccion.maxMesesRunway`). Es una extrapolación del ritmo del patrimonio, no el runway de gastos de la tarjeta de Salud.
-- **Texto de deuda de tarjeta:** «Deuda TC: $total (propia $x) ya descontada del patrimonio» — el patrimonio resta la deuda TOTAL (incluida la de encargos y préstamos), así que se muestra el total y cuánto es propio.
+- **Texto de deuda de tarjeta:** «Deuda TC total $X: $Y tuya y $Z de encargos y préstamos (ya descontada del patrimonio)» — el patrimonio resta la deuda TOTAL (incluida la de encargos y préstamos, cuya contrapartida está en cuentas o «Me deben»), así que se muestra el total y de quién es cada parte; sin parte ajena, «Deuda TC: $X (ya descontada del patrimonio)».
 
 
 Con menos de un mes un solo movimiento grande domina el promedio y se extrapola como si se repitiera todo el año (una mesada de $80.000 dentro de una ventana de 9 días daba +$267.000 al mes, unos $3,2 millones a 12 meses). Hasta 2026-10-27 el mínimo era 7 días y existía una marca PRELIMINAR (7–29 días) que mostraba la cifra de todos modos; se retiraron las dos (ver `CHANGELOG.md`).

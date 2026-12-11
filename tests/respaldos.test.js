@@ -642,6 +642,65 @@ describe('respaldos — pantalla de Configuración', () => {
     assert.match(q.toasts[q.toasts.length - 1].m, /en curso/); assert.equal(q.borrados.length, 0); assert.equal(q.dialogos.length, 0);
   });
 
+  test('Eliminar varios: casillas, el más reciente nunca se puede marcar, UNA confirmación y borra solo lo marcado', async () => {
+    const filas = [fila('respaldo-2026-11-09'), fila('respaldo-2026-11-08', { fuentes: ['nube'] }), fila('respaldo-2026-11-07', { fuentes: ['equipo'] }), fila('respaldo-2026-11-06')];
+    const p = pantalla({ filas, leerPlano: async () => valido() });
+    p.ctx.S.cuentas = [{ id: 'a', nombre: 'A', tipo: 'banco', saldo: 5 }];
+    p.ctx.renderRespaldos(); await p.ctx.verRespaldos();
+    const lista = () => p.dom.document.getElementById('cfg-respaldos-lista').innerHTML;
+    assert.match(lista(), /data-action="config:activarSeleccionRespaldos"/, 'con 2 o más respaldos aparece «Eliminar varios»');
+    const antes = JSON.stringify(p.ctx.S);
+    p.ctx.activarSeleccionRespaldos();
+    assert.match(lista(), /role="checkbox"/); assert.doesNotMatch(lista(), /config:eliminarRespaldo"/, 'en este modo no hay botones por fila');
+    assert.match(lista(), /Se conserva \(es el más reciente\)/); assert.match(lista(), /Elige qué eliminar/);
+    p.ctx.alternarSeleccionRespaldo('respaldo-2026-11-09');                       // el más reciente: se ignora
+    p.ctx.alternarSeleccionRespaldo('respaldo-2026-11-07'); p.ctx.alternarSeleccionRespaldo('respaldo-2026-11-06');
+    assert.match(lista(), /Eliminar 2 respaldos/);
+    p.ctx.alternarSeleccionRespaldo('respaldo-2026-11-06');                       // se desmarca
+    assert.match(lista(), /Eliminar 1 respaldo</);
+    p.ctx.alternarSeleccionRespaldo('respaldo-2026-11-06'); p.ctx.alternarSeleccionRespaldo('respaldo-2026-11-08');
+    await p.ctx.eliminarRespaldosSeleccionados();
+    assert.equal(p.dialogos.length, 1); assert.match(p.dialogos[0].msg, /Eliminar 3 respaldos/);
+    assert.match(p.dialogos[0].msg, /2 de la nube, 2 de este dispositivo/);
+    assert.deepEqual([...p.borrados].sort(), ['respaldo-2026-11-06', 'respaldo-2026-11-07', 'respaldo-2026-11-08']);
+    assert.ok(p.toasts.some(t => /3 respaldos eliminados/.test(t.m)));
+    assert.doesNotMatch(lista(), /role="checkbox"/, 'vuelve al modo normal');
+    assert.match(lista(), /respaldo-2026-11-09/); assert.doesNotMatch(lista(), /respaldo-2026-11-08/);
+    assert.equal(JSON.stringify(p.ctx.S), antes, 'no toca los datos'); assert.equal(p.pins.length, 0); assert.equal(p.guardados.length, 0);
+  });
+
+  test('Eliminar varios: cancelar el modo, no marcar nada, o decir que no, no borra nada; con una importación en curso se rehúsa', async () => {
+    const filas = [fila('respaldo-2026-11-09'), fila('respaldo-2026-11-08'), fila('respaldo-2026-11-07')];
+    const p = pantalla({ filas, leerPlano: async () => valido() });
+    p.ctx.renderRespaldos(); await p.ctx.verRespaldos();
+    assert.doesNotMatch(p.dom.document.getElementById('cfg-respaldos-lista').innerHTML, /role="checkbox"/);
+    p.ctx.activarSeleccionRespaldos(); await p.ctx.eliminarRespaldosSeleccionados();
+    assert.match(p.toasts[p.toasts.length - 1].m, /Marca al menos un respaldo/); assert.equal(p.dialogos.length, 0);
+    p.ctx.alternarSeleccionRespaldo('respaldo-2026-11-08'); p.ctx.cancelarSeleccionRespaldos();
+    assert.doesNotMatch(p.dom.document.getElementById('cfg-respaldos-lista').innerHTML, /role="checkbox"/);
+    await p.ctx.eliminarRespaldosSeleccionados(); assert.equal(p.borrados.length, 0, 'cancelar olvida lo marcado');
+    p.ctx.activarSeleccionRespaldos(); p.ctx.alternarSeleccionRespaldo('respaldo-2026-11-08');
+    p.ctx.confirmarEliminar = async () => false;
+    await p.ctx.eliminarRespaldosSeleccionados(); assert.equal(p.borrados.length, 0);
+    p.ctx.window._importing = true;
+    await p.ctx.eliminarRespaldosSeleccionados(); assert.match(p.toasts[p.toasts.length - 1].m, /en curso/); assert.equal(p.borrados.length, 0);
+  });
+
+  test('Eliminar varios: si uno falla sigue con los demás y dice cuántos se borraron; marcar todos los previos lo advierte; con un solo respaldo no se ofrece', async () => {
+    const filas = [fila('respaldo-2026-11-09'), fila('respaldo-previo-2026-11-08-100000', { tipo: 'previo' }), fila('respaldo-previo-2026-11-07-100000', { tipo: 'previo' })];
+    const p = pantalla({ filas, leerPlano: async () => valido() });
+    p.ctx.window._firebaseRespaldos.borrar = async f => { p.borrados.push(f.id); return f.id.endsWith('100000') && f.id.includes('11-07') ? { ok: false, nube: 'error', equipo: 'ok', errores: ['nube: unavailable'] } : { ok: true, errores: [] }; };
+    p.ctx.renderRespaldos(); await p.ctx.verRespaldos(); p.ctx.activarSeleccionRespaldos();
+    p.ctx.alternarSeleccionRespaldo('respaldo-previo-2026-11-08-100000'); p.ctx.alternarSeleccionRespaldo('respaldo-previo-2026-11-07-100000');
+    await p.ctx.eliminarRespaldosSeleccionados();
+    assert.match(p.dialogos[0].msg, /todos tus respaldos de seguridad previos/);
+    assert.equal(p.borrados.length, 2, 'intentó los dos aunque uno fallara');
+    assert.match(p.toasts[p.toasts.length - 1].m, /Se eliminaron 1 de 2.*nube: unavailable/);
+    const q = pantalla({ filas: [fila('respaldo-2026-11-09')], leerPlano: async () => valido() });
+    q.ctx.renderRespaldos(); await q.ctx.verRespaldos();
+    assert.doesNotMatch(q.dom.document.getElementById('cfg-respaldos-lista').innerHTML, /activarSeleccionRespaldos/);
+  });
+
   test('«Ver» un respaldo ilegible avisa y no abre nada', async () => {
     const p = pantalla({ filas: [fila('respaldo-2026-11-09')], leerPlano: async () => 'gz1:esto-no-es-json' });
     p.ctx.renderRespaldos(); await p.ctx.verRespaldos();

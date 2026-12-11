@@ -38,7 +38,6 @@ function estadoBase(F) {
     invitacionCuentasOculta: true,
     cajitas: [], personas: [], deudores: [], misDeudas: [],
     mesadas: { papa: { cuotas: {}, pagos: {} }, mama: { cuotas: {}, pagos: {} } },
-    mesadaAnio: Number(F.hoy.slice(0, 4)),
     spotify: { integrantes: [], costo: 0, fuenteId: '', historial: [] },
     gastosFijos: [], bienes: [], pagosGastosFijos: {}, gastosVar: [], encargos: [], movimientos: [], libro: [],
     modulos: { mesada: true, spotify: true },

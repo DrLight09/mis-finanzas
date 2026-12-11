@@ -860,6 +860,59 @@ describe('nu-cdt', () => {
     });
   });
 
+  describe('cerrar un CDT: el valor real que depositó el banco manda (vencido o antes de vencer)', () => {
+    function entornoCierre({ vence, anticipado }) {
+      const app = loadApp(ARCHIVOS, { permissive: true });
+      aplicar(app.S, { movimientos: [], gastosVar: [], encargos: [], historialTasasNu: [],
+        cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 }],
+        cajitas: [{ id: 'a', cuentaId: 'nu', nombre: 'A', saldo: 50000, fecha: app.hoy(),
+          cdts: [{ id: 'd1', monto: 1000000, tasa: 9.25, tasaRetencion: 4, inicio: '2026-01-01', vence }] }] });
+      const campos = domFalso(app), dialogos = [], toasts = [];
+      app.dialogo = async (titulo, texto, boton, peligro) => { dialogos.push({ titulo, texto, boton, peligro }); return app._responde !== false; };
+      app.toast = (msg, t) => toasts.push({ msg, tipo: t }); app.openSheet = () => {}; app.closeSheet = () => {}; app.save = () => {}; app.refresh = () => {};
+      app.abrirCobrarCDT('a', 'd1', false, anticipado);
+      return { app, campos, dialogos, toasts, cajita: () => app.S.cajitas[0] };
+    }
+    const venceFuturo = String(new Date().getFullYear() + 1) + '-06-15';
+    test('antes de vencer: se acredita lo que de verdad depositó el banco (menos que el estimado por penalización), no el rendimiento teórico', async () => {
+      const e = entornoCierre({ vence: venceFuturo, anticipado: true });
+      assert.equal(e.campos.cobrar_intro.textContent.includes('aún no vence'), true);
+      e.campos.cobrar_valor.value = '1.020.000,00';
+      await e.app.confirmarCobrarCDT();
+      assert.equal(Math.round(e.cajita().saldo), 1070000, 'saldo previo 50.000 + 1.020.000 reales');
+      assert.equal((e.cajita().cdts || []).length, 0);
+      assert.match(e.dialogos[0].titulo, /antes de vencer/); assert.match(e.dialogos[0].texto, /menos que el estimado/);
+      assert.equal(e.dialogos[0].peligro, false);
+    });
+    test('antes de vencer puede volver menos que el capital (venta en el mercado): se permite pero se avisa cuánto se pierde', async () => {
+      const e = entornoCierre({ vence: venceFuturo, anticipado: true });
+      e.campos.cobrar_valor.value = '950.000,00';
+      await e.app.confirmarCobrarCDT();
+      assert.match(e.dialogos[0].texto, /perderías \$50\.000/); assert.equal(e.dialogos[0].peligro, true);
+      assert.equal(Math.round(e.cajita().saldo), 1000000);
+      assert.equal((e.cajita().cdts || []).length, 0);
+    });
+    test('antes de vencer, si no confirmas el aviso no se toca nada', async () => {
+      const e = entornoCierre({ vence: venceFuturo, anticipado: true }); e.app._responde = false;
+      e.campos.cobrar_valor.value = '950.000,00';
+      await e.app.confirmarCobrarCDT();
+      assert.equal(Math.round(e.cajita().saldo), 50000); assert.equal(e.cajita().cdts.length, 1);
+    });
+    test('un CDT vencido sigue sin aceptar menos que el capital', async () => {
+      const e = entornoCierre({ vence: '2026-02-01', anticipado: false });
+      e.campos.cobrar_valor.value = '950.000,00';
+      await e.app.confirmarCobrarCDT();
+      assert.equal(e.dialogos.length, 0); assert.equal(e.toasts.at(-1).tipo, 'err');
+      assert.equal(Math.round(e.cajita().saldo), 50000); assert.equal(e.cajita().cdts.length, 1);
+    });
+    test('liberarCDTManual (el botón «Cerrar CDT») abre el flujo con valor real en modo anticipado', async () => {
+      const e = entornoCierre({ vence: venceFuturo, anticipado: false });
+      await e.app.liberarCDTManual('a', 'd1');
+      assert.equal(e.campos.cobrar_intro.textContent.includes('aún no vence'), true);
+      assert.equal(e.cajita().cdts.length, 1, 'abrir el flujo no cierra nada por sí solo');
+    });
+  });
+
   describe('confirmarCrearCDT — RTE', () => {
     function entornoCDT({ tasaRetencion: tasaRetencion, monto = '100.000,00', saldo = 1000000 }) {
       const app = loadApp(ARCHIVOS, { permissive: true });

@@ -747,26 +747,17 @@ export function confirmarCrearCDT(){
   toast(`CDT creado por ${fmt(montoFinal)} al ${String(tasa).replace('.',',')}% EA — se libera el ${vence}`,'ok',4000);
 }
 
+// Cerrar un CDT ANTES de vencer. No hay una regla única: muchos CDT no se pueden cancelar, otros se cancelan pagando una penalización (tasa menor,
+// o sin rendimiento) y otros se venden en el mercado secundario con descuento (incluso por debajo del capital). Por eso, igual que al cobrar uno
+// vencido, la app NO asume el rendimiento teórico: pide lo que de verdad depositó el banco (ver abrirCobrarCDT / confirmarCobrarCDT, modo anticipado).
 export async function liberarCDTManual(cajitaId,cdtId){
-  const c=(S.cajitas||[]).find(x=>x.id===cajitaId);
-  if(!c)return;
-  const cdt=(c.cdts||[]).find(x=>x.id===cdtId);
-  if(!cdt)return;
-  const k=calcCDT(cdt);
-  const ok=await dialogo('Cerrar CDT','Se cierra el CDT y los '+fmt(k.val)+' (capital '+fmt(cdt.monto)+' + '+fmt(k.ganado)+' de intereses netos) se suman al saldo de la cajita "'+c.nombre+'".','Cerrar y acreditar',false);
-  if(!ok)return;
-  materializarIntereses(c);
-  ajustarSaldoCuenta('cajita:'+c.id,(c.saldo||0)+k.val,{tipo:'cdt',desc:'CDT cerrado (capital + intereses)',origen:{modulo:'cuentas',ref:cdtId}});
-  c.fecha=hoy();
-  c.cdts=(c.cdts||[]).filter(x=>x.id!==cdtId);
-  refresh();save();
-  toast(`CDT cerrado — ${fmt(k.val)} acreditados a "${c.nombre}"`,'ok',4000);
+  abrirCobrarCDT(cajitaId,cdtId,false,true);
 }
 
 
-export let _cobrarCajitaId=null, _cobrarCdtId=null;
+export let _cobrarCajitaId=null, _cobrarCdtId=null, _cobrarAnticipado=false;
 
-export function abrirCobrarCDT(cajitaId,cdtId,esVencimientoAuto){
+export function abrirCobrarCDT(cajitaId,cdtId,esVencimientoAuto,anticipado){
   const c=(S.cajitas||[]).find(x=>x.id===cajitaId);
   if(!c)return;
   const cdt=(c.cdts||[]).find(x=>x.id===cdtId);
@@ -774,15 +765,24 @@ export function abrirCobrarCDT(cajitaId,cdtId,esVencimientoAuto){
   const k=calcCDT(cdt);
   _cobrarCajitaId=cajitaId;
   _cobrarCdtId=cdtId;
+  _cobrarAnticipado=anticipado===true;
   document.getElementById('cobrar_estimado').textContent=fmt(k.val);
   document.getElementById('cobrar_detalle_est').textContent=
     'Capital '+fmt(cdt.monto)+' + '+fmt(k.ganado)+' netos (RTE '+fmt(k.retencion)+')';
   // Título y aviso del sheet: si viene del chequeo automático de vencimientos,
   // aclaramos que el CDT ya venció y se necesita el valor real antes de acreditar.
   const tituloEl=document.querySelector('#sheet-cobrar-cdt .sheet-title');
-  if(tituloEl)tituloEl.textContent=esVencimientoAuto
+  if(tituloEl)tituloEl.textContent=_cobrarAnticipado
+    ?'Cerrar CDT antes de vencer'
+    :esVencimientoAuto
     ?'CDT "'+c.nombre+'" venció'
     :'Cobrar CDT vencido';
+  const introEl=document.getElementById('cobrar_intro');
+  if(introEl)introEl.textContent=_cobrarAnticipado
+    ?'Este CDT aún no vence. Muchos bancos no permiten cerrarlo antes, y los que sí suelen pagar menos del estimado (penalización) o incluso menos del capital si lo vendes en el mercado. Pon lo que de verdad te depositó el banco.'
+    :'Pon el valor exacto que Nu te depositó. Así el saldo en la cajita queda idéntico a la app del banco.';
+  const btnEl=document.getElementById('btn-confirmar-cobrar-cdt');
+  if(btnEl)btnEl.textContent=_cobrarAnticipado?'Cerrar y acreditar a cajita':'Cobrar y acreditar a cajita';
   const inp=document.getElementById('cobrar_valor');
   inp.value='';
   document.getElementById('cobrar_diff').textContent='';
@@ -808,18 +808,26 @@ export async function confirmarCobrarCDT(){
   if(!cdt)return;
   const valorReal=parseMoney(document.getElementById('cobrar_valor').value);
   if(!valorReal||valorReal<=0){toast('Pon el valor real que te depositó Nu','err');return;}
-  if(valorReal<cdt.monto){toast('El valor no puede ser menor al capital invertido','err');return;}
-  const ok=await dialogo('Cobrar CDT',
-    fmt(valorReal)+' se acreditarán a la cajita "'+c.nombre+'". Este valor reemplaza el estimado de la app.',
-    'Confirmar cobro',false);
+  const anticipado=_cobrarAnticipado;
+  // Vencido: el capital siempre vuelve completo. Antes de vencer sí puede volver menos (venta en el mercado secundario): se permite, pero avisando.
+  if(!anticipado&&valorReal<cdt.monto){toast('El valor no puede ser menor al capital invertido','err');return;}
+  const estimado=calcCDT(cdt).val;
+  let texto=fmt(valorReal)+' se acreditarán a la cajita "'+c.nombre+'". Este valor reemplaza el estimado de la app.';
+  if(anticipado){
+    const diferencia=valorReal-estimado;
+    texto=fmt(valorReal)+' se acreditarán a la cajita "'+c.nombre+'" y el CDT se cierra antes de vencer.'
+      +(Math.abs(diferencia)>=1?' Es '+fmt(Math.abs(diferencia))+(diferencia<0?' menos':' más')+' que el estimado ('+fmt(estimado)+').':'')
+      +(valorReal<cdt.monto?' Ojo: es menos que el capital que invertiste ('+fmt(cdt.monto)+'): perderías '+fmt(cdt.monto-valorReal)+'.':'');
+  }
+  const ok=await dialogo(anticipado?'Cerrar CDT antes de vencer':'Cobrar CDT',texto,anticipado?'Confirmar cierre':'Confirmar cobro',anticipado&&valorReal<cdt.monto);
   if(!ok)return;
   materializarIntereses(c);
-  ajustarSaldoCuenta('cajita:'+c.id,(c.saldo||0)+valorReal,{tipo:'cdt',desc:'CDT cobrado (valor real de Nu)',origen:{modulo:'cuentas',ref:cdtId}});
+  ajustarSaldoCuenta('cajita:'+c.id,(c.saldo||0)+valorReal,{tipo:'cdt',desc:anticipado?'CDT cerrado antes de vencer (valor real)':'CDT cobrado (valor real de Nu)',origen:{modulo:'cuentas',ref:cdtId}});
   c.fecha=hoy();
   c.cdts=(c.cdts||[]).filter(x=>x.id!==cdtId);
   closeSheet('cobrar-cdt');
   refresh();save();
-  toast('CDT cobrado — '+fmt(valorReal)+' acreditados a "'+c.nombre+'"','ok',4000);
+  toast((anticipado?'CDT cerrado — ':'CDT cobrado — ')+fmt(valorReal)+' acreditados a "'+c.nombre+'"','ok',4000);
   // Si este CDT venía de la cola de vencimientos automáticos, sacarlo y seguir
   // con el siguiente pendiente (si hay más vencidos esperando confirmación).
   if(_colaCDTsVencidos.length&&_colaCDTsVencidos[0].cajitaId===cajitaId&&_colaCDTsVencidos[0].cdtId===cdtId){

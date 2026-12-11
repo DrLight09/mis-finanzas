@@ -13,7 +13,7 @@ Lista solo declaraciones de nivel superior (funciones, y constantes/objetos glob
 | `js/core/bootstrap.js` | módulo ES — importado por `js/main.js` | 0 | 0 |
 | `js/core/busqueda-global.js` | módulo ES — importado por `js/main.js` | 0 | 0 |
 | `js/core/busqueda.js` | módulo ES — importado por `js/core/busqueda-global.js`, `js/main.js` | 5 | 1 |
-| `js/core/calc-helpers.js` | módulo ES — importado por `js/core/busqueda-global.js`, `js/core/cobros.js`, `js/core/eventos-base.js`, `js/core/fuentes-filtro.js`, `js/core/historia.js`, `js/core/huella.js`, `js/core/movimientos.js`, `js/core/nu-calc.js`, `js/core/patrimonio.js`, `js/core/periodo.js`, `js/core/persistencia.js`, `js/core/personas-core.js`, `js/core/refresh.js`, `js/main.js`, `js/modules/actividad-reciente.js`, `js/modules/alcancia.js`, `js/modules/configuracion.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/mesada.js`, `js/modules/personas.js`, `js/modules/plata-comprometida.js`, `js/modules/prestado.js`, `js/modules/spotify.js`, `js/modules/tarjetas-credito.js`, `js/modules/wrapped.js` | 22 | 0 |
+| `js/core/calc-helpers.js` | módulo ES — importado por `js/core/busqueda-global.js`, `js/core/cobros.js`, `js/core/eventos-base.js`, `js/core/fuentes-filtro.js`, `js/core/historia.js`, `js/core/huella.js`, `js/core/movimientos.js`, `js/core/nu-calc.js`, `js/core/patrimonio.js`, `js/core/periodo.js`, `js/core/persistencia.js`, `js/core/personas-core.js`, `js/core/refresh.js`, `js/main.js`, `js/modules/actividad-reciente.js`, `js/modules/alcancia.js`, `js/modules/configuracion.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/mesada.js`, `js/modules/personas.js`, `js/modules/plata-comprometida.js`, `js/modules/prestado.js`, `js/modules/spotify.js`, `js/modules/tarjetas-credito.js`, `js/modules/wrapped.js` | 24 | 0 |
 | `js/core/cierre.js` | lazy — grupo `cierre` | 1 | 0 |
 | `js/core/cobros.js` | módulo ES — importado por `js/main.js`, `js/modules/analisis.js`, `js/modules/inicio.js` | 12 | 1 |
 | `js/core/color-picker.js` | módulo ES — importado por `js/main.js`, `js/modules/cuentas.js`, `js/modules/tarjetas-credito.js` | 1 | 0 |
@@ -81,7 +81,7 @@ Lista solo declaraciones de nivel superior (funciones, y constantes/objetos glob
 | `js/modules/actividad-reciente.js` | lazy — grupo `historial` | 0 | 0 |
 | `js/modules/alcancia.js` | lazy — grupo `alcancia` | 31 | 0 |
 | `js/modules/analisis.js` | lazy — grupo `analisis` | 16 | 0 |
-| `js/modules/configuracion.js` | lazy — grupo `config` | 30 | 1 |
+| `js/modules/configuracion.js` | lazy — grupo `config` | 35 | 1 |
 | `js/modules/cuentas.js` | lazy — grupo `cuentas` | 88 | 3 |
 | `js/modules/encargos.js` | lazy — grupo `encargos` | 91 | 0 |
 | `js/modules/gastos.js` | módulo ES — importado por `js/core/eventos-base.js`, `js/main.js` | 26 | 1 |
@@ -133,7 +133,7 @@ Carga: módulo ES — importado por `js/core/busqueda-global.js`, `js/main.js`
 
 Carga: módulo ES — importado por `js/core/busqueda-global.js`, `js/core/cobros.js`, `js/core/eventos-base.js`, `js/core/fuentes-filtro.js`, `js/core/historia.js`, `js/core/huella.js`, `js/core/movimientos.js`, `js/core/nu-calc.js`, `js/core/patrimonio.js`, `js/core/periodo.js`, `js/core/persistencia.js`, `js/core/personas-core.js`, `js/core/refresh.js`, `js/main.js`, `js/modules/actividad-reciente.js`, `js/modules/alcancia.js`, `js/modules/configuracion.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/mesada.js`, `js/modules/personas.js`, `js/modules/plata-comprometida.js`, `js/modules/prestado.js`, `js/modules/spotify.js`, `js/modules/tarjetas-credito.js`, `js/modules/wrapped.js`
 
-**Funciones:** `_ensureMesadas`, `_getCuotaAnio`, `_mesNombreDeKey`, `_saldoEncargosEnCuenta`, `cuotaMesadaDelAnio`, `Deudas`, `encargoComprometido`, `encargoLibre`, `encargoQuedariaNegativo`, `encargoSaldo`, `encargoSaldosPorCuenta`, `getDeudorSaldo`, `getMesadaData`, `getMiDeudaSaldo`, `getTCById`, `mesadaOrigenDeMovimientoEncargo`, `saldosNegativosEnEstado`, `spotifyPersonaPagadaVigente`, `tcCupoDisponible`, `tcCupoUsadoPct`, `totalMisDeudasPendiente`, `totalPrestadoPendiente`
+**Funciones:** `_ensureMesadas`, `_getCuotaAnio`, `_mesNombreDeKey`, `_saldoEncargosEnCuenta`, `cuotaMesadaDelAnio`, `Deudas`, `encargoComprometido`, `encargoLibre`, `encargoQuedariaNegativo`, `encargoSaldo`, `encargoSaldosPorCuenta`, `getDeudorSaldo`, `getMesadaData`, `getMiDeudaSaldo`, `getTCById`, `mesadaAnioVista`, `mesadaFijarAnioVista`, `mesadaOrigenDeMovimientoEncargo`, `saldosNegativosEnEstado`, `spotifyPersonaPagadaVigente`, `tcCupoDisponible`, `tcCupoUsadoPct`, `totalMisDeudasPendiente`, `totalPrestadoPendiente`
 
 ### `js/core/cierre.js`
 
@@ -587,7 +587,7 @@ Carga: lazy — grupo `analisis`
 
 Carga: lazy — grupo `config`
 
-**Funciones:** `_avisosDelRespaldo`, `_nombreMes`, `_reemplazarDatos`, `_respBotonVer`, `_respDescripcion`, `_respFechaLarga`, `_textoImpacto`, `_validarEstructuraJSON`, `agregarCat`, `borrarTodo`, `cerrarPeriodosAntiguos`, `eliminarCat`, `eliminarRespaldo`, `eliminarWrapped`, `exportarCSV`, `exportarCSVMovimientos`, `exportarJSON`, `importarJSON`, `leerArchivoImport`, `renderCatsConfig`, `renderCierrePeriodos`, `renderErroresRecientes`, `renderIntegridad`, `renderMisWrapped`, `renderRespaldos`, `renderTamanoDatos`, `restaurarRespaldo`, `toggleModulo`, `verContenidoRespaldo`, `verRespaldos`
+**Funciones:** `_avisosDelRespaldo`, `_nombreMes`, `_reemplazarDatos`, `_respBotonVer`, `_respDescripcion`, `_respFechaLarga`, `_respPintarLista`, `_textoImpacto`, `_validarEstructuraJSON`, `activarSeleccionRespaldos`, `agregarCat`, `alternarSeleccionRespaldo`, `borrarTodo`, `cancelarSeleccionRespaldos`, `cerrarPeriodosAntiguos`, `eliminarCat`, `eliminarRespaldo`, `eliminarRespaldosSeleccionados`, `eliminarWrapped`, `exportarCSV`, `exportarCSVMovimientos`, `exportarJSON`, `importarJSON`, `leerArchivoImport`, `renderCatsConfig`, `renderCierrePeriodos`, `renderErroresRecientes`, `renderIntegridad`, `renderMisWrapped`, `renderRespaldos`, `renderTamanoDatos`, `restaurarRespaldo`, `toggleModulo`, `verContenidoRespaldo`, `verRespaldos`
 
 **Globales:** `MOTIVOS_CIERRE`
 
@@ -1079,6 +1079,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_respBotonVer` | `js/modules/configuracion.js` |
 | `_respDescripcion` | `js/modules/configuracion.js` |
 | `_respFechaLarga` | `js/modules/configuracion.js` |
+| `_respPintarLista` | `js/modules/configuracion.js` |
 | `_restaurarPersona` | `js/modules/personas.js` |
 | `_revertirDestinoAbono` | `js/modules/prestado.js` |
 | `_revertirDestinosAbono` | `js/modules/prestado.js` |
@@ -1341,6 +1342,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `abrirUsarParteSheet` | `js/modules/encargos.js` |
 | `aCSV` | `js/core/exportar-csv.js` |
 | `activarNotificaciones` | `js/core/notificaciones-push.js` |
+| `activarSeleccionRespaldos` | `js/modules/configuracion.js` |
 | `actualizarAgregarDineroMenuPreview` | `js/modules/cuentas.js` |
 | `actualizarAgregarDineroMenuSaldo` | `js/modules/cuentas.js` |
 | `actualizarBotonesNu` | `js/modules/nu.js` |
@@ -1382,6 +1384,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `almacenMemoria` | `js/core/respaldos.js` |
 | `alternarAhorroNuevaCuenta` | `js/modules/cuentas.js` |
 | `alternarOrdenCuentas` | `js/modules/cuentas.js` |
+| `alternarSeleccionRespaldo` | `js/modules/configuracion.js` |
 | `anotar` | `js/core/diagnostico-foco.js` |
 | `apagarBoton` | `js/core/utilidades-ui.js` |
 | `aplicarMigraciones` | `js/core/persistencia.js` |
@@ -1428,6 +1431,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `cambiarAnio` | `js/modules/mesada.js` |
 | `cambiarTabPrestamos` | `js/modules/prestado.js` |
 | `CAMPOS_DINERO` | `js/core/validar-estado.js` |
+| `cancelarSeleccionRespaldos` | `js/modules/configuracion.js` |
 | `CATS_FIJO_DEFAULT` | `js/core/estado.js` |
 | `CATS_VAR_DEFAULT` | `js/core/estado.js` |
 | `cdtVencido` | `js/core/nu-calc.js` |
@@ -1569,6 +1573,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `eliminarPagoTC` | `js/modules/tarjetas-credito.js` |
 | `eliminarParte` | `js/modules/encargos.js` |
 | `eliminarRespaldo` | `js/modules/configuracion.js` |
+| `eliminarRespaldosSeleccionados` | `js/modules/configuracion.js` |
 | `eliminarTC` | `js/modules/tarjetas-credito.js` |
 | `eliminarWrapped` | `js/modules/configuracion.js` |
 | `emptyInline` | `js/core/utilidades-ui.js` |
@@ -1725,6 +1730,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `MESADA_PADRES` | `js/modules/mesada.js` |
 | `mesadaAbonarPendiente` | `js/modules/mesada.js` |
 | `mesadaAbonosDe` | `js/modules/mesada.js` |
+| `mesadaAnioVista` | `js/core/calc-helpers.js` |
 | `mesadaAvisoMesPago` | `js/modules/mesada.js` |
 | `mesadaBorrarPago` | `js/modules/mesada.js` |
 | `mesadaCuentasDeEncargo` | `js/modules/mesada.js` |
@@ -1733,6 +1739,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `mesadaDisponibleEncargo` | `js/modules/mesada.js` |
 | `mesadaEncargosDelParent` | `js/modules/mesada.js` |
 | `mesadaEstadoMes` | `js/modules/mesada.js` |
+| `mesadaFijarAnioVista` | `js/core/calc-helpers.js` |
 | `mesadaFuentesDe` | `js/modules/mesada.js` |
 | `mesadaMarcarPendiente` | `js/modules/mesada.js` |
 | `mesadaMesVencido` | `js/modules/mesada.js` |

@@ -28,9 +28,16 @@ import { exponerGlobales, exponerVariables } from './puente.js';
 import { MC, S } from './estado.js';
 import { _fechaSafe } from './dialogos.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _saldoEncargosEnCuenta, _ensureMesadas, getMesadaData, cuotaMesadaDelAnio, _getCuotaAnio, _mesNombreDeKey, mesadaOrigenDeMovimientoEncargo, getTCById, tcCupoUsadoPct, tcCupoDisponible, getDeudorSaldo, getMiDeudaSaldo, totalPrestadoPendiente, totalMisDeudasPendiente, encargoSaldo, encargoComprometido, encargoLibre, encargoSaldosPorCuenta, encargoQuedariaNegativo, saldosNegativosEnEstado, spotifyPersonaPagadaVigente });
+exponerGlobales({ mesadaAnioVista, mesadaFijarAnioVista, _saldoEncargosEnCuenta, _ensureMesadas, getMesadaData, cuotaMesadaDelAnio, _getCuotaAnio, _mesNombreDeKey, mesadaOrigenDeMovimientoEncargo, getTCById, tcCupoUsadoPct, tcCupoDisponible, getDeudorSaldo, getMiDeudaSaldo, totalPrestadoPendiente, totalMisDeudasPendiente, encargoSaldo, encargoComprometido, encargoLibre, encargoSaldosPorCuenta, encargoQuedariaNegativo, saldosNegativosEnEstado, spotifyPersonaPagadaVigente });
 
 /* ---- Mesada (antes en mesada.js) ---- */
+
+// Año de Mesada que se está viendo (flechas ← →, tira de años del PC). Es lo que muestra la pantalla, NO un dato: vive solo en esta pestaña y
+// arranca en el año actual. Antes se guardaba como `S.mesadaAnio`, y por eso mirar otro año ensuciaba el estado (un guardado y, con dos dispositivos,
+// un posible «Se combinaron tus cambios») y el año que veías en el PC aparecía también en el celular.
+let _anioVistaMesada = null;
+export function mesadaAnioVista(){ return _anioVistaMesada || new Date().getFullYear(); }
+export function mesadaFijarAnioVista(anio){ _anioVistaMesada = anio; }
 export function _ensureMesadas(){
   if(!S.mesadas)S.mesadas={papa:{cuotas:{},pagos:{}},mama:{cuotas:{},pagos:{}}};
   ['papa','mama'].forEach(p=>{

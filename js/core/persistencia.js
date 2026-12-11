@@ -10,7 +10,7 @@ import { Personas } from './personas-core.js';
 import { Invariantes } from './invariantes.js';
 import { recalcularMontoBaseHistorial, snapshotPatrimonio } from './patrimonio.js';
 import { toast } from './dialogos.js';
-import { _ensureMesadas, _getCuotaAnio } from './calc-helpers.js';
+import { _ensureMesadas, _getCuotaAnio, mesadaAnioVista } from './calc-helpers.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ setMoneyInput, claseEfectivaMovimiento, movimientosSinClase, aplicarMigraciones, _ensureSpotify, registrarSonda, conEstadoAislado, hidratarEstado, load, parseMoney, parsePct, save });
 
@@ -146,6 +146,7 @@ export function load(){
   if(!S.catsVar)S.catsVar=[];
   if(!S.catsFijo)S.catsFijo=[];
   if(!S.patrimonioHistorial)S.patrimonioHistorial=[];
+  delete S.mesadaAnio; // el año que se ve en Mesada ya no es un dato guardado (ver mesadaAnioVista en calc-helpers.js); se limpia el que traían los respaldos viejos
   if(!S.patrimonioCierres||typeof S.patrimonioCierres!=='object')S.patrimonioCierres={};
   if(!S.personas)S.personas=[];
   if(!S.ingresosFijos)S.ingresosFijos=[];
@@ -163,8 +164,8 @@ export function load(){
   if(S.gastosFijos){S.gastosFijos=S.gastosFijos.filter(x=>!(x.id==='gf1'&&x.nombre==='Spotify Premium'&&(x.monto||0)===0));}
   if(!S.pagosGastosFijos)S.pagosGastosFijos={};
   if(typeof _getCuotaAnio==='function'){
-    if(document.getElementById('mesadaMontoPapa'))document.getElementById('mesadaMontoPapa').value=fmtInput(_getCuotaAnio('papa',S.mesadaAnio||new Date().getFullYear()));
-    if(document.getElementById('mesadaMontoMama'))document.getElementById('mesadaMontoMama').value=fmtInput(_getCuotaAnio('mama',S.mesadaAnio||new Date().getFullYear()));
+    if(document.getElementById('mesadaMontoPapa'))document.getElementById('mesadaMontoPapa').value=fmtInput(_getCuotaAnio('papa',mesadaAnioVista()));
+    if(document.getElementById('mesadaMontoMama'))document.getElementById('mesadaMontoMama').value=fmtInput(_getCuotaAnio('mama',mesadaAnioVista()));
   }
   document.getElementById('spotifyCosto').value=fmtInput(S.spotify.costo);
   document.getElementById('gv_fecha').value=hoy();

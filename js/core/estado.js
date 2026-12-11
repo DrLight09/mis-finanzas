@@ -58,7 +58,7 @@ export let S={
   invitacionCuentasOculta:false, // la persona cerró (×) el aviso de Inicio «Agrega tu primera cuenta»; no vuelve a salir
   cajitas:[], // cajitas de las cuentas de ahorro: {id, cuentaId, nombre, saldo, fecha, cdts}; la tasa EA es de la CUENTA (cuenta.tasaEA)
   personas:[],
-  deudores:[],misDeudas:[],mesadas:{papa:{cuotas:{},pagos:{}},mama:{cuotas:{},pagos:{}}},mesadaAnio:new Date().getFullYear(),
+  deudores:[],misDeudas:[],mesadas:{papa:{cuotas:{},pagos:{}},mama:{cuotas:{},pagos:{}}},
   spotify:{integrantes:[],costo:0,fuenteId:'',historial:[]}, // todo el estado de Spotify en una llave (migración v9); ver _ensureSpotify()
   gastosFijos:[],
   bienes:[], // activos NO líquidos (una moto, un computador): {id,nombre,valor,fecha,depreciacionAnual?,origenGastoId?}; ver calcBienes()

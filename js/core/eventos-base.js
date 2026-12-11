@@ -10,7 +10,7 @@ import { _closeDialog } from './dialogos.js';
 import { abrirNuevoGastoFijo, abrirNuevoGastoVar, switchGastoTab } from '../modules/gastos.js';
 import { S } from './estado.js';
 import { parseMoney } from './persistencia.js';
-import { _getCuotaAnio } from './calc-helpers.js';
+import { _getCuotaAnio, mesadaAnioVista } from './calc-helpers.js';
 import { debounceSave } from './utilidades-ui.js';
 import { Ui } from './ui.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
@@ -214,7 +214,7 @@ export function _bindInputsAS(){
         S.spotify.costo = parseMoney(el.value) || 0;
       } else if (bind.startsWith('cuota:')) {
         const parent = bind.split(':')[1];
-        const anio = S.mesadaAnio || new Date().getFullYear();
+        const anio = mesadaAnioVista();
         const v = el.value.trim() ? parseMoney(el.value) : 0;
         if (v && v !== _getCuotaAnio(parent, anio)) S.mesadas[parent].cuotas[String(anio)] = v;
       }

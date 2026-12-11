@@ -2432,6 +2432,12 @@ button.inicio-pilar-accion{cursor:pointer;}
 .cfg-resp-btn{flex:none;width:auto;white-space:nowrap;padding:7px 14px;font-size:12px;border-color:var(--accent);color:var(--accent);} /* .btn trae width:100%: sin width:auto el botón se comía toda la fila y apretaba el texto */
 .cfg-resp-btn:active{background:rgba(200,240,96,.08);}
 .cfg-resp-ver{width:100%;padding:9px;font-size:12px;}
+.configuracion-respaldo-casilla{flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid var(--border2,var(--border));background:transparent;padding:0;cursor:pointer;position:relative;}
+.configuracion-respaldo-casilla.on{background:var(--accent);border-color:var(--accent);}
+.configuracion-respaldo-casilla.on::after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg);}
+.configuracion-respaldo-casilla:disabled{opacity:.35;cursor:default;}
+.configuracion-respaldo-acciones{display:grid;gap:6px;}
+.configuracion-respaldo-acciones .cfg-resp-ver:disabled{opacity:.5;}
 /* Configuración: «Mis Wrapped» (renderMisWrapped en configuracion.js) */
 .cfg-wrapped-lista{padding:4px 15px;margin-bottom:12px;}
 .cfg-wrapped-fila{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--border);}

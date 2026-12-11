@@ -52,7 +52,7 @@ import { showScreen } from '../core/navegacion.js';
 import { Ui } from '../core/ui.js';
 import { erroresATexto, limpiarErrores, listarErrores } from '../core/registro-errores.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _avisosDelRespaldo, _textoImpacto, verContenidoRespaldo, eliminarRespaldo, renderCatsConfig, renderMisWrapped, eliminarWrapped, renderTamanoDatos, renderIntegridad, renderErroresRecientes, renderCierrePeriodos, cerrarPeriodosAntiguos, agregarCat, eliminarCat, exportarJSON, importarJSON, _validarEstructuraJSON, _reemplazarDatos, leerArchivoImport, _respFechaLarga, _respDescripcion, renderRespaldos, _respBotonVer, verRespaldos, restaurarRespaldo, exportarCSV, exportarCSVMovimientos, toggleModulo, borrarTodo });
+exponerGlobales({ _respPintarLista, activarSeleccionRespaldos, cancelarSeleccionRespaldos, alternarSeleccionRespaldo, eliminarRespaldosSeleccionados, _avisosDelRespaldo, _textoImpacto, verContenidoRespaldo, eliminarRespaldo, renderCatsConfig, renderMisWrapped, eliminarWrapped, renderTamanoDatos, renderIntegridad, renderErroresRecientes, renderCierrePeriodos, cerrarPeriodosAntiguos, agregarCat, eliminarCat, exportarJSON, importarJSON, _validarEstructuraJSON, _reemplazarDatos, leerArchivoImport, _respFechaLarga, _respDescripcion, renderRespaldos, _respBotonVer, verRespaldos, restaurarRespaldo, exportarCSV, exportarCSVMovimientos, toggleModulo, borrarTodo });
 
 /* ---- CATEGORÍAS PERSONALIZADAS ---- */
 // Migrado a html`` (js/core/html-tag.js, ver auditoria-tecnica.md "Auditoría
@@ -567,18 +567,79 @@ export async function verRespaldos(){
   contenedor.innerHTML=html`<div class="cfg-resp-estado">Cargando respaldos…</div>`;
   let r;
   try{r=await api.listar();}catch(e){r={filas:[],errorNube:String((e&&e.message)||e)};}
-  _respaldosFilas=r.filas;
-  if(!r.filas.length){
-    contenedor.innerHTML=html`<div class="cfg-resp-estado">${r.errorNube?'No se pudo leer la lista de la nube ('+r.errorNube+') y en este dispositivo todavía no hay copias.':'Aún no hay respaldos. El primero se crea la próxima vez que se guarde algo en un día nuevo.'}</div>`;
+  _respaldosFilas=r.filas; _respErrorNube=r.errorNube||'';
+  _respModoSeleccion=false; _respSeleccion=new Set();
+  _respPintarLista();
+}
+// Pinta la lista según el modo: normal (Ver / Restaurar / Eliminar por fila) o «Eliminar varios» (casillas + acciones abajo).
+let _respErrorNube='', _respSeleccion=new Set();
+export let _respModoSeleccion=false;
+export function _respPintarLista(){
+  const contenedor=document.getElementById('cfg-respaldos-lista');
+  if(!contenedor)return;
+  const filas=_respaldosFilas;
+  if(!filas.length){
+    contenedor.innerHTML=html`<div class="cfg-resp-estado">${_respErrorNube?'No se pudo leer la lista de la nube ('+_respErrorNube+') y en este dispositivo todavía no hay copias.':'Aún no hay respaldos. El primero se crea la próxima vez que se guarden tus datos.'}</div>`;
     return;
   }
-  contenedor.innerHTML=html`${r.errorNube?html`<div class="cfg-resp-estado cfg-resp-aviso">No se pudo leer la lista de la nube (${r.errorNube}); se muestran solo las copias de este dispositivo.</div>`:''}
-    <div class="cfg-resp-lista">${r.filas.map(f=>html`<div class="cfg-resp-fila">
+  const aviso=_respErrorNube?html`<div class="cfg-resp-estado cfg-resp-aviso">No se pudo leer la lista de la nube (${_respErrorNube}); se muestran solo las copias de este dispositivo.</div>`:'';
+  if(!_respModoSeleccion){
+    contenedor.innerHTML=html`${aviso}
+    <div class="cfg-resp-lista">${filas.map(f=>html`<div class="cfg-resp-fila">
       <div class="cfg-resp-info"><div class="cfg-resp-fecha">${_respFechaLarga(f)}</div><div class="cfg-resp-meta">${_respDescripcion(f)}</div></div>
       <button type="button" class="btn cfg-resp-btn" ${raw(Events.attr('config:verContenidoRespaldo',f.id))}>Ver</button>
       <button type="button" class="btn cfg-resp-btn" ${raw(Events.attr('config:restaurarRespaldo',f.id))}>Restaurar</button>
       <button type="button" class="btn cfg-resp-btn" ${raw(Events.attr('config:eliminarRespaldo',f.id))}>Eliminar</button>
-    </div>`)}</div>`;
+    </div>`)}</div>${filas.length>1?html`<button type="button" class="btn cfg-resp-ver" ${raw(Events.attr('config:activarSeleccionRespaldos'))}>Eliminar varios</button>`:''}`;
+    return;
+  }
+  const masReciente=filas[0].id; // la lista viene de más nueva a más vieja: la primera nunca se borra desde aquí
+  const n=_respSeleccion.size;
+  contenedor.innerHTML=html`${aviso}<div class="cfg-resp-estado">Marca los respaldos que quieres eliminar. El más reciente se conserva siempre.</div>
+    <div class="cfg-resp-lista">${filas.map(f=>{
+      const conservado=f.id===masReciente, marcado=_respSeleccion.has(f.id);
+      return html`<div class="cfg-resp-fila">
+        <button type="button" role="checkbox" aria-checked="${marcado?'true':'false'}" aria-label="Seleccionar el respaldo del ${_respFechaLarga(f)}" class="configuracion-respaldo-casilla${marcado?' on':''}"${conservado?raw(' disabled'):''} ${raw(Events.attr('config:alternarSeleccionRespaldo',f.id))}></button>
+        <div class="cfg-resp-info"><div class="cfg-resp-fecha">${_respFechaLarga(f)}</div><div class="cfg-resp-meta">${conservado?'Se conserva (es el más reciente) · ':''}${_respDescripcion(f)}</div></div>
+      </div>`;
+    })}</div>
+    <div class="configuracion-respaldo-acciones">
+      <button type="button" class="btn cfg-resp-ver" id="cfg-resp-borrar-sel"${n?'':raw(' disabled')} ${raw(Events.attr('config:eliminarRespaldosSeleccionados'))}>${n?'Eliminar '+n+(n===1?' respaldo':' respaldos'):'Elige qué eliminar'}</button>
+      <button type="button" class="btn cfg-resp-ver" ${raw(Events.attr('config:cancelarSeleccionRespaldos'))}>Cancelar</button>
+    </div>`;
+}
+export function activarSeleccionRespaldos(){ _respModoSeleccion=true; _respSeleccion=new Set(); _respPintarLista(); }
+export function cancelarSeleccionRespaldos(){ _respModoSeleccion=false; _respSeleccion=new Set(); _respPintarLista(); }
+export function alternarSeleccionRespaldo(id){
+  if(!_respModoSeleccion||!_respaldosFilas.length||id===_respaldosFilas[0].id||!_respaldosFilas.some(f=>f.id===id))return;
+  if(_respSeleccion.has(id))_respSeleccion.delete(id); else _respSeleccion.add(id);
+  _respPintarLista();
+}
+// «Eliminar varios»: borra de una vez los respaldos marcados (nube, equipo o ambos, cada uno donde esté), con UNA confirmación. Nunca borra el más reciente. Es real y sin
+// deshacer. Si lo marcado incluye todos los respaldos «previos» (los que se crean justo antes de importar o restaurar) se advierte. Un fallo en uno no frena a los demás:
+// al final se dice cuántos se borraron y cuántos no.
+export async function eliminarRespaldosSeleccionados(){
+  const api=window._firebaseRespaldos;
+  if(!api||typeof api.borrar!=='function'){toast('No se pudo acceder a los respaldos. Vuelve a abrir la lista.','err');return;}
+  if(window._importing){toast('Hay una importación o restauración en curso: espera a que termine para eliminar respaldos.','err');return;}
+  const masReciente=_respaldosFilas.length?_respaldosFilas[0].id:null;
+  const filas=_respaldosFilas.filter(f=>_respSeleccion.has(f.id)&&f.id!==masReciente);
+  if(!filas.length){toast('Marca al menos un respaldo para eliminar.','err');return;}
+  const enNube=filas.filter(f=>(f.fuentes||[]).includes('nube')).length, enEquipo=filas.filter(f=>(f.fuentes||[]).includes('equipo')).length;
+  const previosTotales=_respaldosFilas.filter(f=>f.tipo==='previo').length;
+  const previosBorrados=filas.filter(f=>f.tipo==='previo').length;
+  const detalle='Se borran '+filas.length+(filas.length===1?' respaldo':' respaldos')+' ('+enNube+' de la nube, '+enEquipo+' de este dispositivo). Tus datos actuales no cambian.'
+    +(previosTotales>0&&previosBorrados===previosTotales?' Entre ellos están todos tus respaldos de seguridad previos (los que se crean antes de importar o restaurar): sin ellos, un error al importar no se podría deshacer.':'');
+  const ok=await confirmarEliminar({titulo:'Eliminar respaldos',objeto:filas.length+(filas.length===1?' respaldo':' respaldos'),detalle,etiqueta:'Eliminar'});
+  if(!ok)return;
+  let borrados=0; const fallos=[];
+  for(const fila of filas){
+    try{ const r=await api.borrar(fila); if(r&&r.ok)borrados++; else fallos.push(...((r&&r.errores)||['desconocido'])); }
+    catch(e){ fallos.push(String((e&&e.message)||e)); }
+  }
+  _respaldosVisibles=false; await verRespaldos(); // vuelve a leer y pintar la lista, ya fuera del modo de selección
+  if(!fallos.length)toast(borrados+(borrados===1?' respaldo eliminado':' respaldos eliminados'),'ok');
+  else toast('Se eliminaron '+borrados+' de '+filas.length+'. No se pudo con el resto ('+fallos.slice(0,2).join('; ')+'). Inténtalo de nuevo más tarde.','err',6000);
 }
 // «Eliminar»: borra UN respaldo (de la nube, del equipo o de ambos). Es un borrado real, sin deshacer: la confirmación es la defensa. Si es el único
 // respaldo «previo» (el que se crea justo antes de importar o restaurar) se advierte, porque sin él un error al importar no se podría deshacer.
@@ -734,6 +795,10 @@ Events.registerAll('config', {
   restaurarRespaldo: (id) => restaurarRespaldo(id),
   verContenidoRespaldo: (id) => verContenidoRespaldo(id),
   eliminarRespaldo: (id) => eliminarRespaldo(id),
+  activarSeleccionRespaldos: activarSeleccionRespaldos,
+  cancelarSeleccionRespaldos: cancelarSeleccionRespaldos,
+  alternarSeleccionRespaldo: (id) => alternarSeleccionRespaldo(id),
+  eliminarRespaldosSeleccionados: eliminarRespaldosSeleccionados,
 });
 
 /* ---- WIRING de controles que no son clicks simples (change/keydown/inputs de archivo) ---- */

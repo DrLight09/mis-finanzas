@@ -36,6 +36,13 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-10 · CDT cerrado antes de vencer, año de Mesada fuera de los datos y «Eliminar varios» respaldos
+
+Probado: suite completa (1 530 pruebas), `lint` y `tsc` limpios; cada cambio fallaría si se quita su pieza clave (comprobado rompiendo a propósito la protección del respaldo más reciente). NO probado en pantalla ni en celular.
+- **CDT antes de vencer (`nu.js`, `index.html`):** «Cerrar CDT» ya no acredita el rendimiento teórico (`calcCDT`) con un diálogo. Abre el mismo sheet que «Cobrar CDT vencido», en modo anticipado: pide el valor real que depositó el banco (muchos CDT no se pueden cerrar antes; los que sí, pagan menos por penalización, o menos que el capital si se venden en el mercado). Antes de vencer SÍ se acepta un valor menor al capital, con un aviso rojo de cuánto se pierde; ya vencido sigue sin aceptarse. La confirmación dice cuánto difiere del estimado. Pruebas en `tests/cuentas.test.js` (5).
+- **Año visible de Mesada (`calc-helpers.js`, `mesada.js`, `eventos-base.js`, `persistencia.js`, `estado.js`, `cierre.js`):** `S.mesadaAnio` era estado de pantalla guardado como dato: mirar otro año dejaba el estado «sucio» (un guardado de más, y con dos dispositivos un posible «Se combinaron tus cambios») y el año del PC aparecía también en el celular. Ahora es `mesadaAnioVista()` / `mesadaFijarAnioVista()`, solo en la pestaña (arranca en el año actual). Los respaldos y documentos viejos que traen la llave se limpian al cargar; `cierre.js` la clasifica como `meta` obsoleta. Se descartó mover el año a `S.mesadas.anio`: seguiría sincronizándose.
+- **«Eliminar varios» respaldos (`configuracion.js`, `styles.css`):** en la lista de respaldos, con 2 o más, el botón «Eliminar varios» pasa a casillas; el más reciente no se puede marcar (se conserva siempre); una sola confirmación que dice cuántos son y de dónde; borra uno por uno y, si alguno falla, sigue con los demás y dice cuántos se borraron; advierte si lo marcado son todos los respaldos «previos» (los de antes de importar o restaurar). Rehúsa mientras hay una importación o restauración. Pruebas en `tests/respaldos.test.js` (3).
+
 ## 2026-12-09 · Textos de Inicio: tendencia en construcción y deuda de tarjeta; revisión de plurales y del puntaje de Salud
 
 Probado: suite completa, `lint` y `tsc` limpios; 2 pruebas nuevas en `tests/finanzas.test.js`. NO probado en pantalla.

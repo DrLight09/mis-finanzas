@@ -87,7 +87,7 @@ S.mesadas = {
   mama: { cuotas: {...}, pagos: {...} }
 }
 
-S.mesadaAnio  // año que se está viendo actualmente en la pantalla (nav ← →)
+mesadaAnioVista()  // año que se está viendo en la pantalla (nav ← →): NO está en S, vive solo en la pestaña (core/calc-helpers.js); mesadaFijarAnioVista(a) lo cambia
 ```
 
 **`origenEncargo`:** `movimientoId` es la salida que se creó en el encargo al pagar; borrar el pago (o el abono) la quita de ahí.

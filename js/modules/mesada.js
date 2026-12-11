@@ -38,7 +38,7 @@
 
 import { exponerGlobales, exponerVariables } from '../core/puente.js';
 import { Libro, fuenteBadgeClass, fuenteLabel, getSaldoFuente, opcionesCuenta } from '../core/cuentas-fuentes.js';
-import { _ensureMesadas, _getCuotaAnio, _mesNombreDeKey, encargoSaldo, getMesadaData } from '../core/calc-helpers.js';
+import { _ensureMesadas, _getCuotaAnio, _mesNombreDeKey, encargoSaldo, getMesadaData, mesadaAnioVista, mesadaFijarAnioVista } from '../core/calc-helpers.js';
 import { MC, S, escHtml, fmt, fmtInput, hoy, uid } from '../core/estado.js';
 import { Personas } from '../core/personas-core.js';
 import { entrarEnCuenta, sacarDeCuenta } from '../core/cuenta-efectos.js';
@@ -523,7 +523,7 @@ export const _msPickers = {
 
 export function renderMesada() {
   _ensureMesadas();
-  const a = S.mesadaAnio || new Date().getFullYear();
+  const a = mesadaAnioVista();
   const hoyAnio = new Date().getFullYear();
   _msEl('anioLabel').textContent = a;
   // Tira de años (solo se ve en PC): los 5 años que permite cambiarAnio, el actual resaltado.
@@ -595,9 +595,9 @@ export function clickMesDot(parent, key, nombre) {
 
 export function cambiarAnio(d) {
   const hoyAnio = new Date().getFullYear();
-  const nuevo = (S.mesadaAnio || hoyAnio) + d;
+  const nuevo = mesadaAnioVista() + d;
   if (nuevo < hoyAnio - 2 || nuevo > hoyAnio + 2) return;
-  save(); S.mesadaAnio = nuevo; renderMesada();
+  save(); mesadaFijarAnioVista(nuevo); renderMesada();
 }
 
 /* ── Sheet "Registrar pago" ─────────────────────────────────── */
@@ -934,7 +934,7 @@ export function _msCablear() {
   [
     ['btn-anio-prev',             'click',  () => cambiarAnio(-1)],
     ['btn-anio-next',             'click',  () => cambiarAnio(1)],
-    ['anio-tira',                 'click',  e => { const b = e.target.closest('[data-anio]'); if (b) cambiarAnio(parseInt(b.dataset.anio, 10) - (S.mesadaAnio || new Date().getFullYear())); }],
+    ['anio-tira',                 'click',  e => { const b = e.target.closest('[data-anio]'); if (b) cambiarAnio(parseInt(b.dataset.anio, 10) - (mesadaAnioVista())); }],
     ['btn-confirmar-mesada',      'click',  confirmarMesadaPago],
     ['btn-confirmar-mesada-pend', 'click',  confirmarPendienteMesada],
     ['mesadaPagoMonto',                   'input',  actualizarMesadaPagoPreview],

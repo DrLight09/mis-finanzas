@@ -114,7 +114,8 @@ describe('mesada-reglas', () => {
   });
 
   test('registrar — "quedó debiendo" usa la cuota del AÑO del mes, no la del año visible', () => {
-    const ctx = fresh({ extra: { mesadaAnio: 2030 } });
+    const ctx = fresh();
+    ctx.mesadaFijarAnioVista(2030);
     ctx._ensureMesadas();
     ctx.S.mesadas.papa.cuotas = { '2025': 90000, '2026': 100000 };
     const r = pago(ctx, { key: '2025-3', monto: 60000, quedaDebiendo: true });
@@ -523,10 +524,22 @@ describe('mesada-ui', () => {
     assert.equal(ctx.S.cuentas[1].saldo, 20000);
   });
 
+  test('el año que se mira en Mesada no es un dato: cambiarlo no toca S (nada que guardar ni sincronizar)', () => {
+    const { ctx } = ui();
+    const antes = JSON.stringify(ctx.S);
+    const hoyAnio = new Date().getFullYear();
+    ctx.cambiarAnio(1);
+    assert.equal(ctx.mesadaAnioVista(), hoyAnio + 1);
+    assert.equal(JSON.stringify(ctx.S), antes, 'el estado quedó idéntico');
+    assert.ok(!('mesadaAnio' in ctx.S));
+    ctx.cambiarAnio(-5); // fuera de rango (±2 años): no cambia
+    assert.equal(ctx.mesadaAnioVista(), hoyAnio + 1);
+  });
+
   test('UI — pantalla principal: pinta la grilla, el resumen y el banner de pendiente', () => {
     const { ctx, d } = ui();
     ctx.mesadaRegistrarPago({ parent: 'papa', key: '2026-0', monto: 60000, fecha: '2026-01-05', destino: '', quedaDebiendo: true });
-    ctx.S.mesadaAnio = 2026;
+    ctx.mesadaFijarAnioVista(2026);
     ctx.renderMesada();
     assert.match(d.el('mesadaGridPapa').innerHTML, /mes-dot on mes-dot-pend/);
     assert.match(d.el('ms-pendiente-texto').textContent, /Papá te debe/); // el texto va en su propio elemento; la etiqueta «Pendiente» es fija en el HTML

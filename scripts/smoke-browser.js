@@ -417,8 +417,8 @@ const esperar = ms => new Promise(r => setTimeout(r, ms));
     c5(ev(`document.querySelectorAll('#anio-tira .anio-tira-boton').length`) === 5, 'Mesada PC: la tira debe tener 5 años');
     const anioHoy = ev(`new Date().getFullYear()`);
     ev(`document.querySelector('#anio-tira [data-anio="${anioHoy + 1}"]').click()`);
-    c5(ev('S.mesadaAnio') === anioHoy + 1 && ev(`document.querySelector('#anio-tira .on').textContent`) === String(anioHoy + 1), 'Mesada PC: tocar un año de la tira debe cambiarlo');
-    ev(`S.mesadaAnio=${anioHoy}; showScreen('gastos')`);
+    c5(ev('mesadaAnioVista()') === anioHoy + 1 && ev(`document.querySelector('#anio-tira .on').textContent`) === String(anioHoy + 1), 'Mesada PC: tocar un año de la tira debe cambiarlo');
+    ev(`mesadaFijarAnioVista(${anioHoy}); showScreen('gastos')`);
     c5(ev(`!!document.querySelector('.gastos-filtros #btn-gasto-var-arriba')`), 'Gastos PC: «Registrar gasto» debe estar junto al filtro de meses');
     // Sin cuentas con saldo el formulario no se abre y avisa con un toast; con saldo abre la hoja: en los dos casos el botón responde.
     ev(`document.getElementById('btn-gasto-var-arriba').click()`);

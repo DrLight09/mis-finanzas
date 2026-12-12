@@ -23,6 +23,7 @@
     "arrastre": "node scripts/pruebas-arrastre.js",
     "integridad": "node scripts/pruebas-integridad.js",
     "foco": "node scripts/pruebas-foco.js",
+    "arranque": "node scripts/pruebas-arranque.js",
     "nube": "node scripts/pruebas-nube.js",
     "reversibles": "node scripts/pruebas-reversibles.js"
   },

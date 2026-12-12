@@ -75,6 +75,9 @@ jobs:
       - name: Foco e inerte de las hojas (navegador real)
         run: npm run foco
 
+      - name: Arranque con la copia local (navegador real)
+        run: npm run arranque
+
       - name: Contrato de eliminar de Reversibles (navegador real)
         run: npm run reversibles
 

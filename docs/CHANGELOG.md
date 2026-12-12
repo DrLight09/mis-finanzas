@@ -36,6 +36,15 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-11 · Arranque: Inicio se pinta con la copia local mientras el servidor confirma
+
+Probado: suite completa (1537 pruebas, 0 fallos), `npm run lint`, `npm run tipos`, `npm run build`, `npm run smoke`, `npm run navegador` y la prueba nueva `npm run arranque` (Chromium real con el `firebase-sync.js` verdadero contra un Firestore simulado: con copia, sin conexión y sin copia); las pruebas nuevas se comprobaron contra el código anterior y contra tres mutaciones y fallan como deben. NO probado: en el celular con datos reales, ni el LCP real (hay que repetir Lighthouse con una cuenta con datos; con la cuenta vacía no hay copia que mostrar).
+
+- **Decisión del dueño (2026-12-11): sí a pintar con la caché.** Reemplaza la decisión de la fase 23 («sin caché primero»; ver la entrada más abajo y `docs/rendimiento-arranque.md`). Con un payload bien leído en la copia de este dispositivo, Inicio se ve ya; el esqueleto gris y la pantalla de carga quedan para quien no tiene copia.
+- **Candados:** la app sigue inerte y sin guardar (`_dataLoaded=false`) hasta que el servidor confirma, con una barra fina (`body.sincronizando-nube`). Lo que iba tras una carga confirmada (oyentes, vencimientos de CDT, snapshot diario, resumen de cierre, `appDataLoaded`) sigue ocurriendo tras la confirmación (`_cerrarPrimeraCarga`), no antes. Sin conexión se habilita a los 5 s con la copia; si el servidor responde sin documento o falla el canal, modo lectura y la app vuelve a aceptar toques.
+- **Arreglo de paso:** tras una primera carga en modo lectura, al llegar la confirmación ahora también corren el snapshot diario de patrimonio y el resumen de cierre de mes (antes quedaban para la apertura siguiente).
+- `arranque-ui.js`: `terminarEsqueletoInicio(mantenerInerte)` y el global nuevo `liberarAppInerte`. `firebase-sync.js`: `_initAppUI` se separa en `_pintarApp` (pinta) y los oyentes. `scripts/pruebas-arranque.js` entra en `ci.yml`.
+
 ## 2026-12-11 · Estilos armados por JS pasan a clases, y la guardia de estilos vale para todo `js/`
 
 Probado: suite completa (1533 pruebas, 0 fallos), `npm run lint`, `npm run tipos`, `npm run smoke` y `npm run navegador` (axe en 12 pantallas y 55 hojas, 66 botones tocados en Chromium real); las tres guardias nuevas se comprobaron rompiéndolas a propósito. NO probado: el aspecto en el celular de los botones «De una cajita / De la tarjeta» y del balance de Plata comprometida, ni del tooltip de las barras de Análisis, el chip del perfil en Encargos y el «Cargando…» de pantalla (el CSS es el mismo texto de antes, ahora en clases).

@@ -2543,5 +2543,7 @@ button.busqueda-item:focus-visible,.busqueda-ver-mas:focus-visible{outline:2px s
 body.cargando-datos #screen-inicio :is(.hero-amount,.stat-value,.row-amount){color:transparent;border-radius:6px;background:var(--bg3);animation:pulso-esqueleto 1.4s ease-in-out infinite;}
 body.cargando-datos #screen-inicio :is(#hero-formula,#hero-estado){visibility:hidden;}
 body.cargando-datos #screen-inicio :is(#health-score-card,#proyeccion-card){background:var(--bg2);animation:pulso-esqueleto 1.4s ease-in-out infinite;}
+/* Inicio ya se ve con los datos guardados en este dispositivo y la app aún no acepta toques: una barra fina arriba avisa que se está sincronizando con la nube. */
+body.sincronizando-nube::before{content:"";position:fixed;top:0;left:0;right:0;height:2px;background:var(--accent);z-index:9999;pointer-events:none;animation:pulso-esqueleto 1.4s ease-in-out infinite;}
 body.cargando-datos #screen-inicio :is(#health-score-card,#proyeccion-card)>*{visibility:hidden;}
 @media (prefers-reduced-motion:reduce){body.cargando-datos #screen-inicio *{animation:none;}}

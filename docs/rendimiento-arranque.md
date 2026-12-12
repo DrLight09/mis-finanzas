@@ -94,3 +94,14 @@ Con un estado grande de los escenarios: `Loader.ensureAll()` 247 ms, `refresh()`
 
 1. Subir, y medir de nuevo con sesión iniciada (perfil limpio, 3 corridas, mediana) para ver el efecto del SDK empaquetado y de las precargas en LCP y TBT, confirmando en la red que salen `accounts:lookup` y `Listen`.
 2. Si el LCP sigue dominado por `accounts:lookup` + `Listen`, el margen está en el servidor de Firebase, no en el código: no hay más que ganar sin cambiar la decisión de no mostrar datos sin confirmar.
+
+## Arranque con la copia local (2026-12-11)
+
+Antes el primer dato que llegaba de la copia de este dispositivo (`persistentLocalCache`) se descartaba y la app esperaba hasta 5 s al servidor: ese era el «retraso de pintado» de 3,5–3,9 s del LCP (decisión de la fase 23: no enseñar cifras que un segundo después cambian). Ahora, si esa copia trae un payload bien leído, Inicio se pinta ya con ella (`_pintarDesdeCache` en `js/core/firebase-sync.js`) con estas garantías:
+
+- La app queda **inerte** (`inert`) y `_dataLoaded=false` (nada se guarda) hasta que el servidor confirma: así no se edita sobre datos que la confirmación pisaría. Una barra fina arriba (`body.sincronizando-nube`) avisa. Con el servidor llega `_cerrarPrimeraCarga`: libera la app y hace UNA vez todo lo que ya iba tras una carga confirmada (oyentes de eventos, vencimientos de CDT, snapshot diario de patrimonio, resumen de cierre de mes y el evento `appDataLoaded`). Solo se adelanta lo visual.
+- Si el servidor trae otra cosa, se aplica y se repinta (puede verse un cambio de cifras un instante después: es el costo de esta decisión).
+- Sin conexión: pasado el plazo (`_esperaServidorMs`, 5 s) la app se habilita con la copia, como antes. Si el servidor responde sin documento / vacío / ilegible, o el canal falla, queda en **modo lectura** y la app vuelve a aceptar toques.
+- Copia vacía o ilegible (dispositivo nuevo, almacenamiento borrado): se sigue esperando al servidor con el esqueleto de Inicio. El esqueleto y la pantalla de carga NO se quitaron: se ven solo cuando no hay copia con datos.
+- Cubierto por `tests/sesion-y-despliegue.test.js` (orden de las llamadas) y `npm run arranque` (Chromium real con el `firebase-sync.js` verdadero contra un Firestore simulado: con copia, sin conexión y sin copia).
+- NO medido todavía: cuánto baja el LCP real. Hay que repetir el Lighthouse con una cuenta con datos (`scripts/generar-datos-prueba.js`) y la sesión iniciada.

@@ -382,40 +382,114 @@ describe('firebase-sync', () => {
     assert.equal(avisos.filter(m => /otro dispositivo/.test(m)).length, 1);
   });
 
-  // ── Arranque: no se muestra la app con datos de la caché mientras el servidor aún puede cambiarlos ─────────────────
+  // ── Arranque: la app se ve ya con la copia de este dispositivo, pero inerte y sin guardar hasta que el servidor confirme ──────────────────
   const pantallaCargaVisible = app => app.document.getElementById('fb-loading-screen').style.display !== 'none';
 
-  test('arranque — el primer dato viene de la caché: la pantalla de carga sigue y el guardado no se activa hasta que llega el servidor', async () => {
-    const { app, listeners } = entorno({ cuentas: [], libro: [] });
-    app.window = app.window || app; app.window.toast = () => {}; app.window.dispatchEvent = () => {};
-    app.load = () => {}; app.refresh = () => {}; app.applyModulos = () => {};
+  // Entorno de arranque con espías: qué se llamó y en qué orden (el orden es lo que importa: lo que va «tras una carga confirmada» no puede
+  // adelantarse a la confirmación).
+  function entornoArranque(estado) {
+    const e = entorno(estado || { cuentas: [], libro: [] });
+    const { app } = e;
+    const registro = [];
+    app.window = app.window || app;
+    app.window.toast = () => {};
+    app.CustomEvent = class { constructor(tipo) { this.type = tipo; } };
+    app.window.dispatchEvent = ev => registro.push('evento:' + ev.type);
+    app.window.terminarEsqueletoInicio = mantener => registro.push(mantener ? 'esqueleto-fuera-inerte' : 'esqueleto-fuera-libre');
+    app.window.liberarAppInerte = () => registro.push('liberar');
+    app.window.Ui = { emitir: nombre => { if (nombre === 'vencimientos-cdt') registro.push('vencimientos'); } };
+    app.snapshotPatrimonio = () => registro.push('snapshot');
+    app._initEventListeners = () => registro.push('oyentes');
+    app.load = () => registro.push('load'); app.refresh = () => registro.push('refresh'); app.applyModulos = () => {};
+    const veces = n => registro.filter(x => x === n).length;
+    const doc = (saldo, extra) => snap(JSON.stringify({ cuentas: [{ id: 'nequi', saldo }] }), extra);
+    return { ...e, registro, veces, doc };
+  }
+
+  test('arranque — la copia local trae datos: la app se ve YA, inerte y sin guardar; lo de «carga confirmada» espera al servidor', async () => {
+    const { app, listeners, registro, veces, doc, escritos } = entornoArranque();
     app._firebaseLoadData();
-    const payload = JSON.stringify({ cuentas: [{ id: 'nequi', saldo: 9 }] });
-    const s = (extra) => ({ exists: () => true, data: () => ({ payload, updatedAt: Date.now() - 600000 }), metadata: { fromCache: false, hasPendingWrites: false, ...extra } });
-    listeners.next(s({ fromCache: true }));
-    await esperar(80);
-    assert.equal(pantallaCargaVisible(app), true, 'con solo la caché no se enseña la app');
-    assert.ok(!app._dataLoaded, 'ni se activa el guardado con datos de la caché');
-    listeners.next(s({}));
+    listeners.next(doc(9, { fromCache: true }));
     await hasta(() => !pantallaCargaVisible(app)); await esperar(30);
-    assert.equal(pantallaCargaVisible(app), false, 'al llegar el servidor sí se muestra');
-    assert.equal(!!app._dataLoaded, true, 'y ahora sí se puede guardar');
-    assert.equal(app.S.cuentas[0].saldo, 9);
+    assert.equal(app.S.cuentas[0].saldo, 9, 'se pinta con lo de la copia');
+    assert.ok(registro.includes('esqueleto-fuera-inerte'), 'el esqueleto se quita pero la app sigue sin aceptar toques');
+    assert.ok(!registro.includes('esqueleto-fuera-libre') && !registro.includes('liberar'));
+    assert.ok(!app._dataLoaded, 'no se activa el guardado con datos que el servidor aún no confirmó');
+    for (const x of ['oyentes', 'vencimientos', 'snapshot', 'evento:appDataLoaded']) assert.equal(veces(x), 0, x + ' espera a la confirmación');
+    assert.equal(escritos.length, 0);
+
+    listeners.next(doc(9, {}));                                    // llega el servidor con lo mismo
+    await hasta(() => app._dataLoaded); await esperar(30);
+    assert.ok(registro.includes('liberar'), 'la app vuelve a aceptar toques');
+    for (const x of ['oyentes', 'vencimientos', 'snapshot', 'evento:appDataLoaded']) assert.equal(veces(x), 1, x + ' ocurre una sola vez, tras confirmar');
+    assert.ok(registro.indexOf('liberar') < registro.indexOf('vencimientos'), 'primero se libera la app, luego van los vencimientos de CDT');
   });
 
-  test('arranque — sin conexión (el servidor nunca llega): pasado el plazo se muestra la app con lo de la caché', async () => {
-    const { app, listeners } = entorno({ cuentas: [], libro: [] });
-    app.window = app.window || app; app.window.toast = () => {}; app.window.dispatchEvent = () => {};
-    app._esperaServidorMs = 40; app.window._esperaServidorMs = 40; // plazo corto para la prueba (en producción 5 s)
-    app.load = () => {}; app.refresh = () => {}; app.applyModulos = () => {};
+  test('arranque — si el servidor trae algo distinto a la copia, se repinta con lo del servidor', async () => {
+    const { app, listeners, registro, veces, doc } = entornoArranque();
     app._firebaseLoadData();
-    const payload = JSON.stringify({ cuentas: [{ id: 'nequi', saldo: 4 }] });
-    listeners.next({ exists: () => true, data: () => ({ payload, updatedAt: Date.now() - 600000 }), metadata: { fromCache: true, hasPendingWrites: false } });
-    await esperar(15);
-    assert.equal(pantallaCargaVisible(app), true, 'dentro del plazo todavía espera');
+    listeners.next(doc(9, { fromCache: true }));
+    await hasta(() => app.S.cuentas[0] && app.S.cuentas[0].saldo === 9); await esperar(20);
+    const pintadasAntes = veces('refresh');
+    listeners.next(doc(11, {}));
+    await hasta(() => app._dataLoaded); await esperar(30);
+    assert.equal(app.S.cuentas[0].saldo, 11, 'manda el servidor');
+    assert.ok(veces('refresh') > pintadasAntes, 'y se repinta');
+    assert.equal(veces('evento:appDataLoaded'), 1);
+  });
+
+  test('arranque — la copia está vacía o no existe: se sigue esperando al servidor con el esqueleto (como un dispositivo nuevo)', async () => {
+    const { app, listeners, registro, veces, doc } = entornoArranque();
+    app._firebaseLoadData();
+    listeners.next(snap(null, { fromCache: true }));              // caché sin documento
+    await esperar(80);
+    assert.equal(pantallaCargaVisible(app), true, 'sin datos que mostrar no se quita la pantalla de carga');
+    assert.ok(!registro.includes('esqueleto-fuera-inerte') && !registro.includes('esqueleto-fuera-libre'));
+    listeners.next(doc(5, {}));
+    await hasta(() => app._dataLoaded); await esperar(30);
+    assert.equal(app.S.cuentas[0].saldo, 5);
+    assert.ok(registro.includes('esqueleto-fuera-libre'), 'con el servidor se muestra sin dejar la app inerte');
+    assert.equal(pantallaCargaVisible(app), false);
+  });
+
+  test('arranque — sin conexión (el servidor nunca llega): la app ya estaba visible y pasado el plazo se habilita con la copia', async () => {
+    const { app, listeners, registro, veces, doc } = entornoArranque();
+    app._esperaServidorMs = 40; app.window._esperaServidorMs = 40; // plazo corto para la prueba (en producción 5 s)
+    app._firebaseLoadData();
+    listeners.next(doc(4, { fromCache: true }));
     await hasta(() => !pantallaCargaVisible(app));
-    assert.equal(pantallaCargaVisible(app), false, 'agotado el plazo se muestra con la caché en vez de dejar la pantalla de carga para siempre');
+    assert.ok(!app._dataLoaded, 'dentro del plazo sigue inerte y sin guardar');
+    assert.equal(veces('liberar'), 0);
+    await hasta(() => app._dataLoaded);
     assert.equal(app.S.cuentas[0].saldo, 4);
+    assert.equal(veces('liberar'), 1, 'agotado el plazo la app acepta toques en vez de quedar inerte para siempre');
+    assert.equal(veces('evento:appDataLoaded'), 1);
+    listeners.next(doc(4, {}));                                    // si el servidor llega después, no repite nada del inicio
+    await esperar(60);
+    for (const x of ['oyentes', 'vencimientos', 'snapshot', 'evento:appDataLoaded']) assert.equal(veces(x), 1, x);
+  });
+
+  test('arranque — el servidor dice «sin documento» tras pintar con la copia: modo lectura (la app vuelve a aceptar toques pero no guarda)', async () => {
+    const { app, listeners, registro, veces, doc, escritos } = entornoArranque();
+    app._firebaseLoadData();
+    listeners.next(doc(9, { fromCache: true }));
+    await hasta(() => !pantallaCargaVisible(app));
+    listeners.next(snap(null, {}));                                // el servidor no tiene el documento
+    await hasta(() => registro.includes('liberar')); await esperar(40);
+    assert.ok(!app._dataLoaded, 'sin confirmación válida nunca se guarda encima de la nube');
+    assert.equal(escritos.length, 0);
+    assert.equal(veces('snapshot'), 0);
+  });
+
+  test('arranque — error del canal tras pintar con la copia: modo lectura y la app vuelve a aceptar toques', async () => {
+    const { app, listeners, registro, veces, doc } = entornoArranque();
+    app._firebaseLoadData();
+    listeners.next(doc(9, { fromCache: true }));
+    await hasta(() => !pantallaCargaVisible(app));
+    listeners.error({ code: 'unavailable', message: 'sin red' });
+    await hasta(() => registro.includes('liberar')); await esperar(30);
+    assert.ok(!app._dataLoaded);
+    assert.equal(veces('snapshot'), 0);
   });
 
   // ── Al volver a la app: lectura directa del servidor, sin esperar a que el canal en vivo despierte ─────────────────

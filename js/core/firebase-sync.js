@@ -540,6 +540,12 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
 
   // ── Inicializar la app una sola vez tras la primera carga ─────────────────
   function _initAppUI() {
+    _pintarApp();
+    _runWhenEventListenersReady();
+  }
+
+  // Todo lo que PINTA la app con el estado actual (sin oyentes ni tareas de arranque que pidan datos confirmados).
+  function _pintarApp() {
     load();
     // El campo de tasa EA de una cuenta de ahorro lo cablea su pantalla (nu.js), porque la tasa es de CADA cuenta.
     // Materializar intereses de todas las cajitas al arrancar la app.
@@ -571,7 +577,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
     // ANTES DE TIEMPO. En vez de apostarle a un orden de <script> que no
     // está garantizado por el navegador, se espera activamente a que la
     // función exista — espera activa a que exista la función.
-    _runWhenEventListenersReady();
+    // (la llamada vive en _initAppUI: tras una carga desde la copia local se hace recién al confirmar el servidor)
   }
 
   // Antes era un setTimeout recursivo propio, cada 20ms, sin tope de
@@ -581,6 +587,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
   // tras resolver auth.
   function _runWhenEventListenersReady() {
     // _initEventListeners se importa de eventos-base.js: main.js carga este archivo DESPUÉS, así que ya existe (antes se esperaba con waitFor).
+    _oyentesListos = true;
     _initEventListeners();
     // Corre en cada arranque de la app, no solo al visitar Cuentas (grupo lazy): por eso es un evento y no una llamada por nombre.
     window.Ui.emitir('vencimientos-cdt');
@@ -609,6 +616,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
     if(!window._firebaseUser || !window._firebase) return;
     const {db, doc, onSnapshot} = window._firebase;
     const docRef = doc(db, 'usuarios', window._firebaseUser.uid, 'data', 'finanzas');
+    _pintadoDesdeCache = false; _inicioCompleto = false; _oyentesListos = false;
     // Inicio aparece ya, con esqueleto, mientras llega el servidor (ver arranque-ui.js).
     if(typeof window.mostrarEsqueletoInicio === 'function') window.mostrarEsqueletoInicio();
 
@@ -648,8 +656,8 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
     // _initEventListeners() duplicando listeners si se llama dos veces.
     let _firstLoad = true;
     let _firstPaintDone = false;
-    // Espera al servidor antes del primer pintado cuando el primer dato viene de la caché (ver el listener de abajo).
-    let _esperaServidorAgotada = false, _temporizadorEsperaServidor = null, _confiableDeCache = false;
+    // Plazo de espera al servidor cuando el primer dato viene de la caché (ver el listener de abajo).
+    let _esperaServidorAgotada = false, _temporizadorEsperaServidor = null;
     // `updatedAt` de la última versión de la nube que ya se aplicó (carga inicial o actualización en vivo). `_lastSavedAt` solo cambia
     // al guardar desde ESTE dispositivo, así que sin esto el mismo dato (caché → servidor → cambio de metadatos) seguía pareciendo
     // «más nuevo que lo local» y se re-aplicaba avisando «Datos actualizados desde otro dispositivo» sin que nada hubiera cambiado.
@@ -690,14 +698,25 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
             _verificarSinDocumento().finally(() => { _verificandoSinDoc = false; });
           }
           if(!_firstPaintDone && fromCache && !_esperaServidorAgotada) {
-            // El primer dato es de la caché local: NO se muestra la app todavía. Se prefiere una pantalla de carga un poco más larga a
-            // enseñar saldos de la caché que un segundo después cambian cuando llega el servidor (y a activar el guardado con ellos).
-            // Si el servidor no llega a tiempo (sin conexión) se pinta con la caché, como antes.
-            _confiableDeCache = confiable;
-            if(!_temporizadorEsperaServidor) _temporizadorEsperaServidor = setTimeout(() => {
-              _esperaServidorAgotada = true;
-              if(!_firstPaintDone) { _firstPaintDone = true; _finishFirstLoad(_confiableDeCache); }
-            }, window._esperaServidorMs || 5000);
+            if(confiable) {
+              // La copia de este dispositivo trae un payload bien leído: la app se muestra YA (inerte y sin guardar) mientras el servidor
+              // confirma; si trae algo distinto, se repinta (ver abajo). Sin conexión, pasada la espera se habilita con la copia.
+              _firstPaintDone = true;
+              _pintarDesdeCache();
+              _temporizadorEsperaServidor = setTimeout(() => {
+                _esperaServidorAgotada = true;
+                if(_inicioCompleto || window._dataLoaded) return;
+                window._dataLoaded = true;
+                _cerrarPrimeraCarga();
+              }, window._esperaServidorMs || 5000);
+            } else if(!_temporizadorEsperaServidor) {
+              // Copia vacía o ilegible: nada que mostrar todavía; se espera al servidor (con el esqueleto). Si no llega (sin conexión),
+              // pasada la espera se pinta en modo lectura.
+              _temporizadorEsperaServidor = setTimeout(() => {
+                _esperaServidorAgotada = true;
+                if(!_firstPaintDone) { _firstPaintDone = true; _finishFirstLoad(false); }
+              }, window._esperaServidorMs || 5000);
+            }
           } else if(!_firstPaintDone) {
             // Primer pintado real: ya llegó el dato del servidor (o la espera se agotó y esto es lo único que hay).
             clearTimeout(_temporizadorEsperaServidor);
@@ -706,7 +725,9 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
           } else if(!fromCache) {
             // Si el primer pintado fue en modo lectura, recién ahora que
             // llegó un payload leído bien se habilita el guardado.
+            clearTimeout(_temporizadorEsperaServidor);
             if(confiable) { window._dataLoaded = true; clearTimeout(window._syncConfirmTimer); }
+            else if(_pintadoDesdeCache) _modoLecturaTrasCache();
             // Ya pintamos con caché; esto es la confirmación del servidor
             // llegando después. Si trajo algo distinto ya se aplicó arriba
             // (_applyCloudData) — solo falta reflejarlo sin re-inicializar
@@ -715,6 +736,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
             if(window._dataLoaded) {
               load(); refresh();
               if(window.applyModulos) applyModulos();
+              _cerrarPrimeraCarga();
               setSyncStatus('ok', 'Sincronizado con Firebase');
             }
           }
@@ -810,6 +832,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
         // Si ni el caché ni el servidor entregaron nada todavía, no dejar a
         // la persona colgada en el spinner — arrancar igual con S por defecto.
         if(!_firstPaintDone) { _firstPaintDone = true; _finishFirstLoad(false); }
+        else if(_pintadoDesdeCache) _modoLecturaTrasCache(); // pintada con la copia: se queda en modo lectura y vuelve a aceptar toques
         clearTimeout(window._syncConfirmTimer);
         _avisarSinConfirmar();
         _firstLoad = false;
@@ -941,6 +964,10 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
   //  · no existe → usuario realmente nuevo: se puede guardar
   //  · no se pudo verificar (offline, error) → sigue en modo lectura
   let _verificandoSinDoc = false;
+  // Primera carga mostrada con la copia de ESTE dispositivo (ver _pintarDesdeCache): la app se ve pero sigue inerte y sin guardar hasta que
+  // el servidor confirme. _inicioCompleto: ya se hizo todo lo que va tras una carga confirmada (oyentes, vencimientos, snapshot diario…).
+  // _oyentesListos: _initEventListeners ya se llamó en esta carga. Se reinician en cada _firebaseLoadData.
+  let _pintadoDesdeCache = false, _inicioCompleto = false, _oyentesListos = false;
   async function _verificarSinDocumento() {
     const res = await _leerDocEnServidor();
     if(window._dataLoaded) return; // mientras tanto llegó una carga confiable
@@ -960,6 +987,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
     (window.S&&window.S.cajitas||[]).forEach(c=>{ window.Ui.emitir('materializar-intereses', c); });
     load(); refresh();
     if(window.applyModulos) applyModulos();
+    _cerrarPrimeraCarga();
     setSyncStatus('ok', 'Sincronizado con Firebase');
   }
 
@@ -991,6 +1019,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
     // Resumen de cierre de mes: detectar si cambió el mes desde la última apertura
     _checkCierreMes();
     if(confiable) {
+      _inicioCompleto = true;
       setSyncStatus('ok', 'Sincronizado con Firebase');
     } else {
       // Con la caché vacía el PRIMER evento siempre es de caché y sin datos;
@@ -1005,6 +1034,48 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
     // porque este módulo (type="module") se ejecuta DESPUÉS que ellos, sobreescribiendo
     // cualquier wrapper que hayan puesto. El evento 'appDataLoaded' es el canal correcto.
     window.dispatchEvent(new CustomEvent('appDataLoaded'));
+  }
+
+  // Primera carga con la copia de ESTE dispositivo: se pinta ya (en vez de esperar al servidor) pero la app sigue inerte y sin guardar
+  // (_dataLoaded=false) hasta que el servidor confirme, así nada se edita sobre datos que la confirmación después pisaría. Lo que hoy ocurre
+  // tras una carga confirmada (oyentes, vencimientos de CDT, snapshot diario, resumen de cierre, 'appDataLoaded') sigue ocurriendo tras la
+  // confirmación, en _cerrarPrimeraCarga: solo se adelanta lo visual. Solo se usa si la copia trae un payload bien leído; con la copia vacía
+  // o ilegible se espera al servidor, con el esqueleto, como siempre.
+  function _pintarDesdeCache() {
+    window._primerPintadoHecho = true;
+    _pintadoDesdeCache = true;
+    window._dataLoaded = false;
+    if(typeof window.terminarEsqueletoInicio === 'function') window.terminarEsqueletoInicio(true);
+    document.getElementById('fb-loading-screen').style.display = 'none';
+    _pintarApp();
+    setSyncStatus('syncing', 'Sincronizando con la nube…');
+  }
+
+  // Ya se puede guardar con datos confirmados (el servidor respondió con un payload bien leído, la verificación del servidor lo dio por
+  // válido, o se agotó la espera sin conexión): hace una sola vez lo que va tras la primera carga confirmada.
+  function _cerrarPrimeraCarga() {
+    if(_inicioCompleto) return;
+    _inicioCompleto = true;
+    if(typeof window.liberarAppInerte === 'function') window.liberarAppInerte();
+    if(!_oyentesListos) _runWhenEventListenersReady();
+    if(typeof snapshotPatrimonio === 'function') {
+      snapshotPatrimonio();
+      if(typeof window._firebaseSaveToCloud === 'function') window._firebaseSaveToCloud();
+    }
+    _checkCierreMes();
+    setSyncStatus('ok', 'Sincronizado con Firebase');
+    if(_pintadoDesdeCache) { _pintadoDesdeCache = false; window.dispatchEvent(new CustomEvent('appDataLoaded')); }
+  }
+
+  // El servidor respondió pero sin un payload confiable (sin documento, vacío o ilegible) tras pintar con la copia: se queda en modo
+  // lectura, como una primera carga no confiable (ver _finishFirstLoad), y la app vuelve a aceptar toques.
+  function _modoLecturaTrasCache() {
+    if(typeof window.liberarAppInerte === 'function') window.liberarAppInerte();
+    if(!_oyentesListos) _runWhenEventListenersReady();
+    setSyncStatus('syncing', 'Conectando con la nube…');
+    clearTimeout(window._syncConfirmTimer);
+    window._syncConfirmTimer = setTimeout(_avisarSinConfirmar, 8000);
+    if(_pintadoDesdeCache) { _pintadoDesdeCache = false; window.dispatchEvent(new CustomEvent('appDataLoaded')); }
   }
 
   // ── Resumen de cierre de mes ─────────────────────────────────────────────

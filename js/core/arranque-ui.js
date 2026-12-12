@@ -58,12 +58,26 @@ import { Ui } from './ui.js';
     app.setAttribute('inert', '');
     pantalla.style.display = 'none';
   }
-  function terminarEsqueletoInicio() {
+  // `mantenerInerte`: la app se muestra con los datos guardados en este dispositivo mientras el servidor confirma. Se ve todo, pero sigue
+  // sin aceptar toques (ni, por tanto, cambios que la confirmación después pisaría) y una barra fina arriba avisa que se está sincronizando.
+  function terminarEsqueletoInicio(mantenerInerte) {
     document.body.classList.remove('cargando-datos');
+    const app = document.querySelector('.app');
+    if (!app) return;
+    if (mantenerInerte) {
+      app.setAttribute('inert', '');
+      document.body.classList.add('sincronizando-nube');
+    } else {
+      liberarAppInerte();
+    }
+  }
+  // El servidor confirmó (o se agotó la espera): la app vuelve a aceptar toques.
+  function liberarAppInerte() {
+    document.body.classList.remove('sincronizando-nube');
     const app = document.querySelector('.app');
     if (app) app.removeAttribute('inert');
   }
-  exponerGlobales({ mostrarEsqueletoInicio, terminarEsqueletoInicio });
+  exponerGlobales({ mostrarEsqueletoInicio, terminarEsqueletoInicio, liberarAppInerte });
 
   // ── Accesibilidad: role="main" y aria-label de las pantallas ──
   const main = document.getElementById('scrollArea');

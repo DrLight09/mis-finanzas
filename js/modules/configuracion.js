@@ -747,7 +747,7 @@ export async function borrarTodo(){
     catch(err){toast('No se pudo descargar la copia, así que no se borró nada: '+err.message,'err',6000);return;}
   }
   window._borrandoTodo = true; // el listener de firebase-sync no debe tratar el eco de este borrado como «lo borró otro dispositivo»
-  mostrarPantallaCarga();
+  mostrarPantallaCarga('Borrando tus datos…');
   // Borrar en Firebase: payload "{}" a propósito — la carga lo lee como "vacío", lo verifica
   // contra el servidor y arranca con el estado por defecto de S (ver firebase-sync.js).
   let _borradoFirebaseOk = true;

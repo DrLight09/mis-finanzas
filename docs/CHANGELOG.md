@@ -36,12 +36,21 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-13 — Arranque: pantallas nuevas
+Probado: `npm test` (1561), lint, tipos, smoke, navegador, teclado, foco y arranque en Chromium (repo y `dist/`), capturas en celular y PC. NO probado: teléfono real, iOS, Firebase real, huella real, GitHub Pages.
+- Carga, inicio de sesión, PIN, huella (dentro del teclado), «¿Olvidaste el PIN?» y aviso de versión con el diseño del prototipo; PC en dos columnas.
+- CSS de arranque solo en el `<head>` de `index.html`.
+- «¿Olvidaste el PIN?» usa el diálogo común. Sus botones ahora se cablean en `dialogos.js` al cargar (antes, con la app: en la pantalla del PIN no habrían respondido). Prueba: `tests/dialogos.test.js`.
+- Botón «Reintentar» si la carga se demora; textos propios al cerrar sesión y borrar datos.
+
 ## 2026-12-13 — Arranque: logo nuevo y orden en el código
-Probado: `npm test` (1556), lint, tipos, smoke, navegador y arranque en Chromium, build y arranque desde `dist/`. NO probado: teléfono real, iOS, Firebase real (entrar y salir con Google), huella en un sensor real ni GitHub Pages.
+Probado: `npm test` (1559), lint, tipos, smoke, navegador y arranque en Chromium, build y arranque desde `dist/`. NO probado: teléfono real, iOS, Firebase real (entrar y salir con Google), huella en un sensor real ni GitHub Pages.
 - Logo «M que sube» en pestaña, carga, login, PIN, menú lateral de PC e iconos de la app. Sale de `scripts/generar-iconos.js` (`npm run iconos`).
 - `pin-bio.js` se partió: `pin-seguridad.js` (hash, bloqueo, almacenamiento), `pin-huella.js` (WebAuthn) y `pin-bio.js` (pantalla y flujo).
 - `pantallas-arranque.js` es el único que muestra u oculta la carga y el login.
 - Pruebas nuevas: «Olvidé el PIN» y el logo.
+- Corregido: con PIN puesto, si su código tardaba más de 5 s se mostraban los datos sin pedirlo; sin PIN y con red muy lenta, la carga podía quedarse para siempre.
+- `guia-rediseno.md` une la guía de diseño v3 y la guía técnica.
 
 ## 2026-12-12 — Fusión aleatoria de dominio, recomendaciones de Salud, arnés único y CSS de Wrapped
 

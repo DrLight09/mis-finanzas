@@ -19,6 +19,6 @@ test('cada PNG existe con el tamaño que dice', () => {
 test('pestaña, carga, login, PIN y menú lateral usan los archivos del logo', () => {
   const html = leer('index.html');
   assert.match(html, /<link rel="icon" type="image\/svg\+xml" sizes="any" href="icons\/logo\.svg">/);
-  assert.equal(html.match(/<img[^>]*src="icons\/logo-marca\.svg"/g).length, 3);
-  assert.equal(html.match(/<img[^>]*src="icons\/logo\.svg"/g).length, 1);
+  assert.equal(html.match(/<img[^>]*src="icons\/logo-marca\.svg"/g).length, 2);
+  assert.equal(html.match(/<img[^>]*src="icons\/logo\.svg"/g).length, 3);
 });

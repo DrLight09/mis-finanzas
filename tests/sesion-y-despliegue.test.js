@@ -63,7 +63,7 @@ function entorno({ pin = '1234', sesion = true } = {}) {
   const store = {}; if (pin) store.mf_pin = pin;
   const localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
   const els = {};
-  const nuevo = id => ({ id, textContent: '', innerHTML: '', className: '', style: {}, oyentes: {}, addEventListener(t, f) { this.oyentes[t] = f; }, removeEventListener(t) { delete this.oyentes[t]; },
+  const nuevo = id => ({ id, textContent: '', innerHTML: '', className: '', style: {}, addEventListener() {}, removeEventListener() {},
     classList: { _s: new Set(), add(...c) { c.forEach(x => this._s.add(x)); }, remove(...c) { c.forEach(x => this._s.delete(x)); }, toggle(c, f) { f ? this._s.add(c) : this._s.delete(c); }, contains(c) { return this._s.has(c); } } });
   const oyentes = {};
   const document = { hidden: false, readyState: 'complete', getElementById: id => els[id] || (els[id] = nuevo(id)), addEventListener: (t, fn) => { (oyentes[t] = oyentes[t] || []).push(fn); } };
@@ -85,8 +85,7 @@ function entorno({ pin = '1234', sesion = true } = {}) {
   const abierta = () => els['pin-screen'] && els['pin-screen'].classList.contains('open');
   const texto = id => document.getElementById(id).textContent;
   const cambiarVisibilidad = oculta => { document.hidden = oculta; (oyentes.visibilitychange || []).forEach(f => f()); };
-  const pulsar = id => document.getElementById(id).oyentes.click();
-  return { ctx, window, store, lanzados, toasts, reloj, escribir, espera, abierta, texto, cambiarVisibilidad, pulsar };
+  return { ctx, window, store, lanzados, toasts, reloj, escribir, espera, abierta, texto, cambiarVisibilidad };
 }
 
 test('4 fallos no bloquean; el 5.º bloquea el teclado con cuenta regresiva y pasado el tiempo el PIN correcto entra y borra los fallos', async () => {
@@ -125,7 +124,8 @@ test('crear un PIN: uno débil se rechaza; uno normal se guarda con hash y despu
   const e = entorno({ pin: '' });
   await e.window._pinSetNew();
   await e.escribir('1111');
-  assert.ok(e.toasts.some(([m]) => m.includes('fácil de adivinar')));
+  await e.espera(500);
+  assert.match(e.texto('pin-aviso'), /fácil de adivinar/);
   assert.ok(!e.store.mf_pin);
   await e.espera(500);
   await e.escribir('2580'); await e.escribir('2580');
@@ -171,9 +171,9 @@ test('«Olvidé el PIN»: al cancelar no cambia nada; al confirmar borra PIN y h
     const hechos = [];
     e.window._firebase = { auth: {}, signOut: async () => { hechos.push('salir'); } };
     e.ctx.location = { reload: () => hechos.push('recargar') };
+    e.ctx.dialogo = async () => confirmar;
     const fin = e.window._pinOlvide();
-    e.pulsar(confirmar ? 'pin-dialog-confirm' : 'pin-dialog-cancel');
-    await fin;
+        await fin;
     assert.equal(e.store.mf_pin, confirmar ? undefined : '1234');
     assert.equal(e.store.mf_bio_cred, confirmar ? undefined : 'abc');
     assert.deepEqual(hechos, confirmar ? ['salir', 'recargar'] : []);

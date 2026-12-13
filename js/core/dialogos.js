@@ -68,6 +68,9 @@ export function dialogo(titulo, msg, btnOk='Confirmar', peligro=false, btnCancel
 document.getElementById('dialog-overlay').addEventListener('click',function(e){
   if(e.target===this) _closeDialog(false);
 });
+// Los botones se cablean aquí, al cargar, y no con el resto de la app: el diálogo también se usa antes de tener datos (p. ej. «¿Olvidaste el PIN?»).
+document.getElementById('dialog-cancel').addEventListener('click',()=>_closeDialog(false));
+document.getElementById('dialog-confirm').addEventListener('click',()=>_closeDialog(true));
 
 /* ---- CONFIRMAR ELIMINACIÓN / AVISO DE «NO SE PUEDE» ----
    Todos los «¿Eliminar…?» de la app pasan por aquí, para que la redacción, el botón y el color sean los mismos:

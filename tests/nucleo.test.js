@@ -1958,7 +1958,7 @@ describe('pin-confirmar-acciones-destructivas', () => {
   test('las 5 acciones de la lista aprobada llaman al PIN antes de ejecutar', () => {
     const cfg = leer('js', 'modules', 'configuracion.js');
     const borrar = cfg.slice(cfg.indexOf('async function borrarTodo'));
-    assert.ok(/pedirPinAntesDe\(/.test(borrar.slice(0, borrar.indexOf('mostrarPantallaCarga()'))), 'borrar todo: el PIN va antes de tocar nada');
+    assert.ok(/pedirPinAntesDe\(/.test(borrar.slice(0, borrar.indexOf('mostrarPantallaCarga('))), 'borrar todo: el PIN va antes de tocar nada');
     // Importar un JSON y restaurar un respaldo automático comparten _reemplazarDatos: el PIN va dentro, antes de reemplazar nada.
     const rep = cfg.slice(cfg.indexOf('async function _reemplazarDatos'));
     assert.ok(rep.indexOf('pedirPinAntesDe(') > 0 && rep.indexOf('pedirPinAntesDe(') < rep.indexOf('aplicarMigraciones(data)'), 'importar/restaurar: el PIN va antes de reemplazar');

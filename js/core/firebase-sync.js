@@ -1213,7 +1213,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
     const ok = await dialogo('Cerrar sesión', '¿Seguro que quieres salir? Tus datos quedan guardados en la nube.', 'Cerrar sesión', true);
     if(!ok) return;
     if(!window._firebase) return;
-    mostrarPantallaCarga();
+    mostrarPantallaCarga('Cerrando sesión…');
     // Cancelar cualquier guardado pendiente antes de salir para evitar
     // que un timer de debounce guarde datos vacíos o corruptos post-signout.
     // Ambos timers se exponen en window para que este módulo pueda cancelarlos.

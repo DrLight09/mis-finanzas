@@ -2,7 +2,7 @@
 // seguridad para el botón de login — extraído de index.html (era
 // <script type="module"> inline). Ver auditoria-tecnica.md #2.
 
-      import { mostrarPantallaCarga, mostrarPantallaLogin } from './pantallas-arranque.js';
+      import { mostrarPantallaCarga, mostrarPantallaLogin, abrirConPin } from './pantallas-arranque.js';
       import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
       import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, browserPopupRedirectResolver, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut, deleteUser, reauthenticateWithPopup }
         from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
@@ -139,21 +139,7 @@
             avatarEl.textContent = '';
           }
           // Cargar datos desde Firestore (con PIN si está configurado)
-          if (typeof window._pinGate === 'function') {
-            window._pinGate();
-          } else {
-            // El módulo PIN aún no cargó — esperar con timeout de seguridad
-            window._pendingPinGate = true;
-            // Si en 5s el módulo PIN no cargó (error de sintaxis, fallo de red, etc.)
-            // arrancar la app directamente para no quedar en loading infinito.
-            window._pinGateTimeout = setTimeout(function() {
-              if (window._pendingPinGate) {
-                console.warn('[Auth] Módulo PIN no cargó en 5s — arrancando app directamente.');
-                window._pendingPinGate = false;
-                if (typeof window._firebaseLoadData === 'function') window._firebaseLoadData();
-              }
-            }, 5000);
-          }
+          abrirConPin();
         } else {
           // No logueado — mostrar pantalla de login (y quitar el PIN adelantado de pin-bio.js si se había abierto por una marca vieja)
           if (typeof window._pinPrearranqueAbortar === 'function') window._pinPrearranqueAbortar();

@@ -6,7 +6,6 @@
 
 import { exponerGlobales, exponerVariables } from './puente.js';
 import { _sheetStack, closeSheet, openSheet, showScreen } from './navegacion.js';
-import { _closeDialog } from './dialogos.js';
 import { abrirNuevoGastoFijo, abrirNuevoGastoVar, switchGastoTab } from '../modules/gastos.js';
 import { S } from './estado.js';
 import { parseMoney } from './persistencia.js';
@@ -105,12 +104,6 @@ export function _initEventListeners() {
   // --- Header add button ---
   const btnHeaderAdd = document.getElementById('btn-header-add');
   if (btnHeaderAdd) btnHeaderAdd.addEventListener('click', () => openSheet('menu'));
-
-  // --- Dialog buttons ---
-  const btnDialogCancel = document.getElementById('dialog-cancel');
-  const btnDialogConfirm = document.getElementById('dialog-confirm');
-  if (btnDialogCancel) btnDialogCancel.addEventListener('click', () => _closeDialog(false));
-  if (btnDialogConfirm) btnDialogConfirm.addEventListener('click', () => _closeDialog(true));
 
   // --- Tab bar gastos ---
   document.querySelectorAll('.tab-bar .tab[data-tab]').forEach(tab => {

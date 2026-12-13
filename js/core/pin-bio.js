@@ -5,7 +5,7 @@
 import { Events } from './events.js';
 import { Refresh } from './refresh.js';
 import { dialogo, toast } from './dialogos.js';
-import { mostrarPantallaCarga, ocultarPantallaCarga } from './pantallas-arranque.js';
+import { mostrarPantallaCarga, ocultarPantallaCarga, pantallaDelPinLista } from './pantallas-arranque.js';
 import { pinCoincide, pinDebil, leerPin, borrarPin, guardarPinNuevo, bloqueoRestanteMs, limpiarFallos, registrarFallo } from './pin-seguridad.js';
 import { huellaDisponible, huellaRegistrar, huellaAutenticar, huellaActivada, huellaMarcar, huellaCredencial, huellaBorrar } from './pin-huella.js';
 // El hook a refresh() ya no es un wrap de window.refresh: se registra con Refresh.registrar() (js/core/refresh.js), esperando a que exista.
@@ -28,6 +28,7 @@ import { huellaDisponible, huellaRegistrar, huellaAutenticar, huellaActivada, hu
   let _verifyResolve = null; // promesa pendiente de window._pinVerificar()
   let _pinTemp = '';
   let _subBase = 'Mis Finanzas';   // subtítulo normal de la pantalla del PIN (se restaura al terminar un bloqueo)
+  let _subTono = '';
   let _lockTimer = null;           // cuenta regresiva del bloqueo por intentos
   let _relock = false;             // la pantalla del PIN es un re-bloqueo (la app ya estaba cargada): al desbloquear solo se cierra
   let _bioCtl = null;              // AbortController de la huella que está esperando (null = ninguna)
@@ -61,13 +62,17 @@ import { huellaDisponible, huellaRegistrar, huellaAutenticar, huellaActivada, hu
   }
 
   // ── UI ───────────────────────────────────────────────────────────
-  function _showPin(mode, title, sub) {
+  // `aviso`: línea ámbar entre los puntos y el teclado. `tono`: color del subtítulo ('error').
+  function _showPin(mode, title, sub, { aviso = '', tono = '' } = {}) {
     if(mode !== 'unlock') _cancelarBio();
     _pinMode = mode;
     _pinBuf  = '';
     document.getElementById('pin-title').textContent = title||'Ingresa tu PIN';
-    _subBase = sub || 'Mis Finanzas';
-    document.getElementById('pin-sub').textContent   = _subBase;
+    const enComputador = !!window.matchMedia?.('(min-width: 900px)').matches;
+    _subBase = sub || (enComputador ? 'Escríbelo con el teclado o toca los números' : 'Mis Finanzas');
+    _subTono = tono;
+    _escribirSub(_subBase, _subTono);
+    document.getElementById('pin-aviso').textContent = aviso;
     document.getElementById('pin-forgot-btn').style.display = mode==='unlock' ? '' : 'none';
     const cancelBtn = document.getElementById('pin-cancel-btn');
     if(cancelBtn) cancelBtn.style.display = mode==='verify' ? '' : 'none';
@@ -80,9 +85,15 @@ import { huellaDisponible, huellaRegistrar, huellaAutenticar, huellaActivada, hu
     const bioBtn = document.getElementById('pin-bio-btn');
     if(bioBtn) {
       const showBio = mode==='unlock' && huellaActivada() && huellaCredencial() && huellaDisponible();
-      bioBtn.style.display = showBio ? 'flex' : 'none';
+      bioBtn.style.visibility = showBio ? 'visible' : 'hidden';
       if(showBio) _updateBioLabel();
     }
+  }
+  function _escribirSub(texto, tono) {
+    const sub = document.getElementById('pin-sub');
+    if(!sub) return;
+    sub.textContent = texto;
+    sub.className = 'pin-sub' + (tono ? ' ' + tono : '');
   }
   function _hidePin() {
     _cancelarBio();
@@ -104,23 +115,18 @@ import { huellaDisponible, huellaRegistrar, huellaAutenticar, huellaActivada, hu
 
   // ── Estado visual del botón biométrico ───────────────────────────
   function _setBioState(state) {
-    const icon  = document.getElementById('pin-bio-icon');
+    const boton = document.getElementById('pin-bio-btn');
     const label = document.getElementById('pin-bio-label');
-    if(!icon||!label) return;
-    icon.className  = 'pin-bio-icon' + (state!=='idle' ? ' '+state : '');
-    if(state==='scanning') {
-      icon.style.animation = 'bioScan .8s ease-in-out infinite';
-      label.textContent = 'Verificando…';
-    } else if(state==='success') {
-      icon.style.animation = '';
-      label.textContent = '¡Listo!';
-    } else if(state==='error') {
-      icon.style.animation = '';
-      label.textContent = 'Intenta de nuevo';
-      setTimeout(()=>_setBioState('idle'), 2000);
+    if(!boton||!label) return;
+    boton.className = 'pin-key pin-bio-btn' + (state!=='idle' ? ' '+state : '');
+    const [texto, tono] = { scanning: ['Verificando…', 'ok'], success: ['¡Listo!', 'ok'], error: ['Intenta de nuevo', 'alerta'] }[state] || [];
+    if(texto) {
+      label.textContent = texto;
+      _escribirSub(texto, tono);
+      if(state==='error') setTimeout(()=>_setBioState('idle'), 2000);
     } else {
-      icon.style.animation = '';
       _updateBioLabel();
+      if(bloqueoRestanteMs() <= 0) _escribirSub(_subBase, _subTono);
     }
   }
   function _updateBioLabel() {
@@ -138,11 +144,11 @@ import { huellaDisponible, huellaRegistrar, huellaAutenticar, huellaActivada, hu
     const ms = bloqueoRestanteMs();
     if(ms > 0 && _pinMode !== 'set-new' && _pinMode !== 'confirm-new') {
       const s = Math.ceil(ms / 1000);
-      sub.textContent = 'Demasiados intentos. Intenta en ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+      _escribirSub('Demasiados intentos. Intenta en ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'), 'error');
       if(!_lockTimer) _lockTimer = setInterval(_avisoBloqueo, 1000);
     } else {
       if(_lockTimer) { clearInterval(_lockTimer); _lockTimer = null; }
-      sub.textContent = _subBase;
+      _escribirSub(_subBase, _subTono);
     }
   }
   function _bloqueado() { return (_pinMode === 'unlock' || _pinMode === 'verify') && bloqueoRestanteMs() > 0; }
@@ -184,8 +190,7 @@ import { huellaDisponible, huellaRegistrar, huellaAutenticar, huellaActivada, hu
   document.addEventListener('keydown', function(e) {
     const pantalla = document.getElementById('pin-screen');
     if(!pantalla || !pantalla.classList.contains('open')) return;
-    const dlg = document.getElementById('pin-dialog');
-    if(dlg && dlg.style.display === 'flex') return;
+    if(document.getElementById('dialog-overlay')?.classList.contains('open')) return;
     if(e.ctrlKey || e.metaKey || e.altKey) return;
     if(/^[0-9]$/.test(e.key)) { e.preventDefault(); window._pinKey(e.key); }
     else if(e.key === 'Backspace') { e.preventDefault(); window._pinDel(); }
@@ -238,29 +243,8 @@ import { huellaDisponible, huellaRegistrar, huellaAutenticar, huellaActivada, hu
     }
   };
 
-  // ── Mini-diálogo interno ─────────────────────────────────────────
-  function _pinDialogo(titulo, msg, btnOkText) {
-    return new Promise(res => {
-      const overlay = document.getElementById('pin-dialog');
-      document.getElementById('pin-dialog-title').textContent = titulo;
-      document.getElementById('pin-dialog-msg').textContent = msg;
-      document.getElementById('pin-dialog-confirm').textContent = btnOkText;
-      overlay.style.display = 'flex';
-      function cleanup(val) {
-        overlay.style.display = 'none';
-        document.getElementById('pin-dialog-confirm').removeEventListener('click', onOk);
-        document.getElementById('pin-dialog-cancel').removeEventListener('click', onCancel);
-        res(val);
-      }
-      function onOk() { cleanup(true); }
-      function onCancel() { cleanup(false); }
-      document.getElementById('pin-dialog-confirm').addEventListener('click', onOk);
-      document.getElementById('pin-dialog-cancel').addEventListener('click', onCancel);
-    });
-  }
-
   window._pinOlvide = async function() {
-    const ok = await _pinDialogo('\u00bfOlvidaste el PIN?', 'Se cerrar\u00e1 la sesi\u00f3n y podr\u00e1s volver a entrar con Google.', 'Cerrar sesi\u00f3n');
+    const ok = await dialogo('¿Olvidaste el PIN?', 'Se cerrará la sesión y podrás volver a entrar con Google.', 'Cerrar sesión', true);
     if(!ok) return;
     if(!window._firebase) return;
     clearTimeout(window._firebaseSaveTimer);
@@ -291,8 +275,7 @@ import { huellaDisponible, huellaRegistrar, huellaAutenticar, huellaActivada, hu
     } else if(_pinMode==='set-new') {
       if(pinDebil(_pinBuf)) {
         _shake();
-        if(window.toast) toast('Ese PIN es muy fácil de adivinar. Elige otro.','warn');
-        setTimeout(()=>_showPin('set-new','Elige un PIN de 4 dígitos','Evita repetidos o seguidos (1111, 1234)'), 450);
+        setTimeout(()=>_showPin('set-new','Elige un PIN de 4 dígitos','Este PIN será el candado de pantalla de la app', { aviso: 'Ese PIN es fácil de adivinar. Evita repetidos o seguidos (1111, 1234)' }), 450);
         return;
       }
       _pinTemp = _pinBuf;
@@ -307,7 +290,7 @@ import { huellaDisponible, huellaRegistrar, huellaAutenticar, huellaActivada, hu
         if(window._pendingLaunch) { window._pendingLaunch=false; _launchApp(); }
       } else {
         _shake();
-        setTimeout(()=>_showPin('set-new','Elige un PIN de 4 dígitos','Los PINs no coinciden, intenta de nuevo'), 450);
+        setTimeout(()=>_showPin('set-new','Elige un PIN de 4 dígitos','Los PINs no coinciden, intenta de nuevo', { tono: 'error' }), 450);
       }
     }
   }
@@ -320,7 +303,7 @@ import { huellaDisponible, huellaRegistrar, huellaAutenticar, huellaActivada, hu
       ocultarPantallaCarga();
       if(_prearranque && _pantallaPinAbierta('unlock')) { _prearranque = false; return; }   // ya está abierta (con lo escrito y la huella en marcha): no se reinicia
       _relock = false;
-      _showPin('unlock','Ingresa tu PIN','Mis Finanzas');
+      _showPin('unlock','Ingresa tu PIN');
       // Auto-trigger biometría si está activa (sin que el usuario toque nada)
       if(huellaActivada() && huellaCredencial() && huellaDisponible()) _programarBio();
     } else {
@@ -338,7 +321,7 @@ import { huellaDisponible, huellaRegistrar, huellaAutenticar, huellaActivada, hu
     _prearranque = true;
     _relock = false;
     ocultarPantallaCarga();   // la pantalla de carga (z-index 99999) tapa a la del PIN (99998): se quita
-    _showPin('unlock','Ingresa tu PIN','Mis Finanzas');
+    _showPin('unlock','Ingresa tu PIN');
     if(huellaActivada() && huellaCredencial() && huellaDisponible()) _programarBio();
   }
   // firebase-init.js lo llama cuando confirma que NO hay sesión (la marca estaba vieja): se quita el PIN adelantado y queda el login.
@@ -357,13 +340,7 @@ import { huellaDisponible, huellaRegistrar, huellaAutenticar, huellaActivada, hu
   // este archivo también pasa a `async` y llega a ejecutar antes de que el
   // documento termine de parsearse, hace falta el mismo guard de
   // document.readyState que ya usa firebase-init.js.
-  function _checkPendingPinGate() {
-    if(window._pendingPinGate) {
-      window._pendingPinGate = false;
-      window._pinGate();
-    }
-  }
-  function _alCargarDocumento() { _checkPendingPinGate(); _prearrancarPin(); }
+  function _alCargarDocumento() { pantallaDelPinLista(); _prearrancarPin(); }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', _alCargarDocumento, { once: true });
   } else {
@@ -400,7 +377,7 @@ import { huellaDisponible, huellaRegistrar, huellaAutenticar, huellaActivada, hu
     const pantalla = document.getElementById('pin-screen');
     if(!leerPin() || !window._firebaseUser || fuera < AUTOBLOQUEO_MS || (pantalla && pantalla.classList.contains('open'))) return;
     _relock = true;
-    _showPin('unlock','Ingresa tu PIN','Mis Finanzas');
+    _showPin('unlock','Ingresa tu PIN');
     if(huellaActivada() && huellaCredencial() && huellaDisponible()) _programarBio();
   });
 

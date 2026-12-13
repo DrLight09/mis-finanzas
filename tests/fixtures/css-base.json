@@ -505,9 +505,6 @@
   "fb-avatar",
   "fb-google-btn",
   "fb-loading-content",
-  "fb-loading-dots",
-  "fb-loading-logo-wrap",
-  "fb-loading-ring",
   "fb-loading-text",
   "fb-logo",
   "fb-privacy",
@@ -1209,5 +1206,5 @@
   "cuenta-action-btn--rojo"
  ],
  "importantes": 41,
- "hex": 8
+ "hex": 6
 }

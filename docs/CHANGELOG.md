@@ -36,6 +36,13 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-13 — Arranque: logo nuevo y orden en el código
+Probado: `npm test` (1556), lint, tipos, smoke, navegador y arranque en Chromium, build y arranque desde `dist/`. NO probado: teléfono real, iOS, Firebase real (entrar y salir con Google), huella en un sensor real ni GitHub Pages.
+- Logo «M que sube» en pestaña, carga, login, PIN, menú lateral de PC e iconos de la app. Sale de `scripts/generar-iconos.js` (`npm run iconos`).
+- `pin-bio.js` se partió: `pin-seguridad.js` (hash, bloqueo, almacenamiento), `pin-huella.js` (WebAuthn) y `pin-bio.js` (pantalla y flujo).
+- `pantallas-arranque.js` es el único que muestra u oculta la carga y el login.
+- Pruebas nuevas: «Olvidé el PIN» y el logo.
+
 ## 2026-12-12 — Fusión aleatoria de dominio, recomendaciones de Salud, arnés único y CSS de Wrapped
 
 Probado (entorno de Claude): 1 552 pruebas en verde, `lint` 0 errores, `tsc` limpio, `build`, `smoke`, `smoke:wrapped`, `navegador` (axe, también con `APP_ROOT=dist`), `arranque` (con `dist/`), `integridad` y los 56 escenarios con su control negativo. NO probado: celular real, Firebase real, `npm run nube`, el primer pintado de Wrapped en un celular con red lenta.

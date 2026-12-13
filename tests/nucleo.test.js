@@ -1,5 +1,6 @@
 'use strict';
 const { htmlClasico } = require('./support/html-clasico');
+const { codigoPin: codigoDelPin } = require('./support/codigo-pin');
 const { leerEstado, REL: PARTES_ESTADO, esParte } = require('./support/nucleo-estado');
 
 // tests/nucleo.test.js — Núcleo y cálculos: patrimonio, salud financiera, Periodo (ingresos/gastos del mes), migraciones, ingreso real y clase de los movimientos.
@@ -1262,7 +1263,7 @@ describe('borrar-todo-pin', () => {
   // los dos nombres como no-op. Todo lo demás es el código real; configuracion.js aporta el borrarTodo real.
   const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'pin-'));
   const PIN_BIO = path.join(TMP, 'pin-bio.js');
-  fs.writeFileSync(PIN_BIO, 'var Events = { registerAll() {} }; var Refresh = { registrar() {} };\n' + fs.readFileSync(core('pin-bio.js'), 'utf8').replace(/^import .*$/gm, ''));
+  fs.writeFileSync(PIN_BIO, 'var Events = { registerAll() {} }; var Refresh = { registrar() {} };\n' + codigoDelPin());
 
   function entorno({ nubeOk = true } = {}) {
     const app = loadApp([PIN_BIO, modulo('configuracion.js')], { permissive: true });
@@ -1851,7 +1852,7 @@ describe('pin-confirmar-acciones-destructivas', () => {
   const RAIZ = path.join(__dirname, '..');
   const leer = (...p) => fs.readFileSync(path.join(RAIZ, ...p), 'utf8');
   // pin-bio.js es un módulo ES (import de waitFor/hookGlobal): se evalúa sin los imports, con stubs.
-  const codigoPin = 'var Events = { registerAll() {} }; var Refresh = { registrar() {} };\n' + leer('js', 'core', 'pin-bio.js').replace(/^import .*$/gm, '');
+  const codigoPin = 'var Events = { registerAll() {} }; var Refresh = { registrar() {} };\n' + codigoDelPin();
   const pedir = leerEstado().match(/async function pedirPinAntesDe[\s\S]*?\n}\n/)[0];
 
   function entorno({ pin = '1234', dialogoOk = true } = {}) {
@@ -1957,7 +1958,7 @@ describe('pin-confirmar-acciones-destructivas', () => {
   test('las 5 acciones de la lista aprobada llaman al PIN antes de ejecutar', () => {
     const cfg = leer('js', 'modules', 'configuracion.js');
     const borrar = cfg.slice(cfg.indexOf('async function borrarTodo'));
-    assert.ok(/pedirPinAntesDe\(/.test(borrar.slice(0, borrar.indexOf("document.getElementById('fb-loading-screen')"))), 'borrar todo: el PIN va antes de tocar nada');
+    assert.ok(/pedirPinAntesDe\(/.test(borrar.slice(0, borrar.indexOf('mostrarPantallaCarga()'))), 'borrar todo: el PIN va antes de tocar nada');
     // Importar un JSON y restaurar un respaldo automático comparten _reemplazarDatos: el PIN va dentro, antes de reemplazar nada.
     const rep = cfg.slice(cfg.indexOf('async function _reemplazarDatos'));
     assert.ok(rep.indexOf('pedirPinAntesDe(') > 0 && rep.indexOf('pedirPinAntesDe(') < rep.indexOf('aplicarMigraciones(data)'), 'importar/restaurar: el PIN va antes de reemplazar');

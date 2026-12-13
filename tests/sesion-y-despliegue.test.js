@@ -5,56 +5,57 @@
 const { describe: _describe } = require('node:test');
 
 _describe('pin-seguridad', () => {
-// tests/pin-seguridad.test.js — Seguridad del PIN (js/core/pin-bio.js): hash con sal, PINs débiles, bloqueo por intentos, bloqueo automático
+// tests/pin-seguridad.test.js — Seguridad del PIN (js/core/pin-seguridad.js, pin-huella.js y pin-bio.js): hash con sal, PINs débiles, bloqueo por intentos, bloqueo automático
 // y cambio de PIN con verificación. No usa jsdom: la parte pura se corta del archivo y el resto corre con un DOM mínimo de mentira.
 // Corre con: node --test tests/pin-seguridad.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), crypto = require('node:crypto');
 
-const FUENTE = fs.readFileSync(path.join(__dirname, '..', 'js', 'core', 'pin-bio.js'), 'utf8').replace(/\r/g, '');
+const { codigoPin } = require('./support/codigo-pin');
+const FUENTE = codigoPin();
 
 // ── Parte pura ──────────────────────────────────────────────────────────────
 const puro = (() => {
   const trozo = FUENTE.slice(FUENTE.indexOf('// INICIO-PIN-PURO'), FUENTE.indexOf('// FIN-PIN-PURO'));
   const ctx = vm.createContext({});
-  vm.runInContext(trozo + '\nthis.api = { _sha256, _hashPin, _pinParaGuardar, _pinCoincideCon, _pinDebil, _segundosDeBloqueo };', ctx);
+  vm.runInContext(trozo + '\nthis.api = { sha256, hashPin, pinParaGuardar, pinCoincide, pinDebil, segundosDeBloqueo };', ctx);
   return ctx.api;
 })();
 
 test('SHA-256 propio da lo mismo que el de Node (incluye los bordes de 55/56/63/64/65 bytes y textos largos)', () => {
   for (const t of ['', 'abc', '1234', 'a'.repeat(55), 'a'.repeat(56), 'a'.repeat(63), 'a'.repeat(64), 'a'.repeat(65), 'x:1234'.repeat(80)]) {
-    assert.equal(puro._sha256(t), crypto.createHash('sha256').update(t, 'latin1').digest('hex'), t.slice(0, 12));
+    assert.equal(puro.sha256(t), crypto.createHash('sha256').update(t, 'latin1').digest('hex'), t.slice(0, 12));
   }
 });
 
 test('el PIN se guarda como h1:<sal>:<hash>, sin el PIN en texto, y solo coincide el correcto', () => {
-  const g = puro._pinParaGuardar('2580', 'aabbcc');
+  const g = puro.pinParaGuardar('2580', 'aabbcc');
   assert.match(g, /^h1:aabbcc:[0-9a-f]{64}$/);
   assert.ok(!g.includes('2580'));
-  assert.equal(puro._pinCoincideCon(g, '2580'), true);
-  assert.equal(puro._pinCoincideCon(g, '2581'), false);
-  assert.notEqual(puro._pinParaGuardar('2580', 'otra'), g, 'otra sal, otro hash');
+  assert.equal(puro.pinCoincide(g, '2580'), true);
+  assert.equal(puro.pinCoincide(g, '2581'), false);
+  assert.notEqual(puro.pinParaGuardar('2580', 'otra'), g, 'otra sal, otro hash');
 });
 
 test('un PIN guardado en texto por la versión anterior sigue funcionando; lo vacío o dañado nunca coincide', () => {
-  assert.equal(puro._pinCoincideCon('1234', '1234'), true);
-  assert.equal(puro._pinCoincideCon('1234', '1235'), false);
-  assert.equal(puro._pinCoincideCon('', ''), false);
-  assert.equal(puro._pinCoincideCon('h1:solo-dos', '1234'), false);
-  assert.equal(puro._pinCoincideCon('h1:a:b:c', '1234'), false);
+  assert.equal(puro.pinCoincide('1234', '1234'), true);
+  assert.equal(puro.pinCoincide('1234', '1235'), false);
+  assert.equal(puro.pinCoincide('', ''), false);
+  assert.equal(puro.pinCoincide('h1:solo-dos', '1234'), false);
+  assert.equal(puro.pinCoincide('h1:a:b:c', '1234'), false);
 });
 
 test('PINs débiles: repetidos, escaleras y parejas; uno normal pasa', () => {
-  for (const d of ['0000', '1111', '9999', '1234', '2345', '6789', '0123', '4321', '9876', '1212', '2828']) assert.equal(puro._pinDebil(d), true, d);
-  for (const ok of ['2580', '1357', '4096', '7391', '1990']) assert.equal(puro._pinDebil(ok), false, ok);
+  for (const d of ['0000', '1111', '9999', '1234', '2345', '6789', '0123', '4321', '9876', '1212', '2828']) assert.equal(puro.pinDebil(d), true, d);
+  for (const ok of ['2580', '1357', '4096', '7391', '1990']) assert.equal(puro.pinDebil(ok), false, ok);
 });
 
 test('bloqueo por intentos: nada hasta el 4.º fallo, 30 s el 5.º, se duplica y topa en 15 min', () => {
-  assert.deepEqual([0, 1, 2, 3, 4].map(puro._segundosDeBloqueo), [0, 0, 0, 0, 0]);
-  assert.deepEqual([5, 6, 7, 8].map(puro._segundosDeBloqueo), [30, 60, 120, 240]);
-  assert.equal(puro._segundosDeBloqueo(12), 900);
-  assert.equal(puro._segundosDeBloqueo(40), 900);
+  assert.deepEqual([0, 1, 2, 3, 4].map(puro.segundosDeBloqueo), [0, 0, 0, 0, 0]);
+  assert.deepEqual([5, 6, 7, 8].map(puro.segundosDeBloqueo), [30, 60, 120, 240]);
+  assert.equal(puro.segundosDeBloqueo(12), 900);
+  assert.equal(puro.segundosDeBloqueo(40), 900);
 });
 
 // ── Comportamiento con un DOM mínimo ───────────────────────────────────────
@@ -62,7 +63,7 @@ function entorno({ pin = '1234', sesion = true } = {}) {
   const store = {}; if (pin) store.mf_pin = pin;
   const localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
   const els = {};
-  const nuevo = id => ({ id, textContent: '', innerHTML: '', className: '', style: {}, addEventListener() {}, removeEventListener() {},
+  const nuevo = id => ({ id, textContent: '', innerHTML: '', className: '', style: {}, oyentes: {}, addEventListener(t, f) { this.oyentes[t] = f; }, removeEventListener(t) { delete this.oyentes[t]; },
     classList: { _s: new Set(), add(...c) { c.forEach(x => this._s.add(x)); }, remove(...c) { c.forEach(x => this._s.delete(x)); }, toggle(c, f) { f ? this._s.add(c) : this._s.delete(c); }, contains(c) { return this._s.has(c); } } });
   const oyentes = {};
   const document = { hidden: false, readyState: 'complete', getElementById: id => els[id] || (els[id] = nuevo(id)), addEventListener: (t, fn) => { (oyentes[t] = oyentes[t] || []).push(fn); } };
@@ -84,7 +85,8 @@ function entorno({ pin = '1234', sesion = true } = {}) {
   const abierta = () => els['pin-screen'] && els['pin-screen'].classList.contains('open');
   const texto = id => document.getElementById(id).textContent;
   const cambiarVisibilidad = oculta => { document.hidden = oculta; (oyentes.visibilitychange || []).forEach(f => f()); };
-  return { window, store, lanzados, toasts, reloj, escribir, espera, abierta, texto, cambiarVisibilidad };
+  const pulsar = id => document.getElementById(id).oyentes.click();
+  return { ctx, window, store, lanzados, toasts, reloj, escribir, espera, abierta, texto, cambiarVisibilidad, pulsar };
 }
 
 test('4 fallos no bloquean; el 5.º bloquea el teclado con cuenta regresiva y pasado el tiempo el PIN correcto entra y borra los fallos', async () => {
@@ -162,6 +164,22 @@ test('bloqueo automático: tras 2 minutos en segundo plano pide el PIN y al desb
   assert.ok(!sinPin.abierta(), 'sin PIN activo no bloquea');
 });
 
+test('«Olvidé el PIN»: al cancelar no cambia nada; al confirmar borra PIN y huella, cierra la sesión y recarga', async () => {
+  for (const confirmar of [false, true]) {
+    const e = entorno();
+    e.store.mf_bio_enabled = 'true'; e.store.mf_bio_cred = 'abc';
+    const hechos = [];
+    e.window._firebase = { auth: {}, signOut: async () => { hechos.push('salir'); } };
+    e.ctx.location = { reload: () => hechos.push('recargar') };
+    const fin = e.window._pinOlvide();
+    e.pulsar(confirmar ? 'pin-dialog-confirm' : 'pin-dialog-cancel');
+    await fin;
+    assert.equal(e.store.mf_pin, confirmar ? undefined : '1234');
+    assert.equal(e.store.mf_bio_cred, confirmar ? undefined : 'abc');
+    assert.deepEqual(hechos, confirmar ? ['salir', 'recargar'] : []);
+  }
+});
+
 test('quitar el PIN borra también los fallos y el bloqueo', async () => {
   const e = entorno();
   e.window._pinGate();
@@ -204,7 +222,8 @@ describe('firebase-sync', () => {
   const CODEC = escribir('codec.js', codecSrc);
   const FUSION = escribir('fusion.js', leer('fusion.js').replace(/^export\s+/gm, '') + '\n' + leer('invariantes.js').replace(/^export\s+/gm, '') + '\n' + leer('nube-rev.js').replace(/^export\s+/gm, '') + '\n' + leer('validar-estado.js').replace(/^export\s+/gm, ''));
   const RESPALDOS = escribir('respaldos.js', respaldosSrc);
-  const SYNC = escribir('sync.js', 'const waitFor = () => {};\n' + syncSrc);
+  const { codigoPantallas } = require('./support/codigo-pin');
+  const SYNC = escribir('sync.js', 'const waitFor = () => {};\n' + codigoPantallas() + syncSrc);
   const plano = x => JSON.parse(JSON.stringify(x));
   const guardar = app => { const p = app._firebaseSaveToCloud(); app._firebaseFlushSave(); return p; }; // encola y fuerza el guardado sin esperar el debounce
   const esperar = ms => new Promise(r => setTimeout(r, ms));

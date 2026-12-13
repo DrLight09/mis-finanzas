@@ -4,6 +4,7 @@
 // inline). Ver auditoria-tecnica.md #2 y changelog/infraestructura-seguridad.md.
 //
 // Lo carga js/main.js al final (con el núcleo ya evaluado): importa lo que usa y no espera a nadie con waitFor ni reintentos.
+import { mostrarPantallaCarga, ocultarPantallaCarga, mostrarPantallaLogin } from './pantallas-arranque.js';
 import { escribirConBase, revDe } from './nube-rev.js';
 import { S, getCatsFijo, getCatsVar, poblarCatSelect } from './estado.js';
 import { Events } from './events.js';
@@ -1005,7 +1006,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
   function _finishFirstLoad(confiable) {
     window._primerPintadoHecho = true;
     if(typeof window.terminarEsqueletoInicio === 'function') window.terminarEsqueletoInicio();
-    document.getElementById('fb-loading-screen').style.display = 'none';
+    ocultarPantallaCarga();
     // PROTECCIÓN: marcar que los datos ya se cargaron correctamente.
     // _firebaseSaveToCloud no guardará nada hasta que esta bandera esté activa.
     window._dataLoaded = !!confiable;
@@ -1046,7 +1047,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
     _pintadoDesdeCache = true;
     window._dataLoaded = false;
     if(typeof window.terminarEsqueletoInicio === 'function') window.terminarEsqueletoInicio(true);
-    document.getElementById('fb-loading-screen').style.display = 'none';
+    ocultarPantallaCarga();
     _pintarApp();
     setSyncStatus('syncing', 'Sincronizando con la nube…');
   }
@@ -1139,9 +1140,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
   window.addEventListener('focus', _alRegresarDeGoogle);
   function _pantallaIniciandoSesion(activa) {
     if(!activa && _regresoTimer) { clearTimeout(_regresoTimer); _regresoTimer = null; }
-    const login = document.getElementById('fb-login-screen'), carga = document.getElementById('fb-loading-screen');
-    if(login) login.style.display = activa ? 'none' : 'flex';
-    if(carga) carga.style.display = activa ? 'flex' : 'none';
+    if(activa) mostrarPantallaCarga(); else mostrarPantallaLogin();
     // «Cancelar»: Firebase tarda varios segundos en notar que se cerró el popup (sondea la ventana cada 8 s); pasados 3 s sin sesión el
     // botón deja volver al login de inmediato. Se oculta al soltar el inicio y firebase-init.js lo oculta cuando llega la sesión.
     const cancelar = document.querySelector('[data-action="authgate:cancelarInicio"]');
@@ -1214,8 +1213,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
     const ok = await dialogo('Cerrar sesión', '¿Seguro que quieres salir? Tus datos quedan guardados en la nube.', 'Cerrar sesión', true);
     if(!ok) return;
     if(!window._firebase) return;
-    const _overlay = document.getElementById('fb-loading-screen');
-    if(_overlay) _overlay.style.display = 'flex';
+    mostrarPantallaCarga();
     // Cancelar cualquier guardado pendiente antes de salir para evitar
     // que un timer de debounce guarde datos vacíos o corruptos post-signout.
     // Ambos timers se exponen en window para que este módulo pueda cancelarlos.
@@ -1225,7 +1223,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
     if(window._firebaseUser && window.S && window._dataLoaded) {
       // Sin red, el guardado final no puede llegar a la nube y cerrar sesión arriesga el último cambio: se avisa en vez de dejar la pantalla cargando.
       if(navigator.onLine === false) {
-        if(_overlay) _overlay.style.display = 'none';
+        ocultarPantallaCarga();
         if(typeof toast === 'function') toast('Sin conexión: conéctate para cerrar sesión (así no se pierde ningún cambio).', 'err', 6000);
         return;
       }
@@ -1240,14 +1238,14 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
         if(!r.ok) {
           // Otro dispositivo guardó antes: se carga su versión (la local queda como copia tipo `conflicto`) y no se cierra la sesión todavía.
           await _resolverConflicto(r.snap, JSON.stringify(window.S));
-          if(_overlay) _overlay.style.display = 'none';
+          ocultarPantallaCarga();
           return;
         }
       } catch(e) {
         console.warn('Error en guardado final antes de cerrar sesión:', e);
         // No seguir con el cierre de sesión: si este guardado no llegó a Firestore,
         // cerrar sesión igual arriesga perder en silencio el último cambio financiero.
-        if(_overlay) _overlay.style.display = 'none'; // no dejar la app bloqueada: no habrá reload en este camino
+        ocultarPantallaCarga(); // no dejar la app bloqueada: no habrá reload en este camino
         if(typeof toast === 'function') toast('No se pudo guardar el último cambio en la nube. Revisa tu conexión e intenta cerrar sesión de nuevo.', 'err', 6000);
         return;
       }

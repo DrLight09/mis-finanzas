@@ -4,6 +4,7 @@
 //          que un respaldo roto nunca impide guardar, y qué pasa al importar / borrar todo.
 // Corre con:  node --test tests/respaldos.test.js   (o todo: npm test)
 const { describe, test, before } = require('node:test');
+const { codigoPantallas } = require('./support/codigo-pin');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -271,7 +272,7 @@ describe('respaldos — integración con el guardado (firebase-sync.js)', () => 
   const CODEC = escribir('codec.js', leer('payload-codec.js').replace(/^export\s+/gm, ''));
   const RESPALDOS = escribir('respaldos.js', leer('respaldos.js').replace(/^export\s+/gm, ''));
   const FUSION = escribir('fusion.js', leer('fusion.js').replace(/^export\s+/gm, '') + '\n' + leer('invariantes.js').replace(/^export\s+/gm, '') + '\n' + leer('nube-rev.js').replace(/^export\s+/gm, '') + '\n' + leer('validar-estado.js').replace(/^export\s+/gm, ''));
-  const SYNC = escribir('sync.js', 'const waitFor = () => {};\n' + leer('firebase-sync.js').replace(/^import .*$/gm, ''));
+  const SYNC = escribir('sync.js', 'const waitFor = () => {};\n' + codigoPantallas() + leer('firebase-sync.js').replace(/^import .*$/gm, ''));
   const guardar = app => { const p = app._firebaseSaveToCloud(); app._firebaseFlushSave(); return p; };
   let R;
   before(async () => { R = await import(pathToFileURL(path.join(CORE, 'respaldos.js')).href); });

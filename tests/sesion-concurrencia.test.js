@@ -8,6 +8,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
+const { codigoPin: codigoDelPin, codigoPantallas } = require('./support/codigo-pin');
 const { JSDOM } = require('jsdom');
 const { htmlClasico } = require('./support/html-clasico');
 
@@ -26,7 +27,7 @@ describe('entrar con Google: un solo inicio de sesión a la vez', () => {
     const reloj = w.setTimeout.bind(w);
     w.setTimeout = (fn, ms, ...a) => reloj(fn, ms === 3000 || ms === 4000 || ms === 15000 ? 5 : ms, ...a);   // «Cancelar» (3 s), el margen tras volver de Google (4 s) y el tope del guardado final (15 s): en la prueba, 5 ms
     w._firebase = { auth: {}, provider: {}, popupResolver: {}, signInWithPopup };
-    w.eval(bloque);
+    w.eval(codigoPantallas() + bloque);
     const login = w.document.getElementById('fb-login-screen'), carga = w.document.getElementById('fb-loading-screen');
     login.style.display = 'flex'; carga.style.display = 'none';
     return { w, login, carga, avisos, cancelar: w.document.querySelector('[data-action="authgate:cancelarInicio"]') };
@@ -133,7 +134,7 @@ describe('entrar con Google: un solo inicio de sesión a la vez', () => {
 });
 
 describe('PIN + huella: el que gana cancela al otro', () => {
-  const codigoPin = 'var Events = { registerAll() {} }; var Refresh = { registrar() {} };\n' + leer('js', 'core', 'pin-bio.js').replace(/^import .*$/gm, '');
+  const codigoPin = 'var Events = { registerAll() {} }; var Refresh = { registrar() {} };\n' + codigoDelPin();
 
   // La huella simulada: get() queda esperando hasta que el test la complete o hasta que se aborte la señal (como el navegador real).
   function entorno() {
@@ -284,7 +285,7 @@ describe('cerrar sesión: nunca deja la pantalla cargando para siempre', () => {
     w._resolverConflicto = async () => {};
     w._firebase = { auth: {}, signOut: async () => { salidas++; } };
     w._firebaseUser = { uid: 'u' }; w.S = {}; w._dataLoaded = true;
-    w.eval(bloque);
+    w.eval(codigoPantallas() + bloque);
     return { w, avisos, carga: w.document.getElementById('fb-loading-screen'), salidas: () => salidas };
   }
 
@@ -306,7 +307,7 @@ describe('cerrar sesión: nunca deja la pantalla cargando para siempre', () => {
 });
 
 describe('arranque adelantado: PIN y huella sin esperar a Firebase', () => {
-  const codigoPin = 'var Events = { registerAll() {} }; var Refresh = { registrar() {} };\n' + leer('js', 'core', 'pin-bio.js').replace(/^import .*$/gm, '');
+  const codigoPin = 'var Events = { registerAll() {} }; var Refresh = { registrar() {} };\n' + codigoDelPin();
 
   async function entorno({ recordada = true } = {}) {
     const dom = new JSDOM(htmlClasico(leer('index.html')), { runScripts: 'outside-only', url: 'http://localhost/' });

@@ -70,6 +70,9 @@ import './core/notificaciones-push.js';
 import './modules/inicio.js';
 import './modules/gastos.js';
 import './core/eventos-base.js';
+import './core/pantallas-arranque.js'; // carga e inicio de sesión: quién se ve
 import './core/arranque-ui.js';
 import './core/firebase-sync.js'; // sync con Firestore: antes un <script async> aparte (orden no garantizado frente a este archivo); ahora va al final, con todo ya cargado
+import './core/pin-seguridad.js'; // hash, bloqueo y almacenamiento del PIN
+import './core/pin-huella.js'; // huella (WebAuthn)
 import './core/pin-bio.js'; // PIN y huella (misma razón)

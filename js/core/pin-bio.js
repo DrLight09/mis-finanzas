@@ -5,6 +5,9 @@
 import { Events } from './events.js';
 import { Refresh } from './refresh.js';
 import { dialogo, toast } from './dialogos.js';
+import { mostrarPantallaCarga, ocultarPantallaCarga } from './pantallas-arranque.js';
+import { pinCoincide, pinDebil, leerPin, borrarPin, guardarPinNuevo, bloqueoRestanteMs, limpiarFallos, registrarFallo } from './pin-seguridad.js';
+import { huellaDisponible, huellaRegistrar, huellaAutenticar, huellaActivada, huellaMarcar, huellaCredencial, huellaBorrar } from './pin-huella.js';
 // El hook a refresh() ya no es un wrap de window.refresh: se registra con Refresh.registrar() (js/core/refresh.js), esperando a que exista.
 
 /* ================================================================
@@ -13,17 +16,6 @@ import { dialogo, toast } from './dialogos.js';
    Punto de entrada: window._pinGate() llamado por onAuthStateChanged.
    ================================================================ */
 (function() {
-  const PIN_KEY  = 'mf_pin';
-  const BIO_KEY  = 'mf_bio_enabled';   // 'true' si el usuario activó biometría
-  const CRED_KEY = 'mf_bio_cred';      // credentialId (base64url) guardado
-  const VER_KEY  = 'mf_bio_ver';       // versión de la credencial guardada (ver BIO_VERSION)
-  // Versión 2: credencial NO descubrible (ver _bioRegister). Las de la versión 1 eran passkeys (residentKey 'preferred'):
-  // el gestor de contraseñas las guardaba y las mostraba al desbloquear. Una huella activada con la versión 1 se trata como
-  // desactivada: Configuración vuelve a ofrecer «Activar huella» y la nueva credencial ya no pasa por el gestor.
-  const BIO_VERSION = '2';
-
-  const FAIL_KEY = 'mf_pin_fails';     // intentos fallidos seguidos (persisten al recargar la página)
-  const LOCK_KEY = 'mf_pin_lock';      // hasta cuándo (ms) está bloqueado el teclado
   const AUTOBLOQUEO_MS = 2 * 60 * 1000; // con la app en segundo plano más de esto, al volver se pide el PIN otra vez
   // Una petición de huella ya entregada al sistema NO se puede retirar por código (en Android la hoja sigue saliendo aunque se aborte la
   // señal). Por eso, tras cancelar una huella, el PIN no entra hasta que pase este margen: la hoja que aún pueda aparecer sale mientras
@@ -45,151 +37,6 @@ import { dialogo, toast } from './dialogos.js';
   let _prearranque = false;        // la pantalla del PIN se abrió al cargar la página, sin esperar a que Firebase confirme la sesión
   let _desbloqueadoAntes = false;  // el PIN o la huella ganaron ANTES de que Firebase confirmara la sesión: la app arranca al confirmarla
 
-
-  // ── Seguridad del PIN: funciones PURAS (sin DOM ni almacenamiento; las prueba tests/pin-seguridad.test.js) ──
-  // INICIO-PIN-PURO
-  // SHA-256 sobre texto ASCII (el PIN, la sal y los hash en hex). Es síncrono a propósito: el resto del PIN lo es.
-  function _sha256(texto) {
-    const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
-      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
-      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
-      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
-    const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
-    const bytes = [];
-    for (let i = 0; i < texto.length; i++) bytes.push(texto.charCodeAt(i) & 0xff);
-    const bitLen = bytes.length * 8;
-    bytes.push(0x80);
-    while (bytes.length % 64 !== 56) bytes.push(0);
-    for (let i = 7; i >= 0; i--) bytes.push(i >= 4 ? 0 : (bitLen >>> (i * 8)) & 0xff);
-    const rotr = (x, n) => (x >>> n) | (x << (32 - n));
-    for (let o = 0; o < bytes.length; o += 64) {
-      const w = new Array(64);
-      for (let i = 0; i < 16; i++) w[i] = (bytes[o+i*4] << 24) | (bytes[o+i*4+1] << 16) | (bytes[o+i*4+2] << 8) | bytes[o+i*4+3];
-      for (let i = 16; i < 64; i++) {
-        const s0 = rotr(w[i-15], 7) ^ rotr(w[i-15], 18) ^ (w[i-15] >>> 3);
-        const s1 = rotr(w[i-2], 17) ^ rotr(w[i-2], 19) ^ (w[i-2] >>> 10);
-        w[i] = (w[i-16] + s0 + w[i-7] + s1) | 0;
-      }
-      let [a, b, c, d, e, f, g, h] = H;
-      for (let i = 0; i < 64; i++) {
-        const t1 = (h + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
-        const t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
-        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
-      }
-      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
-      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
-    }
-    return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
-  }
-  // El PIN se guarda como `h1:<sal>:<hash>` (sal aleatoria por instalación + 3000 vueltas de SHA-256), no en texto. Con solo 4 dígitos
-  // ningún hash es una defensa fuerte frente a quien lea el almacenamiento del navegador: la defensa real es el bloqueo por intentos
-  // y el bloqueo automático; esto evita que el PIN se vea tal cual en el almacenamiento o en una copia.
-  const PIN_VUELTAS = 3000;
-  function _hashPin(pin, sal) {
-    let h = _sha256(sal + ':' + pin);
-    for (let i = 1; i < PIN_VUELTAS; i++) h = _sha256(h + sal + pin);
-    return h;
-  }
-  function _pinParaGuardar(pin, sal) { return 'h1:' + sal + ':' + _hashPin(pin, sal); }
-  // ¿El PIN escrito coincide con lo guardado? Acepta el formato nuevo y el anterior (4 dígitos en texto) hasta que se cambie el PIN.
-  function _pinCoincideCon(guardado, ingresado) {
-    if (!guardado || !ingresado) return false;
-    if (guardado.indexOf('h1:') === 0) {
-      const partes = guardado.split(':');
-      return partes.length === 3 && _hashPin(ingresado, partes[1]) === partes[2];
-    }
-    return ingresado === guardado;
-  }
-  // PINs que se adivinan a la primera: cuatro iguales (1111), escaleras (1234, 4321) y parejas repetidas (1212).
-  function _pinDebil(pin) {
-    return /^(\d)\1{3}$/.test(pin) || '0123456789'.indexOf(pin) !== -1 || '9876543210'.indexOf(pin) !== -1 || /^(\d\d)\1$/.test(pin);
-  }
-  // Segundos de bloqueo tras `fallos` intentos fallidos seguidos: ninguno hasta el 4.º; el 5.º bloquea 30 s y cada fallo más duplica, con tope de 15 min.
-  function _segundosDeBloqueo(fallos) {
-    return fallos < 5 ? 0 : Math.min(900, 30 * Math.pow(2, fallos - 5));
-  }
-  // FIN-PIN-PURO
-
-  // ── Storage ──────────────────────────────────────────────────────
-  function _getPin()    { try { return localStorage.getItem(PIN_KEY)||''; }catch(e){return '';} }
-  function _setPin(v)   { try { localStorage.setItem(PIN_KEY,v); }catch(e){} }
-  function _delPin()    { try { localStorage.removeItem(PIN_KEY); localStorage.removeItem(FAIL_KEY); localStorage.removeItem(LOCK_KEY); }catch(e){} }
-  function _nuevaSal()  {
-    try { const a = new Uint8Array(16); crypto.getRandomValues(a); return Array.from(a, b => b.toString(16).padStart(2, '0')).join(''); }
-    catch(e) { return Array.from({ length: 16 }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join(''); }
-  }
-  function _guardarPinNuevo(pin) { _setPin(_pinParaGuardar(pin, _nuevaSal())); _limpiarFallos(); }
-  function _lockRestanteMs() { try { return Math.max(0, Number(localStorage.getItem(LOCK_KEY) || 0) - Date.now()); }catch(e){ return 0; } }
-  function _limpiarFallos() { try { localStorage.removeItem(FAIL_KEY); localStorage.removeItem(LOCK_KEY); }catch(e){} }
-  function _registrarFallo() {
-    try {
-      const n = Number(localStorage.getItem(FAIL_KEY) || 0) + 1;
-      localStorage.setItem(FAIL_KEY, String(n));
-      const seg = _segundosDeBloqueo(n);
-      if (seg > 0) localStorage.setItem(LOCK_KEY, String(Date.now() + seg * 1000));
-    }catch(e){}
-  }
-  function _bioEnabled(){ try { return localStorage.getItem(BIO_KEY)==='true' && localStorage.getItem(VER_KEY)===BIO_VERSION; }catch(e){return false;} }
-  function _setBioEnabled(v){ try { localStorage.setItem(BIO_KEY, v?'true':'false'); if(v) localStorage.setItem(VER_KEY, BIO_VERSION); else localStorage.removeItem(VER_KEY); }catch(e){} }
-  function _getCredId() { try { return localStorage.getItem(CRED_KEY)||''; }catch(e){return '';} }
-  function _setCredId(v){ try { localStorage.setItem(CRED_KEY,v); }catch(e){} }
-  function _delCred()   { try { localStorage.removeItem(CRED_KEY); localStorage.removeItem(BIO_KEY); localStorage.removeItem(VER_KEY); }catch(e){} }
-
-  // ── WebAuthn helpers ─────────────────────────────────────────────
-  function _b64urlToUint8(b64) {
-    const pad = b64.replace(/-/g,'+').replace(/_/g,'/');
-    const bin = atob(pad);
-    return Uint8Array.from(bin, c=>c.charCodeAt(0));
-  }
-  function _uint8ToB64url(buf) {
-    return btoa(String.fromCharCode(...new Uint8Array(buf)))
-      .replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
-  }
-  function _bioAvailable() {
-    return !!(window.PublicKeyCredential &&
-              typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function');
-  }
-
-  // Registrar nueva credencial biométrica.
-  // Es un candado LOCAL de este dispositivo (la app no tiene servidor que verifique la firma), así que no necesita una passkey:
-  //  · residentKey 'discouraged' + requireResidentKey false → credencial NO descubrible: queda en el sensor/enclave del dispositivo
-  //    y no se sincroniza ni se ofrece en el gestor de contraseñas (Google Password Manager, iCloud, etc.). Una passkey
-  //    (descubrible) era lo que abría el gestor.
-  //  · user.id aleatorio y nombre genérico: no se expone el uid ni el correo de la cuenta.
-  //  · hints 'client-device': pide directamente el sensor de este equipo (sin ofrecer llave USB ni teléfono por QR).
-  async function _bioRegister() {
-    const challenge = crypto.getRandomValues(new Uint8Array(32));
-    const options = {
-      challenge,
-      rp: { name: 'Mis Finanzas' },
-      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'Mis Finanzas', displayName: 'Mis Finanzas' },
-      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
-      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged', requireResidentKey: false },
-      attestation: 'none',
-      hints: ['client-device'],
-      timeout: 60000,
-    };
-    const cred = await navigator.credentials.create({ publicKey: options });
-    _setCredId(_uint8ToB64url(cred.rawId));
-    return true;
-  }
-
-  // Autenticar con la credencial guardada.
-  // Sin credencial guardada NO se pide nada: un allowCredentials vacío le deja al navegador elegir entre las passkeys del gestor.
-  async function _bioAuthenticate(signal) {
-    const credId = _getCredId();
-    if(!credId) throw new Error('sin credencial biométrica');
-    const challenge = crypto.getRandomValues(new Uint8Array(32));
-    const options = {
-      challenge,
-      allowCredentials: [{ type: 'public-key', id: _b64urlToUint8(credId) }],
-      userVerification: 'required',
-      hints: ['client-device'],
-      timeout: 60000,
-    };
-    await navigator.credentials.get({ publicKey: options, signal });
-    return true;
-  }
 
   // La huella y el PIN compiten por desbloquear. Cuando gana uno, el otro se CANCELA de verdad: sin esto la petición WebAuthn
   // (60 s de espera) seguía viva, el sistema pedía la huella ya dentro de la app y, si terminaba, volvía a lanzar la app.
@@ -232,7 +79,7 @@ import { dialogo, toast } from './dialogos.js';
     // Mostrar botón biométrico sólo en modo unlock si está habilitado y hay PIN
     const bioBtn = document.getElementById('pin-bio-btn');
     if(bioBtn) {
-      const showBio = mode==='unlock' && _bioEnabled() && _getCredId() && _bioAvailable();
+      const showBio = mode==='unlock' && huellaActivada() && huellaCredencial() && huellaDisponible();
       bioBtn.style.display = showBio ? 'flex' : 'none';
       if(showBio) _updateBioLabel();
     }
@@ -288,7 +135,7 @@ import { dialogo, toast } from './dialogos.js';
   function _avisoBloqueo() {
     const sub = document.getElementById('pin-sub');
     if(!sub) return;
-    const ms = _lockRestanteMs();
+    const ms = bloqueoRestanteMs();
     if(ms > 0 && _pinMode !== 'set-new' && _pinMode !== 'confirm-new') {
       const s = Math.ceil(ms / 1000);
       sub.textContent = 'Demasiados intentos. Intenta en ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
@@ -298,12 +145,12 @@ import { dialogo, toast } from './dialogos.js';
       sub.textContent = _subBase;
     }
   }
-  function _bloqueado() { return (_pinMode === 'unlock' || _pinMode === 'verify') && _lockRestanteMs() > 0; }
+  function _bloqueado() { return (_pinMode === 'unlock' || _pinMode === 'verify') && bloqueoRestanteMs() > 0; }
   // Desbloqueo correcto (PIN o huella): se borran los fallos y, si era un re-bloqueo, la app ya está cargada.
   function _alDesbloquear() {
     if(!_pantallaPinAbierta('unlock')) return;   // ya se desbloqueó (por el PIN o por la huella): no repetir ni lanzar la app dos veces
     _cancelarBio();
-    _limpiarFallos();
+    limpiarFallos();
     _hidePin();
     if(_relock) { _relock = false; return; }
     if(_prearranque && !window._firebaseUser) {
@@ -311,8 +158,7 @@ import { dialogo, toast } from './dialogos.js';
       // carga y _pinGate() (que Firebase llama al confirmar la sesión) lanza la app.
       _prearranque = false;
       _desbloqueadoAntes = true;
-      const carga = document.getElementById('fb-loading-screen');
-      if(carga) carga.style.display = 'flex';
+      mostrarPantallaCarga();
       return;
     }
     _prearranque = false;
@@ -352,7 +198,7 @@ import { dialogo, toast } from './dialogos.js';
   // enseguida (todo se comporta como antes). Las acciones lo llaman vía pedirPinAntesDe() (js/core/utilidades-ui.js).
   window._pinVerificar = function(motivo) {
     return new Promise(res => {
-      if(!_getPin()) { res(true); return; }
+      if(!leerPin()) { res(true); return; }
       if(_verifyResolve) { res(false); return; } // ya hay una confirmación abierta
       _verifyResolve = res;
       _showPin('verify', 'Confirma con tu PIN', motivo || 'Esta acción borra datos');
@@ -369,7 +215,7 @@ import { dialogo, toast } from './dialogos.js';
   // ── Trigger biométrico (botón en pantalla de unlock) ─────────────
   window._pinBioTrigger = async function() {
     const automatica = _bioAutomatica; _bioAutomatica = false;
-    if(!_bioEnabled()||!_getCredId()) return;
+    if(!huellaActivada()||!huellaCredencial()) return;
     if(!_pantallaPinAbierta('unlock')) return;   // ya no se está pidiendo el PIN de desbloqueo (p. ej. se escribió antes de que arrancara la huella)
     if(_envioPendiente) return;                  // PIN completo, validándose: pedir la huella ahora la dejaría abierta dentro de la app (la hoja del sistema no siempre se cierra al abortar)
     _cancelarBio();                              // un toque nuevo reemplaza al intento anterior
@@ -378,7 +224,7 @@ import { dialogo, toast } from './dialogos.js';
     _bioCtl = ctl;
     _setBioState('scanning');
     try {
-      await _bioAuthenticate(ctl.signal);
+      await huellaAutenticar(ctl.signal);
       if(_bioCtl !== ctl) return;                // cancelada mientras esperaba (se desbloqueó con el PIN): se ignora el resultado
       _bioCtl = null;
       _setBioState('success');
@@ -418,8 +264,8 @@ import { dialogo, toast } from './dialogos.js';
     if(!ok) return;
     if(!window._firebase) return;
     clearTimeout(window._firebaseSaveTimer);
-    _delPin();
-    _delCred();
+    borrarPin();
+    huellaBorrar();
     window._firebaseUser = null;
     const {auth, signOut} = window._firebase;
     await signOut(auth);
@@ -431,19 +277,19 @@ import { dialogo, toast } from './dialogos.js';
     const margen = _bioCanceladaEn + MARGEN_TRAS_HUELLA_MS - Date.now();
     if(_pinMode === 'unlock' && margen > 0) { setTimeout(_submit, margen); return; }   // se sigue considerando «PIN completo» (_envioPendiente): no se pide la huella
     _envioPendiente = false;
-    const stored = _getPin();
+    const stored = leerPin();
     if(_pinMode==='unlock' || _pinMode==='verify') {
       if(_bloqueado()) { _pinBuf=''; _dots(); return; }
-      if(_pinCoincideCon(stored, _pinBuf)) {
+      if(pinCoincide(stored, _pinBuf)) {
         if(_pinMode==='unlock') _alDesbloquear();
-        else { _limpiarFallos(); _terminarVerificacion(true); }
+        else { limpiarFallos(); _terminarVerificacion(true); }
       } else {
-        _registrarFallo();
+        registrarFallo();
         _shake();
         _avisoBloqueo(); // si este fallo activó el bloqueo, la cuenta regresiva aparece de inmediato
       }
     } else if(_pinMode==='set-new') {
-      if(_pinDebil(_pinBuf)) {
+      if(pinDebil(_pinBuf)) {
         _shake();
         if(window.toast) toast('Ese PIN es muy fácil de adivinar. Elige otro.','warn');
         setTimeout(()=>_showPin('set-new','Elige un PIN de 4 dígitos','Evita repetidos o seguidos (1111, 1234)'), 450);
@@ -453,7 +299,7 @@ import { dialogo, toast } from './dialogos.js';
       _showPin('confirm-new','Confirma el PIN','Repite los 4 dígitos');
     } else if(_pinMode==='confirm-new') {
       if(_pinBuf===_pinTemp) {
-        _guardarPinNuevo(_pinBuf);
+        guardarPinNuevo(_pinBuf);
         _hidePin();
         if(window.toast) toast('PIN activado','ok');
         _renderBtn();
@@ -468,15 +314,15 @@ import { dialogo, toast } from './dialogos.js';
 
   // ── Punto de entrada ─────────────────────────────────────────────
   window._pinGate = function() {
-    const stored = _getPin();
+    const stored = leerPin();
     if(_desbloqueadoAntes) { _desbloqueadoAntes = false; _launchApp(); return; }   // ya se desbloqueó mientras Firebase confirmaba la sesión
     if(stored) {
-      document.getElementById('fb-loading-screen').style.display='none';
+      ocultarPantallaCarga();
       if(_prearranque && _pantallaPinAbierta('unlock')) { _prearranque = false; return; }   // ya está abierta (con lo escrito y la huella en marcha): no se reinicia
       _relock = false;
       _showPin('unlock','Ingresa tu PIN','Mis Finanzas');
       // Auto-trigger biometría si está activa (sin que el usuario toque nada)
-      if(_bioEnabled() && _getCredId() && _bioAvailable()) _programarBio();
+      if(huellaActivada() && huellaCredencial() && huellaDisponible()) _programarBio();
     } else {
       _launchApp();
     }
@@ -488,13 +334,12 @@ import { dialogo, toast } from './dialogos.js';
   function _prearrancarPin() {
     let recordada = false;
     try { recordada = localStorage.getItem('mf_auth_hint') === '1'; } catch(e) {}
-    if(!recordada || !_getPin() || window._firebaseUser || window._pendingPinGate) return;
+    if(!recordada || !leerPin() || window._firebaseUser || window._pendingPinGate) return;
     _prearranque = true;
     _relock = false;
-    const carga = document.getElementById('fb-loading-screen');
-    if(carga) carga.style.display = 'none';   // la pantalla de carga (z-index 99999) tapa a la del PIN (99998): se quita
+    ocultarPantallaCarga();   // la pantalla de carga (z-index 99999) tapa a la del PIN (99998): se quita
     _showPin('unlock','Ingresa tu PIN','Mis Finanzas');
-    if(_bioEnabled() && _getCredId() && _bioAvailable()) _programarBio();
+    if(huellaActivada() && huellaCredencial() && huellaDisponible()) _programarBio();
   }
   // firebase-init.js lo llama cuando confirma que NO hay sesión (la marca estaba vieja): se quita el PIN adelantado y queda el login.
   window._pinPrearranqueAbortar = function() {
@@ -553,32 +398,32 @@ import { dialogo, toast } from './dialogos.js';
     const fuera = _ocultaDesde ? Date.now() - _ocultaDesde : 0;
     _ocultaDesde = 0;
     const pantalla = document.getElementById('pin-screen');
-    if(!_getPin() || !window._firebaseUser || fuera < AUTOBLOQUEO_MS || (pantalla && pantalla.classList.contains('open'))) return;
+    if(!leerPin() || !window._firebaseUser || fuera < AUTOBLOQUEO_MS || (pantalla && pantalla.classList.contains('open'))) return;
     _relock = true;
     _showPin('unlock','Ingresa tu PIN','Mis Finanzas');
-    if(_bioEnabled() && _getCredId() && _bioAvailable()) _programarBio();
+    if(huellaActivada() && huellaCredencial() && huellaDisponible()) _programarBio();
   });
 
   // ── Config desde pantalla de configuración ───────────────────────
   window._pinSetNew = async function() {
     // Cambiar un PIN que ya existe exige escribir el actual (sin PIN activo, `_pinVerificar` responde true al instante).
-    if(_getPin() && !(await window._pinVerificar('Para cambiar tu PIN'))) return;
+    if(leerPin() && !(await window._pinVerificar('Para cambiar tu PIN'))) return;
     _showPin('set-new','Elige un PIN de 4 dígitos','Este PIN será el candado de pantalla de la app');
     window._pendingLaunch = false;
   };
   // Borrar todos los datos (configuracion.js → borrarTodo): el PIN y la huella son locales a este
-  // dispositivo y protegían datos que ya no existen, así que se quitan con ellos. _delCred() borra
+  // dispositivo y protegían datos que ya no existen, así que se quitan con ellos. huellaBorrar() borra
   // la huella (activación y credencial); el sensor del dispositivo no se toca, solo la config de la app.
   window._pinReset = function() {
-    _delPin();
-    _delCred();
+    borrarPin();
+    huellaBorrar();
     _renderBtn();
   };
   window._pinDisable = async function() {
     const ok = await dialogo('Quitar PIN','¿Seguro que quieres desactivar el PIN de acceso?','Quitar PIN',true);
     if(ok && await window._pinVerificar('Para quitar el PIN de acceso')){
-      _delPin();
-      _delCred();
+      borrarPin();
+      huellaBorrar();
       if(window.toast) toast('PIN desactivado','ok');
       _renderBtn();
       setTimeout(_renderBtn, 100);
@@ -588,14 +433,14 @@ import { dialogo, toast } from './dialogos.js';
 
   // Activar biometría desde config
   window._bioSetup = async function() {
-    if(!_bioAvailable()) { if(window.toast) toast('Biometría no disponible en este dispositivo','err'); return; }
+    if(!huellaDisponible()) { if(window.toast) toast('Biometría no disponible en este dispositivo','err'); return; }
     try {
       const avail = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
       if(!avail) { if(window.toast) toast('Este dispositivo no tiene sensor biométrico','err'); return; }
     } catch(e) {}
     try {
-      await _bioRegister();
-      _setBioEnabled(true);
+      await huellaRegistrar();
+      huellaMarcar(true);
       if(window.toast) toast('Huella activada','ok');
       _renderBioBtn();
     } catch(e) {
@@ -609,7 +454,7 @@ import { dialogo, toast } from './dialogos.js';
   };
   window._bioDisable = async function() {
     const ok = await dialogo('Quitar huella','¿Quieres desactivar el desbloqueo con huella?','Quitar',true);
-    if(ok && await window._pinVerificar('Para quitar el desbloqueo con huella')){ _delCred(); if(window.toast) toast('Huella desactivada','ok'); _renderBioBtn(); }
+    if(ok && await window._pinVerificar('Para quitar el desbloqueo con huella')){ huellaBorrar(); if(window.toast) toast('Huella desactivada','ok'); _renderBioBtn(); }
   };
 
   // Registro bajo Events (docs/auditoria-tecnica.md #1). window._pinKey recibe
@@ -642,7 +487,7 @@ import { dialogo, toast } from './dialogos.js';
   function _renderBtn() {
     const c = document.getElementById('pin-config-container');
     if(!c) return;
-    const has = !!_getPin();
+    const has = !!leerPin();
     c.innerHTML = has
       ? `<div class="pin-fila-btns">
            <button class="btn btn-ghost btn-sm btn-flex1" data-action="pin:setNew">Cambiar PIN</button>
@@ -659,11 +504,11 @@ import { dialogo, toast } from './dialogos.js';
     const card = document.getElementById('bio-config-card');
     const c    = document.getElementById('bio-config-container');
     if(!card||!c) return;
-    const hasPIN = !!_getPin();
-    const bioOk  = _bioAvailable();
+    const hasPIN = !!leerPin();
+    const bioOk  = huellaDisponible();
     card.style.display = (hasPIN && bioOk) ? '' : 'none';
     if(!hasPIN||!bioOk) return;
-    const enabled = _bioEnabled() && !!_getCredId();
+    const enabled = huellaActivada() && !!huellaCredencial();
     const isIOS   = /iPad|iPhone|iPod/.test(navigator.userAgent);
     const label   = isIOS ? 'Face ID / Huella' : 'Huella dactilar';
     c.innerHTML = enabled

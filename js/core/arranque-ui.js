@@ -8,6 +8,7 @@ import { exponerGlobales, exponerVariables } from './puente.js';
 import { Refresh } from './refresh.js';
 import { renderHealthScore, renderProyeccion } from '../modules/inicio.js';
 import { Ui } from './ui.js';
+import { ocultarPantallaCarga } from './pantallas-arranque.js';
 
 (function(){
   // Renderizar salud y proyección directamente (sin depender del hook de refresh)
@@ -46,8 +47,7 @@ import { Ui } from './ui.js';
   // La app queda inerte (sin toques ni foco) hasta que el servidor confirme: nunca se muestran ni se editan datos sin confirmar.
   function mostrarEsqueletoInicio(intentos) {
     const app = document.querySelector('.app');
-    const pantalla = document.getElementById('fb-loading-screen');
-    if (!app || !pantalla || document.body.classList.contains('cargando-datos')) return;
+    if (!app || document.body.classList.contains('cargando-datos')) return;
     // Si los estilos aún no llegan, la app está oculta: se reintenta (máx. ~5 s) y la pantalla de carga sigue ahí.
     if (getComputedStyle(app).display === 'none' && (intentos || 0) < 50) {
       setTimeout(() => mostrarEsqueletoInicio((intentos || 0) + 1), 100);
@@ -56,7 +56,7 @@ import { Ui } from './ui.js';
     if (window._dataLoaded || window._primerPintadoHecho) return;
     document.body.classList.add('cargando-datos');
     app.setAttribute('inert', '');
-    pantalla.style.display = 'none';
+    ocultarPantallaCarga();
   }
   // `mantenerInerte`: la app se muestra con los datos guardados en este dispositivo mientras el servidor confirma. Se ve todo, pero sigue
   // sin aceptar toques (ni, por tanto, cambios que la confirmación después pisaría) y una barra fina arriba avisa que se está sincronizando.

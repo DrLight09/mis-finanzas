@@ -2,6 +2,7 @@
 // seguridad para el botón de login — extraído de index.html (era
 // <script type="module"> inline). Ver auditoria-tecnica.md #2.
 
+      import { mostrarPantallaCarga, mostrarPantallaLogin } from './pantallas-arranque.js';
       import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
       import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, browserPopupRedirectResolver, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut, deleteUser, reauthenticateWithPopup }
         from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
@@ -50,9 +51,7 @@
       if (!_hayMarcaSesion) {
         const _mostrarLoginSinEspera = () => {
           if (window._firebaseUser) return;
-          const carga = document.getElementById('fb-loading-screen'), login = document.getElementById('fb-login-screen');
-          if (carga) carga.style.display = 'none';
-          if (login) login.style.display = 'flex';
+          mostrarPantallaLogin();
         };
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _mostrarLoginSinEspera, { once: true });
         else _mostrarLoginSinEspera();
@@ -124,8 +123,7 @@
         } catch (_) {}
         if (user) {
           // Usuario logueado
-          document.getElementById('fb-login-screen').style.display = 'none';
-          document.getElementById('fb-loading-screen').style.display = 'flex';
+          mostrarPantallaCarga();
           window._firebaseUser = user;
           const cancelarInicio = document.querySelector('[data-action="authgate:cancelarInicio"]');
           if (cancelarInicio) cancelarInicio.hidden = true;   // la sesión llegó: el «Cancelar» del inicio ya no aplica
@@ -159,8 +157,7 @@
         } else {
           // No logueado — mostrar pantalla de login (y quitar el PIN adelantado de pin-bio.js si se había abierto por una marca vieja)
           if (typeof window._pinPrearranqueAbortar === 'function') window._pinPrearranqueAbortar();
-          document.getElementById('fb-loading-screen').style.display = 'none';
-          document.getElementById('fb-login-screen').style.display = 'flex';
+          mostrarPantallaLogin();
           // El botón "Entrar con Google" arranca disabled (ver el <button> en
           // el HTML) hasta que firebase-sync.js confirme que Events.registerAll
           // ('authgate', ...) ya corrió — evita la ventana en la que el botón

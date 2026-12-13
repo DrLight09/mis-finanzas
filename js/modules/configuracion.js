@@ -51,6 +51,7 @@ import { applyModulos } from '../core/modulos-activos.js';
 import { showScreen } from '../core/navegacion.js';
 import { Ui } from '../core/ui.js';
 import { erroresATexto, limpiarErrores, listarErrores } from '../core/registro-errores.js';
+import { mostrarPantallaCarga } from '../core/pantallas-arranque.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ _respPintarLista, activarSeleccionRespaldos, cancelarSeleccionRespaldos, alternarSeleccionRespaldo, eliminarRespaldosSeleccionados, _avisosDelRespaldo, _textoImpacto, verContenidoRespaldo, eliminarRespaldo, renderCatsConfig, renderMisWrapped, eliminarWrapped, renderTamanoDatos, renderIntegridad, renderErroresRecientes, renderCierrePeriodos, cerrarPeriodosAntiguos, agregarCat, eliminarCat, exportarJSON, importarJSON, _validarEstructuraJSON, _reemplazarDatos, leerArchivoImport, _respFechaLarga, _respDescripcion, renderRespaldos, _respBotonVer, verRespaldos, restaurarRespaldo, exportarCSV, exportarCSVMovimientos, toggleModulo, borrarTodo });
 
@@ -746,8 +747,7 @@ export async function borrarTodo(){
     catch(err){toast('No se pudo descargar la copia, así que no se borró nada: '+err.message,'err',6000);return;}
   }
   window._borrandoTodo = true; // el listener de firebase-sync no debe tratar el eco de este borrado como «lo borró otro dispositivo»
-  const _overlay = document.getElementById('fb-loading-screen');
-  if(_overlay) _overlay.style.display = 'flex';
+  mostrarPantallaCarga();
   // Borrar en Firebase: payload "{}" a propósito — la carga lo lee como "vacío", lo verifica
   // contra el servidor y arranca con el estado por defecto de S (ver firebase-sync.js).
   let _borradoFirebaseOk = true;

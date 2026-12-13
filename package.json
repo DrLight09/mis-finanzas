@@ -13,6 +13,7 @@
     "archivar": "node scripts/pruebas-archivar.js",
     "teclado": "node scripts/pruebas-teclado.js",
     "build": "node scripts/preparar-despliegue.js",
+    "iconos": "node scripts/generar-iconos.js",
     "lint": "node scripts/lint-globales.js",
     "acoplamiento": "node scripts/analizar-acoplamiento.js",
     "tipos": "tsc -p tsconfig.json",

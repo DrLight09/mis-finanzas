@@ -284,7 +284,10 @@ export const Salud = (() => {
   //   aviso      → conviene mirarlo (ámbar, advertencia)
   //   sugerencia → oportunidad o tarea pendiente, no un logro (neutro, ícono de información); `ir` = pantalla donde se resuelve
   const consejos = [];
-  const add = (texto, tipo, ir, id) => { consejos.push({ texto, tipo, ir: ir || '', id: id || '' }); }; // `id`: solo para los que la interfaz trata aparte (p. ej. 'registro')
+  // `id`: solo para los que la interfaz trata aparte (p. ej. 'registro'). `pilar` ('liquidez' | 'flujo'): el pilar cuyo texto repite este consejo palabra por palabra (deudas que superan lo disponible; meses
+  // seguidos en déficit). La tarjeta de Inicio, si muestra el consejo, deja a ese pilar solo con su semáforo. Los consejos que dan otro dato
+  // (los meses de reserva, las razones de deuda) NO llevan `pilar`: el del pilar es el único sitio donde sale esa cifra (ver renderHealthScore).
+  const add = (texto, tipo, ir, id, pilar) => { consejos.push({ texto, tipo, ir: ir || '', id: id || '', pilar: pilar || '' }); };
 
   // ── Cálculos base ────────────────────────────────────────────────────
   // Patrimonio VISIBLE (sin alcancía) — mismo criterio que renderProyeccion().
@@ -350,8 +353,8 @@ export const Salud = (() => {
     avisoDeudaTC = liquidez.tcPropia > 0;
     // El botón lleva a donde se paga esa deuda: la tarjeta, la pestaña «Yo debo» o (si es mezcla) Préstamos.
     const irDeuda = (liquidez.yoDebo <= 0 && liquidez.ajeno <= 0) ? 'tarjetas' : (liquidez.tcPropia <= 0 && liquidez.ajeno <= 0) ? 'prestamos/yo-debo' : 'prestamos';
-    if(liquidoConCDTs >= 0){ score -= 8; add(`${quien} la plata que tienes disponible; lo que cubre la diferencia está en tus CDTs.`,'aviso',irDeuda); }
-    else { score -= 15; add(`${quien} la plata que tienes disponible.`,'alerta',irDeuda); }
+    if(liquidoConCDTs >= 0){ score -= 8; add(`${quien} la plata que tienes disponible; lo que cubre la diferencia está en tus CDTs.`,'aviso',irDeuda,'','liquidez'); }
+    else { score -= 15; add(`${quien} la plata que tienes disponible.`,'alerta',irDeuda,'','liquidez'); }
   } else if((gastosMes > 0 || gastoRef > 0) && liquidoConCDTs > 0){
     // Liquidez justo en cero y solo CDTs sin vencer: el ahorro existe pero no está libre.
     score -= 8; add('Tu liquidez disponible es muy baja — tus ahorros están en CDTs, no en cuentas libres.','aviso','cuentas');
@@ -407,18 +410,19 @@ export const Salud = (() => {
   const rachaMeses = R.rachaDeficitRelevante(racha, ingresoTipico, mesesCubiertos, U0);
   let enDeficit = false;
   if(rachaMeses >= U.rachaDeficitMeses.alerta){
-    score -= 15; enDeficit = true; add(`Llevas ${rachaMeses} meses seguidos gastando más de lo que ingresas.`,'alerta','gastos');
+    score -= 15; enDeficit = true; add(`Llevas ${rachaMeses} meses seguidos gastando más de lo que ingresas.`,'alerta','gastos','','flujo');
   } else if(rachaMeses >= U.rachaDeficitMeses.aviso){
-    score -= 8; enDeficit = true; add(`Llevas ${rachaMeses} meses seguidos gastando más de lo que ingresas.`,'aviso','gastos');
+    score -= 8; enDeficit = true; add(`Llevas ${rachaMeses} meses seguidos gastando más de lo que ingresas.`,'aviso','gastos','','flujo');
   }
   if(ingresoTipico > 0 && gastoRef > 0){
     const ratioGasto = gastoRef / ingresoTipico;
     if(ratioGasto <= U.gastoSobreIngreso.sano) score += 10;
     else if(ratioGasto <= U.gastoSobreIngreso.ajustado) score += 5;
-    else if(ratioGasto > U.gastoSobreIngreso.deficit && !enDeficit){ score -= 10; enDeficit = true; add('Vienes gastando más de lo que ingresas.','aviso','gastos'); }
+    else if(ratioGasto > U.gastoSobreIngreso.deficit && !enDeficit){ score -= 10; enDeficit = true; add('Vienes gastando más de lo que ingresas.','aviso','gastos','','flujo'); }
   }
   // El mes en curso solo se juzga con base: en el primer mes un ingreso aún sin anotar haría ver un «déficit» que no existe.
-  if(!sinBase && !enDeficit && ingresoRef > 0 && gastosMes > ingresoRef){ score -= 10; add('Por ahora estás gastando más de lo que ingresas.','aviso','gastos'); }
+  let gastaMasEsteMes = false;
+  if(!sinBase && !enDeficit && ingresoRef > 0 && gastosMes > ingresoRef){ gastaMasEsteMes = true; score -= 10; add('Por ahora estás gastando más de lo que ingresas.','aviso','gastos'); }
 
   // e) CDTs activos (ahorro estructurado)
   // Si el riesgo de prestado es alto (ratio > 1) o la liquidez es negativa, el CDT no compensa — bonus reducido a +3.
@@ -430,14 +434,15 @@ export const Salud = (() => {
     const cdtBonusMax = (ratioPrest > U.prestadoSobreLiquidez.comprometido || liquidoReal < 0) ? 3 : 10;
     const pesoCDT = liquidoConCDTs > 0 ? cdtVal / liquidoConCDTs : 0;
     score += Math.round(cdtBonusMax * Math.min(1, pesoCDT / U.cdtPesoCompleto));
-  } else if(tieneAlgo && gastoRef > 0 && deudaTC <= 0 && liquidez.yoDebo <= 0 && ratioPrest <= U.prestadoSobreLiquidez.comprometido){
+  } else if(tieneAlgo && gastoRef > 0 && deudaTC <= 0 && liquidez.yoDebo <= 0 && !enDeficit && !gastaMasEsteMes && ratioPrest <= U.prestadoSobreLiquidez.comprometido){
     // Un CDT bloquea la plata (no cuenta como liquidez), así que solo se sugiere lo que SOBRA por encima del fondo mínimo: sin deudas (ni de
-    // tarjeta ni con personas: pagarlas rinde más que cualquier CDT), sin tener prestado más de lo que tienes disponible, y con gasto típico
+    // tarjeta ni con personas: pagarlas rinde más que cualquier CDT), sin déficit (ni de meses seguidos ni del mes en curso: con gastos por encima de los ingresos el «sobrante» se acaba y
+    // bloquearlo agrava el problema que los demás consejos señalan), sin tener prestado más de lo que tienes disponible, y con gasto típico
     // medido (sin él no se sabe cuánto es «de sobra»). Antes se sugería también sin gasto típico, y poner en CDT parte de la reserva la dejaba
-    // por debajo de 3 meses y disparaba el aviso contrario. Lleva a tu cuenta de ahorro, donde se crea el CDT.
+    // por debajo de 3 meses y disparaba el aviso contrario. Lleva a tu cuenta de ahorro (`e.rutaAhorro`, destino que arma quien llama), donde se crea el CDT.
     const excedente = liquidoReal - gastoRef * U.fondoMeses.minimo;
     if(excedente >= gastoRef * U.cdtExcedenteMeses)
-      add(`Te sobran ${fmt(Math.floor(excedente))} por encima de tus ${U.fondoMeses.minimo} meses de reserva: podrías ponerlos en un CDT para que crezcan.`,'sugerencia',(()=>{const ah=typeof cuentasAhorro==='function'?cuentasAhorro({soloActivas:true})[0]:null;return ah?'cuentas/'+fuenteDeCuenta(ah.id):'cuentas';})());
+      add(`Te sobran ${fmt(Math.floor(excedente))} por encima de tus ${U.fondoMeses.minimo} meses de reserva: podrías ponerlos en un CDT para que crezcan.`,'sugerencia',e.rutaAhorro || 'cuentas');
   }
 
   // f) y g) (≥ 2 gastos fijos configurados: +5; una sola categoría en gastos variables: −5) ya NO puntúan: miden cómo usas la app, no

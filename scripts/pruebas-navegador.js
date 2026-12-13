@@ -3,47 +3,34 @@
 //   2. Foco y teclado: la hoja es un diálogo, el foco entra y vuelve, Tab no se escapa.
 //   3. Presupuesto de rendimiento: con 5 años de datos, la lista de movimientos de una cuenta no debe pintar miles de nodos.
 //   4. Cero errores de página (pageerror) durante todo el recorrido.
-// Sirve el repo con un servidor local y bloquea todo lo que no sea localhost (sin Firebase, sin sesión: se inyecta un estado sintético).
+// Usa el banco de pruebas común (scripts/lib/navegador.js: servidor local, sin Firebase ni sesión); aquí se inyecta un estado sintético.
 // Requiere el navegador de Playwright: `npx playwright install chromium` (en el CI lo hace el flujo). Sale con código 1 si algo falla.
 // Opciones: --lento  = presupuestos x3 (máquina cargada). Los presupuestos son holgados a propósito: atrapan una regresión de orden de
 // magnitud (volver a pintar 7.000 filas), no un 20 % de ruido.
 'use strict';
-const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
+const fs = require('node:fs'), path = require('node:path');
 const RAIZ = path.join(__dirname, '..');
 const { cargarApp, generar } = require(path.join(RAIZ, 'tests', 'support', 'datos-sinteticos.js'));
-const { chromium } = require('playwright');
+const { abrir } = require('./lib/navegador');
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const FACTOR = process.argv.includes('--lento') ? 3 : 1;
-// APP_ROOT=<carpeta> prueba esa carpeta (p. ej. el dist/ minificado) en vez del código fuente; los datos sintéticos siguen saliendo del código fuente.
-const RAIZ_WEB = path.resolve(process.env.APP_ROOT || RAIZ);
+// APP_ROOT=<carpeta> prueba esa carpeta (p. ej. el dist/ minificado) en vez del código fuente (lo lee el banco común); los datos sintéticos siguen saliendo del código fuente.
 
 const PRESUPUESTO = { pintarListaMs: 80 * FACTOR, nodosLista: 4000, armarFilasMs: 150 * FACTOR };
 const PANTALLAS = ['inicio', 'cuentas', 'gastos', 'tarjetas', 'historial', 'alcancia', 'comprometida', 'prestamos', 'mesada', 'spotify', 'encargos', 'analisis'];
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 
-function servir() {
-  return new Promise(res => {
-    const srv = http.createServer((q, r) => {
-      let f = path.join(RAIZ_WEB, decodeURIComponent(q.url.split('?')[0]));
-      if (f.endsWith(path.sep)) f = path.join(f, 'index.html');
-      fs.readFile(f, (e, b) => { if (e) { r.statusCode = 404; r.end(); return; } r.setHeader('content-type', MIME[path.extname(f)] || 'application/octet-stream'); r.end(b); });
-    }).listen(0, () => res(srv));
-  });
-}
 const estadoSintetico = (desde, dias) => { const ctx = cargarApp(); generar(ctx, { desde, dias }); return JSON.parse(JSON.stringify(ctx.S)); };
 
 (async () => {
   const fallos = [], info = [];
   const falla = m => fallos.push(m);
-  const srv = await servir();
-  const navegador = await chromium.launch();
+  // bypassCSP: axe-core se inyecta como <script> en la página.
+  const banco = await abrir(null, { contexto: { viewport: { width: 390, height: 800 }, bypassCSP: true } });
   try {
-    const ctx = await navegador.newContext({ viewport: { width: 390, height: 800 }, bypassCSP: true });
-    await ctx.route(u => !u.href.startsWith('http://localhost'), rt => rt.abort());
-    const p = await ctx.newPage();
-    const erroresPagina = []; p.on('pageerror', e => erroresPagina.push(e.message));
-    await p.goto('http://localhost:' + srv.address().port + '/index.html');
-    await p.waitForTimeout(2500);
+    const p = banco.page;
+    const erroresPagina = banco.errores.filter(e => e.startsWith('pageerror: ')).map(e => e.slice('pageerror: '.length)); // los del arranque
+    p.on('pageerror', e => erroresPagina.push(e.message));
+    await p.waitForTimeout(500);
     await p.addScriptTag({ content: AXE });
 
     // ── 1) Accesibilidad ──
@@ -134,7 +121,7 @@ const estadoSintetico = (desde, dias) => { const ctx = cargarApp(); generar(ctx,
 
     // ── 5) Errores de página ──
     erroresPagina.forEach(e => falla('error de página: ' + e.slice(0, 160)));
-  } finally { await navegador.close(); srv.close(); }
+  } finally { await banco.cerrar(); }
 
   console.log('Pruebas en navegador real —', info.join(' · '));
   if (fallos.length) { console.log('\n❌ FALLOS (' + fallos.length + '):'); fallos.forEach(f => console.log('  · ' + f)); process.exit(1); }

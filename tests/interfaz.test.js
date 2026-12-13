@@ -63,14 +63,14 @@ const CONVERTIDOS = [
   // index.html: quedan 110 style="". 98 son display:none que JS conmuta (style.display=''); 1 min-height y 1 avatar que JS vacía con ''; y el PRIMER PINTADO
   // (#fb-loading-screen, #fb-login-screen, #pin-screen, #toast-container: styles.css es async y eso se ve antes de que llegue; ver comentario del <head>)
   { f: 'index.html', prefijos: ['ix-'], permitidos: ['display:none;', 'display:flex;', 'display:flex', 'display:contents;', 'min-height:148px;', 'visibility:hidden;',
-    'background:rgba(96,176,240,.15);color:var(--blue);border-color:rgba(96,176,240,.3);',
+    'background:rgba(var(--blue-rgb),.15);color:var(--blue);border-color:rgba(var(--blue-rgb),.3);',
     /^display:none;position:absolute;inset:0;background:rgba\(0,0,0,\.75\)/, /^background:var\(--bg2\);border:1px solid var\(--border2\);border-radius:var\(--radius\);padding:22px/,
     /^font-size:15px;font-weight:600;margin-bottom:8px;$/, /^font-size:13px;color:var\(--text2\);margin-bottom:18px;line-height:1\.5;$/, 'display:flex;gap:8px;', /^flex:1;padding:10px;border-radius:var\(--radius-sm\);font-size:13px;font-weight:500;/] },
   // movimientos: detalle de un movimiento, sin ningún style="" (el color del monto sale de mdet-c-accent/red/amber)
   { f: 'js/core/movimientos.js', prefijos: ['mdet-', 'badge-xs'], permitidos: [] },
-  // wrapped: su CSS vive en el <style> que inyecta el propio archivo (cssEn). Solo queda el retraso de animación de cada punto de la línea,
+  // wrapped: su CSS vive en css/wrapped.css (cssEn), que enlaza el propio archivo. Solo queda el retraso de animación de cada punto de la línea,
   // un valor distinto por punto (i*0.09s) que no puede ser una clase.
-  { f: 'js/modules/wrapped.js', prefijos: ['wrapped-'], cssEn: ['js/modules/wrapped.js'], permitidos: [/^animation-delay:\$\{/] },
+  { f: 'js/modules/wrapped.js', prefijos: ['wrapped-'], cssEn: ['css/wrapped.css'], sinCss: ['wrapped-line-path', 'wrapped-mensual-svg', 'wrapped-mes-dot'], permitidos: [/^animation-delay:\$\{/] },
 ];
 
 CONVERTIDOS.forEach(({ f, prefijos, permitidos, cssEn = [], armadas = [], sinCss = [] }) => {
@@ -381,6 +381,7 @@ function nueva(activas = []) {
   const ctx = loadApp([path.join(RAIZ, 'js/core/core-state.js')], { permissive: true });
   ctx.document.getElementById = id => ({ classList: { contains: c => c === 'active' && activas.some(n => id === 'screen-' + n) } });
   ctx._refreshNucleo = () => {}; // el cuerpo de siempre (hero, listas) no es lo que se prueba aquí
+  ctx.Periodo = { conMemoria: fn => fn(), invalidarMemoria() {} }; // refresh() lo abre alrededor del repintado (js/core/periodo.js)
   return ctx;
 }
 const silencio = fn => { const e = console.error; const l = []; console.error = (...a) => l.push(a); try { return [fn(), l]; } finally { console.error = e; } };

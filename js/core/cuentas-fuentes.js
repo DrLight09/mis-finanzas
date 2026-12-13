@@ -655,7 +655,7 @@ export function _clasePorCuenta(c){
       if(!estadoActual){estadoActual=document.createElement('style');estadoActual.id='badges-cuentas';(document.head||document.documentElement).appendChild(estadoActual);}
       const m=/^#?([0-9a-f]{6})$/i.exec(hex.trim());
       const rgb=m?[0,2,4].map(i=>parseInt(m[1].slice(i,i+2),16)).join(','):'136,136,128';
-      estadoActual.appendChild(document.createTextNode('.'+clase+'{background:rgba('+rgb+',.12);color:'+(m?'#'+m[1]:'var(--text2)')+';}'));
+      estadoActual.appendChild(document.createTextNode('@layer legado{.'+clase+'{background:rgba('+rgb+',.12);color:'+(m?'#'+m[1]:'var(--text2)')+';}}'));
       _badgesInyectados.add(clase+hex);
     }
   }catch(e){/* sin DOM (tests): la clase se devuelve igual */}

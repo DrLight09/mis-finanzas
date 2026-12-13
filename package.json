@@ -25,7 +25,10 @@
     "foco": "node scripts/pruebas-foco.js",
     "arranque": "node scripts/pruebas-arranque.js",
     "nube": "node scripts/pruebas-nube.js",
-    "reversibles": "node scripts/pruebas-reversibles.js"
+    "reversibles": "node scripts/pruebas-reversibles.js",
+    "medir:documento": "node scripts/medir-documento.js",
+    "capturas": "node scripts/capturas-pantallas.js",
+    "repintado": "node scripts/medir-repintado.js"
   },
   "engines": {
     "node": "^20.19.0 || ^22.13.0 || >=24"

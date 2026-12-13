@@ -5,8 +5,7 @@
    el modelo de datos y las reglas de negocio completas.
 
    Migrado desde el <script> inline que vivía en index.html (mismo
-   patrón que Spotify, Mesada, Encargos y Tarjetas de Crédito — ver
-   auditoria-tecnica.md #1 y #3):
+   patrón que Spotify, Mesada, Encargos y Tarjetas de Crédito:
 
    - Los 27 onclick/onchange inline que tenía (26 onclick + 1 onchange
      sobre un <select> oculto que en la práctica nunca se disparaba)
@@ -691,9 +690,9 @@ function _destinoNuevoSetTipo(tipo){
   if(sel){ sel.value = tipo; }
   // Actualizar tarjetas visuales
   const colors = {
-    reposicion: { border:'rgba(176,144,240,.4)', bg:'rgba(176,144,240,.12)', color:'var(--purple)' },
-    gasto:      { border:'rgba(240,184,64,.4)',  bg:'rgba(240,184,64,.08)',  color:'var(--amber)' },
-    abono_deuda:{ border:'rgba(200,240,96,.4)',  bg:'rgba(200,240,96,.08)', color:'var(--accent)' },
+    reposicion: { border:'rgba(var(--purple-rgb),.4)', bg:'rgba(var(--purple-rgb),.12)', color:'var(--purple)' },
+    gasto:      { border:'rgba(var(--amber-rgb),.4)',  bg:'rgba(var(--amber-rgb),.08)',  color:'var(--amber)' },
+    abono_deuda:{ border:'rgba(var(--accent-rgb),.4)',  bg:'rgba(var(--accent-rgb),.08)', color:'var(--accent)' },
     otro:       { border:'rgba(136,136,128,.35)',bg:'rgba(136,136,128,.08)',color:'var(--text2)' },
   };
   document.querySelectorAll('.cpd-tipo-card').forEach(btn => {
@@ -829,15 +828,15 @@ function _destinoNuevoSetYaSaque(val){
   const no = document.getElementById('cpd-ya-saque-no');
   if(!si || !no) return;
   if(val){
-    si.style.background = 'rgba(176,144,240,.2)';
+    si.style.background = 'rgba(var(--purple-rgb),.2)';
     si.style.borderColor = 'var(--purple)';
     si.style.color = 'var(--purple)';
     no.style.background = 'transparent';
     no.style.borderColor = 'var(--border2)';
     no.style.color = 'var(--text2)';
   } else {
-    no.style.background = 'rgba(200,240,96,.08)';
-    no.style.borderColor = 'rgba(200,240,96,.4)';
+    no.style.background = 'rgba(var(--accent-rgb),.08)';
+    no.style.borderColor = 'rgba(var(--accent-rgb),.4)';
     no.style.color = 'var(--accent)';
     si.style.background = 'transparent';
     si.style.borderColor = 'var(--border2)';
@@ -851,15 +850,15 @@ function _destinoNuevoSetYaPague(val){
   const no = document.getElementById('cpd-ya-pague-no');
   if(!si || !no) return;
   if(val){
-    si.style.background = 'rgba(200,240,96,.15)';
+    si.style.background = 'rgba(var(--accent-rgb),.15)';
     si.style.borderColor = 'var(--accent)';
     si.style.color = 'var(--accent)';
     no.style.background = 'transparent';
     no.style.borderColor = 'var(--border2)';
     no.style.color = 'var(--text2)';
   } else {
-    no.style.background = 'rgba(240,184,64,.08)';
-    no.style.borderColor = 'rgba(240,184,64,.4)';
+    no.style.background = 'rgba(var(--amber-rgb),.08)';
+    no.style.borderColor = 'rgba(var(--amber-rgb),.4)';
     no.style.color = 'var(--amber)';
     si.style.background = 'transparent';
     si.style.borderColor = 'var(--border2)';
@@ -1847,7 +1846,7 @@ async function _plataComprometidaEliminar(id){
           chipG.className = 'card card-sm attn-card';
           chipG.style.marginBottom='7px';
           chipG.style.cursor='pointer';
-          chipG.style.borderColor = tipoG==='red' ? 'rgba(240,104,104,.4)' : '';
+          chipG.style.borderColor = tipoG==='red' ? 'rgba(var(--red-rgb),.4)' : '';
           chipG.innerHTML = html`<div class="cp-fs12 cp-c-${raw(tipoG)}">${txtG}</div>`;
           chipG.onclick = ()=>{ showScreen('comprometida'); setTimeout(_plataComprometidaRenderLista,100); };
           list.appendChild(chipG);

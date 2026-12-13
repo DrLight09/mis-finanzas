@@ -59,6 +59,32 @@ import { cuotaMesadaDelAnio } from './calc-helpers.js';
 export const Periodo = (() => {
   const _estadoActual = e => e || S;
 
+  /* ---- Memoria por repintado ----
+     Un repintado (refresh) pide el gasto por mes, el umbral de compra grande, los pagos fijos y los retiros manuales decenas de veces
+     (cada indicador los pide por su cuenta) y cada pedido recorre TODO el historial: con 5 años eran ~250 ms por guardado en un celular
+     lento. `conMemoria(fn)` hace que, mientras corre `fn`, cada una de esas funciones se calcule UNA vez por estado y por opciones.
+     Fuera de `conMemoria` no hay memoria: cada llamada calcula como siempre. Reglas que la hacen segura:
+       · lo que se devuelve es SIEMPRE una copia (nadie puede alterar lo memorizado con un sort, un push o un delete);
+       · la memoria se vacía al terminar `fn` (también si lanza) y con `invalidarMemoria()`, que llaman save() y el repintado tras
+         normalizar datos: un dato cambiado nunca se lee viejo;
+       · la clave incluye la IDENTIDAD del estado (S o un estado de prueba distinto) y las opciones. */
+  let _memo = null;
+  const _idsEstado = new WeakMap(); let _sigId = 0;
+  const _idDe = e => { const o = _estadoActual(e); let i = _idsEstado.get(o); if (!i) { i = ++_sigId; _idsEstado.set(o, i); } return i; };
+  const _copiar = v => Array.isArray(v) ? v.map(x => (x && typeof x === 'object' ? { ...x } : x)) : (v && typeof v === 'object' ? { ...v } : v);
+  function _memoizar(nombre, estado, extra, calcular) {
+    if (!_memo) return calcular();
+    const clave = nombre + '|' + _idDe(estado) + '|' + extra;
+    if (!_memo.has(clave)) _memo.set(clave, calcular());
+    return _copiar(_memo.get(clave));
+  }
+  function conMemoria(fn) {
+    if (_memo) return fn(); // anidado: ya hay memoria; la cierra quien la abrió
+    _memo = new Map();
+    try { return fn(); } finally { _memo = null; }
+  }
+  function invalidarMemoria() { if (_memo) _memo.clear(); }
+
   // Cuota de Mesada de un año: la del año, o la del año más cercano hacia atrás,
   // o la más antigua, o 80.000 si no hay ninguna configurada. Es la regla única
   // (la implementa cuotaMesadaDelAnio en calc-helpers.js; _getCuotaAnio y esta función delegan en ella).
@@ -217,7 +243,8 @@ export const Periodo = (() => {
   // Todos los pagos de gastos fijos, normalizados: [{id, mes, mesCubre, monto, fecha, cat, nombre}].
   // S.pagosGastosFijos es un mapa {"<gastoFijoId>_YYYY-MM": {fecha, fuente, monto}}; `mesCubre` sale de la clave y `mes` (el que
   // cuenta) de la fecha del pago.
-  function pagosFijos(estado) {
+  function pagosFijos(estado) { return _memoizar('pagosFijos', estado, '', () => _pagosFijos(estado)); }
+  function _pagosFijos(estado) {
     const estadoActual = _estadoActual(estado);
     const raw = estadoActual.pagosGastosFijos;
     if (!raw || typeof raw !== 'object') return [];
@@ -247,7 +274,8 @@ export const Periodo = (() => {
   // 'Restar dinero' (S.movimientos tipo 'salida_manual', clase 'gasto'): plata que salió del patrimonio sin un
   // gasto registrado, normalmente para cuadrar lo registrado con lo real. Es el opuesto de sumar dinero
   // (ingreso), así que cuenta como gasto del mes, en la categoría 'Ajuste'. Se agrupa con los variables.
-  function retirosManuales(estado) {
+  function retirosManuales(estado) { return _memoizar('retiros', estado, '', () => _retirosManuales(estado)); }
+  function _retirosManuales(estado) {
     return (_estadoActual(estado).movimientos || [])
       .filter(m => m && m.tipo === 'salida_manual' && claseEfectivaMovimiento(m) === 'gasto')
       .map(m => ({ id: m.id, monto: m.monto || 0, fecha: m.fecha, cat: 'Ajuste', desc: m.desc || m.nota || 'Retiro manual', fuente: m.fuente, clase: 'gasto', _esRetiroManual: true }));
@@ -275,7 +303,8 @@ export const Periodo = (() => {
   // anteriores (el más reciente puede estar en curso y se descarta), con el mínimo de COMPRA_GRANDE_AUTO. Infinity si no hay historia
   // suficiente. La mediana (no el promedio) es a propósito: una moto en un mes no mueve la mediana, y el umbral depende solo del
   // pasado, no de cuánto tienes hoy, así que una compra no cambia de «normal» a «grande» (ni al revés) con el paso del tiempo.
-  function umbralCompraGrande(estado) {
+  function umbralCompraGrande(estado) { return _memoizar('umbral', estado, '', () => _umbralCompraGrande(estado)); }
+  function _umbralCompraGrande(estado) {
     const porMes = gastosPorMes(estado); // sin opciones: no llama a esCompraGrande (sin recursión)
     const meses = Object.keys(porMes).filter(k => porMes[k] > 0).sort();
     meses.pop();
@@ -326,7 +355,8 @@ export const Periodo = (() => {
 
   // Total de gasto real por mes: { 'YYYY-MM': total } con todos los meses que tienen datos.
   // `opciones.sinExtraordinarios`: deja fuera las compras grandes (el flujo recurrente).
-  function gastosPorMes(estado, opciones) {
+  function gastosPorMes(estado, opciones) { return _memoizar('porMes', estado, !!(opciones && opciones.sinExtraordinarios), () => _gastosPorMes(estado, opciones)); }
+  function _gastosPorMes(estado, opciones) {
     const out = {};
     const sinExtra = !!(opciones && opciones.sinExtraordinarios);
     const umbral = sinExtra ? umbralCompraGrande(estado) : Infinity;
@@ -576,7 +606,7 @@ export const Periodo = (() => {
     return { dia: d, diasMes, esperadoPct, usadoPct, adelantado: limite > 0 && d >= 5 && usadoPct < 100 && usadoPct - esperadoPct >= 15 };
   }
 
-  return { resumenDelMes: _resumenMes, gastoPromedioPorCategoria, ritmoPresupuesto, resumenFlujo, cuotaMesada, mesDesplazado, mesAnterior, ultimosMeses, mesadaDelMes, ingresosFijosDelMes, ingresosFijosEntradas, spotifyEntradas, spotifyDelMes, ingresosDelMes, ingresosPorMes, ingresoPromedioPrevio, mesadaEntradas,
+  return { conMemoria, invalidarMemoria, resumenDelMes: _resumenMes, gastoPromedioPorCategoria, ritmoPresupuesto, resumenFlujo, cuotaMesada, mesDesplazado, mesAnterior, ultimosMeses, mesadaDelMes, ingresosFijosDelMes, ingresosFijosEntradas, spotifyEntradas, spotifyDelMes, ingresosDelMes, ingresosPorMes, ingresoPromedioPrevio, mesadaEntradas,
            pagosFijos, retirosManuales, rendimientosDelMes, gastosFijosDelMes, gastosFijosProgramados, gastosFijosSinDia, conciliar, diaDelMes, saldoProyectado, esCompraGrande, compraGrandeEstado, umbralCompraGrande, COMPRA_GRANDE_AUTO, comprasGrandesEntre, gastosVarRealesDelMes, gastosDelMes, gastosPorMes, gastoPromedioPrevio, gastoPorCategoria, balanceDelMes, balanceEvaluable, rachaDeficit, VENTANA_REFERENCIA_MESES };
 })();
 

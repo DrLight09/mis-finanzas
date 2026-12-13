@@ -70,7 +70,7 @@
    momento se movieron al bloque de wiring centralizado de
    index.html, siguiendo la convención que existía entonces para
    controles estáticos de sheets. Esa convención cambió el
-   2026-07-26 (ver auditoria-tecnica.md, punto 3): ahora cada módulo
+   2026-07-26: ahora cada módulo
    con su propio archivo también hace el wiring de sus propios
    controles estáticos, para poder vaciar _initEventListeners() del
    todo. Este archivo ya sigue el criterio nuevo — ver el bloque de
@@ -212,8 +212,8 @@ export function abrirNuevoGastoVar() {
   const gastoVariableToggleBtn = document.getElementById('gvSplitToggle');
   if (gastoVariableToggleBtn) {
     gastoVariableToggleBtn.textContent = 'Dividir';
-    gastoVariableToggleBtn.style.background = 'rgba(200,240,96,.1)';
-    gastoVariableToggleBtn.style.borderColor = 'rgba(200,240,96,.3)';
+    gastoVariableToggleBtn.style.background = 'rgba(var(--accent-rgb),.1)';
+    gastoVariableToggleBtn.style.borderColor = 'rgba(var(--accent-rgb),.3)';
     gastoVariableToggleBtn.style.color = 'var(--accent)';
   }
   const gastoVariableSplitPrev = document.getElementById('gvSplitPreview');

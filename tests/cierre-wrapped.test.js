@@ -893,7 +893,7 @@ describe('wrapped — instantáneas guardadas', () => {
 });
 
 describe('wrapped — contrato de CSS del HTML guardado', () => {
-  const fuentes = ['css/styles.css', 'js/modules/wrapped.js', 'index.html'].map(f => fs.readFileSync(path.join(RAIZ, !fs.existsSync(path.join(RAIZ, f)) && f === 'css/styles.css' ? 'styles.css' : f), 'utf8')).join('\n');
+  const fuentes = ['css/styles.css', 'css/wrapped.css', 'js/modules/wrapped.js', 'index.html'].map(f => fs.readFileSync(path.join(RAIZ, !fs.existsSync(path.join(RAIZ, f)) && f === 'css/styles.css' ? 'styles.css' : f), 'utf8')).join('\n');
   const definida = cls => cls.startsWith('fa-') || new RegExp('\\.' + cls.replace(/[-]/g, '\\-') + '(?![\\w-])').test(fuentes); // fa-*: FontAwesome (externo)
   const fixture = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'wrapped-clases.json'), 'utf8'));
   const clasesDe = slide => { const s = new Set(); slide.forEach(x => { for (const m of x.html.matchAll(/class="([^"]+)"/g)) m[1].split(/\s+/).forEach(k => s.add(k)); }); return s; };

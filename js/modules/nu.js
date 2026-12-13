@@ -1251,8 +1251,8 @@ export function abrirNuMovimiento(tipo) {
   const btnConf = document.getElementById('btn-confirmar-nu-mov');
   if (btnConf) {
     btnConf.textContent = esEntrada ? 'Registrar ingreso' : 'Registrar salida';
-    btnConf.style.background = esEntrada ? 'rgba(192,96,240,.85)' : 'var(--red)';
-    btnConf.style.boxShadow = esEntrada ? '0 2px 14px rgba(192,96,240,.3)' : '0 2px 14px rgba(240,104,104,.3)';
+    btnConf.style.background = esEntrada ? 'rgba(var(--nu-rgb),.85)' : 'var(--red)';
+    btnConf.style.boxShadow = esEntrada ? '0 2px 14px rgba(var(--nu-rgb),.3)' : '0 2px 14px rgba(var(--red-rgb),.3)';
   }
 
   // Ocultar toggle apertura en salida, y también si la config lo desactiva
@@ -1309,7 +1309,7 @@ export function _nuMovimientoRenderCajitas() {
         if (checkboxEl) checkboxEl.innerHTML = '';
       });
       this.style.borderColor = 'var(--nu-light)';
-      this.style.background = 'rgba(192,96,240,.08)';
+      this.style.background = 'rgba(var(--nu-rgb),.08)';
       const selId = _nuMovimientoCajitaSel.split(':')[1];
       const checkboxEl = document.getElementById('_nuMovimientoCheck_'+selId);
       if (checkboxEl) checkboxEl.innerHTML = '<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--nu-light)" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>';

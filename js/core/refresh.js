@@ -44,9 +44,12 @@ export const Refresh = (() => {
 if (typeof window !== 'undefined') window.Refresh = Refresh;
 
 export function refresh(){
-  asegurarEfectivo(); // Efectivo siempre existe; se guarda con el próximo save()
-  _refreshNucleo();
-  Refresh.ejecutar();
+  // Con memoria de cálculos del historial durante el repintado (Periodo.conMemoria): cada indicador los pedía por su cuenta.
+  Periodo.conMemoria(() => {
+    asegurarEfectivo(); // Efectivo siempre existe; se guarda con el próximo save()
+    _refreshNucleo();
+    Refresh.ejecutar();
+  });
 }
 
 /* Resumen de cuentas de Inicio: un recuadro por cada cuenta activa (con su color), más «Prestado» y los CDTs si hay una cuenta de
@@ -79,6 +82,7 @@ export function _refreshNucleo(){
   // Evento 'refresh-datos': antes de calcular, los módulos normalizan sus datos (Tarjetas de crédito: campos nuevos, saldo inicial y deuda
   // recalculada desde sus movimientos; es idempotente).
   Ui.emitir('refresh-datos');
+  Periodo.invalidarMemoria(); // los módulos acaban de normalizar datos: lo calculado antes de esto ya no vale
   // NOTA: ya NO se resta plata de encargos guardada en las cuentas con saldo — mismo criterio y misma razón que en
   // calcPatrimonioTotal().
   const cuentasSaldo=saldoCuentas({soloActivas:true});

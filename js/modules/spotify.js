@@ -878,8 +878,8 @@ export function marcarPagoSpotify(i){
   const spotifyCobToggleBtn=document.getElementById('spCobSplitToggle');
   if(spotifyCobToggleBtn){
     spotifyCobToggleBtn.textContent='Dividir';
-    spotifyCobToggleBtn.style.background='rgba(200,240,96,.1)';
-    spotifyCobToggleBtn.style.borderColor='rgba(200,240,96,.3)';
+    spotifyCobToggleBtn.style.background='rgba(var(--accent-rgb),.1)';
+    spotifyCobToggleBtn.style.borderColor='rgba(var(--accent-rgb),.3)';
     spotifyCobToggleBtn.style.color='var(--accent)';
   }
   document.getElementById('spCobPreview').textContent='';
@@ -1230,8 +1230,8 @@ export function openSheet_pagarSpotify(){
   const sppToggleBtn=document.getElementById('spPagarSplitToggle');
   if(sppToggleBtn){
     sppToggleBtn.textContent='Dividir';
-    sppToggleBtn.style.background='rgba(200,240,96,.1)';
-    sppToggleBtn.style.borderColor='rgba(200,240,96,.3)';
+    sppToggleBtn.style.background='rgba(var(--accent-rgb),.1)';
+    sppToggleBtn.style.borderColor='rgba(var(--accent-rgb),.3)';
     sppToggleBtn.style.color='var(--accent)';
   }
   // Pre-llenar con el costo

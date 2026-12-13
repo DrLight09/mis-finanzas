@@ -35,7 +35,9 @@ const add = (id, grupo, titulo, que, build, esperar, extra = {}) => L.push(Objec
 /* ================================================================ HERO ================================================================ */
 add('hero-01-sano', 'hero', 'Hero sano', 'Patrimonio positivo, liquidez holgada, sin deudas: el monto en verde y la línea de contexto vacía.',
   F => sano(F, { ing: 2600000, gas: 2500000, banco: 6000000, ahorro: 14000000, factorHist: 0.985 }).S,
-  { heroEstado: [''], heroClase: ['c-green'], noHeroEstado: true });
+  { heroEstado: [''], heroClase: ['c-green'], noHeroEstado: true,
+    // Sin deudas propias: ni el pilar de Deuda ni consejo alguno habla de endeudarse (un «sin deudas» como tarjeta suelta suena a que algo falta).
+    no: { pilaresTitulos: ['Deuda'], salud: ['Sin deudas propias', 'endeud', 'préstamo', 'prestarte'] } });
 
 add('hero-02-negativo', 'hero', 'Hero negativo (rojo)', '«Debes más de lo que tienes»: patrimonio negativo → monto en rojo.',
   F => { const e = sano(F, { banco: 800000, ahorro: 0, factorHist: 1.2 }); e.yoDebo('Laura', 6000000); e.meDeben('Carlos', 500000); e.hist(100, 1.3); return e.S; },
@@ -68,7 +70,8 @@ add('hero-08-gastos-altos', 'hero', 'Aviso: «Gastos altos» (ámbar)', 'Ya gast
 
 add('hero-09-gastas-mas', 'hero', 'Aviso: «Gastas más de lo que ingresas» (rojo)', 'El gasto del mes ya superó el ingreso de referencia → déficit seguro. También pone el estado en Atención.',
   F => { const e = sano(F, { ing: 3000000, gas: 2000000, banco: 6000000, ahorro: 6000000 }); e.ingreso(0, 1, 3000000); e.gasto(0, 1, 1100000); e.gasto(0, 1, 1100000); e.gasto(0, 1, 1100000); return e.S; },
-  { indicador: ['Gastas más de lo que ingresas'], indicadorClase: ['ix-hero-alerta-red'], saludEtiqueta: ['Atención'], salud: ['Por ahora estás gastando más de lo que ingresas'] });
+  { indicador: ['Gastas más de lo que ingresas'], indicadorClase: ['ix-hero-alerta-red'], saludEtiqueta: ['Atención'], salud: ['Por ahora estás gastando más de lo que ingresas'],
+    no: { consejos: ['CDT'] } }); // con el mes ya en déficit el «sobrante» no se bloquea
 
 add('hero-10-sin-plata', 'hero', 'Aviso: «Sin plata disponible»', 'Sin ingresos registrados, con gastos y sin saldo.',
   F => { const e = new Esc(F); e.gasto(0, 1, 200000, 'Alimentación', 'Almuerzos'); e.S.movimientos = []; return e.S; },
@@ -114,7 +117,8 @@ add('salud-06-atencion-reservas', 'salud', 'Estado «Atención» por reservas ba
 
 add('salud-07-atencion-patrimonio-cae', 'salud', 'Estado «Atención» por patrimonio cayendo', 'Patrimonio −14 % en 90 días con reservas sólidas.',
   F => sano(F, { ing: 2500000, gas: 2700000, banco: 8000000, ahorro: 10000000, factorHist: 1.16 }).S,
-  { saludEtiqueta: ['Atención'], pilares: ['Tu patrimonio bajó'] });
+  { saludEtiqueta: ['Atención'], pilares: ['Tu patrimonio bajó'], pilaresTitulos: ['Flujo'],
+    no: { consejos: ['CDT'], pilares: ['en déficit de los últimos'] } }); // la racha ya la dice el consejo: el pilar queda solo con el semáforo
 
 add('salud-08-atencion-patrimonio-negativo', 'salud', 'Estado «Atención» con patrimonio negativo', 'Patrimonio < 0 pero la liquidez propia es positiva (la tarjeta es plata ajena que cuidas): no se celebra, pero tampoco es crisis.',
   F => { const e = sano(F, { banco: 2000000, ahorro: 0 }); e.tarjeta({ nombre: 'Visa compartida', cupo: 8000000, deuda: 6000000, ajena: true }); e.hist(100, 1.0); return e.S; },
@@ -126,11 +130,13 @@ add('salud-09-presion-liquidez', 'salud', 'Estado «Presión» por liquidez', 'P
 
 add('salud-10-presion-racha', 'salud', 'Estado «Presión» por racha de déficit', '3 meses seguidos gastando más de lo que ingresas con menos de 1 mes de reservas.',
   F => { const e = new Esc(F); e.banco(1200000); e.meses(3, 1800000, 3000000); e.hist(100, 1.3); return e.S; },
-  { saludEtiqueta: ['Presión'], salud: ['Llevas 3 meses seguidos gastando más de lo que ingresas'], atencion: ['Llevas 3 meses seguidos gastando más de lo que ingresas'] });
+  { saludEtiqueta: ['Presión'], salud: ['Llevas 3 meses seguidos gastando más de lo que ingresas'], atencion: ['Llevas 3 meses seguidos gastando más de lo que ingresas'],
+    no: { pilares: ['en déficit de los últimos'] } });
 
 add('salud-11-crisis', 'salud', 'Estado «Crisis»', 'Patrimonio negativo y liquidez ≤ 0. Tres acciones: deudas, cobrar, revisar gastos.',
   F => { const e = sano(F, { banco: 800000, ahorro: 0 }); e.yoDebo('Laura', 6000000); e.meDeben('Carlos', 500000); e.hist(100, 1.3); return e.S; },
-  { saludEtiqueta: ['Crisis'], salud: ['Ver y priorizar tus deudas ($6.000.000)', 'Cobrar lo que te deben ($500.000)', 'Revisar tus gastos fijos y variables'], atencion: ['Tu patrimonio es negativo'] });
+  { saludEtiqueta: ['Crisis'], salud: ['Ver y priorizar tus deudas ($6.000.000)', 'Cobrar lo que te deben ($500.000)', 'Revisar tus gastos fijos y variables'], atencion: ['Tu patrimonio es negativo'],
+    pilaresTitulos: ['Liquidez'], no: { pilares: ['Tus deudas superan tu plata disponible'] } }); // el consejo ya lo dice
 
 add('salud-12-puntaje-excelente', 'salud', 'Puntaje «Excelente»', 'Score ≥ 75: anillo verde.',
   F => { const e = sano(F, { ing: 4000000, gas: 2000000, banco: 15000000, ahorro: 15000000, factorHist: 0.8 }); e.cdt(3000000, 150); e.hist(100, 0.8); return e.S; },
@@ -146,7 +152,7 @@ add('salud-14-puntaje-bajo', 'salud', 'Puntaje «Necesita atención»', 'Score <
 
 add('salud-15-sugiere-cdt', 'salud', 'Consejo: «ponerlos en un CDT»', 'Te sobra plata por encima de 3 meses de reserva y no tienes CDT.',
   F => sano(F, { ing: 3000000, gas: 2000000, banco: 10000000, ahorro: 10000000, factorHist: 0.9 }).S,
-  { salud: ['podrías ponerlos en un CDT'] });
+  { salud: ['podrías ponerlos en un CDT'], consejosIr: ['cuentas/cuenta:nu'] }); // lleva al detalle de la cuenta de ahorro, donde se crea el CDT
 
 add('salud-16-sin-ingresos', 'salud', 'Consejo: «Registra tus ingresos»', 'Hay meses de gasto y ningún ingreso registrado: el puntaje se limita a 74 y se pide registrar ingresos.',
   F => { const e = new Esc(F); e.banco(5000000); e.meses(3, 0, 2000000); e.gasto(0, 1, 300000, 'Alimentación', 'Compras del mes'); e.hist(100, 1.0); return e.S; },
@@ -259,7 +265,7 @@ add('proyeccion-04-irregular', 'proyeccion', 'Ritmo irregular', '«Tu ritmo camb
 
 add('proyeccion-05-runway', 'proyeccion', 'Runway con fecha', '«A este ritmo, tu plata disponible duraría unos N meses, hasta …»: patrimonio bajando y liquidez positiva.',
   F => { const e = sano(F, { ing: 2000000, gas: 3000000, banco: 6000000, ahorro: 6000000 }); e.hist(100, 1.3, 2); return e.S; },
-  { proyeccion: ['A este ritmo, tu plata disponible duraría unos'] });
+  { proyeccion: ['A este ritmo, tu plata disponible duraría unos'], no: { consejos: ['CDT'] } });
 
 add('proyeccion-06-caja-y-deuda', 'proyeccion', 'Calendario de caja y deuda TC', 'Próximos 30 días con gasto fijo e ingreso fijo programados, y la línea «Deuda TC … ya descontada».',
   F => { const e = sano(F, { banco: 6000000, ahorro: 6000000 }); gastoFijoEn(e, 'Arriendo', 900000, 6); e.ingresoFijo('Sueldo', 3000000, Number(F.dia(12).slice(8, 10)));

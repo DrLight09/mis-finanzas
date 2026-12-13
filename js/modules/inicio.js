@@ -53,7 +53,7 @@ import { Ui } from '../core/ui.js';
 import { html, raw } from '../core/html-tag.js';
 import { SIN_DATO, emptyInline, emptyState } from '../core/utilidades-ui.js';
 import { Events } from '../core/events.js';
-import { saldoCuentas } from '../core/cuentas-fuentes.js';
+import { cuentasAhorro, fuenteDeCuenta, saldoCuentas } from '../core/cuentas-fuentes.js';
 import { Refresh } from '../core/refresh.js';
 import { showScreen } from '../core/navegacion.js';
 import { Loader } from '../core/lazy-loader.js';
@@ -371,6 +371,8 @@ export function calcHealthScore(sit){
     cdtsActivos: (S.cajitas||[]).reduce((a,c)=>a+(c.cdts||[]).length,0),
     comprasGrandes: Periodo.comprasGrandesEntre(_desde90, hoy()),
     sinBase: sit.sinBase,
+    // Destino del consejo «ponerlos en un CDT»: el detalle de la primera cuenta de ahorro activa, donde se crea; sin ninguna, la lista de Cuentas.
+    rutaAhorro: (() => { const ahorro = cuentasAhorro({ soloActivas: true })[0]; return ahorro ? 'cuentas/' + fuenteDeCuenta(ahorro.id) : 'cuentas'; })(),
     fmt
   };
   const r = Salud.puntaje(e);
@@ -405,7 +407,8 @@ export function renderHealthScore(){
   const est = Salud.estado(sit);
   // Sin base, el bloque «Todavía no hay datos suficientes» ya pide registrar: ese consejo no se repite.
   const inicial = sinBase && !!est && est.id === 'inicial';
-  const tipsHtml = consejos.filter(c => !(inicial && c.id === 'registro')).slice(0, SALUD_MAX_CONSEJOS).map(c => {
+  const mostrados = consejos.filter(c => !(inicial && c.id === 'registro')).slice(0, SALUD_MAX_CONSEJOS);
+  const tipsHtml = mostrados.map(c => {
     const e = ESTILO[c.tipo] || ESTILO.sugerencia;
     const cuerpo = `<i class="fa-solid ${e.ico} inicio-tip-ico"></i><span>${escHtml(c.texto)}</span>`;
     // Un consejo accionable lleva a donde se resuelve.
@@ -424,8 +427,10 @@ export function renderHealthScore(){
   // Pilares: sin deudas propias no se muestra el de Deuda (un «sin deudas» como tarjeta suelta suena a que algo falta, y nunca es una tarea).
   // Sin base solo se muestran los que ya señalan algo (ámbar o rojo): un pilar sin datos o en verde no dice nada de quien apenas empieza.
   const pilares = Salud.pilares(sit).filter(p => !(p.id === 'deuda' && !(sit.deudaPropia > 0)) && (!sinBase || p.nivel === 'ambar' || p.nivel === 'rojo'));
+  // Un pilar en ámbar o rojo cuyo hecho ya dice un consejo visible (`c.pilar`) queda solo con su semáforo: el texto sería la misma frase otra vez.
+  const dichos = new Set(mostrados.map(c => c.pilar).filter(Boolean));
   const pilaresHtml = !pilares.length ? '' : `<div class="inicio-pilares">${pilares.map(p =>
-    irBtn(p.ir, `<span class="inicio-pilar-punto inicio-pilar-${p.nivel}" aria-hidden="true"></span><span class="inicio-pilar-tit">${escHtml(p.titulo)}</span><span class="inicio-pilar-txt">${escHtml(p.texto)}</span>`, 'inicio-pilar')
+    irBtn(p.ir, `<span class="inicio-pilar-punto inicio-pilar-${p.nivel}" aria-hidden="true"></span><span class="inicio-pilar-tit">${escHtml(p.titulo)}</span>${dichos.has(p.id) && p.nivel !== 'verde' ? '' : `<span class="inicio-pilar-txt">${escHtml(p.texto)}</span>`}`, 'inicio-pilar')
   ).join('')}</div>`;
   if(inicial){
     // Usuario nuevo: un solo bloque tranquilo (sin puntaje, sin «estado», sin pilares vacíos) que dice qué falta y lleva a registrarlo.

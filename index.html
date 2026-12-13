@@ -8,7 +8,7 @@
     <!--
       Content-Security-Policy vía meta tag (GitHub Pages no permite configurar
       cabeceras HTTP propias, así que esta es la única forma viable de tener CSP
-      tal como está hosteado hoy — ver docs/auditoria-tecnica.md #1).
+      tal como está hosteado hoy.
 
       Historia resumida de script-src (detalle completo en
       CHANGELOG.md#infraestructura--seguridad, con fecha por sesión):
@@ -116,7 +116,9 @@
          - #toast-container (toast() es global — un error de login antes de
            que el resto del CSS cargue debe poder mostrarse con estilo) -->
     <style>
-      :root{--bg:#0f0f0f;--bg2:#181818;--bg3:#222222;--bg4:#2a2a2a;--border:#252525;--border2:#303030;--text:#f0ede8;--text2:#a8a89e;--text3:#8e8e84;--accent:#c8f060;--amber:#f0b840;--blue:#60b0f0;--red:#f06868;--purple:#b090f0;--nu-light:#c060f0;--radius:14px;--radius-sm:9px;}
+      @layer legado, nuevo;
+      @layer legado{
+      :root{--bg:#0f0f0f;--bg2:#181818;--bg3:#222222;--bg4:#2a2a2a;--border:#252525;--border2:#303030;--text:#f0ede8;--text2:#a8a89e;--text3:#8e8e84;--accent:#c8f060;--amber:#f0b840;--blue:#60b0f0;--red:#f06868;--purple:#b090f0;--nu-light:#c060f0;--accent-rgb:200,240,96;--amber-rgb:240,184,64;--blue-rgb:96,176,240;--red-rgb:240,104,104;--purple-rgb:176,144,240;--nu-rgb:192,96,240;--radius:14px;--radius-sm:9px;--on-accent:#0a0a0a;--on-color:#fff;--spotify:#1ed760;--nequi:#ff4da6;--toast-fondo:#1e1e1e;--toast-ok:#1d2614;--toast-err:#261414;--toast-warn:#262010;--toast-info:#131e26;--tooltip-fondo:#1a1a1a;--tooltip-borde:#383838;}
       *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
       html,body{height:100%;overflow:hidden;background:var(--bg);}
       body{font-family:'DM Sans',sans-serif;color:var(--text);}
@@ -148,8 +150,8 @@
         background:var(--bg);padding:32px 24px;text-align:center;
       }
       #fb-login-screen{gap:0;}
-      .fb-logo{width:72px;height:72px;border-radius:20px;background:rgba(200,240,96,.12);
-        border:1.5px solid rgba(200,240,96,.3);display:flex;align-items:center;
+      .fb-logo{width:72px;height:72px;border-radius:20px;background:rgba(var(--accent-rgb),.12);
+        border:1.5px solid rgba(var(--accent-rgb),.3);display:flex;align-items:center;
         justify-content:center;margin:0 auto 28px;}
       .fb-title{font-size:26px;font-weight:700;letter-spacing:-.5px;margin-bottom:8px;}
       .fb-sub{font-size:13px;color:var(--text3);line-height:1.6;max-width:260px;
@@ -165,8 +167,8 @@
         font-family:'DM Mono',monospace;letter-spacing:.3px;}
       .fb-loading-content{display:flex;flex-direction:column;align-items:center;animation:fbLoadIn .5s cubic-bezier(.22,1,.36,1) both;}
       @keyframes fbLoadIn{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
-      .fb-loading-logo-wrap{width:72px;height:72px;border-radius:20px;background:rgba(200,240,96,.10);border:1.5px solid rgba(200,240,96,.25);display:flex;align-items:center;justify-content:center;margin-bottom:28px;position:relative;}
-      .fb-loading-ring{position:absolute;inset:-5px;border-radius:25px;border:2.5px solid transparent;border-top-color:var(--accent);border-right-color:rgba(200,240,96,.25);animation:fbSpin .9s linear infinite;}
+      .fb-loading-logo-wrap{width:72px;height:72px;border-radius:20px;background:rgba(var(--accent-rgb),.10);border:1.5px solid rgba(var(--accent-rgb),.25);display:flex;align-items:center;justify-content:center;margin-bottom:28px;position:relative;}
+      .fb-loading-ring{position:absolute;inset:-5px;border-radius:25px;border:2.5px solid transparent;border-top-color:var(--accent);border-right-color:rgba(var(--accent-rgb),.25);animation:fbSpin .9s linear infinite;}
       @keyframes fbSpin{to{transform:rotate(360deg);}}
       .fb-loading-text{font-size:13px;color:var(--text3);font-family:'DM Mono',monospace;letter-spacing:.4px;}
       .cancelar-inicio-sesion{margin-top:26px;background:none;border:1px solid var(--border2);color:var(--text2);border-radius:var(--radius);padding:10px 22px;font-size:13px;font-family:'DM Mono',monospace;cursor:pointer;}
@@ -180,19 +182,19 @@
       #toast-container{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);left:50%;transform:translateX(-50%);z-index:2147483647;display:flex;flex-direction:column;align-items:center;gap:7px;pointer-events:none;width:calc(100% - 32px);max-width:400px;}
       /* Toast: ícono en un círculo del color del tipo + mensaje. Tipos: ok (verde, éxito o plata que entra), salida (rojo, plata que
          sale: flecha), err (rojo, algo salió mal: X), info (azul, neutro). Ver toast() en js/core/dialogos.js. */
-      .toast{background:#1e1e1e;border:1px solid var(--border2);border-radius:14px;padding:11px 16px 11px 12px;font-size:13.5px;line-height:1.4;color:var(--text);box-shadow:0 12px 40px rgba(0,0,0,.85),0 3px 10px rgba(0,0,0,.6);animation:toastIn .28s cubic-bezier(.34,1.56,.64,1);display:flex;align-items:center;gap:11px;width:100%;pointer-events:all;}
+      .toast{background:var(--toast-fondo);border:1px solid var(--border2);border-radius:14px;padding:11px 16px 11px 12px;font-size:13.5px;line-height:1.4;color:var(--text);box-shadow:0 12px 40px rgba(0,0,0,.85),0 3px 10px rgba(0,0,0,.6);animation:toastIn .28s cubic-bezier(.34,1.56,.64,1);display:flex;align-items:center;gap:11px;width:100%;pointer-events:all;}
       .toast-ico{flex-shrink:0;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.07);color:var(--text2);}
       .toast-msg{flex:1;min-width:0;overflow-wrap:anywhere;}
-      .toast.toast-ok{border-color:rgba(200,240,96,.5);background:#1d2614;}
-      .toast.toast-ok .toast-ico{background:rgba(200,240,96,.16);color:var(--accent);}
-      .toast.toast-salida{border-color:rgba(200,240,96,.5);background:#1d2614;}
-      .toast.toast-salida .toast-ico{background:rgba(200,240,96,.16);color:var(--accent);}
-      .toast.toast-err{border-color:rgba(240,104,104,.5);background:#261414;}
-      .toast.toast-err .toast-ico{background:rgba(240,104,104,.16);color:var(--red);}
-      .toast.toast-warn{border-color:rgba(240,184,64,.5);background:#262010;}
-      .toast.toast-warn .toast-ico{background:rgba(240,184,64,.16);color:var(--amber);}
-      .toast.toast-info{border-color:rgba(96,176,240,.5);background:#131e26;}
-      .toast.toast-info .toast-ico{background:rgba(96,176,240,.16);color:var(--blue);}
+      .toast.toast-ok{border-color:rgba(var(--accent-rgb),.5);background:var(--toast-ok);}
+      .toast.toast-ok .toast-ico{background:rgba(var(--accent-rgb),.16);color:var(--accent);}
+      .toast.toast-salida{border-color:rgba(var(--accent-rgb),.5);background:var(--toast-ok);}
+      .toast.toast-salida .toast-ico{background:rgba(var(--accent-rgb),.16);color:var(--accent);}
+      .toast.toast-err{border-color:rgba(var(--red-rgb),.5);background:var(--toast-err);}
+      .toast.toast-err .toast-ico{background:rgba(var(--red-rgb),.16);color:var(--red);}
+      .toast.toast-warn{border-color:rgba(var(--amber-rgb),.5);background:var(--toast-warn);}
+      .toast.toast-warn .toast-ico{background:rgba(var(--amber-rgb),.16);color:var(--amber);}
+      .toast.toast-info{border-color:rgba(var(--blue-rgb),.5);background:var(--toast-info);}
+      .toast.toast-info .toast-ico{background:rgba(var(--blue-rgb),.16);color:var(--blue);}
       .toast.hiding{animation:toastOut .22s ease forwards;}
       @keyframes toastIn{from{opacity:0;transform:translateY(-14px) scale(.95);}to{opacity:1;transform:translateY(0) scale(1);}}
       @keyframes toastOut{to{opacity:0;transform:translateY(-10px) scale(.95);}}
@@ -275,7 +277,7 @@
       #pin-screen.open{display:flex;}
       #pin-screen.pin-verificar{z-index:1000001;}
       .pin-anim{animation:fbLoadIn .4s cubic-bezier(.22,1,.36,1) both;}
-      .pin-logo{width:64px;height:64px;border-radius:18px;background:rgba(200,240,96,.10);border:1.5px solid rgba(200,240,96,.25);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;}
+      .pin-logo{width:64px;height:64px;border-radius:18px;background:rgba(var(--accent-rgb),.10);border:1.5px solid rgba(var(--accent-rgb),.25);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;}
       .pin-title{font-size:22px;font-weight:700;letter-spacing:-.3px;margin-bottom:6px;}
       .pin-sub{font-size:12px;color:var(--text3);font-family:'DM Mono',monospace;margin-bottom:32px;}
       .pin-dots{display:flex;gap:14px;justify-content:center;margin-bottom:36px;}
@@ -291,12 +293,13 @@
       .pin-forgot{margin-top:24px;font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;cursor:pointer;padding:8px;text-decoration:underline;}
       .pin-bio-btn{display:none;flex-direction:column;align-items:center;gap:6px;margin-top:8px;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;opacity:.9;transition:opacity .15s;}
       .pin-bio-btn:active{opacity:.5;}
-      .pin-bio-icon{width:52px;height:52px;border-radius:16px;background:rgba(200,240,96,.10);border:1.5px solid rgba(200,240,96,.25);display:flex;align-items:center;justify-content:center;transition:all .2s;}
-      .pin-bio-icon.scanning{background:rgba(200,240,96,.18);border-color:rgba(200,240,96,.6);box-shadow:0 0 16px rgba(200,240,96,.25);}
-      .pin-bio-icon.success{background:rgba(200,240,96,.22);border-color:var(--accent);box-shadow:0 0 20px rgba(200,240,96,.35);}
-      .pin-bio-icon.error{background:rgba(240,104,104,.12);border-color:rgba(240,104,104,.5);}
+      .pin-bio-icon{width:52px;height:52px;border-radius:16px;background:rgba(var(--accent-rgb),.10);border:1.5px solid rgba(var(--accent-rgb),.25);display:flex;align-items:center;justify-content:center;transition:all .2s;}
+      .pin-bio-icon.scanning{background:rgba(var(--accent-rgb),.18);border-color:rgba(var(--accent-rgb),.6);box-shadow:0 0 16px rgba(var(--accent-rgb),.25);}
+      .pin-bio-icon.success{background:rgba(var(--accent-rgb),.22);border-color:var(--accent);box-shadow:0 0 20px rgba(var(--accent-rgb),.35);}
+      .pin-bio-icon.error{background:rgba(var(--red-rgb),.12);border-color:rgba(var(--red-rgb),.5);}
       .pin-bio-label{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;letter-spacing:.3px;}
       @keyframes bioScan{0%,100%{opacity:1;}50%{opacity:.4;}}
+      }
     </style>
     <link rel="icon" type="image/svg+xml" sizes="any"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f0f0f'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23c8f060' stroke-width='3'/%3E%3Ctext x='32' y='38' font-family='sans-serif' font-size='22' font-weight='700' fill='%23c8f060' text-anchor='middle'%3E%24%3C/text%3E%3C/svg%3E">
@@ -397,7 +400,7 @@
     <!-- Preconnect a los dominios de Firebase: adelanta el handshake DNS/TCP/TLS
          en paralelo, en vez de esperar a que el bloque de módulo de más abajo
          los descubra uno por uno (esta era la cadena de red detrás del LCP de
-         7.4s medido en Lighthouse — ver docs/auditoria-tecnica.md #5).
+         7.4s medido en Lighthouse.
 
          securetoken.googleapis.com SACADO (sesión posterior, Lighthouse real):
          marcado "unused preconnect" — no se pide en esta carga (solo se usa
@@ -532,7 +535,7 @@
             <button type="button" id="pin-dialog-cancel"
               style="flex:1;padding:10px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;border:1px solid var(--border2);background:transparent;color:var(--text);">Cancelar</button>
             <button type="button" id="pin-dialog-confirm"
-              style="flex:1;padding:10px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;border:1px solid rgba(240,104,104,.4);background:rgba(240,104,104,.1);color:var(--red);">Confirmar</button>
+              style="flex:1;padding:10px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;border:1px solid rgba(var(--red-rgb),.4);background:rgba(var(--red-rgb),.1);color:var(--red);">Confirmar</button>
           </div>
         </div>
       </div>
@@ -791,7 +794,7 @@
                recién cuando Loader.ensureAll() termina de precargar los módulos
                lazy que alimentan el cálculo (Préstamos/Tarjetas/Mesada/Spotify) —
                sin esto, el salto de 0 a su alto real es la causa confirmada del
-               CLS 1.001 medido en main#scrollArea (ver auditoria-tecnica.md).
+               CLS 1.001 medido en main#scrollArea.
                renderHealthScore() (js/modules/inicio.js) sobreescribe SIEMPRE
                todo el innerHTML de acá adentro, en las dos ramas (con y sin
                datos) — confirmado leyendo el archivo real — así que el
@@ -1816,7 +1819,7 @@
                   stroke-linecap="round"><polyline
                     points="15 18 9 12 15 6" /></svg>
               </button>
-              <div id="encargoAvatar" class="avatar ix-encargoavatar" style="background:rgba(96,176,240,.15);color:var(--blue);border-color:rgba(96,176,240,.3);"></div>
+              <div id="encargoAvatar" class="avatar ix-encargoavatar" style="background:rgba(var(--blue-rgb),.15);color:var(--blue);border-color:rgba(var(--blue-rgb),.3);"></div>
               <div class="ix-fx1-minw0">
                 <div class="ix-fs15-fw600" id="encargoNombreDet"></div>
                 <div class="ix-encargosaldolabel" id="encargoSaldoLabel"></div>

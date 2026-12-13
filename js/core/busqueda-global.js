@@ -100,7 +100,7 @@ import { buscar, agruparResultados, MIN_CARACTERES } from './busqueda.js';
   const _arrowRight = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" class="busqueda-flecha"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`;
 
   const _iconoOculto = '<svg xmlns="http://www.w3.org/2000/svg" width="26" height="5" viewBox="0 0 26 5" fill="currentColor" role="img" aria-label="Monto oculto" class="busqueda-oculto"><circle cx="1.6" cy="2.5" r="1.6"/><circle cx="9.2" cy="2.5" r="1.6"/><circle cx="16.8" cy="2.5" r="1.6"/><circle cx="24.4" cy="2.5" r="1.6"/></svg>';
-  const _fondoIcono = c => c.replace('var(--red)','rgba(240,104,104,.12)').replace('var(--amber)','rgba(240,184,64,.12)').replace('var(--blue)','rgba(96,176,240,.12)').replace('var(--nu-light)','rgba(192,96,240,.12)').replace('var(--accent)','rgba(200,240,96,.12)').replace('#ff4da6','rgba(255,77,166,.12)').replace('#1db954','rgba(29,185,84,.12)');
+  const _fondoIcono = c => c.replace('var(--red)','rgba(var(--red-rgb),.12)').replace('var(--amber)','rgba(var(--amber-rgb),.12)').replace('var(--blue)','rgba(var(--blue-rgb),.12)').replace('var(--nu-light)','rgba(var(--nu-rgb),.12)').replace('var(--accent)','rgba(var(--accent-rgb),.12)').replace('#ff4da6','rgba(255,77,166,.12)').replace('#1db954','rgba(29,185,84,.12)');
 
   function _htmlItem(r) {
     const hint = `<div class="busqueda-nav-hint"><span>Ir ahí</span>${_arrowRight}</div>`;

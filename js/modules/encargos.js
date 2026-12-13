@@ -1331,8 +1331,8 @@ export function abrirUsarParteSheet(encargoId, parteId) {
   const splitBtn = document.getElementById('usarParteSplitToggle');
   if (splitBtn) {
     splitBtn.textContent = 'Dividir';
-    splitBtn.style.background = 'rgba(200,240,96,.1)';
-    splitBtn.style.borderColor = 'rgba(200,240,96,.3)';
+    splitBtn.style.background = 'rgba(var(--accent-rgb),.1)';
+    splitBtn.style.borderColor = 'rgba(var(--accent-rgb),.3)';
     splitBtn.style.color = 'var(--accent)';
   }
   // Poblar select con fuentes, preseleccionando la de mayor saldo en el encargo
@@ -1407,7 +1407,7 @@ export function abrirMovimientoEncargo(tipo) {
   const simpleModo     = document.getElementById('movenc_cuenta_simple');
   const splitModo      = document.getElementById('movenc_cuenta_split');
   const splitPreview   = document.getElementById('movenc_split_preview');
-  if (splitToggleBtn) { splitToggleBtn.textContent = 'Dividir'; splitToggleBtn.style.background='rgba(200,240,96,.1)'; splitToggleBtn.style.borderColor='rgba(200,240,96,.3)'; splitToggleBtn.style.color='var(--accent)'; }
+  if (splitToggleBtn) { splitToggleBtn.textContent = 'Dividir'; splitToggleBtn.style.background='rgba(var(--accent-rgb),.1)'; splitToggleBtn.style.borderColor='rgba(var(--accent-rgb),.3)'; splitToggleBtn.style.color='var(--accent)'; }
   if (simpleModo) simpleModo.style.display = '';
   if (splitModo)  { splitModo.style.display = 'none'; document.getElementById('movencSplitRows').innerHTML = ''; }
   if (splitPreview) splitPreview.textContent = '';
@@ -1491,12 +1491,12 @@ export function abrirMovimientoEncargo(tipo) {
   // Style the confirm button
   const btn = document.getElementById('btn-confirmar-mov-encargo');
   if (tipo === 'entrada') {
-    btn.style.background = 'rgba(96,176,240,.25)';
+    btn.style.background = 'rgba(var(--blue-rgb),.25)';
     btn.style.color = 'var(--blue)';
-    btn.style.border = '1px solid rgba(96,176,240,.5)';
+    btn.style.border = '1px solid rgba(var(--blue-rgb),.5)';
     btn.style.boxShadow = 'none';
   } else {
-    btn.style.background = 'rgba(240,104,104,.85)';
+    btn.style.background = 'rgba(var(--red-rgb),.85)';
     btn.style.color = '#fff';
     btn.style.border = 'none';
     btn.style.boxShadow = 'none';
@@ -2386,7 +2386,7 @@ export function abrirMoverEntreCuentasEncargo() {
   const moverEncargoToggleBtn = document.getElementById('moverenc_split_toggle');
   const moverEncargoSimpleModo = document.getElementById('moverenc_origen_simple');
   const moverEncargoSplitModo  = document.getElementById('moverenc_origen_split');
-  if (moverEncargoToggleBtn) { moverEncargoToggleBtn.textContent = 'Dividir'; moverEncargoToggleBtn.style.background = 'rgba(200,240,96,.1)'; moverEncargoToggleBtn.style.borderColor = 'rgba(200,240,96,.3)'; moverEncargoToggleBtn.style.color = 'var(--accent)'; }
+  if (moverEncargoToggleBtn) { moverEncargoToggleBtn.textContent = 'Dividir'; moverEncargoToggleBtn.style.background = 'rgba(var(--accent-rgb),.1)'; moverEncargoToggleBtn.style.borderColor = 'rgba(var(--accent-rgb),.3)'; moverEncargoToggleBtn.style.color = 'var(--accent)'; }
   if (moverEncargoSimpleModo) moverEncargoSimpleModo.style.display = '';
   if (moverEncargoSplitModo)  { moverEncargoSplitModo.style.display = 'none'; document.getElementById('moverencSplitRows').innerHTML = ''; }
   const moverEncargoMontoWrap = document.getElementById('moverenc_monto_wrap');

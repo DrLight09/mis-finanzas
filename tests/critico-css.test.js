@@ -16,7 +16,7 @@ const norm = t => t.replace(/\s+/g, ' ').replace(/\s*([{}:;,>+~])\s*/g, '$1').tr
 // Reglas «selector{decl;decl}» de primer nivel y, dentro de @media/@keyframes, con el prefijo del at-rule. Devuelve Map clave → Map(prop → valor).
 function reglas(texto) {
   const mapa = new Map();
-  const t = sinComentarios(texto);
+  const t = sinComentarios(texto).replace(/@layer[^{};]*;/g, ''); // la declaración del orden de capas no es una regla
   (function leer(s, prefijo) {
     let i = 0;
     while (i < s.length) {
@@ -26,7 +26,8 @@ function reglas(texto) {
       let prof = 1, j = a + 1;
       for (; j < s.length && prof; j++) { if (s[j] === '{') prof++; else if (s[j] === '}') prof--; }
       const cuerpo = s.slice(a + 1, j - 1);
-      if (cab.startsWith('@media') || cab.startsWith('@supports')) leer(cuerpo, prefijo + cab + '|');
+      if (cab.startsWith('@layer ') && !cab.includes(',')) leer(cuerpo, prefijo); // la capa «legado» no cambia de qué regla se trata
+      else if (cab.startsWith('@media') || cab.startsWith('@supports')) leer(cuerpo, prefijo + cab + '|');
       else {
         const d = mapa.get(prefijo + cab) || new Map();
         for (const par of cuerpo.split(';')) { const k = par.indexOf(':'); if (k > 0) d.set(norm(par.slice(0, k)), norm(par.slice(k + 1))); }

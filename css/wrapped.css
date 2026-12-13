@@ -1,0 +1,139 @@
+/* Capa «legado»: todo el CSS actual vive en ella. Un diseño nuevo se escribe en la capa `nuevo` (o sin capa) y gana sin subir la especificidad ni usar !important (ver docs/guia-rediseno.md). El orden de capas se declara en el <style> crítico de index.html. */
+@layer legado{
+/* css/wrapped.css — estilos de la historia anual (js/modules/wrapped.js). Los carga _wrappedInyectarEstilos con un <link> al abrir el grupo lazy `wrapped`.
+   Usa solo las variables de :root de la app (--bg, --bg2, --bg3, --border2, --text, --text2, --text3, --accent, --amber, --red, --radius, --radius-sm)
+   y las fuentes 'DM Sans' / 'DM Mono'. El panel de depuración del final solo se monta con ?debug=1 o #debug. */
+#wrapped-overlay{position:fixed;inset:0;z-index:2000;background:var(--bg);display:flex;flex-direction:column;font-family:'DM Sans',sans-serif;color:var(--text);overflow:hidden;--wrapped-mood:var(--accent);-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;}
+.wrapped-bg-blob{position:absolute;border-radius:50%;filter:blur(64px);pointer-events:none;z-index:0;transition:background .9s ease;}
+.wrapped-bg-blob.b1{width:70vmax;height:70vmax;top:-28vmax;right:-24vmax;background:var(--wrapped-mood);opacity:.16;}
+.wrapped-bg-blob.b2{width:60vmax;height:60vmax;bottom:-30vmax;left:-20vmax;background:var(--wrapped-mood);opacity:.09;}
+#wrapped-progress{position:relative;z-index:1;display:flex;gap:5px;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 0;flex-shrink:0;}
+.wrapped-seg{flex:1;height:3px;background:var(--border2);border-radius:3px;overflow:hidden;}
+.wrapped-seg>i{display:block;height:100%;width:0%;background:var(--accent);border-radius:3px;}
+.wrapped-seg.done>i{width:100%;}
+#wrapped-topbar{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:10px 14px 2px;flex-shrink:0;}
+.wrapped-brand{font-size:11px;font-family:'DM Mono',monospace;letter-spacing:1px;text-transform:uppercase;color:var(--text3);}
+.wrapped-topbar-right{display:flex;align-items:center;gap:8px;}
+#wrapped-close,#wrapped-restart{width:32px;height:32px;border-radius:10px;background:var(--bg3);border:1px solid var(--border2);color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;line-height:1;}
+#wrapped-restart{font-size:16px;}
+#wrapped-slides{position:relative;z-index:1;flex:1;overflow:hidden;}
+.wrapped-slide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px 26px 46px;opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .35s ease,transform .4s ease;}
+.wrapped-slide.active{opacity:1;visibility:visible;transform:translateY(0);z-index:1;}
+.wrapped-slide-inner{max-width:340px;width:100%;text-align:center;}
+.wrapped-tag{display:inline-flex;align-items:center;gap:6px;font-family:'DM Mono',monospace;font-size:11px;padding:5px 12px;border-radius:999px;background:var(--bg2);border:1px solid var(--border2);color:var(--text2);margin-bottom:14px;}
+.wrapped-eyebrow{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text3);margin-bottom:10px;}
+.wrapped-headline{font-size:21px;font-weight:700;line-height:1.3;margin:0 0 6px;color:var(--text);}
+.wrapped-headline b{color:var(--wrapped-mood);transition:color .6s ease;}
+.wrapped-cierre-poema{font-size:13.5px;color:var(--text2);line-height:1.75;margin:14px 0 0;}
+.wrapped-sub{font-size:13px;color:var(--text2);line-height:1.55;margin:6px 0 0;}
+.wrapped-bignum{font-family:'DM Mono',monospace;font-weight:700;font-size:clamp(30px,10vw,42px);letter-spacing:-.5px;margin:8px 0 2px;}
+.wrapped-chart-card{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius);padding:16px 12px 10px;margin-bottom:16px;}
+.wrapped-mes-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-top:12px;text-align:left;}
+.wrapped-mes-cell{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:10px 11px;}
+.wrapped-mes-cell-top{display:flex;align-items:center;gap:6px;margin-bottom:5px;}
+.wrapped-mes-dot-color{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.wrapped-mes-dot-ok{background:var(--accent);}
+.wrapped-mes-dot-mal{background:var(--red);}
+.wrapped-mes-dot-cero{background:var(--text3);}
+.wrapped-svg-block{display:block;overflow:visible;}
+.wrapped-hit{cursor:pointer;}
+.wrapped-sub.wrapped-sub-sep{margin-top:14px;}
+.wrapped-icono-sep{margin-right:8px;}
+.wrapped-c-text{color:var(--text);}
+.wrapped-mes-nombre{font-family:'DM Mono',monospace;font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;}
+.wrapped-mes-linea{font-size:12px;color:var(--text2);line-height:1.4;}
+.wrapped-bars{width:100%;margin-top:14px;display:flex;flex-direction:column;gap:10px;text-align:left;}
+.wrapped-bar-row{display:flex;align-items:center;gap:8px;}
+.wrapped-bar-label{width:88px;flex-shrink:0;font-size:12px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.wrapped-bar-track{flex:1;height:8px;border-radius:999px;background:var(--bg2);border:1px solid var(--border2);overflow:hidden;}
+.wrapped-bar-fill{height:100%;border-radius:999px;background:var(--wrapped-mood);width:0%;transition:width 1s cubic-bezier(.16,1,.3,1);}
+.wrapped-bar-pct{width:42px;flex-shrink:0;text-align:right;font-family:'DM Mono',monospace;font-size:12px;color:var(--text3);}
+.wrapped-stat-row{display:flex;gap:8px;width:100%;margin-top:14px;}
+.wrapped-stat{flex:1;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:10px 6px;text-align:center;}
+.wrapped-stat-v{font-family:'DM Mono',monospace;font-weight:700;font-size:15px;color:var(--text);}
+.wrapped-stat-l{font-size:10px;color:var(--text3);margin-top:3px;text-transform:uppercase;letter-spacing:.4px;}
+.wrapped-cta-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px;}
+.wrapped-cta{display:inline-flex;align-items:center;gap:6px;background:var(--wrapped-mood);color:var(--on-accent);border:none;border-radius:999px;font-family:'DM Sans',sans-serif;font-weight:700;font-size:14px;padding:12px 22px;cursor:pointer;transition:background .6s ease;}
+.wrapped-cta.ghost{background:transparent;color:var(--text);border:1px solid var(--border2);}
+.wrapped-slide-inner-wide{max-width:380px;}
+.wrapped-mes-detalle{width:100%;text-align:left;margin-top:14px;padding-top:10px;border-top:1px solid var(--border2);}
+.wrapped-mes-head{font-family:'DM Mono',monospace;font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;}
+.wrapped-mes-fila{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;}
+.wrapped-mes-fila span{color:var(--text2);}
+.wrapped-mes-compara{font-size:12px;color:var(--text3);margin-top:8px;line-height:1.5;}
+.wrapped-mes-label.activo{fill:var(--text);font-weight:700;}
+.wrapped-dot-ingreso{fill:var(--accent);}
+.wrapped-dot-gasto{fill:var(--red);}
+/* (2026-09-15) Antes faltaba esta regla por completo: cada circle
+   con clase wrapped-dot traía un animation-delay inline pero ningún
+   animation/@keyframes que lo usara — los puntos no animaban nada,
+   aparecían todos de una. Ahora sí hacen un "pop" escalonado al entrar. */
+.wrapped-dot{opacity:0;transform-box:fill-box;transform-origin:center;animation:wrappedDotPop .5s cubic-bezier(.34,1.56,.64,1) forwards;}
+.wrapped-area-path{opacity:0;animation:wrappedAreaIn 1.2s ease .15s forwards;}
+.wrapped-dot-pulso{transform-box:fill-box;transform-origin:center;opacity:0;animation:wrappedPulso 1.8s ease-out 1.5s infinite;}
+@keyframes wrappedDotPop{0%{opacity:0;transform:scale(0);}60%{opacity:1;transform:scale(1.35);}100%{opacity:1;transform:scale(1);}}
+@keyframes wrappedAreaIn{to{opacity:1;}}
+@keyframes wrappedPulso{0%{transform:scale(1);opacity:.6;}100%{transform:scale(2.6);opacity:0;}}
+.wrapped-frases{width:100%;text-align:left;margin-top:6px;}
+.wrapped-moment{display:flex;align-items:flex-start;gap:10px;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:11px 13px;margin-bottom:8px;}
+.wrapped-moment:last-child{margin-bottom:0;}
+.wrapped-moment-dot{display:block;width:6px;height:6px;margin-top:6px;border-radius:50%;background:var(--accent);flex-shrink:0;}
+.wrapped-moment span{font-size:13px;color:var(--text2);line-height:1.5;}
+#wrapped-hint{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:1;text-align:center;font-family:'DM Mono',monospace;font-size:11px;color:var(--text3);opacity:.7;pointer-events:none;transition:opacity .5s ease;}
+#wrapped-hint.wrapped-oculto{opacity:0;}
+.wrapped-pill-list{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:14px;}
+.wrapped-pill{font-size:11.5px;padding:6px 12px;border-radius:999px;background:var(--bg2);border:1px solid var(--border2);color:var(--text2);}
+.wrapped-pill.secundario{color:var(--text3);}
+.wrapped-records-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:10px;}
+.wrapped-record{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:12px 10px;text-align:left;}
+.wrapped-record-l{font-size:11px;color:var(--text3);margin-bottom:4px;}
+.wrapped-record-v{font-family:'DM Mono',monospace;font-weight:700;font-size:15px;color:var(--text);}
+.wrapped-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;}
+.wrapped-confetti i{position:absolute;top:-10%;width:7px;height:12px;border-radius:2px;opacity:.9;animation:wrappedConfettiFall 1.5s ease-in forwards;}
+@keyframes wrappedConfettiFall{to{transform:translateY(115vh) rotate(280deg);opacity:.15;}}
+@media (prefers-reduced-motion: reduce){.wrapped-slide{transition:none;}.wrapped-confetti{display:none;}.wrapped-dot{opacity:1;animation:none;}.wrapped-area-path{opacity:1;animation:none;}.wrapped-dot-pulso{display:none;}}
+/* Pantallas de escritorio (2026-09-15): sube tipografía y ancho SOLO
+   cuando hay pantalla ancha Y mouse real (hover:hover + pointer:fine)
+   — así un celular/tablet en horizontal, que también puede tener
+   min-width alto, no cae acá y sigue viendo el layout mobile de
+   siempre, que es la prioridad. */
+@media (min-width:700px) and (hover:hover) and (pointer:fine){
+  .wrapped-slide-inner{max-width:460px;}
+  .wrapped-slide-inner-wide{max-width:560px;}
+  .wrapped-eyebrow{font-size:13px;}
+  .wrapped-headline{font-size:27px;}
+  .wrapped-sub{font-size:15.5px;}
+  .wrapped-cierre-poema{font-size:16px;}
+  .wrapped-bignum{font-size:clamp(42px,6vw,64px);}
+  .wrapped-bar-label{font-size:13px;}
+  .wrapped-bar-pct{font-size:13px;}
+  .wrapped-stat-v{font-size:18px;}
+  .wrapped-stat-l{font-size:11px;}
+  .wrapped-moment span{font-size:14.5px;}
+  .wrapped-mes-nombre{font-size:12px;}
+  .wrapped-mes-linea{font-size:13px;}
+}
+/* ─── PANEL DE DEBUG VISUAL (2026-09-15) ──────────────────────────────────
+   Solo se inyecta al DOM cuando ?debug=1/#debug está presente (ver
+   renderWrapped) — nunca le llega a un usuario normal, mismo criterio
+   que ya regía el console.warn de _wrappedLogDebug. Reutiliza
+   únicamente variables CSS ya definidas por la app (--bg2, --border2,
+   --text2, --accent, --amber, --red) — sin paleta nueva, mismo criterio
+   que el resto del módulo (ver wrapped.md §7undecies). */
+#wrapped-debug-toggle{position:absolute;bottom:14px;right:14px;z-index:2100;width:34px;height:34px;border-radius:50%;background:var(--bg2);border:1px solid var(--border2);color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;}
+#wrapped-debug-panel{position:absolute;inset:0;z-index:2200;background:var(--bg);display:none;flex-direction:column;font-family:'DM Sans',sans-serif;color:var(--text);}
+#wrapped-debug-panel.wrapped-abierto{display:flex;}
+#wrapped-debug-head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border2);flex-shrink:0;}
+#wrapped-debug-head span{font-weight:700;font-size:14px;}
+#wrapped-debug-head button{background:transparent;border:none;color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer;}
+#wrapped-debug-body .wrapped-debug-warn i,#wrapped-debug-body .wrapped-debug-ok i,#wrapped-debug-body .wrapped-debug-sel i,#wrapped-debug-body .wrapped-debug-top i,#wrapped-debug-body .wrapped-debug-unsel i{margin-right:4px;}
+#wrapped-debug-body{overflow-y:auto;padding:12px 16px 28px;}
+#wrapped-debug-body h4{margin:16px 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--text3);}
+#wrapped-debug-body table{width:100%;border-collapse:collapse;font-size:12.5px;}
+#wrapped-debug-body td,#wrapped-debug-body th{padding:4px 6px;text-align:left;border-bottom:1px solid var(--border);}
+#wrapped-debug-body .wrapped-debug-warn{color:var(--amber);font-size:12.5px;margin-bottom:4px;}
+#wrapped-debug-body .wrapped-debug-ok{color:var(--accent);font-size:12.5px;}
+#wrapped-debug-body .wrapped-debug-sel{color:var(--accent);font-weight:700;}
+#wrapped-debug-body .wrapped-debug-unsel{color:var(--text3);}
+#wrapped-debug-body .wrapped-debug-top{color:var(--amber);}
+}

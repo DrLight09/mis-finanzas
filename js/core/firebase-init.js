@@ -62,7 +62,7 @@
         ...(_hayMarcaSesion ? {} : { popupRedirectResolver: browserPopupRedirectResolver })
       });
       const db = initializeFirestore(app, {
-        experimentalAutoDetectLongPolling: true,  // Evita ERR_QUIC_PROTOCOL_ERROR sin forzar long-polling siempre (ver auditoria-tecnica.md, punto de rendimiento #1)
+        experimentalAutoDetectLongPolling: true,  // Evita ERR_QUIC_PROTOCOL_ERROR sin forzar long-polling siempre
         // FIX: persistentLocalCache() por defecto solo permite
         // UNA pestaña a la vez tener acceso exclusivo al cache de IndexedDB
         // — una segunda pestaña (olvidada en otro dispositivo, o accidental

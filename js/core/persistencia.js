@@ -193,6 +193,7 @@ export function parsePct(v){
 // (window._firebaseSaveTimer lo gestiona el módulo Firebase — no declarar aquí)
 
 export function save(){
+  if(typeof Periodo!=='undefined'&&Periodo.invalidarMemoria)Periodo.invalidarMemoria(); // nada memorizado en este repintado sobrevive a un guardado
   // Estado aislado (conEstadoAislado): nunca se guarda un estado de prueba.
   if(window._estadoAislado)return;
   // PROTECCIÓN: no guardar si los datos aún no se han cargado desde Firebase.

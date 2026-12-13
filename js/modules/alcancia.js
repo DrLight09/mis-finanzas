@@ -1,8 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════
    js/modules/alcancia.js
 
-   Módulo Alcancía oculta — extraído de index.html (ver
-   auditoria-tecnica.md, punto 3 "Arquitectura monolítica").
+   Módulo Alcancía oculta — extraído de index.html.
 
    Depende de `Events` (js/core/events.js) — debe cargarse en
    index.html DESPUÉS de ese script. No tuvo que partirse en dos

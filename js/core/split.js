@@ -126,8 +126,8 @@ export function splitToggle(instanciaId){
   const btn = document.getElementById(cfg.toggleId);
   if(btn){
     btn.textContent   = modo ? 'Una sola cuenta' : 'Dividir';
-    btn.style.background  = modo ? 'rgba(240,184,64,.1)' : 'rgba(200,240,96,.1)';
-    btn.style.borderColor = modo ? 'rgba(240,184,64,.3)' : 'rgba(200,240,96,.3)';
+    btn.style.background  = modo ? 'rgba(var(--amber-rgb),.1)' : 'rgba(var(--accent-rgb),.1)';
+    btn.style.borderColor = modo ? 'rgba(var(--amber-rgb),.3)' : 'rgba(var(--accent-rgb),.3)';
     btn.style.color       = modo ? 'var(--amber)' : 'var(--accent)';
   }
   const rows = document.getElementById(cfg.rowsId);
@@ -252,8 +252,8 @@ export function splitReset(instanciaId){
   if(rows)   rows.innerHTML = '';
   if(btn){
     btn.textContent = 'Dividir';
-    btn.style.background  = 'rgba(200,240,96,.1)';
-    btn.style.borderColor = 'rgba(200,240,96,.3)';
+    btn.style.background  = 'rgba(var(--accent-rgb),.1)';
+    btn.style.borderColor = 'rgba(var(--accent-rgb),.3)';
     btn.style.color       = 'var(--accent)';
   }
 }

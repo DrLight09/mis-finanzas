@@ -1,3 +1,5 @@
+/* Capa «legado»: todo el CSS actual vive en ella. Un diseño nuevo se escribe en la capa `nuevo` (o sin capa) y gana sin subir la especificidad ni usar !important (ver docs/guia-rediseno.md). El orden de capas se declara en el <style> crítico de index.html. */
+@layer legado{
 /* css/pc.css — distribución de PC. Se carga DESPUÉS de css/styles.css y todo lo que cambia está dentro de @media (min-width:900px):
    por debajo de 900 px la app es la de celular, sin una sola regla de este archivo (salvo ocultar el menú lateral).
    Solo reacomoda lo que ya existe: mismos componentes, colores, botones y textos. Sin !important, sin colores sueltos (variables de :root).
@@ -349,4 +351,5 @@
 @keyframes hoja-modal-in{from{opacity:0;transform:scale(.96);}}
 @media (min-width:900px) and (prefers-reduced-motion:no-preference){
   .overlay.open .sheet{animation:hoja-modal-in var(--sheet-in-ms) cubic-bezier(.22,1,.36,1);}
+}
 }

@@ -562,12 +562,10 @@
   "ix-busqueda-input",
   "ix-busqueda-overlay",
   "ix-busqueda-resultados",
-  "ix-button-033",
   "ix-button-048",
   "ix-button-050",
   "ix-button-138",
   "ix-button-139",
-  "ix-button-155",
   "ix-button-172",
   "ix-button-187",
   "ix-button-236",
@@ -702,12 +700,6 @@
   "ix-div-258",
   "ix-div-259",
   "ix-div-276",
-  "ix-div-283",
-  "ix-div-284",
-  "ix-div-285",
-  "ix-div-286",
-  "ix-div-287",
-  "ix-div-288",
   "ix-div-291",
   "ix-div-306",
   "ix-div-310",
@@ -1217,5 +1209,5 @@
   "cuenta-action-btn--rojo"
  ],
  "importantes": 41,
- "hex": 56
+ "hex": 8
 }

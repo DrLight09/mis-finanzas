@@ -57,7 +57,7 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
   // que llamadores como leerArchivoImport() (configuracion.js) mostraran
   // "Datos importados correctamente" y recargaran la página sin haber
   // guardado nada de verdad si _firebaseSaveToCloud() se llamaba antes de que
-  // _dataLoaded fuera true (ver auditoria-tecnica.md).
+  // _dataLoaded fuera true.
   // Ahora _firebaseSaveToCloud() siempre devuelve una Promise que resuelve con
   // {ok:boolean, reason:string}. Como varias llamadas seguidas comparten
   // el mismo debounce (clearTimeout de la anterior), todas comparten

@@ -407,8 +407,7 @@ export function renderAnalisis(){
       // Sin cambio en la ventana (p. ej. todo en $0): ni «+», ni verde, ni rojo; la línea se pinta neutra.
       const _corta=_diasVentana<UMBRALES.salud.pilares.tendencia.minDias; // ventana demasiado corta para hablar de tendencia (ver más abajo)
       const sinCambio=Math.abs(diffTotal)<0.005;
-      const diffColor=(sinCambio||_corta)?'var(--text3)':(diffTotal>=0?'var(--accent)':'var(--red)'); // para el trazo SVG y data-diffcolor (el JS del tooltip lo lee)
-      const diffColorGrad=(sinCambio||_corta)?'#8e8e84':(diffTotal>=0?'#c8f060':'#f06868');
+      const diffColor=(sinCambio||_corta)?'var(--text3)':(diffTotal>=0?'var(--accent)':'var(--red)'); // para el trazo SVG, el degradado y data-diffcolor (el JS del tooltip lo lee)
       const diffClasePat=(sinCambio||_corta)?'an-t-muted':(diffTotal>=0?'c-green':'c-red');
       const diffSigno=sinCambio?'':(diffTotal>=0?'+':'');
       // Sin base positiva (el primer punto vale 0 o es negativo) un porcentaje no tiene sentido: pasar de −$1.000.000 a −$500.000 daba
@@ -441,8 +440,8 @@ export function renderAnalisis(){
           <svg aria-hidden="true" viewBox="0 0 ${W} ${H}" class="an-pat-svg">
             <defs>
               <linearGradient id="pgGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="${diffColorGrad}" stop-opacity="0.25"/>
-                <stop offset="100%" stop-color="${diffColorGrad}" stop-opacity="0"/>
+                <stop offset="0%" stop-color="${diffColor}" stop-opacity="0.25"/>
+                <stop offset="100%" stop-color="${diffColor}" stop-opacity="0"/>
               </linearGradient>
             </defs>
             <path d="${areaPath}" fill="url(#pgGrad)"/>

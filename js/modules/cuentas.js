@@ -1706,8 +1706,7 @@ Events.registerAll('cuentas', {
 
 /* ───────────────────────────────────────────────────────────────
    WIRING redistribuido desde _initEventListeners() (index.html) —
-   grupo "Cuentas", el más grande de los ~80 listeners originales
-   (ver auditoria-tecnica.md, nota del 2026-07-26). Mismo criterio
+   grupo "Cuentas", el más grande de los ~80 listeners originales. Mismo criterio
    que Mesada/Spotify/Gastos: código de nivel superior, sin envolver
    en DOMContentLoaded, porque este script carga con <script src>
    después de que todo el HTML estático de screen-cuentas y sus

@@ -933,10 +933,10 @@ export function initMovimientoSheet(tipo) {
   const esAbono = tipo === 'abono' || esPagoCompleto;
   document.getElementById('movSheetTitle').textContent = esPrestamo ? 'Nuevo préstamo' : esPagoCompleto ? 'Pagar préstamo completo' : 'Registrar abono';
   document.getElementById('movBtnConfirm').textContent = esPrestamo ? 'Guardar préstamo' : esPagoCompleto ? 'Confirmar pago total' : 'Guardar abono';
-  document.getElementById('movBtnConfirm').style.background = esPrestamo ? 'var(--accent)' : esPagoCompleto ? 'rgba(240,184,64,.2)' : 'rgba(200,240,96,.2)';
+  document.getElementById('movBtnConfirm').style.background = esPrestamo ? 'var(--accent)' : esPagoCompleto ? 'rgba(var(--amber-rgb),.2)' : 'rgba(var(--accent-rgb),.2)';
   document.getElementById('movBtnConfirm').style.color = esPrestamo ? '#0a0a0a' : esPagoCompleto ? 'var(--amber)' : 'var(--accent)';
-  document.getElementById('movBtnConfirm').style.border = esPrestamo ? 'none' : esPagoCompleto ? '1px solid rgba(240,184,64,.4)' : '1px solid rgba(200,240,96,.4)';
-  document.getElementById('movBtnConfirm').style.boxShadow = esPrestamo ? '0 2px 14px rgba(200,240,96,.25)' : 'none';
+  document.getElementById('movBtnConfirm').style.border = esPrestamo ? 'none' : esPagoCompleto ? '1px solid rgba(var(--amber-rgb),.4)' : '1px solid rgba(var(--accent-rgb),.4)';
+  document.getElementById('movBtnConfirm').style.boxShadow = esPrestamo ? '0 2px 14px rgba(var(--accent-rgb),.25)' : 'none';
   document.getElementById('mov_fuente_wrap').style.display = esPrestamo ? '' : 'none';
   // "El valor era diferente": solo en Nuevo préstamo (abonos/pago completo no lo usan).
   diffReset('prestamoDif');
@@ -977,7 +977,7 @@ export function initMovimientoSheet(tipo) {
   document.getElementById('mov_fuente_simple').style.display = '';
   document.getElementById('mov_fuente_split').style.display = 'none';
   { const btn = document.getElementById('mov_split_toggle');
-    if (btn) { btn.textContent = 'Dividir'; btn.style.background = 'rgba(200,240,96,.1)'; btn.style.borderColor = 'rgba(200,240,96,.3)'; btn.style.color = 'var(--accent)'; } }
+    if (btn) { btn.textContent = 'Dividir'; btn.style.background = 'rgba(var(--accent-rgb),.1)'; btn.style.borderColor = 'rgba(var(--accent-rgb),.3)'; btn.style.color = 'var(--accent)'; } }
   document.getElementById('mov_split_rows').innerHTML = '';
   document.getElementById('mov_split_resumen').textContent = '';
   if(document.getElementById('mov_split_metas')) document.getElementById('mov_split_metas').innerHTML = '';
@@ -986,7 +986,7 @@ export function initMovimientoSheet(tipo) {
   document.getElementById('mov_destino_simple').style.display = '';
   document.getElementById('mov_destino_split').style.display = 'none';
   { const b = document.getElementById('mov_dest_split_toggle');
-    if (b) { b.textContent = 'Dividir'; b.style.background = 'rgba(200,240,96,.1)'; b.style.borderColor = 'rgba(200,240,96,.3)'; b.style.color = 'var(--accent)'; } }
+    if (b) { b.textContent = 'Dividir'; b.style.background = 'rgba(var(--accent-rgb),.1)'; b.style.borderColor = 'rgba(var(--accent-rgb),.3)'; b.style.color = 'var(--accent)'; } }
   document.getElementById('mov_dest_split_rows').innerHTML = '';
   document.getElementById('mov_dest_split_resumen').textContent = '';
   // Reset extra (sistema de partes libres)
@@ -1949,8 +1949,8 @@ export function _pintarTabPrestamos(el, activa) {
   // En línea a propósito: el Service Worker sirve el CSS desde caché y puede tardar una carga en actualizarse,
   // y una pestaña activa que no se ve verde durante ese tiempo parece un bug.
   el.className = activa ? 'btn' : 'btn btn-ghost';
-  el.style.background  = activa ? 'rgba(200,240,96,.12)' : '';
-  el.style.borderColor = activa ? 'rgba(200,240,96,.4)' : '';
+  el.style.background  = activa ? 'rgba(var(--accent-rgb),.12)' : '';
+  el.style.borderColor = activa ? 'rgba(var(--accent-rgb),.4)' : '';
   el.style.color       = activa ? 'var(--accent)' : '';
 }
 export function cambiarTabPrestamos(tab) {
@@ -2468,8 +2468,8 @@ export function _resetEncargoCuentaSplitToggleStyle() {
   const btn = document.getElementById('mov_enc_cuenta_split_toggle');
   if (!btn) return;
   btn.textContent = 'Dividir';
-  btn.style.background = 'rgba(200,240,96,.1)';
-  btn.style.borderColor = 'rgba(200,240,96,.3)';
+  btn.style.background = 'rgba(var(--accent-rgb),.1)';
+  btn.style.borderColor = 'rgba(var(--accent-rgb),.3)';
   btn.style.color = 'var(--accent)';
 }
 

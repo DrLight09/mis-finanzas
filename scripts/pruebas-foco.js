@@ -3,7 +3,7 @@
 // avisos y diálogo propio fuera del inerte, Tab sin salir al fondo, y el foco de regreso al botón que abrió la hoja.
 'use strict';
 const { abrir } = require('./lib/navegador.js');
-const FONDO = ['.app > .header', '.app > #scrollArea', '.app > footer', 'body > .mas-menu'];
+const FONDO = ['.app > .header', '.app > #scrollArea', '.app > footer'];
 (async () => {
   const h = await abrir('2026-11-30');
   const fallos = [];

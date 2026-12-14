@@ -216,9 +216,6 @@ export function _abrirListaPersonas() {
   _inyectarPersonaSheets();
   _renderListaPersonas();
   showScreen('personas');
-  // Cerrar el menú Más si está abierto
-  const masOverlay = document.getElementById('mas-menu-overlay');
-  if (masOverlay) masOverlay.classList.remove('open');
 }
 
 export function _renderListaPersonas() {

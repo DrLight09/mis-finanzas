@@ -27,8 +27,8 @@ Actualizado: 2026-12-13. Prototipo: https://claude.ai/artifact/LE1xwhs6ccEYVyTCB
 ## Sesión 2 · Inicio
 
 ### Avance (2026-12-14)
-- Hecho en celular: cabecera, barra, patrimonio, avisos, cuentas, gastos, tarjetas, salud (resumen y detalle), proyección (resumen en Inicio y detalle en Análisis) y esqueleto.
-- Falta: hojas «Registrar» y «Más», Configuración, Bienvenida, PC (menú agrupado, columnas y paneles), dibujar en el prototipo la barra de sincronización y el modo sin conexión, y la revisión final del prototipo.
+- Hecho en celular: cabecera, barra, patrimonio, avisos, cuentas, gastos, tarjetas, salud (resumen y detalle), hojas «Registrar» y «Más», proyección (resumen en Inicio y detalle en Análisis) y esqueleto.
+- Falta: Configuración, Bienvenida, PC (menú agrupado, columnas y paneles), dibujar en el prototipo la barra de sincronización y el modo sin conexión, y la revisión final del prototipo.
 
 ## Decisiones tomadas
 - `CONTINUAR-EN-OTRO-CHAT.md` y `PRUEBAS-AL-FINAL.md` recibidos y leídos.

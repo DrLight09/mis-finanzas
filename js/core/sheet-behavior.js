@@ -63,14 +63,14 @@ export const Gestos = {};
     if(!panel || panel._swipeBound) return;
     panel._swipeBound = true;
 
-    var handle = panel.querySelector('.sheet-handle, .mas-menu-handle');
+    var handle = panel.querySelector('.sheet-handle');
     var scrollEl = panel.classList.contains('sheet') ? panel : (panel.querySelector('.sheet') || panel);
     // Que llegar al tope/fondo del sheet no "encadene" el scroll ni el rebote
     // hacia la pantalla de atrás.
     scrollEl.style.overscrollBehaviorY = 'contain';
 
     function getOverlay(){
-      return panel.closest('.overlay') || document.getElementById('mas-menu-overlay');
+      return panel.closest('.overlay');
     }
 
     // Estado del gesto
@@ -375,24 +375,10 @@ export const Gestos = {};
     makeSwipeable(sheet, closeOverlayFn(overlay));
   }
 
-  function bindMasMenu(){
-    var masMenu = document.getElementById('mas-menu');
-    var masOverlay = document.getElementById('mas-menu-overlay');
-    var masBtn = document.getElementById('nav-mas-btn');
-    if(!masMenu || masMenu._swipeInited) return;
-    masMenu._swipeInited = true;
-    makeSwipeable(masMenu, function(){
-      masMenu.style.display = 'none';
-      if(masOverlay) masOverlay.classList.remove('open');
-      if(masBtn) masBtn.classList.remove('active');
-    });
-  }
-
   // Se llama tras el parseo completo para capturar también los sheets
   // declarados después de este <script> en el HTML.
   function initAll(){
     document.querySelectorAll('.overlay').forEach(bindOverlay);
-    bindMasMenu();
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAll);
   else initAll();

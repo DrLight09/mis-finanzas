@@ -77,6 +77,12 @@ const estadoSintetico = (desde, dias) => { const ctx = cargarApp(); generar(ctx,
     await p.keyboard.press('Shift+Tab');
     if (!(await p.evaluate(() => !!document.activeElement.closest('#sheet-menu .sheet')))) falla('Shift+Tab se escapó de la hoja abierta');
     await p.evaluate(() => closeSheet('menu'));
+    // «Más opciones» es una hoja: tocar una opción la cierra y lleva a la pantalla.
+    await p.evaluate(() => openSheet('mas'));
+    await p.waitForTimeout(400);
+    await p.evaluate(() => document.getElementById('mas-analisis').click()); // la pantalla de carga sigue puesta en esta prueba: clic por código
+    const mas = await p.evaluate(() => ({ pantalla: document.querySelector('.screen.active').id, abierta: document.getElementById('sheet-mas').classList.contains('open') }));
+    if (mas.pantalla !== 'screen-analisis' || mas.abierta) falla('«Más» no navegó al tocar una opción: ' + JSON.stringify(mas));
 
     // ── 3) Rendimiento: 5 años de datos, lista de una cuenta ──
     const grande = estadoSintetico('2022-01-01', 1825);

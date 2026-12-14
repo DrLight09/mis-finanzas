@@ -6,54 +6,31 @@
 // corresponde). Ver auditoria-tecnica.md #2/#4.
 
 import { exponerGlobales } from './puente.js';
-import { showScreen } from './navegacion.js';
+import { closeSheet, openSheet, showScreen } from './navegacion.js';
 import { refresh } from './refresh.js';
 import { Ui } from './ui.js';
 
 exponerGlobales({ closeMas });
 
-// Cierra el menú «Más» (lo usan también Alcancía, Tarjetas y Plata comprometida al navegar desde su propia pantalla).
+// «Más opciones» es una hoja como las demás (#sheet-mas): foco, Escape, fondo inerte y gesto de cerrar salen de navegacion.js y
+// sheet-behavior.js. closeMas lo usan también Tarjetas y Plata comprometida al navegar desde su propia pantalla.
 export function closeMas() {
-  const masMenu = document.getElementById('mas-menu'), masOverlay = document.getElementById('mas-menu-overlay'), masBtn = document.getElementById('nav-mas-btn');
-  if (!masMenu || !masOverlay) return;
-  masMenu.style.transform = 'translateY(100%)';
-  setTimeout(()=>{ masMenu.style.display='none'; }, 280);
-  masOverlay.classList.remove('open');
-  if (masBtn) masBtn.classList.remove('active');
+  const hoja = document.getElementById('sheet-mas');
+  if (hoja && hoja.classList.contains('open')) closeSheet('mas');
 }
 
 // ── 1. MÁS MENU ─────────────────────────────────────────────────────────────
 (function(){
   const masBtn = document.getElementById('nav-mas-btn');
-  const masMenu = document.getElementById('mas-menu');
-  const masOverlay = document.getElementById('mas-menu-overlay');
+  masBtn && masBtn.addEventListener('click', ()=> openSheet('mas'));
 
-  function openMas() {
-    masMenu.style.display = 'block';
-    masOverlay.classList.add('open');
-    masMenu.style.transform = 'translateY(100%)';
-    masMenu.style.transition = 'none';
-    requestAnimationFrame(()=>{
-      masMenu.style.transition = 'transform .28s cubic-bezier(.4,0,.2,1)';
-      masMenu.style.transform = 'translateY(0)';
-    });
-    // Highlight nav-mas-btn
-    masBtn.classList.add('active');
-  }
-
-  masBtn && masBtn.addEventListener('click', ()=>{
-    if(masMenu.style.display==='block') closeMas(); else openMas();
-  });
-  masOverlay.addEventListener('click', closeMas);
-
-  // Navigate from Más items
-  document.querySelectorAll('.mas-item[data-screen]').forEach(item=>{
-    item.addEventListener('click', ()=>{
-      const screen = item.getAttribute('data-screen');
-      closeMas();
-      showScreen(screen);
-      refresh();
-    });
+  // Delegado en el documento: este módulo puede cargar antes de que hojas.js inserte la hoja.
+  document.addEventListener('click', e => {
+    const item = e.target.closest && e.target.closest('.mas-item[data-screen]');
+    if (!item) return;
+    closeMas();
+    showScreen(item.getAttribute('data-screen'));
+    refresh();
   });
 
   // Mostrar/ocultar Spotify y Mesada en el menú Más según los módulos activos (evento 'modulos' de js/core/ui.js, que emite applyModulos()).

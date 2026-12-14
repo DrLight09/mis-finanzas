@@ -43,7 +43,7 @@ Lista solo declaraciones de nivel superior (funciones, y constantes/objetos glob
 | `js/core/ingresos.js` | módulo ES — importado por `js/core/cobros.js`, `js/core/firebase-sync.js`, `js/core/movimientos.js`, `js/core/periodo.js`, `js/core/refresh.js`, `js/core/wrapped-gate.js`, `js/main.js`, `js/modules/analisis.js`, `js/modules/configuracion.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/tarjetas-credito.js`, `js/modules/wrapped.js` | 6 | 0 |
 | `js/core/invariantes.js` | módulo ES — importado por `js/core/cuentas-fuentes.js`, `js/core/globales-logica.js`, `js/core/persistencia.js`, `js/core/personas-core.js`, `js/core/validar-estado.js`, `js/main.js` | 7 | 1 |
 | `js/core/lazy-loader.js` | módulo ES — importado por `js/core/busqueda-global.js`, `js/core/firebase-sync.js`, `js/core/huella.js`, `js/core/movimientos.js`, `js/main.js`, `js/modules/configuracion.js`, `js/modules/inicio.js`, `js/modules/prestado.js` | 1 | 0 |
-| `js/core/mas-menu.js` | módulo ES — importado por `js/main.js`, `js/modules/alcancia.js`, `js/modules/plata-comprometida.js`, `js/modules/tarjetas-credito.js` | 1 | 0 |
+| `js/core/mas-menu.js` | módulo ES — importado por `js/main.js`, `js/modules/plata-comprometida.js`, `js/modules/tarjetas-credito.js` | 1 | 0 |
 | `js/core/modulos-activos.js` | módulo ES — importado por `js/core/firebase-sync.js`, `js/core/lazy-loader.js`, `js/main.js`, `js/modules/configuracion.js` | 1 | 0 |
 | `js/core/money-input.js` | módulo ES — importado por `js/main.js`, `js/modules/analisis.js` | 5 | 0 |
 | `js/core/movimientos.js` | módulo ES — importado por `js/main.js`, `js/modules/alcancia.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/mesada.js`, `js/modules/personas.js`, `js/modules/plata-comprometida.js`, `js/modules/prestado.js`, `js/modules/tarjetas-credito.js` | 17 | 1 |
@@ -82,7 +82,7 @@ Lista solo declaraciones de nivel superior (funciones, y constantes/objetos glob
 | `js/core/wait-for.js` | módulo ES — importado por `js/main.js`, `js/modules/alcancia.js` | 1 | 0 |
 | `js/core/wrapped-gate.js` | módulo ES — importado por `js/main.js` | 9 | 2 |
 | `js/modules/actividad-reciente.js` | lazy — grupo `historial` | 0 | 0 |
-| `js/modules/alcancia.js` | lazy — grupo `alcancia` | 31 | 0 |
+| `js/modules/alcancia.js` | lazy — grupo `alcancia` | 30 | 0 |
 | `js/modules/analisis.js` | lazy — grupo `analisis` | 16 | 0 |
 | `js/modules/configuracion.js` | lazy — grupo `config` | 35 | 1 |
 | `js/modules/cuentas.js` | lazy — grupo `cuentas` | 87 | 3 |
@@ -330,7 +330,7 @@ Carga: módulo ES — importado por `js/core/busqueda-global.js`, `js/core/fireb
 
 ### `js/core/mas-menu.js`
 
-Carga: módulo ES — importado por `js/main.js`, `js/modules/alcancia.js`, `js/modules/plata-comprometida.js`, `js/modules/tarjetas-credito.js`
+Carga: módulo ES — importado por `js/main.js`, `js/modules/plata-comprometida.js`, `js/modules/tarjetas-credito.js`
 
 **Funciones:** `closeMas`
 
@@ -602,7 +602,7 @@ Carga: lazy — grupo `historial`
 
 Carga: lazy — grupo `alcancia`
 
-**Funciones:** `_actualizarDiferenciaHint`, `_alcanciaDecode`, `_alcanciaDesgloseHtml`, `_alcanciaDeudorSaldoHintActualizar`, `_alcanciaDeudorSelActualizar`, `_alcanciaEncode`, `_alcanciaInit`, `_alcanciaMejorCiclo`, `_alcanciaNombreFuente`, `_alcanciaOrigenActualizar`, `_alcanciaOrigenOptsHtml`, `_alcanciaParteDesdeValor`, `_alcanciaQuitarMirrorCuenta`, `_alcanciaRachaAhorro`, `_alcanciaRevertirDeposito`, `_alcanciaSplitPreview`, `_alcanciaToggleDesglose`, `_alcanciaWrappedBarrasSvg`, `_alcanciaWrappedProgresoHtml`, `_diasDesde`, `_fmtTiempo`, `_getA`, `_getMoneyVal`, `_getSaldoOfuscado`, `_initA`, `_inyectarAlcanciaSheets`, `_inyectarMasMenuItem`, `_saldoRegistrado`, `_setSaldoOfuscado`, `_sumarASaldo`, `closeSwipeSheet`
+**Funciones:** `_actualizarDiferenciaHint`, `_alcanciaDecode`, `_alcanciaDesgloseHtml`, `_alcanciaDeudorSaldoHintActualizar`, `_alcanciaDeudorSelActualizar`, `_alcanciaEncode`, `_alcanciaInit`, `_alcanciaMejorCiclo`, `_alcanciaNombreFuente`, `_alcanciaOrigenActualizar`, `_alcanciaOrigenOptsHtml`, `_alcanciaParteDesdeValor`, `_alcanciaQuitarMirrorCuenta`, `_alcanciaRachaAhorro`, `_alcanciaRevertirDeposito`, `_alcanciaSplitPreview`, `_alcanciaToggleDesglose`, `_alcanciaWrappedBarrasSvg`, `_alcanciaWrappedProgresoHtml`, `_diasDesde`, `_fmtTiempo`, `_getA`, `_getMoneyVal`, `_getSaldoOfuscado`, `_initA`, `_inyectarAlcanciaSheets`, `_saldoRegistrado`, `_setSaldoOfuscado`, `_sumarASaldo`, `closeSwipeSheet`
 
 **Asigna a `window`:** `_alcanciaQuitarPorCobroDeuda`, `alcanciaAgregarOrigen`, `alcanciaConfirmarDeposito`, `alcanciaConfirmarDestapar`, `alcanciaEliminarDeposito`, `alcanciaIniciarNueva`, `alcanciaToggleDividir`, `alcanciaToggleMontoDeposito`, `renderAlcancia`
 
@@ -939,7 +939,6 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_intentarInyectarPersonaSheets` | `js/core/personas-init.js` |
 | `_interpretarLecturaChequeoNu` | `js/modules/nu.js` |
 | `_inyectarAlcanciaSheets` | `js/modules/alcancia.js` |
-| `_inyectarMasMenuItem` | `js/modules/alcancia.js` |
 | `_inyectarPersonaSheets` | `js/modules/personas.js` |
 | `_irADestino` | `js/modules/inicio.js` |
 | `_irADeudor` | `js/modules/prestado.js` |

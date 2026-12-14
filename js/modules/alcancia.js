@@ -24,7 +24,6 @@ import { crearSplitWidget, splitAgregarRow, splitGetData, splitToggle } from '..
 import { parseMoney, registrarSonda, save, setMoneyInput } from '../core/persistencia.js';
 import { Events } from '../core/events.js';
 import { closeSheet, openSheet, showScreen } from '../core/navegacion.js';
-import { closeMas } from '../core/mas-menu.js';
 import { registrarDueno } from '../core/movimientos.js';
 import { Gestos } from '../core/sheet-behavior.js';
 import { Ui } from '../core/ui.js';
@@ -1386,61 +1385,15 @@ Events.registerAll('alcancia', {
 registrarDueno('alcancia', { eliminarDeposito: window.alcanciaEliminarDeposito });
 
 /* ─── INYECTAR MAS MENU ITEM ─────────────────────────────────────────────── */
-// CÓDIGO MUERTO EN LA PRÁCTICA (confirmado, no borrado — ver auditoria-tecnica.md
-// "Alcancía: regresión del ítem de menú", cierre 2026-08-18): este era el fix del
-// piloto de carga lazy de Alcancía — el ítem "Alcancía" del menú "Más" se generaba
-// acá porque el módulo (y su ítem de menú) recién existían tras la primera carga
-// lazy. En algún momento posterior #mas-alcancia pasó a vivir como HTML estático
-// en index.html (junto a #mas-config, con su mismo data-screen="alcancia") y ya
-// lo wirea el handler genérico de js/core/mas-menu.js (querySelectorAll
-// ('.mas-item[data-screen]')) — el guard de la línea de abajo (elemento ya
-// existe) hace que esta función retorne siempre antes de crear nada. El hook de
-// showScreen() más abajo sigue siendo necesario (dispara renderAlcancia() sin
-// importar cómo se llegó a la pantalla) — eso no es código muerto.
-function _inyectarMasMenuItem(){
-  const masMenu = document.getElementById('mas-menu');
-  if(!masMenu || document.getElementById('mas-alcancia')) return;
-  const configItem = document.getElementById('mas-config');
-  const item = document.createElement('div');
-  item.className = 'mas-item';
-  item.id = 'mas-alcancia';
-  item.setAttribute('data-screen','alcancia');
-  item.innerHTML = `
-    <div class="mas-item-icon alc-mas-ico">
-      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 2a4 4 0 0 1 4 4v1h1a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1V6a4 4 0 0 1 4-4z"/>
-        <circle cx="12" cy="14" r="1.5" fill="var(--amber)" stroke="none"/>
-      </svg>
-    </div>
-    <div>
-      <div class="mas-item-label">Alcancía oculta</div>
-      <div class="mas-item-sub">Ahorro sorpresa — saldo oculto</div>
-    </div>`;
-  if(configItem) masMenu.insertBefore(item, configItem);
-  else masMenu.appendChild(item);
-
-  // Registrar en el sistema de navegación
-  item.addEventListener('click', ()=>{
-    closeMas();
-    showScreen('alcancia');
-    window.renderAlcancia();
-  });
-}
-
 /* ─── showScreen HOOK — ver js/core/ui.js ──────────────────────── */
 Ui.pantalla('alcancia', function(){ window.renderAlcancia(); }, { key: 'alcancia-render' });
 
-/* ─── INTEGRACIÓN CON data-screen en el mas-menu ────────────────────────── */
-// El sistema nativo usa data-screen en .mas-item → querySelectorAll detecta el click.
-// Pero nuestro item es inyectado dinámicamente, así que usamos addEventListener arriba.
-// Aun así hay que registrar el screen en el mapa de nombres si la app los valida.
 if(window._screenNames){
   window._screenNames['screen-alcancia'] = 'Alcancía';
 }
 
 /* ─── ARRANQUE ──────────────────────────────────────────────────────────── */
 function _alcanciaInit(){
-  _inyectarMasMenuItem();
   _inyectarAlcanciaSheets();
   // Registrar refresh en el sistema de navegación nativo (mas-item data-screen clicks)
   document.querySelectorAll('.nav-item[data-screen]').forEach(btn => {

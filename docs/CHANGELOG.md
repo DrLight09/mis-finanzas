@@ -36,6 +36,13 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-14 — Inicio: hojas «Registrar» y «Más opciones»
+
+- Las dos son rejillas de mosaicos con botón de cerrar; «Registrar» usa los iconos del prototipo.
+- «Más» deja de ser un menú aparte y pasa a ser una hoja como las demás (`#sheet-mas`): gana foco dentro de la hoja, Escape, fondo inactivo y sus opciones son botones que funcionan con teclado y lector de pantalla. Se borra el código propio del menú viejo (gesto, estilos y la opción de Alcancía que se inyectaba y nunca llegaba a usarse).
+
+Probado: npm test, lint, tipos, smoke, navegador (incluye tocar una opción de «Más»), teclado, foco, arranque, escenarios y capturas en celular y PC. NO probado: celular real (en especial el gesto de arrastrar para cerrar), iOS, Firebase real, GitHub Pages.
+
 ## 2026-12-14 — Inicio en celular: gastos, tarjetas, salud, proyección y esqueleto
 
 - «Gastos del mes» y «Tarjetas» son dos medias tarjetas. Gastos compara con el mes anterior a la misma fecha (`Periodo.gastoHastaDia`); sin mes anterior, muestra fijos y variables.

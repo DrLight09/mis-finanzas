@@ -38,6 +38,8 @@ export const Loader = (function () {
     cuentas: ['js/modules/nu.js', 'js/modules/cuentas.js'],
     analisis: ['js/modules/analisis.js'],
     encargos: ['js/modules/encargos.js'],
+    // Bienvenida: solo la primera vez (o desde Configuración); la pide js/core/bienvenida-arranque.js.
+    bienvenida: ['js/modules/bienvenida.js'],
     // Wrapped solo está disponible en enero (js/core/wrapped-gate.js): fuera de esa ventana ensureAll() no lo precarga.
     wrapped: ['js/modules/wrapped.js'],
     // Huella de invariantes y cierre de períodos: solo bajo demanda (ensure('cierre')), nunca precargado. huella.js antes que cierre.js.
@@ -89,7 +91,7 @@ export const Loader = (function () {
   const _MODULO_DE_GRUPO = { mesada: 'mesada', spotify: 'spotify' };
 
   // Grupos que NUNCA se precargan: se piden solo cuando se necesitan (ensure('cierre')).
-  const SOLO_BAJO_DEMANDA = new Set(['cierre']);
+  const SOLO_BAJO_DEMANDA = new Set(['cierre', 'bienvenida']);
 
   function ensureAll() {
     const grupos = Object.keys(GROUPS).filter(g => {

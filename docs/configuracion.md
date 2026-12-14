@@ -46,7 +46,7 @@ Las tres últimas se confunden fácil: están en la misma pantalla, con botones 
 
 **Módulos activos**
 - Desactivar un módulo **conserva sus datos**; reactivarlo lo deja exactamente igual.
-- El estado de cada interruptor vive en `S.modulos`; el interruptor no guarda estado propio.
+- El estado de cada interruptor vive en `S.modulos`; el interruptor no guarda estado propio. Las secciones ocultables salen de `js/core/secciones.js`; una con datos no se puede apagar.
 
 **Reparto de responsabilidades (núcleo compartido)**
 - Este archivo **no define** y no debe reimplementar: `applyModulos()`, `_firebaseSignOut()`, `_abrirEliminarCuenta()` / `_firebaseDeleteAccount()`, el gate de PIN y biometría, ni `getCatsVar()` / `getCatsFijo()` / los `*_DEFAULT`. Solo los invoca. Son de toda la app, no de esta pantalla.

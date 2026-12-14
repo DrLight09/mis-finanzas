@@ -93,6 +93,14 @@ function loadApp(appFiles, options = {}) {
   appFiles = [...pre, ...appFiles];
   // core-state.js ya no es un archivo: se expande a sus partes, en el orden de index.html (ver nucleo-estado.js).
   appFiles = appFiles.flatMap(f => /(^|[\\/])core-state\.js$/.test(f) ? require('./nucleo-estado').RUTAS : [f]);
+  // El catálogo de iconos vive en js/core/iconos-cuenta.js (en la app carga antes que cuentas.js): quien carga cuentas.js o refresh.js lo trae.
+  const cuentas = appFiles.findIndex(f => /(^|[\\/])(modules[\\/]cuentas|core[\\/]refresh)\.js$/.test(f));
+  if (cuentas >= 0) appFiles.splice(cuentas, 0, require('path').join(__dirname, '..', '..', 'js', 'core', 'iconos-cuenta.js'));
+
+  // El registro de secciones ocultables (js/core/secciones.js) lo consultan las listas de fuentes, Inicio y el menú.
+  const secciones = require('path').join(__dirname, '..', '..', 'js', 'core', 'secciones.js');
+  const usa = appFiles.findIndex(f => /(^|[\\/])(cuentas-fuentes|fuentes-filtro|refresh|modulos-activos|mas-menu|tarjetas-credito)\.js$/.test(f));
+  if (usa >= 0 && !appFiles.includes(secciones)) appFiles.splice(usa, 0, secciones);
 
   vm.runInContext(PRELUDIO, context);
   for (const file of appFiles) {

@@ -45,7 +45,7 @@ export function _sheetAccesible(overlay, id){
 // Se calcula del DOM (hojas con `.open`), no de _sheetStack, porque algunas hojas de Personas y Plata comprometida se abren con classList sin
 // pasar por openSheet. Quedan fuera a propósito: #toast-container (los avisos tienen que anunciarse con la hoja abierta), el diálogo propio
 // (#dialog-overlay), #del-account-overlay y la hoja de arriba. Solo se quita el `inert` que puso esta función.
-const _FONDO_INERTE = '.app > .menu-lateral, .app > .header, .app > .ix-busqueda-overlay, .app > #scrollArea, .app > footer';
+const _FONDO_INERTE = '.app > .menu-lateral, .app > .header, .app > .ix-busqueda-overlay, .app > #scrollArea, .app > footer, .app > .bienvenida';
 const _inertePuestoPorHojas = new Set();
 export function _sheetFondoInerte(){
   const abiertas = Array.from(document.querySelectorAll('.overlay[id^="sheet-"].open'));

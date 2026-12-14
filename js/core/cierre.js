@@ -137,7 +137,7 @@ export const Cierre = (() => {
     // toca; si falta el de un año con datos suficientes, analizar() lo avisa (no lo bloquea).
     wrappedAnios: 'congelada', resumenMeses: 'congelada', cierre: 'meta',
     cuentas: 'estado-actual', personas: 'estado-actual', gastosFijos: 'estado-actual', bienes: 'estado-actual', plataComprometida: 'estado-actual',
-    catsVar: 'configuracion', catsFijo: 'configuracion', presupuestos: 'configuracion', modulos: 'configuracion', invitacionCuentasOculta: 'configuracion', config: 'configuracion',
+    catsVar: 'configuracion', catsFijo: 'configuracion', presupuestos: 'configuracion', modulos: 'configuracion', apariencia: 'configuracion', bienvenidaVista: 'configuracion', bienvenidaPendiente: 'configuracion', config: 'configuracion',
     schemaVersion: 'meta', _esquemaAnterior: 'meta', _ultimoMesVisto: 'meta', _ajustesBaseLog: 'meta', cdts: 'meta', mesadaAnio: 'meta' /* obsoleta: el año visible de Mesada ya no se guarda; se borra al cargar (mesadaAnioVista) */, nequiSaldo: 'meta', efectivoSaldo: 'meta', cuentasPersonalizadas: 'meta',
   };
 

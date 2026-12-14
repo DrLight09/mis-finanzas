@@ -79,7 +79,7 @@ add('hero-10-sin-plata', 'hero', 'Aviso: «Sin plata disponible»', 'Sin ingreso
 
 /* ================================================================ CUENTAS ================================================================ */
 add('cuentas-01-invitacion', 'cuentas', 'Inicio: «Agrega tu primera cuenta»', 'Solo existe Efectivo y no cerraste el aviso: aparece la invitación a crear una cuenta.',
-  F => { const e = new Esc(F); e.efectivo(200000); e.S.invitacionCuentasOculta = false; return e.S; },
+  F => { const e = new Esc(F); e.efectivo(200000); return e.S; },
   { cuentas: ['Agrega'] });
 
 add('cuentas-02-varias', 'cuentas', 'Resumen con cuentas, CDT y prestado', 'Un recuadro por cuenta, más Prestado y CDTs (hay una cuenta de ahorro).',
@@ -92,7 +92,7 @@ add('cuentas-03-neto-tc', 'cuentas', '«Neto de tarjetas»', 'Disponible menos l
 
 /* ================================================================ SALUD ================================================================ */
 add('salud-01-sin-datos', 'salud', 'Sin datos', 'App vacía: Salud pide registrar más y Proyección muestra «Sin datos suficientes».',
-  F => { const e = new Esc(F); e.S.invitacionCuentasOculta = false; return e.S; },
+  F => { const e = new Esc(F); return e.S; },
   { salud: ['Registra más datos para calcular tu salud financiera'], proyeccion: ['Sin datos suficientes'] });
 
 add('salud-02-empezando-sin-ingresos', 'salud', 'Empezando (solo gastos)', 'Usuario nuevo con gastos y sin ingresos: bloque «Todavía no hay datos suficientes» con botón «Registrar ingresos».',

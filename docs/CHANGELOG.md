@@ -36,6 +36,27 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-14 — Bienvenida de primer uso
+
+- Nueva pantalla de 8 pasos (celular y PC): presentación, apariencia, cuentas con su saldo, secciones, «Déjalo listo» (tarjetas, prestado, encargos, mesada y Spotify con los formularios de siempre), seguridad y resumen. Sale sola solo si no hay datos; se repite desde Configuración → «Ver la bienvenida».
+- Secciones ocultables en un solo registro (`js/core/secciones.js`): se suman Tarjetas, Encargos, Plata comprometida y Alcancía. Una sección con datos no se puede ocultar.
+- Apariencia (`js/core/apariencia.js`): iconos de cuentas (logos o genéricos) y barra con «+» al centro o botón flotante.
+- Claves nuevas en `S`: `apariencia`, `bienvenidaVista`, `bienvenidaPendiente` (clasificadas en `cierre.js`).
+- Prototipo al día: paso «Déjalo listo» y elección de iconos; se quitan las propuestas.
+
+Probado: npm test, build, lint, tipos, acoplamiento, smoke, navegador, teclado, foco, escenarios, arranque, repintado y recorrido automático en celular y PC. NO probado: celular real, iOS, Firebase real, GitHub Pages, huella y notificaciones reales.
+
+## 2026-12-14 — Inicio: Efectivo, iconos de cuentas y esqueleto de la barra
+
+- La fórmula del patrimonio dice «Efectivo» cuando es la única cuenta.
+- Icono de Efectivo: el billete del prototipo. Los demás iconos de la app quedan pendientes de unificar con el prototipo.
+- El catálogo de iconos pasa a `js/core/iconos-cuenta.js` (antes en `cuentas.js`, que carga después): Inicio ya no muestra «EF» antes del icono.
+- La barra de abajo tiene esqueleto mientras carga. La regla anterior apuntaba a `.nav` (la barra es `.bottom-nav`) y nunca se aplicaba.
+- Se borra la clave sin uso `invitacionCuentasOculta`.
+- Prototipo: el tablero «sin cuentas (omitió el paso)» pasa a «solo Efectivo»; no puede haber cero cuentas.
+
+Probado: npm test, lint, tipos, smoke, navegador, teclado, foco, arranque, escenarios y capturas en celular. NO probado: celular real, iOS, Firebase real, GitHub Pages.
+
 ## 2026-12-14 — Inicio: hojas «Registrar» y «Más opciones»
 
 - Las dos son rejillas de mosaicos con botón de cerrar; «Registrar» usa los iconos del prototipo.

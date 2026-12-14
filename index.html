@@ -118,7 +118,7 @@
     <style>
       @layer legado, nuevo;
       @layer legado{
-      :root{--on-red:#1c0707;--hero-ok:#1b2013;--hero-ok-suave:#b3bf98;--hero-ok-fondo:#12150d;--hero-ok-linea:#2b3120;--hero-ambar:#231d11;--hero-ambar-suave:#c9b78f;--hero-ambar-fondo:#18140b;--hero-ambar-linea:#362e1c;--hero-rojo:#261616;--hero-rojo-suave:#c9a3a3;--hero-rojo-fondo:#1a0f0f;--hero-rojo-linea:#3a2424;--hero-vacio:#191919;--hero-vacio-suave:#b4b4aa;--hero-vacio-fondo:#121212;--hero-vacio-linea:#2a2a2a;--tarjeta:#191919;--tarjeta-alta:#252525;--divisor:#272727;--barra:#161616;--boton-icono:#1d1d1d;--bg:#0f0f0f;--marca-caja:#1b2012;--marca-borde:#35421a;--halo:#171b0f;--panel-marca:#1d2214;--boton-suave:#2e2e2e;--aviso-version:#242a18;--aviso-version-borde:#47561f;--bg2:#181818;--bg3:#222222;--bg4:#2a2a2a;--border:#252525;--border2:#303030;--text:#f0ede8;--text2:#a8a89e;--text3:#8e8e84;--accent:#c8f060;--amber:#f0b840;--blue:#60b0f0;--red:#f06868;--purple:#b090f0;--nu-light:#c060f0;--accent-rgb:200,240,96;--amber-rgb:240,184,64;--blue-rgb:96,176,240;--red-rgb:240,104,104;--purple-rgb:176,144,240;--nu-rgb:192,96,240;--radius:14px;--radius-sm:9px;--on-accent:#0a0a0a;--on-color:#fff;--spotify:#1ed760;--nequi:#ff4da6;--toast-fondo:#1e1e1e;--toast-ok:#1d2614;--toast-err:#261414;--toast-warn:#262010;--toast-info:#131e26;--tooltip-fondo:#1a1a1a;--tooltip-borde:#383838;}
+      :root{--on-red:#1c0707;--hero-ok:#1b2013;--hero-ok-suave:#b3bf98;--hero-ok-fondo:#12150d;--hero-ok-linea:#2b3120;--hero-ambar:#231d11;--hero-ambar-suave:#c9b78f;--hero-ambar-fondo:#18140b;--hero-ambar-linea:#362e1c;--hero-rojo:#261616;--hero-rojo-suave:#c9a3a3;--hero-rojo-fondo:#1a0f0f;--hero-rojo-linea:#3a2424;--hero-vacio:#191919;--hero-vacio-suave:#b4b4aa;--hero-vacio-fondo:#121212;--hero-vacio-linea:#2a2a2a;--tarjeta:#191919;--tarjeta-alta:#252525;--esqueleto:#2a2a2a;--divisor:#272727;--barra:#161616;--boton-icono:#1d1d1d;--bg:#0f0f0f;--marca-caja:#1b2012;--marca-borde:#35421a;--halo:#171b0f;--panel-marca:#1d2214;--boton-suave:#2e2e2e;--aviso-version:#242a18;--aviso-version-borde:#47561f;--bg2:#181818;--bg3:#222222;--bg4:#2a2a2a;--border:#252525;--border2:#303030;--text:#f0ede8;--text2:#a8a89e;--text3:#8e8e84;--accent:#c8f060;--amber:#f0b840;--blue:#60b0f0;--red:#f06868;--purple:#b090f0;--nu-light:#c060f0;--accent-rgb:200,240,96;--amber-rgb:240,184,64;--blue-rgb:96,176,240;--red-rgb:240,104,104;--purple-rgb:176,144,240;--nu-rgb:192,96,240;--radius:14px;--radius-sm:9px;--on-accent:#0a0a0a;--on-color:#fff;--spotify:#1ed760;--nequi:#ff4da6;--toast-fondo:#1e1e1e;--toast-ok:#1d2614;--toast-err:#261414;--toast-warn:#262010;--toast-info:#131e26;--tooltip-fondo:#1a1a1a;--tooltip-borde:#383838;}
       *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
       html,body{height:100%;overflow:hidden;background:var(--bg);}
       body{font-family:'DM Sans',sans-serif;color:var(--text);}
@@ -2031,6 +2031,10 @@
           <div id="cfg-mis-wrapped"></div>
 
           <!-- FIREBASE: Usuario conectado -->
+          <div class="sec-title ix-mt4">Apariencia</div>
+          <div class="card ix-p15" id="cfg-apariencia"></div>
+          <button type="button" class="btn btn-ghost btn-sm btn-block" data-action="ayuda:bienvenida">Ver la bienvenida</button>
+
           <div class="sec-title ix-mt4">Cuenta</div>
           <div class="card ix-p0-15">
             <div class="fb-user-chip">
@@ -2084,6 +2088,46 @@
 
           <div class="sec-title ix-mt18">Módulos activos</div>
           <div class="card ix-p0-15">
+            <div class="cfg-toggle">
+              <div class="cfg-toggle-info">
+                <div class="cfg-toggle-label">Tarjetas de crédito</div>
+                <div class="cfg-toggle-sub">Gestiona tus deudas en TC</div>
+              </div>
+              <label class="toggle-sw">
+                <input type="checkbox" id="cfg-tarjetas" data-modulo="tarjetas">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="cfg-toggle">
+              <div class="cfg-toggle-info">
+                <div class="cfg-toggle-label">Encargos</div>
+                <div class="cfg-toggle-sub">Plata que administras (no es tuya)</div>
+              </div>
+              <label class="toggle-sw">
+                <input type="checkbox" id="cfg-encargos" data-modulo="encargos">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="cfg-toggle">
+              <div class="cfg-toggle-info">
+                <div class="cfg-toggle-label">Plata comprometida</div>
+                <div class="cfg-toggle-sub">Ingresos futuros con destino</div>
+              </div>
+              <label class="toggle-sw">
+                <input type="checkbox" id="cfg-comprometida" data-modulo="comprometida">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="cfg-toggle">
+              <div class="cfg-toggle-info">
+                <div class="cfg-toggle-label">Alcancía</div>
+                <div class="cfg-toggle-sub">Ahorro oculto</div>
+              </div>
+              <label class="toggle-sw">
+                <input type="checkbox" id="cfg-alcancia" data-modulo="alcancia">
+                <span class="slider"></span>
+              </label>
+            </div>
             <div class="cfg-toggle">
               <div class="cfg-toggle-info">
                 <div class="cfg-toggle-label">Mesada de papás</div>
@@ -2303,6 +2347,7 @@
 
       </main><!-- scroll-area -->
 
+      <div class="bienvenida" id="bienvenida" hidden></div>
       <footer>
         <nav class="bottom-nav" aria-label="Navegación principal">
           <button type="button" class="nav-item active" id="nav-inicio"
@@ -2347,6 +2392,10 @@
                 d="M1 20c0-3.3 3.6-6 8-6s8 2.7 8 6" /><path
                 d="M19 14c2.5.5 4 2 4 4" /></svg>
             Prestado
+          </button>
+          <button type="button" class="nav-item" id="nav-mas-abajo">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+            Más
           </button>
         </nav>
       </footer>

@@ -55,7 +55,6 @@ export const CLASES_MOVIMIENTO = ['ingreso', 'gasto', 'neutro', 'ajuste'];
 export const _claseValida = c => CLASES_MOVIMIENTO.indexOf(c) !== -1;
 
 export let S={
-  invitacionCuentasOculta:false, // la persona cerró (×) el aviso de Inicio «Agrega tu primera cuenta»; no vuelve a salir
   cajitas:[], // cajitas de las cuentas de ahorro: {id, cuentaId, nombre, saldo, fecha, cdts}; la tasa EA es de la CUENTA (cuenta.tasaEA)
   personas:[],
   deudores:[],misDeudas:[],mesadas:{papa:{cuotas:{},pagos:{}},mama:{cuotas:{},pagos:{}}},

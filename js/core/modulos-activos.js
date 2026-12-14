@@ -6,6 +6,7 @@ import { exponerGlobales, exponerVariables } from './puente.js';
 import { S } from './estado.js';
 import { showScreen } from './navegacion.js';
 import { Ui } from './ui.js';
+import { SECCIONES, seccionActiva } from './secciones.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ applyModulos });
 
@@ -14,20 +15,17 @@ export function applyModulos(){
   // Spotify nav tab
   const navSpotify=document.getElementById('nav-spotify');
   if(navSpotify)navSpotify.style.display=mod.spotify?'':'none';
-  // Mesada screen in Más menu
-  const mesScreen=document.getElementById('screen-mesada');
-  if(mesScreen && !mod.mesada) mesScreen.classList.remove('active');
-  // Update config toggles
-  const cfgMesada=document.getElementById('cfg-mesada');
-  const cfgSpotify=document.getElementById('cfg-spotify');
   const cfgCorregirSaldo=document.getElementById('cfg-corregirSaldo');
-  if(cfgMesada)cfgMesada.checked=!!mod.mesada;
-  if(cfgSpotify)cfgSpotify.checked=!!mod.spotify;
   if(cfgCorregirSaldo)cfgCorregirSaldo.checked=(mod.corregirSaldo!==false);
-  // If currently on spotify screen and it's disabled, go to inicio
-  if(!mod.spotify&&document.getElementById('screen-spotify').classList.contains('active')){
-    showScreen('inicio');
-  }
+  // Barra de abajo elegida (js/core/apariencia.js).
+  document.body?.classList?.toggle('barra-flotante',S.apariencia?.barra==='flotante');
+  // Secciones ocultables (js/core/secciones.js): casillas de Configuración, salida si estaba abierta.
+  SECCIONES.forEach(({id})=>{
+    const visible=seccionActiva(id);
+    const casilla=document.getElementById('cfg-'+id);
+    if(casilla)casilla.checked=visible;
+    if(!visible&&document.getElementById('screen-'+id)?.classList.contains('active'))showScreen('inicio');
+  });
   // Mostrar u ocultar banners de saldo inicial completos
   const mostrarBanners=(mod.corregirSaldo!==false);
   const bannerApertura=document.getElementById('banner-apertura-cuenta');

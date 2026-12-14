@@ -33,6 +33,8 @@ const CONVERTIDOS = [
   { f: 'js/modules/mesada.js', prefijos: ['badge-xs'], permitidos: [] },
   { f: 'js/core/wrapped-gate.js', prefijos: ['wrapped-gate-'], permitidos: [] },
   { f: 'js/core/cuentas-fuentes.js', prefijos: ['ico-inline'], permitidos: [] },
+  // caja del ícono de cada cuenta: tamaño y colores calculados (los elige el usuario)
+  { f: 'js/core/iconos-cuenta.js', prefijos: ['cuenta-'], permitidos: [/^width:\$\{/, /^background:\$\{/, /^color:\$\{/] },
   { f: 'js/core/pin-bio.js', prefijos: ['pin-fila', 'btn-flex1', 'btn-block', 'btn-peligro'], permitidos: [] },
   { f: 'js/core/gastos-fijos-progress.js', prefijos: ['fijos-progress'], permitidos: [] },
   // feed de actividad: solo quedan el fondo del ícono y el color del monto, que salen de cada movimiento

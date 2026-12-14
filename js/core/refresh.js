@@ -6,7 +6,9 @@
 import { exponerGlobales, exponerVariables } from './puente.js';
 import { asegurarEfectivo, cajitasDeCuenta, colorCuenta, cuentasActivas, cuentasAhorro, esCuentaAhorro, esCuentaFija, saldoCuentas, fuenteDeCuenta } from './cuentas-fuentes.js';
 import { S, fmt, fmtNoCents, hoy } from './estado.js';
+import { seccionActiva } from './secciones.js';
 import { Events } from './events.js';
+import { renderIconoCustom } from './iconos-cuenta.js';
 import { mesActual } from './ingresos.js';
 import { calcPatrimonioDesglose, patrimonioFormulaTexto } from './patrimonio.js';
 import { save } from './persistencia.js';
@@ -53,7 +55,7 @@ export function refresh(){
 }
 
 /* Cuentas de Inicio (docs/guia-rediseno.md §8.3): una fila por cuenta activa, con un tope; si sobra solo una, se muestran todas. Se
-   pinta desde S.cuentas. El icono lo pone cuentas.js (módulo diferido): mientras carga, las iniciales. */
+   pinta desde S.cuentas. */
 export function _colorSeguro(c){return /^#[0-9a-fA-F]{6}$/.test(String(c||''))?c:'var(--text2)';}
 export const TOPE_CUENTAS_INICIO={celular:4,pc:5};
 // Contexto de la tarjeta «Gastos del mes»: contra el mes anterior A LA MISMA FECHA. Sin mes anterior con qué comparar, el desglose.
@@ -79,8 +81,7 @@ export function renderCuentasInicio(){
   const saldoDe=c=>esCuentaAhorro(c)?cajitasDeCuenta(c.id).reduce((a,x)=>a+calcC(x).val,0):(c.saldo||0);
   const visibles=activas.length<=tope+1?activas:activas.slice(0,tope);
   const resto=activas.slice(visibles.length);
-  const icono=c=>typeof window.renderIconoCustom==='function'?window.renderIconoCustom(c,40)
-    :html`<span class="cuenta-ico-box cuenta-ico-box-ini inicio-cuenta-ini">${String(c.nombre||'?').slice(0,2).toUpperCase()}</span>`;
+  const icono=c=>renderIconoCustom(c,40);
   const flecha=html`<svg aria-hidden="true" class="inicio-flecha" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>`;
   el.innerHTML=html`${visibles.map(c=>html`<button type="button" class="inicio-cuenta" ${raw(Events.attr('inicio:abrirCuenta',fuenteDeCuenta(c)))}>${icono(c)}<span class="inicio-cuenta-nombre">${c.nombre}</span><span class="inicio-cuenta-saldo">${fmtNoCents(saldoDe(c))}</span>${flecha}</button>`)}${resto.length?html`<button type="button" class="inicio-mas" ${raw(Events.attr('inicio:verCuentas'))}>Ver ${resto.length} cuentas más · ${fmtNoCents(resto.reduce((a,c)=>a+saldoDe(c),0))}</button>`:''}${soloEfectivo?html`<button type="button" class="btn btn-primary inicio-agregar-cuenta" ${raw(Events.attr('cuentas:abrirOnboarding'))}>Agregar cuenta</button>`:''}`;
 }
@@ -165,7 +166,7 @@ export function _refreshNucleo(){
   const _heroAlcanciaBadge = document.getElementById('hero-alcancia-badge');
   const _heroLabel    = document.getElementById('hero-patrimonio-label');
   if(_heroAlcanciaBadge){
-    if(_alcanciaSaldo > 0){
+    if(_alcanciaSaldo > 0 && seccionActiva('alcancia')){
       _heroAlcanciaBadge.style.visibility = 'visible';
       if(_heroLabel) _heroLabel.textContent = 'Patrimonio visible';
     } else {

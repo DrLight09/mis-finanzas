@@ -38,6 +38,7 @@ import { exponerGlobales, exponerVariables } from './puente.js';
 import { Fuente, esFuenteCuenta, getCuentaDeFuente, getSaldoFuente, opcionesCuenta } from './cuentas-fuentes.js';
 import { getTCById, tcCupoDisponible } from './calc-helpers.js';
 import { S } from './estado.js';
+import { seccionActiva } from './secciones.js';
 
 export const FuentesFiltro = (() => {
   // Mínimos por flujo. Se comparan en centavos (los saldos son floats).
@@ -75,7 +76,7 @@ export const FuentesFiltro = (() => {
 
   // ¿Hay al menos una TC activa con cupo?
   function hayTCConCupo(min) {
-    return (S.tarjetasCredito || []).some(tc => (tc.estado || 'activa') === 'activa' && tcConCupo(tc, min));
+    return seccionActiva('tarjetas') && (S.tarjetasCredito || []).some(tc => (tc.estado || 'activa') === 'activa' && tcConCupo(tc, min));
   }
 
   // Mínimo aplicable a una cuenta concreta (efectivo puede tener el suyo).

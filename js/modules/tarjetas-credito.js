@@ -87,6 +87,7 @@
 import { exponerGlobales, exponerVariables } from '../core/puente.js';
 import { Fuente, Libro, Plata, descontarFuente, fuenteBadgeClass, fuenteLabel, getFuentesSinTC, getSaldoFuente, sumarFuente } from '../core/cuentas-fuentes.js';
 import { S, escHtml, fmt, fmtInput, getCatsVar, hoy, mesKey, poblarCatSelect, uid } from '../core/estado.js';
+import { seccionActiva } from '../core/secciones.js';
 import { parseMoney, registrarSonda, save } from '../core/persistencia.js';
 import { html, raw } from '../core/html-tag.js';
 import { closeSheet, openSheet, showScreen } from '../core/navegacion.js';
@@ -575,7 +576,7 @@ export function renderTCDashboard(){
   const el=document.getElementById('tc-deuda-card');
   if(!el)return;
   const tarjetas=S.tarjetasCredito||[];
-  if(!tarjetas.length){el.style.display='none';return;}
+  if(!tarjetas.length||!seccionActiva('tarjetas')){el.style.display='none';return;}
   el.style.display='';
   const deuda=tarjetas.reduce((a,tc)=>a+(tc.deuda||0),0);
   const conCupo=tarjetas.filter(tc=>tc.cupo);

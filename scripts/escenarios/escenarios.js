@@ -35,7 +35,6 @@ function estadoBase(F) {
   _n = 0;
   return {
     schemaVersion: SCHEMA_VERSION,
-    invitacionCuentasOculta: true,
     cajitas: [], personas: [], deudores: [], misDeudas: [],
     mesadas: { papa: { cuotas: {}, pagos: {} }, mama: { cuotas: {}, pagos: {} } },
     spotify: { integrantes: [], costo: 0, fuenteId: '', historial: [] },

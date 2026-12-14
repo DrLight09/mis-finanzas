@@ -5,6 +5,7 @@
 
 import { exponerGlobales, exponerVariables } from './puente.js';
 import { S, escHtml, fmt, fmtInput, hoy } from './estado.js';
+import { seccionActiva } from './secciones.js';
 import { Ui } from './ui.js';
 import { Invariantes } from './invariantes.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
@@ -585,7 +586,7 @@ export function _listaFuentes(incluirTC){
     arr.push({val:'cajita:'+c.id,label:c.nombre+' ('+nombreCuenta(getCuenta(c.cuentaId))+')'});
   });
   activas.filter(c=>!esCuentaAhorro(c)).forEach(c=>arr.push({val:fuenteDeCuenta(c.id),label:c.nombre}));
-  if(incluirTC)(S.tarjetasCredito||[]).filter(tc=>(tc.estado||'activa')==='activa').forEach(tc=>arr.push({val:'tc:'+tc.id,label:tc.nombre+' (TC)'}));
+  if(incluirTC&&seccionActiva('tarjetas'))(S.tarjetasCredito||[]).filter(tc=>(tc.estado||'activa')==='activa').forEach(tc=>arr.push({val:'tc:'+tc.id,label:tc.nombre+' (TC)'}));
   return arr;
 }
 export function getFuentes(){return _listaFuentes(true);}

@@ -7,7 +7,7 @@ Actualizado: 2026-12-13. Prototipo: https://claude.ai/artifact/LE1xwhs6ccEYVyTCB
 | Sección | Estado |
 |---|---|
 | Fase 1 · Arranque | **Finalizada** (probada por Sebas el 2026-12-13) |
-| Inicio | **En curso** (pantalla principal en celular lista; faltan hojas, Configuración, Bienvenida y PC) |
+| Inicio | **En curso** (pantalla principal en celular lista; hojas y Bienvenida listas; faltan Configuración y PC) |
 | Cuentas, Gastos, Prestados (en ese orden) | Pendiente |
 | Spotify, Mesada de papás, Análisis, Tarjetas, Encargos, Plata comprometida, Alcancía, Configuración, Personas, Actividad reciente | Pendiente, sin orden fijo |
 
@@ -28,7 +28,10 @@ Actualizado: 2026-12-13. Prototipo: https://claude.ai/artifact/LE1xwhs6ccEYVyTCB
 
 ### Avance (2026-12-14)
 - Hecho en celular: cabecera, barra, patrimonio, avisos, cuentas, gastos, tarjetas, salud (resumen y detalle), hojas «Registrar» y «Más», proyección (resumen en Inicio y detalle en Análisis) y esqueleto.
-- Falta: Configuración, Bienvenida, PC (menú agrupado, columnas y paneles), dibujar en el prototipo la barra de sincronización y el modo sin conexión, y la revisión final del prototipo.
+- Bienvenida hecha en celular y PC (8 pasos, con «Déjalo listo»), más Apariencia e interruptores de secciones en Configuración.
+- Falta: rediseño de Configuración, PC (menú agrupado, columnas y paneles), dibujar en el prototipo la barra de sincronización y el modo sin conexión, y la revisión final del prototipo.
+
+- Pendiente: unificar los iconos de la app y del prototipo (unos de cada uno). Por ahora solo cambió el de Efectivo.
 
 ## Decisiones tomadas
 - `CONTINUAR-EN-OTRO-CHAT.md` y `PRUEBAS-AL-FINAL.md` recibidos y leídos.
@@ -51,5 +54,6 @@ Además del diseño, en cada sección se revisa qué mejorar en coherencia, estr
 - PC «no coincide»: título igualado al de la app («Elige un PIN de 4 dígitos»).
 
 ## Pendiente de probar
+- Bienvenida en un teléfono real con una cuenta nueva de Google (incluye Importar un respaldo, PIN, huella y notificaciones).
 1. Teléfono real: entrar y salir con Google, PIN, huella, «¿Olvidaste el PIN?», icono nuevo (reinstalando).
 2. Cuadrado verde al abrir la app (guía §18): imagen aparte, según cómo se vea en el celular.

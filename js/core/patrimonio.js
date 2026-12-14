@@ -6,7 +6,7 @@
 
 import { exponerGlobales, exponerVariables } from './puente.js';
 import { S, TIPO_PAGO_COMPLETO, hoy } from './estado.js';
-import { saldoCuentas } from './cuentas-fuentes.js';
+import { cuentasActivas, esCuentaFija, saldoCuentas } from './cuentas-fuentes.js';
 import { Fecha } from './fecha.js';
 import { _fechaSafe } from './dialogos.js';
 import { calcC, calcCDT, cdtVencido } from './nu-calc.js';
@@ -202,8 +202,9 @@ export function calcPatrimonioConBienes(hoyStr){ return calcPatrimonioVisible()+
 // Texto del hero con lo que de verdad entra en la cuenta: solo menciona los pasivos que existen hoy.
 export function patrimonioFormulaTexto(d){
   d=d||calcPatrimonioDesglose();
-  // Solo lo que la persona tiene hoy: siempre «Cuentas»; los CDTs y lo prestado, únicamente si existen.
-  const suma=['Cuentas'];
+  // Solo lo que la persona tiene hoy: sus cuentas («Efectivo» si es la única); los CDTs y lo prestado, únicamente si existen.
+  const soloEfectivo=cuentasActivas().every(esCuentaFija);
+  const suma=[soloEfectivo?'Efectivo':'Cuentas'];
   if(d.cdts>0)suma.push('CDTs');
   if(d.meDeben>0)suma.push('Prestado');
   const resta=[];

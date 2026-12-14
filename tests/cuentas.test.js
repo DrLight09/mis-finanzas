@@ -2701,6 +2701,8 @@ describe('cuentas-colores-legibles', () => {
   });
   test('la fórmula del hero solo nombra lo que existe, y con solo Efectivo se ofrece agregar otra cuenta', () => {
     const app = loadApp([core('html-tag.js'), core('core-state.js')], { permissive: true });
+    assert.equal(app.patrimonioFormulaTexto({ cdts: 0, meDeben: 0 }), 'Efectivo');
+    app.S.cuentas = [{ id: 'b', tipo: 'banco', nombre: 'Mi banco', saldo: 0 }];
     assert.equal(app.patrimonioFormulaTexto({ cdts: 0, meDeben: 0 }), 'Cuentas');
     assert.equal(app.patrimonioFormulaTexto({ cdts: 5, meDeben: 0 }), 'Cuentas + CDTs');
     assert.equal(app.patrimonioFormulaTexto({ cdts: 5, meDeben: 9, yoDebo: 1 }), 'Cuentas + CDTs + Prestado − Yo debo');

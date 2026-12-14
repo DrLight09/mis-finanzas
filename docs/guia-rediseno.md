@@ -260,7 +260,7 @@ El usuario elige en la bienvenida y en Configuración.
 
 | Estilo | Qué se ve |
 |---|---|
-| **Logos** (predeterminado **[Prototipo]**) | Logo del catálogo `ICONOS_CUENTA` de `cuentas.js` |
+| **Logos** (predeterminado **[Prototipo]**) | Logo del catálogo `ICONOS_CUENTA` de `js/core/iconos-cuenta.js` |
 | **Iconos** | Icono de línea genérico |
 
 - Caja: 40 en listas de celular, 34 en PC, 36–38 en selectores. Radio 12.
@@ -312,7 +312,7 @@ Borde de 2: acento si está elegida, transparente si no. Marca redonda de 20 (re
 
 ### Barra de progreso
 - Uso de tarjeta: alto 6, píldora. Rojo sobre 80 %, ámbar sobre 50 %, verde el resto.
-- Pasos de bienvenida: 5 tramos de alto 5, separados 5.
+- Pasos de bienvenida: 6 tramos de alto 5, separados 5.
 
 ### Anillo de Salud
 46 en resumen, 76 en detalle, 64 en PC. Verde desde 75, ámbar desde 50, rojo debajo.
@@ -386,6 +386,8 @@ Sin datos no lleva ningún texto para invitar a crear cuentas. **[Decidido]**
 - Con recorte, los rojos van primero.
 - Sin avisos, la tarjeta no aparece.
 
+- La fórmula dice «Efectivo» (no «Cuentas») cuando es la única cuenta. **[Decidido]**
+
 ### 8.3 Cuentas
 - Relleno 14 16 8. Título y «Neto de tarjetas».
 - Fila: alto mín. 58, caja 40, nombre en una línea con «…», cifra 15/600, flecha.
@@ -450,20 +452,29 @@ Los textos y el orden de los pasos son **[Prototipo]**.
 | 2 · Cómo funciona | Inicio, Cuentas, Gastos, Prestado, +, Más, ojo | Continuar · Omitir |
 | 3 · Apariencia | Iconos de cuentas y barra de abajo | Continuar · Omitir |
 | 4 · Cuentas | Catálogo y saldo inicial de las elegidas | Continuar · Omitir |
-| 5 · Secciones | Mesada, Spotify, banner de saldo inicial | Continuar · Omitir |
-| 6 · Seguridad | Candado, huella, notificaciones | Continuar · Omitir |
-| 7 · Listo | Resumen de lo elegido | Ir a Inicio |
+| 5 · Secciones | Tarjetas, Encargos, Plata comprometida, Alcancía, Mesada, Spotify | Continuar · Omitir |
+| 6 · Déjalo listo | Lo que ya se tiene hoy en las secciones activas | Continuar · Omitir |
+| 7 · Seguridad | Candado, huella, notificaciones | Continuar · Omitir |
+| 8 · Listo | Resumen de lo elegido | Ir a Inicio |
 
 ### Reglas
 - Todo es opcional y todo se puede cambiar después.
 - Del catálogo no viene ninguna cuenta creada; solo existe Efectivo, que es permanente.
 - Seguridad empieza apagada.
-- «Omitir» salta ese paso y usa lo predeterminado: logos, + al centro, sin cuentas. **[Propuesto]**
+- «Omitir» salta ese paso y usa lo predeterminado: logos, + al centro, solo Efectivo. **[Propuesto]**
 - Se guarda que ya se vio, para no repetirla en otro dispositivo. **[Propuesto]**
 - Pedir permiso del sistema (huella, notificaciones) solo cuando se enciende. **[Propuesto]**
 
+### Déjalo listo **[Decidido]**
+- Un solo paso, con un bloque por cada sección activa que tenga algo que cargar: Tarjetas (cupo y deuda), Prestado (siempre), Encargos, Mesada (valor de cada uno) y Spotify (costo y personas). Plata comprometida y Alcancía solo se activan.
+- Cada bloque usa el mismo formulario de su sección; no hay formularios propios de la bienvenida.
+
+### Cómo se comporta
+- Si ya hay datos, no aparece sola; se abre desde Configuración → «Ver la bienvenida» y no cambia lo que ya estaba elegido.
+- Una sección con datos no se puede ocultar (su plata seguiría contando en el patrimonio).
+
 ### Celular
-- Pasos 2–6: volver (44), «Paso N de 5», «Omitir» y barra de 5 tramos.
+- Pasos 2–7: volver (44), «Paso N de 6», «Omitir» y barra de 6 tramos.
 - Primera y última: marca o chulo de 64, centrado.
 - Título 28, subtítulo 14, separación 14, margen 14.
 - Pie fijo: botón principal a todo el ancho (50), relleno 10 16 18.
@@ -471,7 +482,8 @@ Los textos y el orden de los pasos son **[Prototipo]**.
 - Apariencia: opciones en 2 columnas.
 
 ### PC
-- Panel izquierdo de 260 (`#161616`): marca y lista de 7 pasos (alto 40, número en círculo de 22; hechos con chulo).
+- «Déjalo listo»: bloques en 2 columnas.
+- Panel izquierdo de 260 (`#161616`): marca y lista de 8 pasos (alto 40, número en círculo de 22; hechos con chulo).
 - Contenido centrado: ancho 940 (640 en Secciones, Seguridad y Listo), relleno 32 40 22.
 - Pie: «Volver» a la izquierda; «Omitir» y botón principal (mín. 180) a la derecha.
 - Catálogo en 5 columnas; saldos y beneficios en 3; apariencia en 2.
@@ -585,7 +597,7 @@ Sin datos, ambas tarjetas muestran su mensaje vacío y llegan hasta abajo.
 
 ## 15. Cambios pendientes en la app
 
-El prototipo los asume; el código no se ha modificado.
+El prototipo los asume. Los puntos 1, 3 y 4 (bienvenida y apariencia) ya están en la app (2026-12-14).
 
 1. Bienvenida de primer uso (reemplaza abrir «Nueva cuenta» como primer paso).
 2. Quitar la invitación «Agrega tu banco, Nequi o cuenta de ahorro…» (`refresh.js`).
@@ -696,7 +708,7 @@ Lienzo: https://claude.ai/artifact/LE1xwhs6ccEYVyTCBZtGpw
 - **[Decidido]** «¿Olvidaste el PIN?»: hoja inferior con «Cancelar» con fondo (`#2e2e2e`).
 - **[Decidido]** Radios del arranque (opción C): botones y teclas 18, compactos 16, tarjetas y diálogos 20, etiquetas 9. Si esto vale para otras secciones está **por decidir** (hoy mandan las reglas del §4.2).
 - **[Decidido]** «¿Olvidaste el PIN?» en PC: diálogo centrado.
-- **[Decidido]** El esqueleto de carga se programa junto con el Inicio nuevo.
+- **[Decidido]** El esqueleto de carga se programa junto con el Inicio nuevo. Su dibujo está en el lienzo de Inicio («Móvil · cargando»), ya no en el de arranque.
 - **[Decidido]** Inicio de sesión, carga con logo, aviso de versión nueva y pantallas de arranque en PC: aprobadas como están dibujadas.
 - **[Decidido]** Icono en el celular: A (verde completo con la M oscura), **nunca con borde oscuro**. Al tocar el icono: intentar C (cuadrado verde) con una imagen aparte y probar en el celular; si no se puede, queda A también ahí (se ve en círculo).
 

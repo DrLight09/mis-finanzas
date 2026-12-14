@@ -48,6 +48,8 @@ import { Periodo } from '../core/periodo.js';
 import { saldosNegativosEnEstado } from '../core/calc-helpers.js';
 import { Fecha } from '../core/fecha.js';
 import { applyModulos } from '../core/modulos-activos.js';
+import { SECCIONES, seccionActiva, seccionConDatos } from '../core/secciones.js';
+import { htmlApariencia } from '../core/apariencia.js';
 import { showScreen } from '../core/navegacion.js';
 import { Ui } from '../core/ui.js';
 import { erroresATexto, limpiarErrores, listarErrores } from '../core/registro-errores.js';
@@ -82,6 +84,8 @@ export function renderCatsConfig(){
 
   elVar.innerHTML=html`<div class="cat-chips">${renderCatChips(getCatsVar(),CATS_VAR_DEFAULT,'var')}</div>`;
   elFijo.innerHTML=html`<div class="cat-chips">${renderCatChips(getCatsFijo(),CATS_FIJO_DEFAULT,'fijo')}</div>`;
+  const apariencia=document.getElementById('cfg-apariencia');
+  if(apariencia)apariencia.innerHTML=htmlApariencia();
   renderTamanoDatos();
   renderCierrePeriodos();
   renderIntegridad();
@@ -725,7 +729,14 @@ export function exportarCSVMovimientos(){
 export function toggleModulo(nombre){
   if(!S.modulos)S.modulos={mesada:true,spotify:true,corregirSaldo:true};
   const el=document.getElementById('cfg-'+nombre);
-  S.modulos[nombre]=el?el.checked:!S.modulos[nombre];
+  const activar=el?el.checked:!seccionActiva(nombre);
+  if(!activar&&seccionConDatos(nombre)){
+    const s=SECCIONES.find(x=>x.id===nombre);
+    if(el)el.checked=true;
+    toast('No se puede ocultar '+s.nombre+': ya tienes datos guardados ahí.','err',5000);
+    return;
+  }
+  S.modulos[nombre]=activar;
   save();applyModulos();
 }
 

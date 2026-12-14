@@ -1819,10 +1819,8 @@ async function _plataComprometidaEliminar(id){
       if(txt){
         sec.style.display = '';
         const chip = document.createElement('div');
-        chip.className = 'card card-sm attn-card';
-        chip.style.marginBottom='7px';
-        chip.style.cursor='pointer';
-        chip.innerHTML = html`<div class="cp-aviso-amber">${txt}</div>`;
+        chip.className = 'inicio-attn-item inicio-attn-ambar inicio-attn-enlace';
+        chip.innerHTML = html`<span class="inicio-attn-icono" aria-hidden="true">!</span><div class="inicio-attn-texto">${txt}</div>`;
         chip.onclick = ()=>{ showScreen('comprometida'); setTimeout(_plataComprometidaRenderLista,100); };
         list.appendChild(chip);
       }
@@ -1843,11 +1841,8 @@ async function _plataComprometidaEliminar(id){
         if(txtG){
           sec.style.display = '';
           const chipG = document.createElement('div');
-          chipG.className = 'card card-sm attn-card';
-          chipG.style.marginBottom='7px';
-          chipG.style.cursor='pointer';
-          chipG.style.borderColor = tipoG==='red' ? 'rgba(var(--red-rgb),.4)' : '';
-          chipG.innerHTML = html`<div class="cp-fs12 cp-c-${raw(tipoG)}">${txtG}</div>`;
+          chipG.className = 'inicio-attn-item inicio-attn-enlace ' + (tipoG==='red' ? 'inicio-attn-rojo' : 'inicio-attn-ambar');
+          chipG.innerHTML = html`<span class="inicio-attn-icono" aria-hidden="true">!</span><div class="inicio-attn-texto">${txtG}</div>`;
           chipG.onclick = ()=>{ showScreen('comprometida'); setTimeout(_plataComprometidaRenderLista,100); };
           list.appendChild(chipG);
         }

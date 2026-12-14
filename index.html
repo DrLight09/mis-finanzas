@@ -118,7 +118,7 @@
     <style>
       @layer legado, nuevo;
       @layer legado{
-      :root{--bg:#0f0f0f;--marca-caja:#1b2012;--marca-borde:#35421a;--halo:#171b0f;--panel-marca:#1d2214;--boton-suave:#2e2e2e;--aviso-version:#242a18;--aviso-version-borde:#47561f;--bg2:#181818;--bg3:#222222;--bg4:#2a2a2a;--border:#252525;--border2:#303030;--text:#f0ede8;--text2:#a8a89e;--text3:#8e8e84;--accent:#c8f060;--amber:#f0b840;--blue:#60b0f0;--red:#f06868;--purple:#b090f0;--nu-light:#c060f0;--accent-rgb:200,240,96;--amber-rgb:240,184,64;--blue-rgb:96,176,240;--red-rgb:240,104,104;--purple-rgb:176,144,240;--nu-rgb:192,96,240;--radius:14px;--radius-sm:9px;--on-accent:#0a0a0a;--on-color:#fff;--spotify:#1ed760;--nequi:#ff4da6;--toast-fondo:#1e1e1e;--toast-ok:#1d2614;--toast-err:#261414;--toast-warn:#262010;--toast-info:#131e26;--tooltip-fondo:#1a1a1a;--tooltip-borde:#383838;}
+      :root{--on-red:#1c0707;--hero-ok:#1b2013;--hero-ok-suave:#b3bf98;--hero-ok-fondo:#12150d;--hero-ok-linea:#2b3120;--hero-ambar:#231d11;--hero-ambar-suave:#c9b78f;--hero-ambar-fondo:#18140b;--hero-ambar-linea:#362e1c;--hero-rojo:#261616;--hero-rojo-suave:#c9a3a3;--hero-rojo-fondo:#1a0f0f;--hero-rojo-linea:#3a2424;--hero-vacio:#191919;--hero-vacio-suave:#b4b4aa;--hero-vacio-fondo:#121212;--hero-vacio-linea:#2a2a2a;--tarjeta:#191919;--divisor:#272727;--barra:#161616;--boton-icono:#1d1d1d;--bg:#0f0f0f;--marca-caja:#1b2012;--marca-borde:#35421a;--halo:#171b0f;--panel-marca:#1d2214;--boton-suave:#2e2e2e;--aviso-version:#242a18;--aviso-version-borde:#47561f;--bg2:#181818;--bg3:#222222;--bg4:#2a2a2a;--border:#252525;--border2:#303030;--text:#f0ede8;--text2:#a8a89e;--text3:#8e8e84;--accent:#c8f060;--amber:#f0b840;--blue:#60b0f0;--red:#f06868;--purple:#b090f0;--nu-light:#c060f0;--accent-rgb:200,240,96;--amber-rgb:240,184,64;--blue-rgb:96,176,240;--red-rgb:240,104,104;--purple-rgb:176,144,240;--nu-rgb:192,96,240;--radius:14px;--radius-sm:9px;--on-accent:#0a0a0a;--on-color:#fff;--spotify:#1ed760;--nequi:#ff4da6;--toast-fondo:#1e1e1e;--toast-ok:#1d2614;--toast-err:#261414;--toast-warn:#262010;--toast-info:#131e26;--tooltip-fondo:#1a1a1a;--tooltip-borde:#383838;}
       *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
       html,body{height:100%;overflow:hidden;background:var(--bg);}
       body{font-family:'DM Sans',sans-serif;color:var(--text);}
@@ -662,6 +662,9 @@
         </div>
       </aside>
       <header class="header">
+        <button type="button" class="ix-btn-buscar-global btn-cabecera-volver" data-action="inicio:volver" aria-label="Volver a Inicio">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+        </button>
         <div><h1><span class="encabezado-app">Mis finanzas</span><span class="encabezado-seccion" id="hSeccion"></span></h1><p id="hDate"></p></div>
         <!-- Solo PC y solo con Mesada abierta (css/pc.css): los 5 años a la vista, como el prototipo (los pinta renderMesada). -->
         <div class="anio-tira" id="anio-tira"></div>
@@ -682,6 +685,11 @@
               stroke-linecap="round"><path
                 d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle
                 cx="12" cy="12" r="3" /></svg>
+          </button>
+          <button class="ix-btn-buscar-global btn-cabecera-mas" type="button" id="nav-mas-btn"
+            aria-label="Más opciones">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
           </button>
           <button type="button" class="btn-add" id="btn-header-add"
             aria-label="Agregar">
@@ -713,135 +721,60 @@
 
         <!-- INICIO -->
         <div class="screen active" id="screen-inicio">
+          <div class="inicio-esqueleto" aria-hidden="true">
+            <div class="esq-hero esq-tarjeta"><span class="esq esq-titulo"></span><span class="esq esq-cifra"></span><span class="esq esq-franja"></span></div>
+            <div class="esq-tarjeta"><span class="esq esq-titulo"></span><span class="esq-fila"><span class="esq esq-icono"></span><span class="esq esq-texto"></span><span class="esq esq-monto"></span></span><span class="esq-fila"><span class="esq esq-icono"></span><span class="esq esq-texto"></span><span class="esq esq-monto"></span></span><span class="esq-fila"><span class="esq esq-icono"></span><span class="esq esq-texto"></span><span class="esq esq-monto"></span></span></div>
+            <div class="esq-tarjeta"><span class="esq esq-titulo"></span><span class="esq-fila"><span class="esq esq-icono"></span><span class="esq esq-texto"></span><span class="esq esq-monto"></span></span><span class="esq-fila"><span class="esq esq-icono"></span><span class="esq esq-texto"></span><span class="esq esq-monto"></span></span></div>
+          </div>
           <div id="inicio-patrimonio">
-          <div class="hero">
-            <!-- Rediseño (docs/auditoria-tecnica.md, "Reservar espacio para
-                 #hero-alcancia-indicator (CLS)"): el bloque con padding/borde
-                 de abajo reservaba ~28-30px SIEMPRE, incluso sin saldo en
-                 Alcancía — visualmente era un hueco vacío molesto. Se
-                 reemplazó por un ícono chico (14px) inline junto al label
-                 "Patrimonio total"/"Patrimonio visible", que YA existe y ya
-                 cambia de texto según este mismo estado (ver el núcleo).
-                 Al no agregar una fila nueva ni cambiar el alto de esta fila
-                 (el ícono entra en la misma línea, mismo alto que el texto),
-                 alternar su visibility no mueve nada de lo que hay debajo —
-                 cero espacio reservado y cero CLS, sin el trade-off de antes.
-                 El texto "se revela al destapar" quedó como `title` (tooltip)
-                 en vez de texto siempre visible. -->
-            <div class="ix-div-010">
-              <div class="hero-label" id="hero-patrimonio-label">Patrimonio
-                total</div>
-              <span class="ix-hero-alcancia-badge" id="hero-alcancia-badge"
-                title="Hay plata guardada en Alcancía oculta — se revela al destapar">
-                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="12" height="12"
-                  viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                  stroke-width="2.5" stroke-linecap="round"
-                  stroke-linejoin="round"><rect x="3" y="11" width="18"
-                    height="11" rx="2" ry="2" /><path
-                    d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
-              </span>
+          <!-- Tarjeta principal (docs/guia-rediseno.md §8.1). El tono (verde, ámbar, rojo o sin datos) lo pone renderHeroEstado() (js/modules/inicio.js). -->
+          <section class="hero inicio-hero" id="inicio-hero" aria-label="Patrimonio">
+            <div class="inicio-hero-fila">
+              <div class="inicio-hero-nombre"><span class="inicio-hero-punto"></span><span id="hero-patrimonio-label">Patrimonio total</span></div>
+              <div class="inicio-hero-avisos">
+                <div class="ix-hero-change-indicator" id="hero-change-indicator"></div>
+                <span class="ix-hero-alcancia-badge" id="hero-alcancia-badge" role="img" aria-label="Parte de tu plata está guardada en la Alcancía"
+                  title="Hay plata guardada en Alcancía oculta — se revela al destapar">
+                  <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+                </span>
+              </div>
             </div>
             <div class="hero-amount c-green" id="heroTotal">$0</div>
             <div class="ix-hero-estado" id="hero-estado"></div>
-            <div class="row ix-mt8">
-              <div class="ix-fs11-ctext3" id="hero-formula">Cuentas</div>
-              <div class="ix-hero-change-indicator" id="hero-change-indicator"></div>
+            <div class="inicio-hero-formula" id="hero-formula">Cuentas</div>
+            <div class="inicio-franja">
+              <div class="stat"><div class="stat-label">Disponible</div><div class="stat-value" id="s-disp">$0</div></div>
+              <div class="stat"><div class="stat-label">Prestado</div><div class="stat-value" id="s-prest">$0</div></div>
+              <div class="stat" id="s-cdt-tile"><div class="stat-label">CDTs</div><div class="stat-value" id="s-cdt">$0</div></div>
             </div>
-          </div>
-          <!-- Una sola cuadrícula: Disponible / Prestado / CDTs son fijos y renderCuentasInicio() (js/core/refresh.js) agrega después un
-               recuadro por cada cuenta activa desde S.cuentas, así todos se reparten en filas sin huecos. -->
-          <div class="grid3" id="inicio-cuentas">
-            <div class="stat"><div class="stat-label">Disponible</div><div
-                class="stat-value c-green" id="s-disp">$0</div></div>
-            <div class="stat"><div class="stat-label">Prestado</div><div
-                class="stat-value c-amber" id="s-prest">$0</div></div>
-            <div class="stat" id="s-cdt-tile"><div class="stat-label">CDTs</div><div
-                class="stat-value c-purple" id="s-cdt">$0</div></div>
-          </div>
-          <div class="ix-s-disp-neto-tc" id="s-disp-neto-tc">
-          </div>
+          </section>
           </div><!-- /inicio-patrimonio -->
-          <div id="tc-deuda-card" style="display:none;"></div>
-          <div id="inicio-gastos">
-          <div class="sec-title">Gastos del mes</div>
-          <div class="grid2 ix-mb9">
-            <div class="stat"><div class="stat-label">Fijos</div><div
-                class="stat-value c-red" id="s-gf">$0</div></div>
-            <div class="stat"><div class="stat-label">Variables</div><div
-                class="stat-value c-red" id="s-gv">$0</div></div>
-          </div>
-          <div class="card card-sm"><div class="row"><span class="ix-fs12-ctext2">Total gastado este
-                mes</span><span class="row-amount c-red"
-                id="s-gtotal">$0</span></div></div>
-          </div><!-- /inicio-gastos -->
-          <div id="inicio-salud">
-          <!-- SALUD FINANCIERA -->
-          <div class="sec-title">Salud financiera</div>
-          <!-- min-height + skeleton: health-score-card arranca vacío y se llena
-               recién cuando Loader.ensureAll() termina de precargar los módulos
-               lazy que alimentan el cálculo (Préstamos/Tarjetas/Mesada/Spotify) —
-               sin esto, el salto de 0 a su alto real es la causa confirmada del
-               CLS 1.001 medido en main#scrollArea.
-               renderHealthScore() (js/modules/inicio.js) sobreescribe SIEMPRE
-               todo el innerHTML de acá adentro, en las dos ramas (con y sin
-               datos) — confirmado leyendo el archivo real — así que el
-               skeleton desaparece solo apenas corre, sin excepción.
-               148px ≈ padding 16+16 (.card, confirmado en styles.css) + fila
-               ring/texto (gap:16px, confirmado en .health-ring-wrap): el
-               anillo mide 76px fijo, pero .health-score-num tiene
-               font-size:32px (¡no 11px como se había asumido antes de ver
-               styles.css!) — con 0-1 tips el anillo domina (~76px), pero con
-               3-4 tips (font-size:11px/line-height:1.4 cada uno, inline en
-               renderHealthScore, no la clase .health-tip que quedó sin uso)
-               el texto puede llegar a ~116px y superar al anillo. 148px cubre
-               el caso de 4 tips simultáneos con margen.
-               renderHealthScore() ahora limpia este min-height (el.style.minHeight='')
-               apenas corre, en las dos ramas — el valor de 148px solo protege
-               contra CLS durante la carga (skeleton→contenido); una vez que
-               hay contenido real, el alto lo define el contenido mismo, para
-               no dejar espacio vacío de sobra cuando el resultado es corto
-               (ej. el mensaje de "sin datos"). -->
-          <div id="health-score-card" class="card ix-p16-mb9" style="min-height:148px;">
-            <div class="ix-div-020">
-              <div class="ix-div-021"></div>
-              <div class="ix-fx1">
-                <div class="ix-div-023"></div>
-                <div class="ix-div-024"></div>
-                <div class="ix-div-025"></div>
-              </div>
-            </div>
-          </div>
 
-          </div><!-- /inicio-salud -->
-
-
-          <!-- PROYECCIÓN -->
-          <div id="inicio-proyeccion">
-          <div class="sec-title">Proyección financiera</div>
-          <!-- Mismo criterio que health-score-card (ver comentario arriba);
-               renderProyeccion() también sobreescribe todo el innerHTML en
-               sus dos ramas. 126px ≈ padding real de .card-sm (13px arriba +
-               13px abajo, confirmado en styles.css — no 16px como .card) +
-               fila de header (~30px) + grid de 3 cards (padding interno
-               10px arriba/abajo de cada card, ~50px) + footer "Basado en N
-               días..." (~20px). No incluye el aviso opcional de deuda TC
-               propia (~20px extra) que solo aparece si hay deuda de TC. -->
-          <div id="proyeccion-card" class="card card-sm ix-proyeccion-card">
-            <div class="ix-div-027"></div>
-            <div class="ix-div-028">
-              <div class="ix-div-029"></div>
-              <div class="ix-div-029"></div>
-              <div class="ix-div-029"></div>
-            </div>
-          </div>
-
-          </div><!-- /inicio-proyeccion -->
-
-          <!-- ATENCIÓN HOY -->
-          <div id="s-attn-section" style="display:none;">
+          <!-- NECESITA ATENCIÓN: va justo debajo del patrimonio (en PC, js/core/disposicion-pc.js lo lleva a la columna lateral). -->
+          <section class="inicio-tarjeta inicio-atencion" id="s-attn-section" style="display:none;">
             <div class="sec-title">Necesita atención</div>
             <div id="s-attn-list"></div>
+          </section>
+
+          <!-- CUENTAS: una fila por cuenta, desde S.cuentas (renderCuentasInicio, js/core/refresh.js). -->
+          <section class="inicio-tarjeta inicio-cuentas-tarjeta" id="inicio-cuentas-tarjeta">
+            <h2 class="inicio-tarjeta-titulo">Cuentas</h2>
+            <div class="ix-s-disp-neto-tc" id="s-disp-neto-tc"></div>
+            <div id="inicio-cuentas"></div>
+          </section>
+          <div class="inicio-medias" id="inicio-medias">
+            <div id="inicio-gastos">
+              <button type="button" class="inicio-media" data-action="inicio:verGastos">
+                <span class="inicio-media-titulo">Gastos del mes</span>
+                <span class="inicio-media-cifra" id="s-gtotal">$0</span>
+                <span class="inicio-media-contexto" id="s-gcomp"></span>
+              </button>
+            </div>
+            <div id="tc-deuda-card" style="display:none;"></div>
           </div>
+          <div id="inicio-salud"><div class="inicio-tarjeta inicio-resumen" id="salud-resumen"></div></div>
+          <div id="inicio-proyeccion"><div class="inicio-tarjeta inicio-resumen" id="proy-resumen"></div></div>
+
         </div>
 
         <!-- PANTALLA TARJETAS DE CRÉDITO -->
@@ -1904,8 +1837,14 @@
 
         <!-- CONFIGURACIÓN -->
         <!-- ANÁLISIS FINANCIERO -->
+        <div class="screen" id="screen-salud">
+          <div id="health-score-card" class="salud-detalle"></div>
+        </div>
+
         <div class="screen" id="screen-analisis">
           <div id="analisis-resumen">
+          <div class="sec-title ix-mt4">Proyección</div>
+          <div id="proyeccion-card" class="card card-sm ix-proyeccion-card"></div>
           <!-- RESUMEN DEL MES -->
           <div class="sec-title ix-mt4">Resumen del mes</div>
           <div class="ix-analisis-balance-hero" id="analisis-balance-hero"></div>
@@ -2384,6 +2323,11 @@
                 fill="currentColor" stroke="none" /><path d="M12 15h5" /></svg>
             Cuentas
           </button>
+          <div class="nav-centro">
+            <button type="button" class="nav-agregar" id="btn-nav-agregar" aria-label="Registrar">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </div>
           <button type="button" class="nav-item" id="nav-gastos"
             data-screen="gastos">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -2403,15 +2347,6 @@
                 d="M1 20c0-3.3 3.6-6 8-6s8 2.7 8 6" /><path
                 d="M19 14c2.5.5 4 2 4 4" /></svg>
             Prestado
-          </button>
-          <button type="button" class="nav-item" id="nav-mas-btn">
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="1.6" stroke-linecap="round"
-              stroke-linejoin="round"><circle cx="12" cy="5" r="1.5"
-                fill="currentColor" stroke="none" /><circle cx="12" cy="12"
-                r="1.5" fill="currentColor" stroke="none" /><circle cx="12"
-                cy="19" r="1.5" fill="currentColor" stroke="none" /></svg>
-            Más
           </button>
         </nav>
       </footer>

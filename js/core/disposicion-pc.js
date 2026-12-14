@@ -24,8 +24,8 @@ import { Ui } from './ui.js';
     {
       pantalla: 'inicio',
       columnas: [
-        { clase: 'columna-principal', ids: ['inicio-patrimonio', 'inicio-gastos', 'inicio-proyeccion'] },
-        { clase: 'columna-riel', ids: ['s-attn-section', 'tc-deuda-card', 'inicio-salud'] },
+        { clase: 'columna-principal', ids: ['inicio-patrimonio', 'inicio-cuentas-tarjeta', 'inicio-medias', 'inicio-proyeccion'] },
+        { clase: 'columna-riel', ids: ['s-attn-section', 'inicio-salud'] },
       ],
     },
     {
@@ -87,10 +87,11 @@ import { Ui } from './ui.js';
   if (consultaPc.addEventListener) consultaPc.addEventListener('change', function (e) { aplicar(e.matches); });
   else if (consultaPc.addListener) consultaPc.addListener(function (e) { aplicar(e.matches); });
 
-  // ── Título de la cabecera = nombre de la sección (solo se ve en PC; en celular sigue «Mis finanzas») ──
+  // ── Título de la cabecera = nombre de la sección (en celular y PC) ──
   // El nombre sale del título del ítem del menú lateral; las pantallas que no están en el menú llevan el suyo aquí.
-  var TITULOS_APARTE = { wrapped: 'Tu resumen' };
+  var TITULOS_APARTE = { wrapped: 'Tu resumen', salud: 'Salud financiera' };
   function titularSeccion(nombre) {
+    if (document.body && document.body.dataset) document.body.dataset.pantalla = nombre;
     var destino = document.getElementById('hSeccion');
     if (!destino) return;
     var item = document.querySelector('.menu-lateral-item[data-screen="' + nombre + '"]');

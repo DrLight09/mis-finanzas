@@ -6,8 +6,9 @@ Actualizado: 2026-12-13. Prototipo: https://claude.ai/artifact/LE1xwhs6ccEYVyTCB
 
 | Sección | Estado |
 |---|---|
-| Fase 1 · Arranque | **En pruebas** (rediseño y mejoras hechos; falta probar en el celular y con Firebase real) |
-| Inicio, Cuentas, Gastos, Prestados (en ese orden) | Pendiente |
+| Fase 1 · Arranque | **Finalizada** (probada por Sebas el 2026-12-13) |
+| Inicio | **En curso** (pantalla principal en celular lista; faltan hojas, Configuración, Bienvenida y PC) |
+| Cuentas, Gastos, Prestados (en ese orden) | Pendiente |
 | Spotify, Mesada de papás, Análisis, Tarjetas, Encargos, Plata comprometida, Alcancía, Configuración, Personas, Actividad reciente | Pendiente, sin orden fijo |
 
 ## Sesión 1 · Arranque
@@ -22,6 +23,12 @@ Actualizado: 2026-12-13. Prototipo: https://claude.ai/artifact/LE1xwhs6ccEYVyTCB
 - Mejoras: un solo controlador de carga y login; logo desde una fuente; `pin-bio.js` partido en tres; CSS de arranque solo en el `<head>`; «¿Olvidaste el PIN?» usa el diálogo común; los botones del diálogo responden desde que carga la app; mensajes propios al cerrar sesión y borrar datos; botón «Reintentar» si la carga se demora; aviso único «la pantalla del PIN está lista».
 - Se conserva la «G» oficial de Google (el prototipo dibuja una genérica).
 - Queda para la sesión de Inicio: esqueleto con forma de Inicio, barra de sincronización y modo sin conexión.
+
+## Sesión 2 · Inicio
+
+### Avance (2026-12-14)
+- Hecho en celular: cabecera, barra, patrimonio, avisos, cuentas, gastos, tarjetas, salud (resumen y detalle), proyección (resumen en Inicio y detalle en Análisis) y esqueleto.
+- Falta: hojas «Registrar» y «Más», Configuración, Bienvenida, PC (menú agrupado, columnas y paneles), dibujar en el prototipo la barra de sincronización y el modo sin conexión, y la revisión final del prototipo.
 
 ## Decisiones tomadas
 - `CONTINUAR-EN-OTRO-CHAT.md` y `PRUEBAS-AL-FINAL.md` recibidos y leídos.

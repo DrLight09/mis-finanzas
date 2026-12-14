@@ -12,7 +12,7 @@ import { exponerGlobales, exponerVariables } from './puente.js';
   try { _saldosOcultos = localStorage.getItem(SALDOS_OCULTOS_KEY) === '1'; } catch (_) {}
   const MONEY_SELECTORS = [
     '#heroTotal','#hero-estado','#s-disp','#s-nu','#s-ef','#s-nequi','#s-prest','#s-cdt',
-    '#s-gf','#s-gv','#s-gtotal','.hero-amount','.stat-value','.row-amount',
+    '#s-gtotal','.hero-amount','.stat-value','.row-amount',
     '#det-cuenta-saldo','#nuTotalDisp','.cajita-val','#tc-hero-cupo','.an-bien-monto'
   ];
   // #det-cuenta-saldo: saldo del detalle de Nequi, Efectivo y cuentas personalizadas (una sola
@@ -82,7 +82,7 @@ import { exponerGlobales, exponerVariables } from './puente.js';
          cada gasto (ej. "Uber", "Farmacia") sigue visible — no
          se toca ese texto.
   ==================================================== */
-  const SALDO_DINAMICO_IDS = ['proyeccion-card','s-attn-list','tc-deuda-card','selector-cuentas-lista','gastosVarList','gastosFijosList',
+  const SALDO_DINAMICO_IDS = ['proyeccion-card','proy-resumen','salud-resumen','health-score-card','inicio-medias','s-attn-list','tc-deuda-card','selector-cuentas-lista','gastosVarList','gastosFijosList',
     // Préstamos (lo que me deben / lo que debo): listas y detalle
     'deudoresList','misDeudasList','ddHistorial','mdHistorial',
     // Spotify: lista de personas, estadísticas (ganancias) e historial de cobros

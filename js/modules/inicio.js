@@ -59,7 +59,7 @@ import { showScreen } from '../core/navegacion.js';
 import { Loader } from '../core/lazy-loader.js';
 import { Duenos } from '../core/movimientos.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _diasDeUso, _situacion, calcSinBase, _ctxReglas, _fechaCorta, _eventosCaja, calcCalendarioCaja, renderAttencion, _pintarAtencion, _mesesCubiertos, _nivelRunway, _fmtMeses, calcImpactoCompra, calcHealthScore, renderHealthScore, _deudasPropias, calcEstadoHero, renderHeroEstado, calcEstadoSituacion, _ritmosPorTercio, _nombreTramo, renderProyeccion, _checkGastoAlto, _renderDispNetoTC, _irADestino });
+exponerGlobales({ _diasDeUso, _situacion, calcSinBase, _ctxReglas, _fechaCorta, _eventosCaja, calcCalendarioCaja, renderAttencion, _pintarAtencion, _cerrarAtencion, _mesesCubiertos, _nivelRunway, _fmtMeses, calcImpactoCompra, calcHealthScore, renderHealthScore, _deudasPropias, calcEstadoHero, renderHeroEstado, calcEstadoSituacion, _ritmosPorTercio, _nombreTramo, renderProyeccion, _checkGastoAlto, _renderDispNetoTC, _irADestino });
 
 /* ---- DASHBOARD ATENCIÓN ---- */
 // Migrado a html`` (js/core/html-tag.js, ver auditoria-tecnica.md "Auditoría
@@ -205,6 +205,33 @@ export function calcCalendarioCaja(){
 export function renderAttencion(){
   try { _pintarAtencion(); } catch (e) { console.error('[renderAttencion]', e); }
   Ui.emitir('atencion');
+  _cerrarAtencion();
+}
+// Contador y tope (docs/guia-rediseno.md §8.2), cuando ya están todos los avisos (los de la app y los que agregan otros módulos).
+export const TOPE_AVISOS = { celular: 3, pc: 4 };
+export function _cerrarAtencion(){
+  const sec = document.getElementById('s-attn-section'), list = document.getElementById('s-attn-list');
+  if(!sec || !list || !list.children) return;
+  const filas = [...list.children].filter(f => !f.classList.contains('inicio-mas'));
+  const esPc = typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 900px)').matches;
+  const tope = esPc ? TOPE_AVISOS.pc : TOPE_AVISOS.celular;
+  const recorta = filas.length > tope + 1; // si sobra solo uno, se muestran todos
+  filas.forEach((f, i) => f.classList.toggle('inicio-attn-extra', recorta && i >= tope));
+  list.querySelectorAll('.inicio-mas').forEach(b => b.remove());
+  if(recorta){
+    const boton = document.createElement('button');
+    boton.type = 'button'; boton.className = 'inicio-mas';
+    const pintar = () => { boton.textContent = list.classList.contains('todos') ? 'Ver menos' : 'Ver ' + (filas.length - tope) + ' más'; };
+    boton.onclick = () => { list.classList.toggle('todos'); pintar(); };
+    pintar(); list.appendChild(boton);
+  }
+  const contador = sec.querySelector && sec.querySelector('.inicio-attn-badge');
+  if(contador){
+    contador.textContent = String(filas.length);
+    const rojo = filas.some(f => f.classList.contains('inicio-attn-rojo'));
+    contador.classList.toggle('inicio-attn-badge-red', rojo);
+    contador.classList.toggle('inicio-attn-badge-amber', !rojo);
+  }
 }
 export function _pintarAtencion(){
   // Las reglas devuelven TEXTO PLANO; html`` lo escapa (nombres de personas, tarjetas, encargos… son texto libre del usuario).
@@ -244,21 +271,7 @@ export function _pintarAtencion(){
     const isOpen = hayNuevos ? true : (storedOpen === '1');
     // Si había items nuevos y ahora abrimos, guardar el fingerprint como "visto"
     if(appLoaded && hayNuevos){ try{ localStorage.setItem('attn-fingerprint', fingerprint); }catch(_){} }
-    titleEl.style.cursor = 'pointer';
-    titleEl.style.display = 'flex';
-    titleEl.style.justifyContent = 'space-between';
-    titleEl.style.alignItems = 'center';
-    // Evita que taps rápidos/repetidos seleccionen el texto del título o el
-    // número del badge (el navegador en móvil reinterpreta clicks sucesivos
-    // muy rápidos como un "doble tap = seleccionar palabra").
-    titleEl.style.userSelect = 'none';
-    titleEl.style.webkitUserSelect = 'none';
-    titleEl.style.webkitTouchCallout = 'none';
-    // touch-action:manipulation quita el pequeño delay que el navegador usa
-    // para esperar un posible doble-tap (zoom), que es justo la ventana en la
-    // que un tap rápido termina reinterpretándose como selección de texto.
-    titleEl.style.touchAction = 'manipulation';
-    titleEl.innerHTML = `Necesita atención <span class="inicio-attn-badge ${hasRed?'inicio-attn-badge-red':'inicio-attn-badge-amber'}">${items.length} <i class="fa-solid ${isOpen?'fa-chevron-up':'fa-chevron-down'}"></i></span>`;
+    titleEl.innerHTML = `<span class="inicio-attn-nombre">Necesita atención <span class="inicio-attn-badge ${hasRed?'inicio-attn-badge-red':'inicio-attn-badge-amber'}">${items.length}</span></span><svg aria-hidden="true" class="inicio-attn-flecha" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>`;
     // NOTA: renderAttencion() corre en cada refresh() y titleEl es el MISMO
     // nodo del DOM entre renders (solo se le pisa el innerHTML, no se
     // recrea) — por eso hay que sacar el listener anterior antes de agregar
@@ -277,8 +290,7 @@ export function _pintarAtencion(){
       const nowOpen = list.style.display === 'none';
       list.style.display = nowOpen ? '' : 'none';
       try{ localStorage.setItem('attn-open', nowOpen ? '1' : '0'); }catch(_){}
-      const badge = titleEl.querySelector('span');
-      if(badge) badge.innerHTML = `${items.length} <i class="fa-solid ${nowOpen?'fa-chevron-up':'fa-chevron-down'}"></i>`;
+      sec.classList.toggle('plegada', !nowOpen);
     };
     titleEl.addEventListener('click', titleEl._attnClickHandler);
     // El userSelect:none/touchAction:manipulation de arriba no alcanza en algunos
@@ -289,6 +301,7 @@ export function _pintarAtencion(){
     titleEl._attnTouchHandler = (e) => { e.preventDefault(); titleEl._attnClickHandler(); };
     titleEl.addEventListener('touchend', titleEl._attnTouchHandler, {passive:false});
     list.style.display = isOpen ? '' : 'none';
+    if(sec.classList) sec.classList.toggle('plegada', !isOpen);
     try{ localStorage.setItem('attn-open', isOpen ? '1' : '0'); }catch(_){}
   }
 
@@ -297,9 +310,8 @@ export function _pintarAtencion(){
   // (misma propiedad de anidamiento que abrirPresupuestos()/renderPresupuestos()
   // en analisis.js). raw(it.tipo) porque tipo es vocabulario fijo del propio
   // código ('red'/'amber'), nunca texto del usuario.
-  list.innerHTML=html`${items.map(it=>html`<div class="card card-sm ${raw(it.tipo==='red'?'attn-card-red':'attn-card')} inicio-attn-item">
-    <div class="inicio-attn-texto ${raw(it.tipo==='red'?'inicio-attn-texto-red':'inicio-attn-texto-amber')}">${it.texto}</div>
-  </div>`)}`;
+  const icono=rojo=>raw(`<span class="inicio-attn-icono" aria-hidden="true"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${rojo?'<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>':'<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>'}</svg></span>`);
+  list.innerHTML=html`${items.map(it=>html`<div class="inicio-attn-item ${raw(it.tipo==='red'?'inicio-attn-rojo':'inicio-attn-ambar')}">${icono(it.tipo==='red')}<div class="inicio-attn-texto">${it.texto}</div></div>`)}`;
 }
 
 /* ====================================================
@@ -394,7 +406,11 @@ export function renderHealthScore(){
   // (con o sin datos) el alto lo debe definir el contenido, no el skeleton —
   // si no, queda espacio vacío de sobra cuando el contenido es corto.
   el.style.minHeight = '';
-  if(!res || res.sinDatos){ el.innerHTML = emptyInline('Registra más datos para calcular tu salud financiera.'); return; }
+  if(!res || res.sinDatos){
+    el.innerHTML = emptyInline('Registra más datos para calcular tu salud financiera.');
+    _pintarSaludResumen({ estado: 'Sin datos', linea: 'Registra más datos para calcular tu salud financiera.' });
+    return;
+  }
   const { score, consejos } = res;
   const sinBase = sit.sinBase;
   // Un solo punto asigna color e ícono según el TIPO del consejo (no según su texto). Íconos de Font Awesome de la app.
@@ -432,6 +448,14 @@ export function renderHealthScore(){
   const pilaresHtml = !pilares.length ? '' : `<div class="inicio-pilares">${pilares.map(p =>
     irBtn(p.ir, `<span class="inicio-pilar-punto inicio-pilar-${p.nivel}" aria-hidden="true"></span><span class="inicio-pilar-tit">${escHtml(p.titulo)}</span>${dichos.has(p.id) && p.nivel !== 'verde' ? '' : `<span class="inicio-pilar-txt">${escHtml(p.texto)}</span>`}`, 'inicio-pilar')
   ).join('')}</div>`;
+  _pintarSaludResumen({
+    estado: est ? est.etiqueta : 'Salud',
+    tono: est ? est.tono : '',
+    puntaje: sinBase ? null : score,
+    linea: inicial || !mostrados.length ? (est ? est.frase : '') : mostrados[0].texto,
+    // Presión y crisis: además, la primera acción urgente.
+    urgente: est && est.tono === 'rojo' && est.acciones.length ? est.acciones[0].texto : ''
+  });
   if(inicial){
     // Usuario nuevo: un solo bloque tranquilo (sin puntaje, sin «estado», sin pilares vacíos) que dice qué falta y lleva a registrarlo.
     const irA = sit.ingresoRef > 0 ? 'gastos' : 'analisis/ingresos';
@@ -447,33 +471,45 @@ export function renderHealthScore(){
     el.innerHTML = `${estadoHtml}<div class="inicio-salud-tips">${tipsHtml}</div>${pilaresHtml}`;
     return;
   }
-  const col = score >= 75 ? 'var(--accent)' : score >= 50 ? 'var(--amber)' : 'var(--red)';
-  const claseSalud = score >= 75 ? 'inicio-salud-ok' : score >= 50 ? 'inicio-salud-warn' : 'inicio-salud-mal';
-  const label = score >= 75 ? 'Excelente' : score >= 50 ? 'Regular' : 'Necesita atención';
-  const r = 28, circ = 2 * Math.PI * r;
-  // A score=100 el patrón dash/gap (dash=circ, gap=circ) con linecap round deja
-  // una costura visible donde el trazo se "cierra" sobre sí mismo — el cap
-  // redondeado del inicio y del final no terminan de fundirse en un círculo
-  // limpio. Con la barra llena no hace falta cap redondeado ni gap: se dibuja
-  // el círculo completo con linecap "butt" y sin dasharray.
-  const lleno = score >= 100;
-  const dash = (score / 100) * circ;
-  const dasharrayAttr = lleno ? '' : `stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}"`;
-  const linecap = lleno ? 'butt' : 'round';
-  el.innerHTML = `${estadoHtml}<div class="health-ring-wrap inicio-salud-wrap">
-    <svg aria-hidden="true" width="76" height="76" viewBox="0 0 76 76" class="health-ring inicio-salud-anillo">
-      <circle cx="38" cy="38" r="${r}" fill="none" stroke="var(--bg3)" stroke-width="7"/>
-      <circle cx="38" cy="38" r="${r}" fill="none" stroke="${col}" stroke-width="7"
-        ${dasharrayAttr}
-        transform="rotate(-90 38 38)"
-        stroke-linecap="${linecap}" class="inicio-salud-arco"/>
-      <text x="38" y="43" text-anchor="middle" font-size="16" font-weight="600" fill="${col}" font-family="DM Mono,monospace">${score}</text>
-    </svg>
-    <div class="health-details">
-      <div class="health-score-num ${claseSalud}">${label}</div>
-      ${tipsHtml}
+  el.innerHTML = `${estadoHtml}<div class="inicio-puntaje">
+    <div class="inicio-puntaje-cab">
+      ${_anilloSalud(score, est ? est.tono : '', 76)}
+      <div><div class="inicio-puntaje-titulo">Puntaje</div><div class="inicio-puntaje-sub">De 0 a 100</div></div>
     </div>
+    <div class="inicio-salud-tips">${tipsHtml}</div>
   </div>${pilaresHtml}`;
+}
+
+// Anillo del puntaje, del color del ESTADO (un solo veredicto: el número no trae su propia escala de colores).
+function _anilloSalud(puntaje, tono, lado){
+  const grosor = lado > 60 ? 7 : 5;
+  const r = (lado - grosor - 2) / 2, c = lado / 2, circ = 2 * Math.PI * r;
+  // A 100 el patrón trazo/hueco deja una costura donde se cierra: se dibuja el círculo completo.
+  const trazo = puntaje >= 100 ? 'stroke-linecap="butt"' : `stroke-dasharray="${(puntaje / 100 * circ).toFixed(1)} ${circ.toFixed(1)}" stroke-linecap="round"`;
+  return `<span class="inicio-anillo inicio-tono-${tono || 'neutro'}">
+    <svg aria-hidden="true" class="health-ring" width="${lado}" height="${lado}" viewBox="0 0 ${lado} ${lado}">
+      <circle class="inicio-anillo-fondo" cx="${c}" cy="${c}" r="${r}" fill="none" stroke-width="${grosor}"/>
+      <circle class="inicio-anillo-valor" cx="${c}" cy="${c}" r="${r}" fill="none" stroke-width="${grosor}" ${trazo} transform="rotate(-90 ${c} ${c})"/>
+    </svg>
+    <span class="inicio-anillo-num">${puntaje == null ? '–' : puntaje}</span>
+  </span>`;
+}
+
+const _ICONO_SIGUE = '<svg aria-hidden="true" class="inicio-resumen-sigue" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+
+function _pintarSaludResumen({ estado, tono = '', puntaje = null, linea = '', urgente = '' }){
+  const el = document.getElementById('salud-resumen');
+  if(!el) return;
+  el.innerHTML = html`<button type="button" class="inicio-resumen-btn" ${raw(Events.attr('inicio:verSalud'))}>
+    ${raw(_anilloSalud(puntaje, tono, 46))}
+    <span class="inicio-resumen-txt">
+      <span class="inicio-resumen-rotulo">Salud financiera</span>
+      <span class="inicio-resumen-titulo">${estado}</span>
+      ${linea ? html`<span class="inicio-resumen-linea">${linea}</span>` : ''}
+      ${urgente ? html`<span class="inicio-resumen-linea inicio-resumen-urgente">${urgente}</span>` : ''}
+    </span>
+    ${raw(_ICONO_SIGUE)}
+  </button>`.toString();
 }
 
 /* ====================================================
@@ -517,6 +553,12 @@ export function renderHeroEstado(d){
   const e = calcEstadoHero(d);
   ['c-green','c-red','c-amber','c-text2'].forEach(c => hero.classList.remove(c));
   hero.classList.add(e.clase);
+  const tarjeta = document.getElementById('inicio-hero'); // el tono va en la tarjeta entera
+  if(tarjeta){
+    ['inicio-hero-rojo','inicio-hero-ambar','inicio-hero-vacio'].forEach(c => tarjeta.classList.remove(c));
+    const tono = e.clase === 'c-red' ? 'inicio-hero-rojo' : e.clase === 'c-amber' ? 'inicio-hero-ambar' : e.clase === 'c-text2' ? 'inicio-hero-vacio' : '';
+    if(tono) tarjeta.classList.add(tono);
+  }
   const el = document.getElementById('hero-estado');
   if(!el) return;
   el.textContent = e.mensaje;
@@ -577,6 +619,7 @@ export function renderProyeccion(){
       'Sin datos suficientes',
       'Registra movimientos para ver tu proyección a 3, 6 y 12 meses.',
       null, null, { compacto: true });
+    _pintarProyeccionResumen({ mensaje: 'Sin datos suficientes', apoyo: 'Registra movimientos para ver tu proyección.' });
     return;
   }
 
@@ -676,19 +719,26 @@ export function renderProyeccion(){
   const cal = calcCalendarioCaja();
   let cajaInfo = '';
   if(cal.puntos.length){
-    const bajo = (cal.minimo.fecha !== hoy() && cal.minimo.saldo < cal.saldoInicial) ? ` Lo más bajo: ${fmt(cal.minimo.saldo)} el ${_fechaCorta(cal.minimo.fecha)}.` : '';
     const aviso = cal.primerDeficit
-      ? ` <span class="inicio-proy-caja-red">El ${_fechaCorta(cal.primerDeficit.fecha)} quedaría en ${fmt(cal.primerDeficit.saldo)}${cal.primerDeficit.evento ? ' (vence ' + escHtml(String(cal.primerDeficit.evento.texto)) + ')' : ''}.</span>` : '';
-    cajaInfo = `<div class="inicio-proy-caja">Próximos ${UMBRALES.caja.horizonteDias} días, con lo ya programado (gastos e ingresos fijos, CDT que vencen): tu plata disponible pasaría de ${fmt(cal.saldoInicial)} a ${fmt(cal.final)}.${bajo}${aviso}</div>`;
+      ? `<div class="inicio-proy-caja-red">El ${_fechaCorta(cal.primerDeficit.fecha)}, tu plata disponible quedaría en ${fmt(cal.primerDeficit.saldo)}${cal.primerDeficit.evento ? ' (vence ' + escHtml(String(cal.primerDeficit.evento.texto)) + ')' : ''}.</div>` : '';
+    const caja = (rotulo, valor) => `<div class="inicio-proy-cifra"><div class="inicio-proy-card-k">${rotulo}</div><div class="inicio-proy-card-v ${valor < 0 ? 'inicio-proy-neg' : ''}">${fmt(valor)}</div></div>`;
+    const hayBajo = cal.minimo.fecha !== hoy() && cal.minimo.saldo < cal.saldoInicial;
+    cajaInfo = `<div class="inicio-proy-caja">
+      <div class="inicio-proy-seccion">Próximos ${UMBRALES.caja.horizonteDias} días, con lo ya programado</div>
+      <div class="inicio-proy-grid">${caja('Hoy', cal.saldoInicial)}${hayBajo ? caja('Lo más bajo · ' + _fechaCorta(cal.minimo.fecha), cal.minimo.saldo) : ''}${caja('En ' + UMBRALES.caja.horizonteDias + ' días', cal.final)}</div>
+      ${aviso}
+    </div>`;
   }
   // Cuánto aguanta tu plata disponible si el patrimonio sigue bajando a este ritmo (solo con tendencia negativa y liquidez positiva).
   let runwayInfo = '';
+  let mesesRunway = null;
   if((!historialInsuficiente && tendenciaMensual < 0)){
     const ln = calcLiquidez().neta;
     if(ln > 0){
       const ag = Salud.fechaAgotamiento(ln, tendenciaMensual, hoy());
       const m = ag.meses;
       if(m <= UMBRALES.proyeccion.maxMesesRunway){
+        mesesRunway = m;
         const NM = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
         const hasta = NM[Number(ag.mes.slice(5,7)) - 1] + ' de ' + ag.mes.slice(0,4); // P4: «hasta {mes}», no solo «unos N meses»
         runwayInfo = `<div class="inicio-proy-runway">A este ritmo, tu plata disponible duraría unos ${m} ${m === 1 ? 'mes' : 'meses'}, hasta ${hasta}</div>`;
@@ -705,6 +755,22 @@ export function renderProyeccion(){
     { lbl:'6 meses', key:'6m', val:p6, meses:6 },
     { lbl:'1 año',   key:'12m', val:p12, meses:12 }
   ];
+
+  // Resumen de Inicio: un solo mensaje (docs/guia-rediseno.md §8.6).
+  const conSigno = v => (v >= 0 ? '+' : '') + fmt(v);
+  const bajo30 = cal.puntos.length && cal.minimo.fecha !== hoy() && cal.minimo.saldo < cal.saldoInicial
+    ? ` · lo más bajo en ${UMBRALES.caja.horizonteDias} días: ${fmt(cal.minimo.saldo)} el ${_fechaCorta(cal.minimo.fecha)}` : '';
+  if(historialInsuficiente){
+    const faltan = Math.max(1, MIN_DIAS_PARA_TENDENCIA - diasReales);
+    _pintarProyeccionResumen({ mensaje: 'Tendencia en construcción', apoyo: `Estará lista en ${faltan} ${faltan === 1 ? 'día' : 'días'}${bajo30}` });
+  } else {
+    // Si «Necesita atención» ya dice cuántos meses de gastos cubres, aquí va el valor a 6 meses (no repetir la misma cifra).
+    const yaDicho = /meses? de gastos/.test((document.getElementById('s-attn-list') || {}).textContent || '');
+    const mensaje = (mesesRunway && !yaDicho) ? `Tu plata duraría unos ${mesesRunway} ${mesesRunway === 1 ? 'mes' : 'meses'}`
+      : (p6 < 0 && patrimonio >= 0) ? 'En 6 meses pasarías a números rojos'
+      : `En 6 meses tendrías ${fmt(p6)}`;
+    _pintarProyeccionResumen({ mensaje, apoyo: `${conSigno(tendenciaMensual)} al mes${bajo30}`, chip: nivelConfianza === 'estable' ? 'estable' : 'est', baja: tendenciaMensual < 0 });
+  }
 
   el.innerHTML = historialInsuficiente ? `
     <div class="inicio-proy-fila">
@@ -779,6 +845,22 @@ export function renderProyeccion(){
     // "Cerrar al tocar fuera": un solo listener global (más abajo, _initCierreTooltipProyeccion),
     // no uno nuevo por cada render — esta función corre en cada refresh().
   })();
+}
+
+function _pintarProyeccionResumen({ mensaje, apoyo, chip = '', baja = false }){
+  const el = document.getElementById('proy-resumen');
+  if(!el) return;
+  const trazo = baja ? '<polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/>' : '<polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>';
+  const etiqueta = chip === 'estable' ? '<span class="inicio-proy-chip inicio-proy-chip-estable">ESTABLE</span>' : chip === 'est' ? '<span class="inicio-proy-chip inicio-proy-chip-est">estimación</span>' : '';
+  el.innerHTML = html`<button type="button" class="inicio-resumen-btn" ${raw(Events.attr('inicio:verProyeccion'))}>
+    <span class="inicio-resumen-caja ${baja ? 'inicio-resumen-caja-baja' : ''}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${raw(trazo)}</svg></span>
+    <span class="inicio-resumen-txt">
+      <span class="inicio-resumen-rotulo">Proyección ${raw(etiqueta)}</span>
+      <span class="inicio-resumen-titulo">${mensaje}</span>
+      <span class="inicio-resumen-linea">${apoyo}</span>
+    </span>
+    ${raw(_ICONO_SIGUE)}
+  </button>`.toString();
 }
 
 // Cierra el tooltip de Proyección al tocar fuera de la tarjeta. Se registra UNA vez al cargar el
@@ -914,14 +996,6 @@ _renderDispNetoTC();
 // se deja igual, como red de seguridad, pero en la práctica ya
 // debería cumplirse siempre.
 
-// Mover la sección "Necesita atención" justo debajo del hero de Inicio.
-(function(){
-  const attnSection = document.getElementById('s-attn-section');
-  const hero = document.querySelector('#screen-inicio .hero');
-  if(attnSection && hero && hero.parentNode) {
-    hero.parentNode.insertBefore(attnSection, hero.nextSibling);
-  }
-})();
 
 // Destino de un consejo o pilar: «pantalla» o «pantalla/detalle». El detalle lleva al sitio exacto donde se hace lo recomendado:
 //   cuentas/<fuente>        abre esa cuenta ('cuentas/cuenta:ID': si es de ahorro, ahí se crea un CDT)
@@ -946,8 +1020,16 @@ export function _irADestino(destino){
 
 // Consejo de «Salud financiera» accionable: abre la pantalla donde se resuelve (y, si el destino lo pide, el lugar exacto).
 Events.registerAll('inicio', {
-  irConsejo: (destino) => _irADestino(destino)
+  abrirCuenta: fuente => _irADestino('cuentas/' + fuente),
+  verCuentas: () => showScreen('cuentas'),
+  irConsejo: (destino) => _irADestino(destino),
+  verGastos: () => showScreen('gastos'),
+  verSalud: () => showScreen('salud'),
+  verProyeccion: () => showScreen('analisis'),
+  volver: () => showScreen('inicio')
 });
+// El detalle de Salud es parte de Inicio: su pestaña sigue marcada.
+Ui.pantalla('salud', () => { ['nav-inicio'].forEach(id => { const b = document.getElementById(id); if(b) b.classList.add('active'); }); }, { key: 'salud-pestana' });
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
-exponerGlobales({ SALUD_MAX_CONSEJOS });
+exponerGlobales({ SALUD_MAX_CONSEJOS, TOPE_AVISOS });

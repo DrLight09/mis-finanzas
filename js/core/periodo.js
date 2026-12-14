@@ -346,6 +346,11 @@ export const Periodo = (() => {
     return { variables, fijos, gastoVariableTotal, gastoFijoTotal, total: gastoVariableTotal + gastoFijoTotal, items: [...variables, ...fijos], extraordinarios, extraTotal, recurrenteTotal: gastoVariableTotal + gastoFijoTotal - extraTotal };
   }
 
+  // Gasto de `mes` hasta el día `dia` (incluido), para comparar con «a esta fecha» del mes anterior. Un pago fijo sin fecha cuenta entero.
+  function gastoHastaDia(mes, dia, estado) {
+    return gastosDelMes(mes, estado).items.reduce((a, g) => a + (!g.fecha || Number(String(g.fecha).slice(8, 10)) <= dia ? (g.monto || 0) : 0), 0);
+  }
+
   // Compras grandes con fecha en (desde, hasta] — `desde` excluida, `hasta` incluida, ambas 'YYYY-MM-DD'. Para ajustar la pendiente
   // del patrimonio entre dos fotos del historial: lo que cayó ese intervalo por una compra grande no es el ritmo del usuario.
   function comprasGrandesEntre(desde, hasta, estado) {
@@ -607,7 +612,7 @@ export const Periodo = (() => {
   }
 
   return { conMemoria, invalidarMemoria, resumenDelMes: _resumenMes, gastoPromedioPorCategoria, ritmoPresupuesto, resumenFlujo, cuotaMesada, mesDesplazado, mesAnterior, ultimosMeses, mesadaDelMes, ingresosFijosDelMes, ingresosFijosEntradas, spotifyEntradas, spotifyDelMes, ingresosDelMes, ingresosPorMes, ingresoPromedioPrevio, mesadaEntradas,
-           pagosFijos, retirosManuales, rendimientosDelMes, gastosFijosDelMes, gastosFijosProgramados, gastosFijosSinDia, conciliar, diaDelMes, saldoProyectado, esCompraGrande, compraGrandeEstado, umbralCompraGrande, COMPRA_GRANDE_AUTO, comprasGrandesEntre, gastosVarRealesDelMes, gastosDelMes, gastosPorMes, gastoPromedioPrevio, gastoPorCategoria, balanceDelMes, balanceEvaluable, rachaDeficit, VENTANA_REFERENCIA_MESES };
+           pagosFijos, retirosManuales, rendimientosDelMes, gastosFijosDelMes, gastosFijosProgramados, gastosFijosSinDia, conciliar, diaDelMes, saldoProyectado, esCompraGrande, compraGrandeEstado, umbralCompraGrande, COMPRA_GRANDE_AUTO, comprasGrandesEntre, gastosVarRealesDelMes, gastosDelMes, gastoHastaDia, gastosPorMes, gastoPromedioPrevio, gastoPorCategoria, balanceDelMes, balanceEvaluable, rachaDeficit, VENTANA_REFERENCIA_MESES };
 })();
 
 // Visible también como propiedad global (un `const` de nivel superior no lo es): los tests lo leen como ctx.Periodo.

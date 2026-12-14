@@ -36,6 +36,24 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-14 — Inicio en celular: gastos, tarjetas, salud, proyección y esqueleto
+
+- «Gastos del mes» y «Tarjetas» son dos medias tarjetas. Gastos compara con el mes anterior a la misma fecha (`Periodo.gastoHastaDia`); sin mes anterior, muestra fijos y variables.
+- Tarjetas resume deuda, uso y cupo disponible. En Inicio solo queda el aviso de lo que le falta a la cajita; las líneas «cubre la deuda» y «Vincula una cajita» ya no salen ahí (el detalle de cada tarjeta lo sigue mostrando).
+- Salud: resumen en Inicio y detalle en pantalla propia (`screen-salud`, con botón volver). Se quita «Excelente / Regular / Necesita atención»: el único veredicto es el estado.
+- Proyección: un mensaje en Inicio; el detalle completo pasa al principio de Análisis, con los próximos 30 días en cifras.
+- Esqueleto de carga con la forma del Inicio nuevo (guía §8, lienzo de Inicio).
+- Títulos largos ya no empujan los botones de la cabecera en celular.
+- Escenarios financieros: `verificar.js` lee las clases nuevas de los avisos (con las viejas fallaban desde el cambio anterior) y dos casos de puntaje ya no esperan «Regular» ni «Necesita atención».
+
+Probado: npm test (1561), lint, tipos, smoke, navegador, teclado, foco, arranque, escenarios (56) y capturas a 360 px, 390 px y PC con datos de ejemplo. NO probado: celular real, iOS, Firebase real, GitHub Pages. En PC el detalle de Salud todavía abre como pantalla (el panel lateral va con la etapa de PC).
+
+## 2026-12-13 — Inicio en celular: cabecera, barra, patrimonio, avisos y cuentas
+Probado: `npm test` (1561), lint, tipos, smoke, navegador, teclado, foco, capturas con datos de ejemplo. NO probado: teléfono real, iOS, Firebase real.
+- Cabecera con el nombre de la sección; «Más» arriba y «+» al centro de la barra (celular).
+- Tarjeta de patrimonio con franja Disponible / Prestado / CDTs y tono según la situación.
+- «Necesita atención» en una tarjeta, con contador y tope; cuentas en filas (se abren al tocarlas). Se quitó la invitación «Agrega tu banco…»: con solo Efectivo hay un botón «Agregar cuenta».
+
 ## 2026-12-13 — Arranque: pantallas nuevas
 Probado: `npm test` (1561), lint, tipos, smoke, navegador, teclado, foco y arranque en Chromium (repo y `dist/`), capturas en celular y PC. NO probado: teléfono real, iOS, Firebase real, huella real, GitHub Pages.
 - Carga, inicio de sesión, PIN, huella (dentro del teclado), «¿Olvidaste el PIN?» y aviso de versión con el diseño del prototipo; PC en dos columnas.

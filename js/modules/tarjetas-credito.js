@@ -106,7 +106,7 @@ import { abrirDetalleMovimiento, registrarDueno } from '../core/movimientos.js';
 import { Ui } from '../core/ui.js';
 import { focusSheetField } from '../core/sheet-teclado.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _tcOperacionesPosteriores, tcDeudaTotal, tcEstadoInfo, _tcEsCargoExterno, tcDeudaCalculada, tcRecalcular, tcNormalizarTarjetas, tcCrearCompra, tcEliminarCompraInterna, tcBuscarCompraPorId, tcCrearPago, tcEliminarPagoInterna, _tcPoblarSelectCajita, abrirNuevaTarjeta, abrirEditarTC, tcSelColor, guardarTC, eliminarTC, _tcPanelPc, _tcMarcarActiva, _tcCerrarDetalle, renderTCScreen, renderTCDashboard, abrirCompraTC, confirmarCompraTC, abrirCargoEspecialTC, confirmarCargoEspecialTC, abrirPagarTC, ptcSetMonto, ptcActualizarPreview, confirmarPagarTC, abrirDetalleTCSheet, eliminarCompraTC, eliminarPagoTC });
+exponerGlobales({ _tcOperacionesPosteriores, tcDeudaTotal, tcEstadoInfo, _tcEsCargoExterno, tcDeudaCalculada, tcRecalcular, tcNormalizarTarjetas, tcCrearCompra, tcEliminarCompraInterna, tcBuscarCompraPorId, tcCrearPago, tcEliminarPagoInterna, _tcPoblarSelectCajita, _tcFaltanteCajitas, abrirNuevaTarjeta, abrirEditarTC, tcSelColor, guardarTC, eliminarTC, _tcPanelPc, _tcMarcarActiva, _tcCerrarDetalle, renderTCScreen, renderTCDashboard, abrirCompraTC, confirmarCompraTC, abrirCargoEspecialTC, confirmarCargoEspecialTC, abrirPagarTC, ptcSetMonto, ptcActualizarPreview, confirmarPagarTC, abrirDetalleTCSheet, eliminarCompraTC, eliminarPagoTC });
 
 export let _tcActualId = null;
 export let _tcCompraTcId = null;
@@ -577,91 +577,37 @@ export function renderTCDashboard(){
   const tarjetas=S.tarjetasCredito||[];
   if(!tarjetas.length){el.style.display='none';return;}
   el.style.display='';
-  const items=tarjetas.map(tc=>{
-    const pct=tcCupoUsadoPct(tc);
-    const disponible=tcCupoDisponible(tc);
-    const estadoInfo=tcEstadoInfo(tc.estado);
-    return html`<div class="tc-fila">
-      <div class="tc-flex1-min0">
-        <div class="tc-fila-nombre">
-          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="tc-ico-fila"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20"/><circle cx="7" cy="15" r="1.2" fill="currentColor" stroke="none"/></svg>${tc.nombre}
-          ${raw(tc.cupo?`<span class="tc-pill ${pct>80?'tc-pill-red':pct>50?'tc-pill-amber':'tc-pill-neutro'}">${pct.toFixed(0)}% usado</span>`:'')}
-          ${raw(estadoInfo.badge?`<span class="badge ${estadoInfo.badge} tc-badge-8">${estadoInfo.label}</span>`:'')}
-        </div>
-        ${raw(tc.cupo?`<div class="tc-barra-fila"><div class="tc-fill-sm ${pct>80?'tc-bg-red':pct>50?'tc-bg-amber':'tc-bg-accent'}" style="width:${pct.toFixed(0)}%;"></div></div>`:'')}
-      </div>
-      <div class="tc-fila-der">
-        <div class="tc-fila-deuda">${fmt(tc.deuda||0)}</div>
-        ${raw(tc.cupo?`<div class="tc-fila-disp">disp. ${fmt(disponible)}</div>`:'')}
-      </div>
-    </div>`;
-  }).join('');
-  el.innerHTML=html`<div class="sec-title tc-sec-titulo">
-    <span>Tarjetas de crédito</span>
-    <button type="button" ${raw(Events.attr('tarjetas:verTodo'))} class="tc-btn-vertodo">Ver todo</button>
-  </div>
-    <div class="card tc-lista-card">${raw(items)}</div>
-    ${raw((()=>{
-      // Agrupa las tarjetas por cajita vinculada (tc.cajitaId) — puede haber
-      // varios grupos si distintas tarjetas pagan desde cajitas distintas.
-      const grupos=new Map();
-      tarjetas.forEach(tc=>{
-        if(!tc.cajitaId) return;
-        const cajita=(S.cajitas||[]).find(c=>c.id===tc.cajitaId);
-        if(!cajita) return; // cajita eliminada — se ignora acá, el aviso vive en el detalle de la TC
-        if(!grupos.has(cajita.id)) grupos.set(cajita.id,{cajita,tcs:[]});
-        grupos.get(cajita.id).tcs.push(tc);
-      });
-      const bloquesFull=[];
-      const lineasOk=[];
-      grupos.forEach(({cajita,tcs})=>{
-        // Deuda TOTAL (no solo la propia): el banco cobra el 100% del corte sin
-        // importar si una parte viene de un encargo/préstamo que te van a pagar
-        // después — la cajita necesita cubrir la plata física, no la titularidad.
-        const deudaGrupo=tcs.reduce((a,x)=>a+(x.deuda||0),0);
-        if(!deudaGrupo) return;
-        if(typeof calcC!=='function') return;
-        const saldoCajita=calcC(cajita).val;
-        const diferencia=saldoCajita-deudaGrupo;
-        const alcanza=diferencia>=0;
-        const etiqueta=tcs.length>1?'estas tarjetas':'la deuda';
-        const nombresTc=tcs.map(x=>x.nombre).join(', ');
-        if(alcanza){
-          // Cubierta: no necesita atención — una línea chiquita alcanza.
-          lineasOk.push(html`<div class="tc-cubre-fila">
-            <span class="tc-cubre-txt"><i class="fa-solid fa-check tc-cubre-ico"></i>"${cajita.nombre}" cubre ${etiqueta}${tcs.length>1?html` (${nombresTc})`:''}</span>
-            <span class="tc-cubre-monto">${fmt(saldoCajita)}</span>
-          </div>`.toString());
-          return;
-        }
-        // No alcanza: esto sí necesita atención — bloque completo con barra.
-        const pct=Math.min(100,Math.round(saldoCajita/deudaGrupo*100));
-        bloquesFull.push(html`<div class="tc-falta-caja">
-          <div class="tc-falta-cab">
-            <div class="tc-falta-cap"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="12" height="12" class="tc-falta-ico"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg> Cajita ${cajita.nombre}</div>
-            <div class="tc-falta-monto">${fmt(saldoCajita)}</div>
-          </div>
-          <div class="tc-falta-barra">
-            <div class="tc-falta-fill" style="width:${pct}%;"></div>
-          </div>
-          <div class="tc-falta-txt">
-            Faltan ${fmt(-diferencia)} para cubrir ${etiqueta} (${pct}% cubierto)
-          </div>
-          ${tcs.length>1?html`<div class="tc-falta-nombres">${nombresTc}</div>`:''}
-        </div>`.toString());
-      });
-      let out=bloquesFull.join('');
-      if(lineasOk.length){
-        out+=`<div class="tc-ok-caja ${bloquesFull.length?'tc-mt6':'tc-mt10'}">${lineasOk.join('')}</div>`;
-      }
-      if(!out && tarjetas.some(tc=>(tc.deuda||0)>0)){
-        out=html`<div class="tc-vincular">
-            <span>Vincula una cajita a tus tarjetas para ver si te alcanza cubrirlas.</span>
-            <button type="button" ${raw(Events.attr('tarjetas:verTodo'))} class="tc-btn-vincular">Vincular</button>
-          </div>`.toString();
-      }
-      return out;
-    })())}`;
+  const deuda=tarjetas.reduce((a,tc)=>a+(tc.deuda||0),0);
+  const conCupo=tarjetas.filter(tc=>tc.cupo);
+  const cupo=conCupo.reduce((a,tc)=>a+tc.cupo,0);
+  const usado=cupo?Math.min(100,Math.round(conCupo.reduce((a,tc)=>a+(tc.deuda||0),0)/cupo*100)):0;
+  const disponible=conCupo.reduce((a,tc)=>a+tcCupoDisponible(tc),0);
+  const nivel=usado>80?'mal':usado>50?'aviso':'ok';
+  // Con varias tarjetas: cuántas son y la más usada.
+  const masUsada=conCupo.length>1?conCupo.reduce((a,tc)=>tcCupoUsadoPct(tc)>tcCupoUsadoPct(a)?tc:a):null;
+  const faltante=_tcFaltanteCajitas(tarjetas);
+  el.innerHTML=html`<button type="button" class="inicio-media" ${raw(Events.attr('tarjetas:verTodo'))}>
+    <span class="inicio-media-titulo">${tarjetas.length>1?tarjetas.length+' tarjetas':'Tarjetas'}</span>
+    <span class="inicio-media-cifra">${fmt(deuda)}</span>
+    ${cupo?html`<span class="inicio-media-barra" aria-hidden="true"><span class="inicio-media-relleno inicio-media-${nivel}" style="width:${usado}%;"></span></span>
+    <span class="inicio-media-contexto"><b class="inicio-media-${nivel}-txt">${usado}% usado</b> · disp. ${fmt(disponible)}</span>`:''}
+    ${masUsada?html`<span class="inicio-media-contexto">La más usada: ${masUsada.nombre} (${tcCupoUsadoPct(masUsada).toFixed(0)}%)</span>`:''}
+    ${faltante>0?html`<span class="inicio-media-contexto inicio-media-mal-txt">Faltan ${fmt(faltante)} en la cajita</span>`:''}
+  </button>`.toString();
+}
+
+// Cuánto les falta a las cajitas vinculadas para cubrir la deuda TOTAL de sus tarjetas (el banco cobra el 100% del corte, aunque parte
+// sea de un encargo o préstamo que te pagan después). El detalle por cajita vive en la pantalla de la tarjeta.
+export function _tcFaltanteCajitas(tarjetas){
+  if(typeof calcC!=='function') return 0;
+  const porCajita=new Map();
+  tarjetas.forEach(tc=>{ if(tc.cajitaId) porCajita.set(tc.cajitaId,(porCajita.get(tc.cajitaId)||0)+(tc.deuda||0)); });
+  let falta=0;
+  porCajita.forEach((deuda,id)=>{
+    const cajita=(S.cajitas||[]).find(c=>c.id===id);
+    if(cajita && deuda>calcC(cajita).val) falta+=deuda-calcC(cajita).val;
+  });
+  return falta;
 }
 
 // ── Registrar compra en TC ────────────────────────────────────────

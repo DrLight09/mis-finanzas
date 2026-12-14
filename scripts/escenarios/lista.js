@@ -142,13 +142,13 @@ add('salud-12-puntaje-excelente', 'salud', 'Puntaje «Excelente»', 'Score ≥ 7
   F => { const e = sano(F, { ing: 4000000, gas: 2000000, banco: 15000000, ahorro: 15000000, factorHist: 0.8 }); e.cdt(3000000, 150); e.hist(100, 0.8); return e.S; },
   { salud: ['Excelente'] });
 
-add('salud-13-puntaje-regular', 'salud', 'Puntaje «Regular»', 'Score entre 50 y 74: anillo ámbar.',
+add('salud-13-puntaje-regular', 'salud', 'Puntaje medio', 'Score entre 50 y 74: un solo veredicto (el estado); el anillo toma su color.',
   F => sano(F, { ing: 3000000, gas: 2600000, banco: 4500000, ahorro: 4500000, factorHist: 0.97 }).S,
-  { salud: ['Regular'] });
+  { salud: ['Puntaje', 'De 0 a 100'] });
 
-add('salud-14-puntaje-bajo', 'salud', 'Puntaje «Necesita atención»', 'Score < 50: anillo rojo (tarjeta alta + liquidez negativa).',
+add('salud-14-puntaje-bajo', 'salud', 'Puntaje bajo', 'Score < 50 con tarjeta alta y liquidez negativa: estado en rojo.',
   F => { const e = sano(F, { banco: 3000000, ahorro: 0 }); e.tarjeta({ nombre: 'Visa', cupo: 15000000, deuda: 12000000 }); e.hist(100, 1.0); return e.S; },
-  { salud: ['Necesita atención', 'Tu deuda en TC supera 3 meses de ingresos'] });
+  { salud: ['Lo urgente primero', 'Tu deuda en TC supera 3 meses de ingresos'] });
 
 add('salud-15-sugiere-cdt', 'salud', 'Consejo: «ponerlos en un CDT»', 'Te sobra plata por encima de 3 meses de reserva y no tienes CDT.',
   F => sano(F, { ing: 3000000, gas: 2000000, banco: 10000000, ahorro: 10000000, factorHist: 0.9 }).S,

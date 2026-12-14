@@ -34,8 +34,8 @@
   .menu-lateral-nav{flex:1;min-height:0;overflow:visible;display:flex;flex-direction:column;gap:0;} /* sin scroll: cabe en 768 px de alto (ver el ajuste de pantallas bajas al final) */
   .menu-lateral-marca{display:flex;align-items:center;gap:10px;padding:2px 8px 12px;font-size:15px;font-weight:700;letter-spacing:-.3px;flex-shrink:0;}
   .menu-lateral-logo{width:30px;height:30px;display:block;flex-shrink:0;}
-  .encabezado-app{display:none;}
-  .encabezado-seccion{display:inline;}
+  .btn-cabecera-mas{display:none;} /* en PC todo está en el menú lateral */
+  .header h1{font-size:22px;}
   .menu-lateral-grupo{font-family:'DM Mono',monospace;font-size:9.5px;font-weight:500;letter-spacing:1.1px;text-transform:uppercase;color:var(--text3);padding:9px 10px 3px;}
   .menu-lateral-grupo:first-child{padding-top:2px;}
   .menu-lateral-item{display:flex;align-items:center;gap:10px;width:100%;padding:6px 10px;border:0;border-radius:10px;background:none;color:var(--text2);font:500 12.5px 'DM Sans',sans-serif;text-align:left;cursor:pointer;}
@@ -92,9 +92,10 @@
   #screen-inicio.en-columnas.active{display:flex;align-items:flex-start;gap:14px;}
   .columna-principal{flex:1;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;row-gap:10px;align-content:start;}
   .columna-principal > #inicio-patrimonio,
+  .columna-principal > #inicio-cuentas-tarjeta,
   .columna-riel{width:var(--riel-ancho);flex-shrink:0;display:flex;flex-direction:column;gap:6px;}
   /* El primer título de cada bloque ya no necesita el aire de arriba que tiene al ir apilado en celular. */
-  .columna-principal #inicio-gastos > .sec-title:first-child,
+  .columna-principal #inicio-medias > .sec-title:first-child,
   .columna-principal #inicio-proyeccion > .sec-title:first-child,
   .columna-riel .sec-title{margin-top:0;}
 

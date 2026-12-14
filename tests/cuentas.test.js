@@ -2637,19 +2637,17 @@ describe('cuentas-efectivo-permanente-y-administracion', () => {
     const app = entorno({ cuentas: [{ id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }] });
     assert.equal(app._descriptorCuenta('cuenta:efectivo').estilo, 'tarjeta');
   });
-  test('Inicio: los recuadros de cuentas completan la fila de 3 sin huecos (el último se estira)', () => {
-    const casos = [[1, 0, ''], [2, 0, 'stat-span3'], [3, 0, 'stat-span2'], [4, 0, ''], [1, 1, 'stat-span3'], [2, 1, 'stat-span2']]; // [cuentas, hay ahorro, clase esperada del último]
-    for (const [n, ahorro, esperada] of casos) {
+  test('Inicio: una fila por cuenta, con tope de 4; si solo sobra una se muestran todas', () => {
+    const casos = [[1, 1, 0], [4, 4, 0], [5, 5, 0], [6, 4, 2], [9, 4, 5]]; // [cuentas, filas, escondidas]
+    for (const [n, filas, resto] of casos) {
       const app = entorno();
-      const cuentas = Array.from({ length: n }, (_, i) => ({ id: 'b' + i, tipo: 'banco', nombre: 'B' + i, saldo: 0, color: '#112233' }));
-      if (ahorro) { cuentas.pop(); cuentas.push({ id: 'nu', tipo: 'ahorro', nombre: 'Nu', tasaEA: 9 }); }
-      app.S.cuentas = cuentas;
-      const el = { innerHTML: '', querySelectorAll: () => [], insertAdjacentHTML(_pos, h) { this.innerHTML += h; } };
+      app.S.cuentas = Array.from({ length: n }, (_, i) => ({ id: 'b' + i, tipo: 'banco', nombre: 'B' + i, saldo: 0, color: '#112233' }));
+      const el = { innerHTML: '' };
       app.document.getElementById = () => el;
       app.renderCuentasInicio();
-      const clases = [...String(el.innerHTML).matchAll(/class="stat stat-cuenta( stat-span\d)?"/g)].map(m => (m[1] || '').trim());
-      assert.equal(clases.length, n, 'un recuadro por cuenta');
-      assert.equal(clases[clases.length - 1], esperada, n + ' cuentas, ahorro=' + ahorro);
+      const html = String(el.innerHTML);
+      assert.equal([...html.matchAll(/class="inicio-cuenta"/g)].length, filas, n + ' cuentas');
+      assert.equal(html.includes('Ver ' + resto + ' cuentas más'), resto > 0, n + ' cuentas: botón de las demás');
     }
   });
   test('el interruptor de ahorro solo aparece con «Otra» o un banco genérico; Nu, Nequi y edición lo ocultan', () => {
@@ -2701,20 +2699,19 @@ describe('cuentas-colores-legibles', () => {
     assert.ok(/cuenta-card cuenta-card-archivada" data-fuente="cuenta:b"/.test(String(lista.innerHTML)), 'la archivada es una tarjeta con data-fuente');
     assert.equal(app.cuentaSePuedeEliminar('a'), true);
   });
-  test('la fórmula del hero solo nombra lo que existe, y el aviso de primera cuenta se puede cerrar para siempre', () => {
+  test('la fórmula del hero solo nombra lo que existe, y con solo Efectivo se ofrece agregar otra cuenta', () => {
     const app = loadApp([core('html-tag.js'), core('core-state.js')], { permissive: true });
     assert.equal(app.patrimonioFormulaTexto({ cdts: 0, meDeben: 0 }), 'Cuentas');
     assert.equal(app.patrimonioFormulaTexto({ cdts: 5, meDeben: 0 }), 'Cuentas + CDTs');
     assert.equal(app.patrimonioFormulaTexto({ cdts: 5, meDeben: 9, yoDebo: 1 }), 'Cuentas + CDTs + Prestado − Yo debo');
     app.S.cuentas = [{ id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }];
-    const el = { innerHTML: '', querySelectorAll: () => [], insertAdjacentHTML(_p, h) { this.innerHTML += h; } };
+    const el = { innerHTML: '' };
     app.document.getElementById = () => el;
     app.renderCuentasInicio();
-    assert.ok(String(el.innerHTML).includes('Agrega tu banco, Nequi o cuenta de ahorro') && String(el.innerHTML).includes('ix-cuentas-vacio-x'));
-    app.S.invitacionCuentasOculta = true; el.innerHTML = '';
+    assert.ok(String(el.innerHTML).includes('Efectivo') && String(el.innerHTML).includes('Agregar cuenta'));
+    app.S.cuentas.push({ id: 'b', tipo: 'banco', nombre: 'Mi banco', saldo: 0 });
     app.renderCuentasInicio();
-    assert.ok(!String(el.innerHTML).includes('Agrega tu banco'), 'cerrado: no vuelve a salir');
-    assert.ok(String(el.innerHTML).includes('Efectivo'), 'el recuadro de Efectivo sigue');
+    assert.ok(!String(el.innerHTML).includes('Agregar cuenta'), 'con otra cuenta ya no se ofrece');
   });
   test('una cuenta mencionada en cualquier registro (p. ej. plata comprometida) no se puede eliminar aunque nunca haya movido plata', () => {
     const m = f => path.join(__dirname, '..', 'js', 'modules', f);

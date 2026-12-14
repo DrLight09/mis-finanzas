@@ -4,8 +4,8 @@
 // Parte del antiguo core-state.js (dividido por responsabilidad). Módulo ES. El orden de carga lo fija js/main.js y sale del grafo de imports: cada archivo carga después de los que importa.
 
 import { exponerGlobales, exponerVariables } from './puente.js';
-import { asegurarEfectivo, cajitasDeCuenta, colorCuenta, cuentasActivas, cuentasAhorro, esCuentaAhorro, esCuentaFija, saldoCuentas } from './cuentas-fuentes.js';
-import { S, fmt, fmtNoCents } from './estado.js';
+import { asegurarEfectivo, cajitasDeCuenta, colorCuenta, cuentasActivas, cuentasAhorro, esCuentaAhorro, esCuentaFija, saldoCuentas, fuenteDeCuenta } from './cuentas-fuentes.js';
+import { S, fmt, fmtNoCents, hoy } from './estado.js';
 import { Events } from './events.js';
 import { mesActual } from './ingresos.js';
 import { calcPatrimonioDesglose, patrimonioFormulaTexto } from './patrimonio.js';
@@ -16,7 +16,7 @@ import { calcC, calcCDT, getTasaCuenta } from './nu-calc.js';
 import { Deudas } from './calc-helpers.js';
 import { Ui } from './ui.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ refresh, _colorSeguro, renderCuentasInicio, _refreshNucleo, saveAndRefresh });
+exponerGlobales({ refresh, _colorSeguro, renderCuentasInicio, renderGastoComparado, _refreshNucleo, saveAndRefresh });
 
 export const Refresh = (() => {
   const partes = []; // { id, fn, pantallas, orden, n }
@@ -52,30 +52,37 @@ export function refresh(){
   });
 }
 
-/* Resumen de cuentas de Inicio: un recuadro por cada cuenta activa (con su color), más «Prestado» y los CDTs si hay una cuenta de
-   ahorro. Se pinta desde S.cuentas, no desde HTML fijo: quien tiene dos cuentas ve dos recuadros, quien tiene seis ve seis. */
+/* Cuentas de Inicio (docs/guia-rediseno.md §8.3): una fila por cuenta activa, con un tope; si sobra solo una, se muestran todas. Se
+   pinta desde S.cuentas. El icono lo pone cuentas.js (módulo diferido): mientras carga, las iniciales. */
 export function _colorSeguro(c){return /^#[0-9a-fA-F]{6}$/.test(String(c||''))?c:'var(--text2)';}
+export const TOPE_CUENTAS_INICIO={celular:4,pc:5};
+// Contexto de la tarjeta «Gastos del mes»: contra el mes anterior A LA MISMA FECHA. Sin mes anterior con qué comparar, el desglose.
+export function renderGastoComparado(mes, fijos, variables){
+  const el=document.getElementById('s-gcomp');
+  if(!el)return;
+  const anterior=Periodo.mesAnterior(mes);
+  const antes=Periodo.gastoHastaDia(anterior, Number(hoy().slice(8,10)));
+  if(!(antes>0)){ el.textContent='Fijos '+fmtNoCents(fijos)+' · variables '+fmtNoCents(variables); el.className='inicio-media-contexto'; return; }
+  const diferencia=fijos+variables-antes;
+  const nombre=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][Number(anterior.slice(5,7))-1];
+  el.textContent=Math.abs(diferencia)<1 ? 'Igual que a esta fecha en '+nombre : fmtNoCents(Math.abs(diferencia))+(diferencia<0?' menos':' más')+' que a esta fecha en '+nombre;
+  el.className='inicio-media-contexto '+(diferencia<0?'inicio-media-ok-txt':diferencia>0?'inicio-media-aviso-txt':'');
+}
+
 export function renderCuentasInicio(){
   const el=document.getElementById('inicio-cuentas');
   if(!el)return;
-  // El contenedor ES la cuadrícula (con Disponible/Prestado/CDTs ya dentro): se quitan los recuadros de la vez anterior y se
-  // agregan los de ahora como hermanos directos.
-  if(el.querySelectorAll)el.querySelectorAll('.stat-cuenta,.ix-cuentas-vacio').forEach(n=>n.remove());
   const activas=cuentasActivas();
   const soloEfectivo=activas.length>0&&activas.every(esCuentaFija);
-  // Efectivo siempre existe (asegurarEfectivo): nunca hay «cero cuentas», así que no hay estado vacío que pintar.
-  // Si la última fila queda incompleta, el último recuadro se estira para ocuparla (nunca quedan huecos).
-  const fijos=2+(cuentasAhorro({soloActivas:true}).length?1:0);
-  const resto=(fijos+activas.length)%3;
-  const tile=(nombre,monto,color,extra)=>html`<div class="stat stat-cuenta${extra}"><div class="stat-label">${nombre}</div><div class="stat-value" data-color="${_colorSeguro(color)}">${fmtNoCents(monto)}</div></div>`;
-  const marcado=html`${activas.map((c,i)=>{
-    const ult=i===activas.length-1;
-    const extra=ult&&resto===1?' stat-span3':ult&&resto===2?' stat-span2':'';
-    return tile(c.nombre,esCuentaAhorro(c)?cajitasDeCuenta(c.id).reduce((a,x)=>a+calcC(x).val,0):(c.saldo||0),colorCuenta(c),extra);
-  })}${soloEfectivo&&!S.invitacionCuentasOculta?html`<div class="card ix-cuentas-vacio stat-span3"><button type="button" class="ix-cuentas-vacio-x btn-icon" aria-label="No mostrar más" title="No mostrar más" ${raw(Events.attr('cuentas:ocultarInvitacionCuentas'))}>×</button><div class="ix-cuentas-vacio-txt">Agrega tu banco, Nequi o cuenta de ahorro para empezar a registrar.</div><button type="button" class="btn btn-primary" ${raw(Events.attr('cuentas:abrirOnboarding'))}>Agregar cuenta</button></div>`:''}`;
-  if(el.insertAdjacentHTML)el.insertAdjacentHTML('beforeend',String(marcado));
-  else el.innerHTML+=String(marcado);
-  el.querySelectorAll('[data-color]').forEach(n=>{n.style.color=n.dataset.color;}); // color calculado: se asigna por DOM
+  const esPc=typeof window.matchMedia==='function'&&window.matchMedia('(min-width: 900px)').matches;
+  const tope=esPc?TOPE_CUENTAS_INICIO.pc:TOPE_CUENTAS_INICIO.celular;
+  const saldoDe=c=>esCuentaAhorro(c)?cajitasDeCuenta(c.id).reduce((a,x)=>a+calcC(x).val,0):(c.saldo||0);
+  const visibles=activas.length<=tope+1?activas:activas.slice(0,tope);
+  const resto=activas.slice(visibles.length);
+  const icono=c=>typeof window.renderIconoCustom==='function'?window.renderIconoCustom(c,40)
+    :html`<span class="cuenta-ico-box cuenta-ico-box-ini inicio-cuenta-ini">${String(c.nombre||'?').slice(0,2).toUpperCase()}</span>`;
+  const flecha=html`<svg aria-hidden="true" class="inicio-flecha" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>`;
+  el.innerHTML=html`${visibles.map(c=>html`<button type="button" class="inicio-cuenta" ${raw(Events.attr('inicio:abrirCuenta',fuenteDeCuenta(c)))}>${icono(c)}<span class="inicio-cuenta-nombre">${c.nombre}</span><span class="inicio-cuenta-saldo">${fmtNoCents(saldoDe(c))}</span>${flecha}</button>`)}${resto.length?html`<button type="button" class="inicio-mas" ${raw(Events.attr('inicio:verCuentas'))}>Ver ${resto.length} cuentas más · ${fmtNoCents(resto.reduce((a,c)=>a+saldoDe(c),0))}</button>`:''}${soloEfectivo?html`<button type="button" class="btn btn-primary inicio-agregar-cuenta" ${raw(Events.attr('cuentas:abrirOnboarding'))}>Agregar cuenta</button>`:''}`;
 }
 
 export function _refreshNucleo(){
@@ -171,9 +178,8 @@ export function _refreshNucleo(){
   document.getElementById('s-prest').textContent=fmtNoCents(prest);
   document.getElementById('s-cdt').textContent=fmtNoCents(cdts);
   const _cdtTile=document.getElementById('s-cdt-tile');if(_cdtTile)_cdtTile.style.display=cuentasAhorro({soloActivas:true}).length?'':'none';
-  document.getElementById('s-gf').textContent=fmtNoCents(gastoFijoTotal);
-  document.getElementById('s-gv').textContent=fmtNoCents(gastoVariableMes);
   document.getElementById('s-gtotal').textContent=fmtNoCents(gastoFijoTotal+gastoVariableMes);
+  renderGastoComparado(mes,gastoFijoTotal,gastoVariableMes);
   // Mismos tres números en el resumen de la pantalla Gastos (solo se ve en PC, css/pc.css).
   [['g-resumen-total',gastoFijoTotal+gastoVariableMes],['g-resumen-variables',gastoVariableMes],['g-resumen-fijos',gastoFijoTotal]].forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.textContent=fmtNoCents(v);});
   // El total de la cuenta de ahorro abierta y sus intereses de hoy los pinta su pantalla (nu.js, renderDetalleAhorro).
@@ -236,4 +242,4 @@ export function saveAndRefresh() {
 }
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
-exponerGlobales({ Refresh });
+exponerGlobales({ Refresh, TOPE_CUENTAS_INICIO });

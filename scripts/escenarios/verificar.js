@@ -18,7 +18,7 @@ async function leer(page) {
       indicador: t('hero-change-indicator'), indicadorClase: document.getElementById('hero-change-indicator').className,
       cuentas: t('inicio-cuentas'), netoTC: t('s-disp-neto-tc'),
       atencion: vis('s-attn-section') ? items.map(i => i.textContent.replace(/\s+/g, ' ').trim()).join(' | ') : '',
-      atencionTipos: items.map(i => i.classList.contains('attn-card-red') ? 'red' : 'amber').join(','),
+      atencionTipos: items.map(i => i.classList.contains('inicio-attn-rojo') ? 'red' : 'amber').join(','),
       salud: t('health-score-card'), saludEtiqueta: t('health-score-card') && document.querySelector('#health-score-card .inicio-estado-etq') ? document.querySelector('#health-score-card .inicio-estado-etq').textContent.trim() : '',
       consejos: [...document.querySelectorAll('#health-score-card .inicio-tip')].map(p => p.textContent.replace(/\s+/g, ' ').trim()).join(' | '),
       consejosIr: [...document.querySelectorAll('#health-score-card .inicio-tip-accion')].map(b => (b.getAttribute('data-args') || '').replace(/&quot;/g, '"')).join(' | '),

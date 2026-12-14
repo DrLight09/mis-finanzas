@@ -106,9 +106,9 @@ describe('estados-vacios-unicos', () => {
         if (/(^|\s)(empty-state[\w-]*)(\s|$)/.test(m[1]) || /(^|\s)[\w]+-vac(io|ia)(-[\w]+)?(\s|$)/.test(m[1])) malos.push(path.relative(raiz, f) + ': ' + m[1]);
       }
     }
-    // Excepciones declaradas: la tarjeta-invitación de Inicio (lleva su propio botón × y estilos), la tarjeta que envuelve emptyState
+    // Excepciones declaradas: la tarjeta que envuelve emptyState
     // y el bloque «apertura» de la cuenta (es un botón, no un estado vacío).
-    const permitidos = /ix-cuentas-vacio|nu-cdt-vacio|nu-meta-vacia|cuenta-apertura-vacia|cuenta-movs-bloque-vacio|nu-meta-vacia/;
+    const permitidos = /nu-cdt-vacio|nu-meta-vacia|cuenta-apertura-vacia|cuenta-movs-bloque-vacio|nu-meta-vacia/;
     assert.deepEqual(malos.filter(x => !permitidos.test(x)), []);
   });
   test('las clases del helper existen en el CSS', () => {

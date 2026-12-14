@@ -104,6 +104,8 @@ export function _initEventListeners() {
   // --- Header add button ---
   const btnHeaderAdd = document.getElementById('btn-header-add');
   if (btnHeaderAdd) btnHeaderAdd.addEventListener('click', () => openSheet('menu'));
+  const btnNavAgregar = document.getElementById('btn-nav-agregar'); // el + del centro de la barra (celular)
+  if (btnNavAgregar) btnNavAgregar.addEventListener('click', () => openSheet('menu'));
 
   // --- Tab bar gastos ---
   document.querySelectorAll('.tab-bar .tab[data-tab]').forEach(tab => {

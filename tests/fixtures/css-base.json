@@ -601,10 +601,6 @@
   "ix-ctext2-fs13",
   "ix-ctext3",
   "ix-ctn-msg",
-  "ix-cuentas-vacio",
-  "ix-cuentas-vacio-tit",
-  "ix-cuentas-vacio-txt",
-  "ix-cuentas-vacio-x",
   "ix-dd-perfil-chip",
   "ix-ddavatar",
   "ix-det-cuenta-acciones-custom",
@@ -1205,6 +1201,6 @@
   "cuenta-action-btn--cuenta",
   "cuenta-action-btn--rojo"
  ],
- "importantes": 41,
+ "importantes": 40,
  "hex": 6
 }

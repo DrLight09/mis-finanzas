@@ -28,7 +28,7 @@ const CONVERTIDOS = [
   { f: 'js/modules/configuracion.js', prefijos: ['cat-chip', 'cfg-tamano', 'cfg-wrapped', 'cfg-resp'], permitidos: [] },
   { f: 'js/modules/gastos.js', prefijos: ['gasto-', 'badge-xs', 'row-name-13'], permitidos: [] },
   // inicio: solo queda el display:none del tooltip de la proyección, que JS conmuta (showTooltip)
-  { f: 'js/modules/inicio.js', prefijos: ['inicio-'], armadas: ['inicio-estado-', 'inicio-pilar-'], permitidos: ['display:none;'] },
+  { f: 'js/modules/inicio.js', prefijos: ['inicio-'], armadas: ['inicio-estado-', 'inicio-pilar-', 'inicio-tono-'], permitidos: ['display:none;'] },
   // sueltos de 1-6 estilos
   { f: 'js/modules/mesada.js', prefijos: ['badge-xs'], permitidos: [] },
   { f: 'js/core/wrapped-gate.js', prefijos: ['wrapped-gate-'], permitidos: [] },
@@ -350,7 +350,7 @@ const path = require('node:path');
 const RAIZ = path.join(__dirname, '..', 'js');
 const REVISADOS = {
   'modules/plata-comprometida.js': 4,
-  'modules/inicio.js': 4,
+  'modules/inicio.js': 3,
   'modules/analisis.js': 2,
   'core/diferencial.js': 1,
 };

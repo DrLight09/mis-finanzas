@@ -235,6 +235,7 @@ function proyeccion(sObj) {
   const ctx = app(sObj);
   const dom = createFakeDom();
   ctx.document = dom.document;
+  const l = createHtmlTag(ctx.escHtml); ctx.html = l.html; ctx.raw = l.raw;
   ctx.renderProyeccion();
   return dom.el('proyeccion-card').innerHTML;
 }
@@ -909,7 +910,8 @@ test('Calendario: la Proyección lo muestra aunque no haya historial (de a cuán
   const dia = new Date().getDate();
   const h = proyeccion({ cuentas: cuentas(100000), gastosFijos: [{ id: 'a', nombre: 'Arriendo <x>', monto: 900000, dia }] });
   assert.match(h, /Próximos 30 días, con lo ya programado/);
-  assert.match(h, /pasaría de \$?100\.000 a -/, 'termina en negativo: el gasto fijo recurre el mes siguiente si cae dentro de los 30 días');
+  assert.match(h, />Hoy<\/div><div class="inicio-proy-card-v ">\$?100\.000</);
+  assert.match(h, />En 30 días<\/div><div class="inicio-proy-card-v inicio-proy-neg">-/, 'termina en negativo: el gasto fijo recurre el mes siguiente si cae dentro de los 30 días');
   assert.match(h, /quedaría en -\$?800\.000 \(vence Arriendo &lt;x&gt;\)/, 'escapa el nombre');
 });
 

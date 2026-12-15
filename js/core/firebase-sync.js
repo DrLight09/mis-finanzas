@@ -1361,6 +1361,26 @@ import { respaldarEnNube, respaldarEnEquipo, listarEnNube, listarEnEquipo, fusio
     const {auth, db, doc, deleteDoc, deleteUser, reauthenticateWithPopup, provider, popupResolver, signOut} = window._firebase;
     const uid = window._firebaseUser.uid;
 
+    // Volver a pedir el acceso con Google ANTES de borrar nada y lo más cerca posible del toque: el navegador solo deja abrir la ventana
+    // si viene de un gesto reciente (después de borrar datos y esperar la red la bloquea: auth/popup-blocked) y, si fallara a medias,
+    // la cuenta quedaba sin datos pero con sesión. Firebase pide acceso reciente (unos minutos) para borrar la cuenta.
+    try {
+      const ultimo = Date.parse(auth.currentUser?.metadata?.lastSignInTime || '') || 0;
+      if(Date.now() - ultimo > 4 * 60 * 1000) await reauthenticateWithPopup(auth.currentUser, provider, popupResolver);
+    } catch(e0) {
+      window._firebaseDeleteAccountEnCurso = false;
+      btn.disabled = false;
+      btn.textContent = textoOriginal;
+      const MSJ = {
+        'auth/popup-blocked': 'El navegador bloqueó la ventana de Google. Permite las ventanas emergentes de este sitio e intenta de nuevo. No se borró nada.',
+        'auth/popup-closed-by-user': 'Cerraste la ventana de Google. No se borró nada.',
+        'auth/cancelled-popup-request': 'Cerraste la ventana de Google. No se borró nada.',
+        'auth/user-mismatch': 'Elige la misma cuenta de Google con la que entraste. No se borró nada.',
+      };
+      if(typeof toast === 'function') toast(MSJ[e0 && e0.code] || 'No se pudo confirmar tu identidad con Google. No se borró nada.', 'err', 6000);
+      return;
+    }
+
     // Cancelar guardados/listeners pendientes para que nada reescriba datos a mitad de la eliminación
     clearTimeout(window._debounceTimer);
     clearTimeout(window._firebaseSaveTimer);

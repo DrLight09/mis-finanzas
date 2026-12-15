@@ -2661,15 +2661,33 @@ body:not([data-pantalla="inicio"]) .header h1{font-size:clamp(17px,5.4vw,21px);l
 /* ---- Apariencia (Configuración y Bienvenida) ---- */
 .apar-grupo+.apar-grupo{margin-top:14px;}
 .apar-titulo{font-size:13px;font-weight:700;margin-bottom:8px;}
-.apar-opciones{display:flex;gap:8px;}
-.apar-opcion{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;background:var(--bg3);border:2px solid transparent;border-radius:18px;color:var(--text);font-family:'DM Sans',sans-serif;cursor:pointer;}
+.apar-opciones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.apar-opcion{min-width:0;display:flex;flex-direction:column;gap:8px;padding:12px;background:var(--tarjeta);border:2px solid transparent;border-radius:18px;color:var(--text);font-family:'DM Sans',sans-serif;text-align:left;cursor:pointer;}
 .apar-opcion[aria-pressed="true"]{border-color:var(--accent);}
-.apar-nombre{font-size:13px;font-weight:700;}
-.apar-nota{font-size:11px;color:var(--text3);}
-.apar-dibujo{position:relative;width:64px;height:40px;display:flex;align-items:flex-end;justify-content:space-around;padding:6px 4px;border-radius:9px;background:var(--bg);margin-bottom:4px;}
-.apar-dibujo i{width:9px;height:9px;border-radius:3px;background:var(--text3);}
-.apar-dibujo-centro i:nth-child(3){width:14px;height:12px;background:var(--accent);}
-.apar-dibujo-flotante i:nth-child(4){position:absolute;right:5px;bottom:20px;width:13px;height:13px;background:var(--accent);}
+.apar-dibujo{position:relative;display:block;width:100%;height:78px;border-radius:12px;background:var(--bg);overflow:hidden;}
+.apar-mini-barra{position:absolute;left:0;right:0;bottom:0;height:30px;display:flex;align-items:center;justify-content:space-around;background:var(--bg4);}
+.apar-mini-barra i{width:14px;height:14px;border-radius:5px;background:var(--border2);}
+.apar-mini-barra i.on,.apar-mini-barra b{background:var(--accent);}
+.apar-mini-barra b{display:flex;align-items:center;justify-content:center;width:30px;height:22px;border-radius:8px;color:var(--on-accent);}
+.apar-mini-flot{position:absolute;right:10px;bottom:38px;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:9px;background:var(--accent);color:var(--on-accent);}
+.apar-pie{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.apar-textos{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.apar-nombre{font-size:14px;font-weight:700;}
+.apar-nota{font-size:11.5px;color:var(--text3);}
+.apar-radio{flex:none;display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;border:2px solid var(--border2);color:transparent;}
+.apar-opcion[aria-pressed="true"] .apar-radio{border-color:var(--accent);background:var(--accent);color:var(--on-accent);}
+.apar-previa{display:flex;flex-direction:column;gap:6px;margin-top:14px;}
+.apar-previa-rotulo{font-size:12px;color:var(--text3);}
+.apar-marco{position:relative;display:block;height:150px;border:1px solid var(--border);border-radius:18px;background:var(--bg);overflow:hidden;}
+.apar-marco-titulo{position:absolute;left:14px;top:22px;font-size:18px;}
+.apar-mas-cabecera{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:76px;height:48px;border-radius:13px;background:rgba(var(--accent-rgb),.14);box-shadow:inset 0 0 0 1.5px var(--accent);font-size:10.5px;font-weight:700;}
+.apar-flotante-btn{position:absolute;right:12px;bottom:72px;display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:16px;background:var(--accent);color:var(--on-accent);}
+.apar-barra{position:absolute;left:0;right:0;bottom:0;height:62px;padding:0 6px;display:flex;align-items:center;background:var(--bg4);border-top:1px solid var(--border);}
+.apar-item{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:48px;border-radius:13px;color:var(--text2);font-size:10.5px;font-weight:500;}
+.apar-item.on{color:var(--accent);font-weight:700;}
+.apar-mas-grande{flex:1;display:flex;align-items:center;justify-content:center;}
+.apar-mas-grande>svg{box-sizing:content-box;width:22px;height:22px;padding:10px 14px;border-radius:15px;background:var(--accent);color:var(--on-accent);}
+.apar-grupo-barra[data-barra="centro"] .apar-vista-flotante,.apar-grupo-barra[data-barra="flotante"] .apar-vista-centro{display:none;}
 /* ---- Barra con botón flotante (js/core/apariencia.js). Solo en celular: en PC el menú es lateral. ---- */
 #nav-mas-abajo{display:none;}
 @media (max-width:899px){
@@ -2850,3 +2868,7 @@ body:not([data-pantalla="inicio"]) .header h1{font-size:clamp(17px,5.4vw,21px);l
   #screen-inicio .inicio-cuenta > :first-child{width:34px;height:34px;}
   #s-attn-list > *{min-height:36px;font-size:12.5px;}
 }
+
+/* Marca, iconos y barras de la app: no se seleccionan ni se arrastran (los datos y los campos de texto sí se pueden seleccionar). */
+img,svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;}
+.menu-lateral,.header,.bottom-nav,.login-marca-agua,.carga-logo,.fb-logo,button{user-select:none;-webkit-user-select:none;}

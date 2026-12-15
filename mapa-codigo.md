@@ -8,7 +8,7 @@ Lista solo declaraciones de nivel superior (funciones, y constantes/objetos glob
 
 | Archivo | Carga | Funciones | Globales |
 |---|---|---|---|
-| `js/core/apariencia.js` | módulo ES — importado por `js/main.js`, `js/modules/bienvenida.js`, `js/modules/configuracion.js` | 3 | 0 |
+| `js/core/apariencia.js` | módulo ES — importado por `js/main.js`, `js/modules/bienvenida.js`, `js/modules/configuracion.js` | 7 | 0 |
 | `js/core/arranque-ui.js` | módulo ES — importado por `js/main.js` | 0 | 0 |
 | `js/core/async-css.js` | módulo ES — importado por `js/main.js` | 0 | 0 |
 | `js/core/bienvenida-arranque.js` | módulo ES — importado por `js/main.js`, `js/modules/bienvenida.js` | 3 | 0 |
@@ -67,7 +67,7 @@ Lista solo declaraciones de nivel superior (funciones, y constantes/objetos glob
 | `js/core/plan-deudas.js` | módulo ES — importado por `js/core/globales-logica.js`, `js/main.js`, `js/modules/analisis.js` | 1 | 0 |
 | `js/core/puente.js` | módulo ES — importado por `js/core/apariencia.js`, `js/core/arranque-ui.js`, `js/core/async-css.js`, `js/core/bienvenida-arranque.js`, `js/core/bootstrap.js`, `js/core/busqueda.js`, `js/core/calc-helpers.js`, `js/core/cierre.js`, `js/core/cobros.js`, `js/core/color-picker.js`, `js/core/cuenta-efectos.js`, `js/core/cuentas-fuentes.js`, `js/core/dialogos.js`, `js/core/diferencial.js`, `js/core/disposicion-pc.js`, `js/core/estado.js`, `js/core/eventos-base.js`, `js/core/events.js`, `js/core/exportar-csv.js`, `js/core/fecha.js`, `js/core/formulario.js`, `js/core/formularios-ui.js`, `js/core/fuentes-filtro.js`, `js/core/gastos-fijos-progress.js`, `js/core/globales-logica.js`, `js/core/historia.js`, `js/core/hojas.js`, `js/core/html-tag.js`, `js/core/huella.js`, `js/core/iconos-cuenta.js`, `js/core/ingresos.js`, `js/core/lazy-loader.js`, `js/core/mas-menu.js`, `js/core/modulos-activos.js`, `js/core/money-input.js`, `js/core/movimientos.js`, `js/core/navegacion.js`, `js/core/notificaciones-push.js`, `js/core/nu-calc.js`, `js/core/pantallas-arranque.js`, `js/core/patrimonio.js`, `js/core/periodo.js`, `js/core/persistencia.js`, `js/core/personas-core.js`, `js/core/personas-init.js`, `js/core/pin-huella.js`, `js/core/pin-seguridad.js`, `js/core/refresh.js`, `js/core/registro-errores.js`, `js/core/reordenable.js`, `js/core/resumen-datos.js`, `js/core/saldos-ocultos.js`, `js/core/secciones.js`, `js/core/sheet-behavior.js`, `js/core/sheet-teclado.js`, `js/core/split.js`, `js/core/sw-registro.js`, `js/core/ui.js`, `js/core/utilidades-ui.js`, `js/core/wait-for.js`, `js/core/wrapped-gate.js`, `js/main.js`, `js/modules/actividad-reciente.js`, `js/modules/alcancia.js`, `js/modules/analisis.js`, `js/modules/bienvenida.js`, `js/modules/configuracion.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/mesada.js`, `js/modules/nu.js`, `js/modules/personas.js`, `js/modules/plata-comprometida.js`, `js/modules/prestado.js`, `js/modules/spotify.js`, `js/modules/tarjetas-credito.js`, `js/modules/wrapped.js` | 2 | 0 |
 | `js/core/refresh.js` | módulo ES — importado por `js/core/apariencia.js`, `js/core/arranque-ui.js`, `js/core/firebase-sync.js`, `js/core/gastos-fijos-progress.js`, `js/core/lazy-loader.js`, `js/core/mas-menu.js`, `js/core/movimientos.js`, `js/core/pin-bio.js`, `js/core/utilidades-ui.js`, `js/main.js`, `js/modules/actividad-reciente.js`, `js/modules/alcancia.js`, `js/modules/analisis.js`, `js/modules/bienvenida.js`, `js/modules/configuracion.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/mesada.js`, `js/modules/nu.js`, `js/modules/personas.js`, `js/modules/plata-comprometida.js`, `js/modules/prestado.js`, `js/modules/spotify.js`, `js/modules/tarjetas-credito.js` | 7 | 1 |
-| `js/core/registro-errores.js` | módulo ES — importado por `js/core/diagnostico-foco.js`, `js/main.js`, `js/modules/configuracion.js` | 5 | 4 |
+| `js/core/registro-errores.js` | módulo ES — importado por `js/core/diagnostico-foco.js`, `js/main.js`, `js/modules/configuracion.js` | 5 | 5 |
 | `js/core/reglas.js` | módulo ES — importado por `js/core/globales-logica.js`, `js/core/salud.js`, `js/main.js`, `js/modules/inicio.js` | 1 | 0 |
 | `js/core/reordenable.js` | módulo ES — importado por `js/main.js`, `js/modules/cuentas.js` | 1 | 0 |
 | `js/core/respaldos.js` | módulo ES — importado por `js/core/firebase-sync.js` | 18 | 4 |
@@ -109,7 +109,7 @@ Lista solo declaraciones de nivel superior (funciones, y constantes/objetos glob
 
 Carga: módulo ES — importado por `js/main.js`, `js/modules/bienvenida.js`, `js/modules/configuracion.js`
 
-**Funciones:** `_opcion`, `elegirApariencia`, `htmlApariencia`
+**Funciones:** `_boton`, `_i`, `_item`, `_opcion`, `_vistaPrevia`, `elegirApariencia`, `htmlApariencia`
 
 ### `js/core/arranque-ui.js`
 
@@ -501,7 +501,7 @@ Carga: módulo ES — importado por `js/core/diagnostico-foco.js`, `js/main.js`,
 
 **Funciones:** `_leer`, `avisarAlmacenFirestoreDanado`, `erroresATexto`, `limpiarErrores`, `registrarError`
 
-**Globales:** `CLAVE`, `FALLO_ALMACEN_FIRESTORE`, `IGNORAR`, `MAXIMO`
+**Globales:** `CLAVE`, `EVENTO_AUTH_SUELTO`, `FALLO_ALMACEN_FIRESTORE`, `IGNORAR`, `MAXIMO`
 
 ### `js/core/reglas.js`
 
@@ -850,6 +850,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_bienPoblar` | `js/modules/gastos.js` |
 | `_bindInputsAS` | `js/core/eventos-base.js` |
 | `_bloque` | `js/modules/bienvenida.js` |
+| `_boton` | `js/core/apariencia.js` |
 | `_btn` | `js/modules/bienvenida.js` |
 | `_buildFuentesOpts` | `js/core/cuentas-fuentes.js` |
 | `_cajitaDetDelete` | `js/modules/nu.js` |
@@ -981,6 +982,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_htmlEscapeValue` | `js/core/html-tag.js` |
 | `_htmlHistorialPorGrupos` | `js/modules/prestado.js` |
 | `_htmlMesDot` | `js/modules/mesada.js` |
+| `_i` | `js/core/apariencia.js` |
 | `_ico` | `js/modules/bienvenida.js` |
 | `_idsQueSeQuitanAlBorrar` | `js/modules/encargos.js` |
 | `_indiceDeDuenos` | `js/core/movimientos.js` |
@@ -999,6 +1001,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_irAEncargo` | `js/modules/encargos.js` |
 | `_irAMiDeuda` | `js/modules/prestado.js` |
 | `_irASpotify` | `js/modules/personas.js` |
+| `_item` | `js/core/apariencia.js` |
 | `_leer` | `js/core/registro-errores.js` |
 | `_libroPata` | `js/core/cuentas-fuentes.js` |
 | `_lista` | `js/core/resumen-datos.js` |
@@ -1261,6 +1264,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_validarEstructuraJSON` | `js/modules/configuracion.js` |
 | `_validarMovimientoEncargoMia` | `js/modules/encargos.js` |
 | `_verificarIntegridadSaldoDeudor` | `js/modules/prestado.js` |
+| `_vistaPrevia` | `js/core/apariencia.js` |
 | `_volverASelPersona` | `js/modules/personas.js` |
 | `_wireTasaInput` | `js/modules/nu.js` |
 | `_wrappedAbrir` | `js/core/wrapped-gate.js` (window._wrappedAbrir = …) |
@@ -1721,6 +1725,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `esperarPantallaDelPin` | `js/core/pantallas-arranque.js` |
 | `esRegistro` | `js/core/validar-estado.js` |
 | `estadoTeclado` | `js/core/sheet-teclado.js` |
+| `EVENTO_AUTH_SUELTO` | `js/core/registro-errores.js` |
 | `Events` | `js/core/events.js` |
 | `exponerGlobales` | `js/core/puente.js` |
 | `exponerVariables` | `js/core/puente.js` |

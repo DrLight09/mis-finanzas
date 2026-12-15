@@ -92,14 +92,28 @@ import { Ui } from './ui.js';
   // El nombre sale del título del ítem del menú lateral; las pantallas que no están en el menú llevan el suyo aquí.
   var TITULOS_APARTE = { wrapped: 'Tu resumen', salud: 'Salud financiera' };
   function titularSeccion(nombre) {
+    var anterior = document.body && document.body.dataset ? document.body.dataset.pantalla : '';
     if (document.body && document.body.dataset) document.body.dataset.pantalla = nombre;
     var panel = nombre === 'salud' && consultaPc.matches;
     panelSalud(panel);
+    document.body.classList.remove('sin-anim-pantalla');
+    if (anterior === 'salud' && nombre !== 'salud' && consultaPc.matches) cerrarPanelSalud(nombre === 'inicio');
     if (panel) nombre = 'inicio'; // el panel se abre sobre Inicio: la cabecera sigue siendo la suya
     var destino = document.getElementById('hSeccion');
     if (!destino) return;
     var item = document.querySelector('.menu-lateral-item[data-screen="' + nombre + '"]');
     destino.textContent = TITULOS_APARTE[nombre] || (item && item.getAttribute('title')) || 'Mis finanzas';
+  }
+  // Al cerrar el panel: se queda un instante con su animación de salida y, si se vuelve a Inicio, este no repite su entrada (nunca se fue).
+  var _temporizadorSalida = null;
+  function cerrarPanelSalud(haciaInicio) {
+    var pantalla = document.getElementById('screen-salud');
+    clearTimeout(_temporizadorSalida);
+    // La marca se queda hasta salir de Inicio: quitarla antes reiniciaría la animación (pasa de «ninguna» a la de entrada).
+    document.body.classList.toggle('sin-anim-pantalla', !!haciaInicio);
+    if (!pantalla) return;
+    pantalla.classList.add('salud-saliendo');
+    _temporizadorSalida = setTimeout(function () { pantalla.classList.remove('salud-saliendo'); }, 220);
   }
   // PC: Salud es un panel modal sobre Inicio; lo de atrás queda inactivo mientras está abierto.
   function panelSalud(abierto) {

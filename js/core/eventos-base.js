@@ -217,3 +217,9 @@ export function _bindInputsAS(){
     });
   });
 }
+
+// Logos, iconos y la barra de la app no se agarran ni se arrastran a otra pestaña (el texto de los datos sigue siendo seleccionable).
+document.addEventListener('dragstart', e => {
+  const el = e.target && e.target.nodeType === 1 ? e.target : (e.target && e.target.parentElement);
+  if(el && el.closest && el.closest('img,svg,a,button,.menu-lateral,.header,.bottom-nav,.login-marca-agua')) e.preventDefault();
+});

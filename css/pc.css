@@ -364,6 +364,19 @@
   body[data-pantalla="salud"] .header .btn-cabecera-volver{display:none;}
   #screen-salud.active{display:block;position:fixed;inset:0;z-index:150;max-width:none;margin:0;animation:none;}
   .salud-fondo{display:block;position:absolute;inset:0;width:100%;border:0;padding:0;background:rgba(0,0,0,.62);cursor:default;}
+  /* Entrada y salida del panel: desliza desde la derecha y el fondo se oscurece. Al cerrar, #screen-salud se queda un momento con .salud-saliendo (ver disposicion-pc.js). */
+  #screen-salud.active .salud-panel{animation:saludPanelEntra .26s cubic-bezier(.22,1,.36,1) both;}
+  #screen-salud.active .salud-fondo{animation:saludFondoEntra .22s ease both;}
+  #screen-salud.salud-saliendo{display:block;position:fixed;inset:0;z-index:150;max-width:none;margin:0;pointer-events:none;}
+  #screen-salud.salud-saliendo .salud-panel{animation:saludPanelSale .2s cubic-bezier(.4,0,1,1) both;}
+  #screen-salud.salud-saliendo .salud-fondo{animation:saludFondoSale .2s ease both;}
+  @keyframes saludPanelEntra{from{transform:translateX(48px);opacity:0;}to{transform:none;opacity:1;}}
+  @keyframes saludPanelSale{from{transform:none;opacity:1;}to{transform:translateX(48px);opacity:0;}}
+  @keyframes saludFondoEntra{from{opacity:0;}to{opacity:1;}}
+  @keyframes saludFondoSale{from{opacity:1;}to{opacity:0;}}
+  /* Volver de Salud a Inicio no es cambiar de pantalla (el panel estaba encima): Inicio no repite su animación de entrada. */
+  body.sin-anim-pantalla #screen-inicio.active,body.sin-anim-pantalla #screen-inicio.active *{animation:none;}
+  @media (prefers-reduced-motion:reduce){#screen-salud.active .salud-panel,#screen-salud.active .salud-fondo,#screen-salud.salud-saliendo .salud-panel,#screen-salud.salud-saliendo .salud-fondo{animation:none;}}
   .salud-panel{position:absolute;top:0;right:0;bottom:0;width:min(760px,100%);overflow-y:auto;padding:16px 18px 20px;border-radius:28px 0 0 28px;background:var(--barra);}
   .salud-panel-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px;}
   .salud-panel-cab h2{margin:0;font-size:20px;}

@@ -36,6 +36,16 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-15 — Eliminar cuenta sin popup bloqueado, panel de Salud animado y barra de ejemplo
+
+- Eliminar cuenta: si Firebase pide acceso reciente, la ventana de Google se abre ANTES de borrar nada (antes se abría después de borrar datos y esperar la red, y el navegador la bloqueaba con auth/popup-blocked; la cuenta quedaba sin datos pero con sesión y, al volver a entrar, no salía la bienvenida). Si se bloquea o se cierra, no se borra nada y el aviso lo dice.
+- El texto «INTERNAL ASSERTION FAILED: Pending promise was never set» viene de la ventana de acceso con Google, no del almacenamiento de Firestore: se anota pero ya no muestra el aviso de «almacenamiento dañado».
+- PC: el panel de Salud también anima su salida (desliza y el fondo se aclara), y al cerrarlo Inicio no repite su animación de entrada (el panel estaba encima).
+- Logos, iconos, menú, cabecera y barra de abajo no se seleccionan ni se arrastran a otra pestaña.
+- «Barra de abajo» (Bienvenida y Configuración): tarjetas con dibujo, círculo de elección y vista previa «Así queda» como el prototipo.
+
+Probado: npm test, build, lint, tipos y verificación automática de la animación de salida en PC. NO probado: eliminar cuenta con Google real, celular real, iOS, GitHub Pages.
+
 ## 2026-12-15 — Bienvenida con iconos y sin «Iconos de cuentas»
 
 - Se elimina la opción «Iconos de cuentas» (logos o dibujos) de Configuración, la Bienvenida y el resumen final: siempre se ven los logos. Se borra `_iconoGenerico` y su lectura de `S.apariencia.iconosCuentas` (un valor viejo guardado se ignora).

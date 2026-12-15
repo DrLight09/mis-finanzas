@@ -14,6 +14,9 @@ const IGNORAR = /ResizeObserver loop/;   // aviso inofensivo del navegador, no u
 // ASSERTION FAILED» en cada operación siguiente. Desde ese punto el cliente de Firestore NO se recupera hasta recargar la página y los
 // guardados fallan aunque la red esté bien (visto en Firestore 11.1.0 con varias pestañas abiertas).
 const FALLO_ALMACEN_FIRESTORE = /INTERNAL ASSERTION FAILED|reading 'prefixPath'|The transaction was aborted|Connection to Indexed Database/i;
+// Mismo texto «INTERNAL ASSERTION FAILED», pero de la ventana de acceso con Google (llega un evento de auth cuando ya no hay ventana esperándolo:
+// pasa al cerrar o bloquear el popup). No daña nada ni toca el almacenamiento: se anota y no se avisa.
+const EVENTO_AUTH_SUELTO = /Pending promise was never set/i;
 
 function _leer() {
   try {
@@ -39,7 +42,7 @@ export function registrarError(origen, error) {
       lista.push({ origen, mensaje, pila, veces: 1, primera: ahora, ultima: ahora });
     }
     localStorage.setItem(CLAVE, JSON.stringify(lista.slice(-MAXIMO)));
-    if (FALLO_ALMACEN_FIRESTORE.test(mensaje)) avisarAlmacenFirestoreDanado();
+    if (FALLO_ALMACEN_FIRESTORE.test(mensaje) && !EVENTO_AUTH_SUELTO.test(mensaje)) avisarAlmacenFirestoreDanado();
   } catch (_) { /* nada más que hacer */ }
 }
 

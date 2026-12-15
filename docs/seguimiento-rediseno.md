@@ -33,6 +33,7 @@ Actualizado: 2026-12-13. Prototipo: https://claude.ai/artifact/LE1xwhs6ccEYVyTCB
 - Pendiente de Inicio: revisión de Sebas en PC y celular. «Wrapped» del menú del prototipo no se agregó (es de temporada) y los iconos del menú difieren.
 - Falta: rediseño de Configuración, dibujar en el prototipo la barra de sincronización y el modo sin conexión, y la revisión final del prototipo.
 
+- Bienvenida ajustada en PC y celular con iconos (2026-12-15). «Iconos de cuentas» ya no es una opción. Falta dibujar en la app el «Así queda» de la barra (lo trae el prototipo).
 - Pendiente: unificar los iconos de la app y del prototipo (unos de cada uno). Por ahora solo cambió el de Efectivo.
 
 ## Decisiones tomadas

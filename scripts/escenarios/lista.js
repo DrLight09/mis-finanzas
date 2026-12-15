@@ -36,8 +36,8 @@ const add = (id, grupo, titulo, que, build, esperar, extra = {}) => L.push(Objec
 add('hero-01-sano', 'hero', 'Hero sano', 'Patrimonio positivo, liquidez holgada, sin deudas: el monto en verde y la línea de contexto vacía.',
   F => sano(F, { ing: 2600000, gas: 2500000, banco: 6000000, ahorro: 14000000, factorHist: 0.985 }).S,
   { heroEstado: [''], heroClase: ['c-green'], noHeroEstado: true,
-    // Sin deudas propias: ni el pilar de Deuda ni consejo alguno habla de endeudarse (un «sin deudas» como tarjeta suelta suena a que algo falta).
-    no: { pilaresTitulos: ['Deuda'], salud: ['Sin deudas propias', 'endeud', 'préstamo', 'prestarte'] } });
+    // Sin deudas propias: el pilar de Deuda se muestra (igual que en la tarjeta de PC) pero ningún consejo habla de endeudarse.
+    pilaresTitulos: ['Deuda'], salud: ['Sin deudas propias'], no: { salud: ['endeud', 'préstamo', 'prestarte'] } });
 
 add('hero-02-negativo', 'hero', 'Hero negativo (rojo)', '«Debes más de lo que tienes»: patrimonio negativo → monto en rojo.',
   F => { const e = sano(F, { banco: 800000, ahorro: 0, factorHist: 1.2 }); e.yoDebo('Laura', 6000000); e.meDeben('Carlos', 500000); e.hist(100, 1.3); return e.S; },

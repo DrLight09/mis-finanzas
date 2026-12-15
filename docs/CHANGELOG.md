@@ -36,6 +36,16 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-15 — Bienvenida con iconos y sin «Iconos de cuentas»
+
+- Se elimina la opción «Iconos de cuentas» (logos o dibujos) de Configuración, la Bienvenida y el resumen final: siempre se ven los logos. Se borra `_iconoGenerico` y su lectura de `S.apariencia.iconosCuentas` (un valor viejo guardado se ignora).
+- Bienvenida en PC como el prototipo: panel izquierdo de 260 con la marca y los 8 pasos (chulo en los hechos), contenido centrado de 940 y tarjetas en 2 o 3 columnas, «Omitir» arriba a la derecha y pie con «Volver» / «Importar un respaldo» a la izquierda y el botón principal a la derecha.
+- Iconos en cajas de color en cada fila (cómo funciona, secciones, déjalo listo, seguridad); marca de 64 al empezar y chulo al terminar en celular; botón de volver circular. Cuentas: fichas con «+» para las que faltan y, abajo, las ya elegidas con su saldo y una equis para quitarlas.
+- Pilar «Deuda» de Salud: ahora se muestra siempre en el detalle (antes se ocultaba sin deuda propia y la tarjeta de PC sí lo mostraba).
+- Prototipo al día: sin la opción de iconos (Bienvenida y su resumen, celular y PC) y sin el tablero «Cuentas · con iconos».
+
+Probado: npm test, build, lint, tipos, acoplamiento, smoke, navegador, teclado, foco, escenarios, arranque, repintado y recorrido automático de los 8 pasos en celular (390) y PC (1351×624). NO probado: celular real, iOS, Firebase real, GitHub Pages.
+
 ## 2026-12-15 — Inicio en PC según el prototipo
 
 - Tres columnas (patrimonio y cuentas · gastos, tarjetas y proyección · avisos y salud), con separación menor y filas compactas.

@@ -254,19 +254,14 @@ Mínimo **44 × 44**. Excepciones de dibujo (candado 32, interruptor 46 × 28, c
 
 «Más» usa siempre el icono de cuadros, arriba y en la barra (no tres puntos). **[Decidido]**
 
-### 5.2 Iconos de cuentas: dos estilos **[Decidido]**
+### 5.2 Iconos de cuentas: solo logos **[Decidido 2026-12-15]**
 
-El usuario elige en la bienvenida y en Configuración.
-
-| Estilo | Qué se ve |
-|---|---|
-| **Logos** (predeterminado **[Prototipo]**) | Logo del catálogo `ICONOS_CUENTA` de `js/core/iconos-cuenta.js` |
-| **Iconos** | Icono de línea genérico |
+Ya no es una opción: siempre se ven los logos del catálogo `ICONOS_CUENTA` de `js/core/iconos-cuenta.js`.
 
 - Caja: 40 en listas de celular, 34 en PC, 36–38 en selectores. Radio 12.
 - Los logos se toman del catálogo; no se redibujan.
-- **Efectivo** usa el billete ámbar en los dos estilos. **[Decidido]**
-- Con logos, una cuenta sin logo muestra iniciales (máximo 2) en DM Mono 15.
+- **Efectivo** usa el billete ámbar. **[Decidido]**
+- Una cuenta sin logo muestra iniciales (máximo 2) en DM Mono 15.
 - Contraste: Daviplata se aclara a `#ff6b72` para que se lea. **[Prototipo]**
 
 Iconos genéricos:
@@ -450,7 +445,7 @@ Los textos y el orden de los pasos son **[Prototipo]**.
 |---|---|---|
 | 1 · Bienvenida | Marca y tres beneficios | Empezar · Importar un respaldo |
 | 2 · Cómo funciona | Inicio, Cuentas, Gastos, Prestado, +, Más, ojo | Continuar · Omitir |
-| 3 · Apariencia | Iconos de cuentas y barra de abajo | Continuar · Omitir |
+| 3 · Apariencia | Barra de abajo | Continuar · Omitir |
 | 4 · Cuentas | Catálogo y saldo inicial de las elegidas | Continuar · Omitir |
 | 5 · Secciones | Tarjetas, Encargos, Plata comprometida, Alcancía, Mesada, Spotify | Continuar · Omitir |
 | 6 · Déjalo listo | Lo que ya se tiene hoy en las secciones activas | Continuar · Omitir |
@@ -461,7 +456,7 @@ Los textos y el orden de los pasos son **[Prototipo]**.
 - Todo es opcional y todo se puede cambiar después.
 - Del catálogo no viene ninguna cuenta creada; solo existe Efectivo, que es permanente.
 - Seguridad empieza apagada.
-- «Omitir» salta ese paso y usa lo predeterminado: logos, + al centro, solo Efectivo. **[Propuesto]**
+- «Omitir» salta ese paso y usa lo predeterminado: + al centro, solo Efectivo. **[Propuesto]**
 - Se guarda que ya se vio, para no repetirla en otro dispositivo. **[Propuesto]**
 - Pedir permiso del sistema (huella, notificaciones) solo cuando se enciende. **[Propuesto]**
 
@@ -478,7 +473,8 @@ Los textos y el orden de los pasos son **[Prototipo]**.
 - Primera y última: marca o chulo de 64, centrado.
 - Título 28, subtítulo 14, separación 14, margen 14.
 - Pie fijo: botón principal a todo el ancho (50), relleno 10 16 18.
-- Catálogo: 4 columnas, celda alto mín. 78, caja 38, nombre 11.
+- Catálogo: fichas en fila con «+» (las que ya se eligieron pasan a la lista de saldos, con una equis para quitarlas).
+- Cada fila lleva su icono en una caja de 38 tintada; el botón de volver es un círculo de 44.
 - Apariencia: opciones en 2 columnas.
 
 ### PC
@@ -486,7 +482,7 @@ Los textos y el orden de los pasos son **[Prototipo]**.
 - Panel izquierdo de 260 (`#161616`): marca y lista de 8 pasos (alto 40, número en círculo de 22; hechos con chulo).
 - Contenido centrado: ancho 940 (640 en Secciones, Seguridad y Listo), relleno 32 40 22.
 - Pie: «Volver» a la izquierda; «Omitir» y botón principal (mín. 180) a la derecha.
-- Catálogo en 5 columnas; saldos y beneficios en 3; apariencia en 2.
+- Fichas del catálogo en fila; saldos, beneficios y «Así funciona» en 3 columnas; secciones y «Déjalo listo» en 2. «Omitir» arriba a la derecha; «Volver» e «Importar un respaldo» a la izquierda del pie.
 
 ---
 
@@ -496,7 +492,6 @@ Nueva sección **Apariencia**, de primera. **[Decidido]**
 
 | Ajuste | Opciones | Predeterminado |
 |---|---|---|
-| Iconos de cuentas | Logos · Iconos | Logos |
 | Barra de abajo (celular) | + al centro · Botón flotante | + al centro |
 
 Cada opción se muestra con una miniatura. El cambio se aplica al instante. **[Propuesto]**

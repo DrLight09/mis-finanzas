@@ -440,9 +440,9 @@ export function renderHealthScore(){
       <div class="inicio-estado-cab"><span class="inicio-estado-etq">${escHtml(est.etiqueta)}</span><span class="inicio-estado-frase">${escHtml(est.frase)}</span></div>
       ${est.acciones.map(a => irBtn(a.ir, `<i class="fa-solid fa-arrow-right inicio-estado-ico"></i><span>${escHtml(a.texto)}</span>`, 'inicio-estado-accion')).join('')}
     </div>`;
-  // Pilares: sin deudas propias no se muestra el de Deuda (un «sin deudas» como tarjeta suelta suena a que algo falta, y nunca es una tarea).
+  // Pilares: los cuatro se muestran siempre (con y sin deuda), igual que en la tarjeta de PC.
   // Sin base solo se muestran los que ya señalan algo (ámbar o rojo): un pilar sin datos o en verde no dice nada de quien apenas empieza.
-  const pilares = Salud.pilares(sit).filter(p => !(p.id === 'deuda' && !(sit.deudaPropia > 0)) && (!sinBase || p.nivel === 'ambar' || p.nivel === 'rojo'));
+  const pilares = Salud.pilares(sit).filter(p => (!sinBase || p.nivel === 'ambar' || p.nivel === 'rojo'));
   // Un pilar en ámbar o rojo cuyo hecho ya dice un consejo visible (`c.pilar`) queda solo con su semáforo: el texto sería la misma frase otra vez.
   const dichos = new Set(mostrados.map(c => c.pilar).filter(Boolean));
   const pilaresHtml = !pilares.length ? '' : `<div class="inicio-pilares">${pilares.map(p =>

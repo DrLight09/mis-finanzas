@@ -61,18 +61,45 @@ function _ocultar(){
 }
 
 /* ---- piezas ---- */
+// Iconos de línea de la bienvenida (mismo trazo que el menú). Cada uno va en una caja tintada: `tono` elige el color.
+const _TRAZOS = {
+  inicio: '<path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H5a1 1 0 01-1-1z"/><rect x="9" y="13" width="6" height="8" rx="1"/>',
+  cartera: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h3"/>',
+  alerta: '<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.2v.1"/>',
+  pulso: '<path d="M3 12h4l3 8 4-16 3 8h4"/>',
+  recibo: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  personas: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.2a3.2 3.2 0 010 5.6M18.5 14.3c1.6.8 2.5 2.7 2.5 5.7"/>',
+  mas: '<path d="M12 5v14M5 12h14"/>',
+  cuadros: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+  ojo: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  ojoOculto: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/>',
+  tarjeta: '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/>',
+  caja: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
+  reloj: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  calendario: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  musica: '<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  candado: '<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+  campana: '<path d="M6 17V11a6 6 0 0112 0v6l1.5 2h-15z"/><path d="M10 21h4"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  equis: '<path d="M6 6l12 12M18 6L6 18"/>',
+  atras: '<path d="M15 5l-7 7 7 7"/>',
+};
+const _svg = (nombre, tam = 20, trazo = 1.8) => raw(`<svg aria-hidden="true" width="${tam}" height="${tam}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${trazo}" stroke-linecap="round" stroke-linejoin="round">${_TRAZOS[nombre]}</svg>`);
+const _ico = (nombre, tono) => html`<span class="bv-ico bv-ico-${tono}" aria-hidden="true">${_svg(nombre)}</span>`;
+const _marca = () => html`<span class="bv-marca" aria-hidden="true"><img src="icons/logo.svg" alt="" width="64" height="64"></span>`;
 const _btn = (accion, texto, clase, arg) => html`<button type="button" class="${clase}" ${raw(Events.attr(accion, ...(arg === undefined ? [] : [arg])))}>${texto}</button>`;
 const _titulo = (t, sub) => html`<div class="bv-encabezado"><h1 class="bv-titulo" tabindex="-1">${t}</h1><p class="bv-sub">${sub}</p></div>`;
-const _fila = (nombre, nota) => html`<div class="bv-fila"><span class="bv-fila-nombre">${nombre}</span><span class="bv-fila-nota">${nota}</span></div>`;
-const _campo = (id, rotulo, ejemplo = '0') => html`<label class="bv-campo"><span>${rotulo}</span><input type="text" inputmode="decimal" id="${id}" class="money-input" data-bv-campo value="${_borrador[id] || ''}" placeholder="${ejemplo}"></label>`;
+const _texto = (nombre, nota) => html`<span class="bv-fila-txt"><span class="bv-fila-nombre">${nombre}</span><span class="bv-fila-nota">${nota}</span></span>`;
+const _fila = (nombre, nota, icono, tono) => html`<div class="bv-fila">${_ico(icono, tono)}${_texto(nombre, nota)}</div>`;
+const _campo = (id, rotulo, ejemplo = '0', oculto = false) => html`<label class="bv-campo"><span class="${oculto ? 'bv-solo-lector' : ''}">${rotulo}</span><input type="text" inputmode="decimal" id="${id}" class="money-input" data-bv-campo value="${_borrador[id] || ''}" placeholder="${ejemplo}"></label>`;
 
 function _pasoInicio(){
-  return html`${_titulo('Te damos la bienvenida', 'Toda tu plata en un solo lugar. Configurarla toma un momento.')}
-    <div class="bv-lista">${_fila('Cuánto tienes', 'Tus cuentas, CDTs y préstamos en una sola cifra.')}${_fila('Qué atender', 'Vencimientos, cobros y alertas, sin buscarlos.')}${_fila('Cómo vas', 'Salud financiera y proyección con tus datos.')}</div>`;
+  return html`<div class="bv-centrado">${_marca()}${_titulo('Te damos la bienvenida', 'Toda tu plata en un solo lugar. Configurarla toma un momento.')}</div>
+    <div class="bv-lista bv-lista-3">${_fila('Cuánto tienes', 'Tus cuentas, CDTs y préstamos en una sola cifra.', 'cartera', 'verde')}${_fila('Qué atender', 'Vencimientos, cobros y alertas, sin buscarlos.', 'alerta', 'ambar')}${_fila('Cómo vas', 'Salud financiera y proyección con tus datos.', 'pulso', 'azul')}</div>`;
 }
 function _pasoComo(){
   return html`${_titulo('Así funciona', 'Esto es lo que vas a encontrar.')}
-    <div class="bv-lista">${_fila('Inicio', 'Cuánto tienes, qué necesita atención y cómo vas.')}${_fila('Cuentas', 'Tus bancos, billeteras y efectivo.')}${_fila('Gastos', 'Variables y fijos, con sus vencimientos.')}${_fila('Prestado', 'Lo que te deben y lo que debes.')}${_fila('Registrar (+)', 'Un gasto, una transferencia o plata que entra.')}${_fila('Más', 'Análisis, tarjetas, encargos, plata comprometida y alcancía.')}${_fila('Ocultar saldos', 'El ojo difumina los montos cuando no quieres que se vean.')}</div>`;
+    <div class="bv-lista bv-lista-3">${_fila('Inicio', 'Cuánto tienes, qué necesita atención y cómo vas.', 'inicio', 'verde')}${_fila('Cuentas', 'Tus bancos, billeteras y efectivo.', 'cartera', 'azul')}${_fila('Gastos', 'Variables y fijos, con sus vencimientos.', 'recibo', 'rojo')}${_fila('Prestado', 'Lo que te deben y lo que debes.', 'personas', 'ambar')}${_fila('Registrar (+)', 'Un gasto, una transferencia o plata que entra.', 'mas', 'verde')}${_fila('Más', 'Análisis, tarjetas, encargos, plata comprometida y alcancía.', 'cuadros', 'gris')}${_fila('Ocultar saldos', 'El ojo difumina los montos cuando no quieres que se vean.', 'ojo', 'azul')}</div>`;
 }
 function _pasoApariencia(){
   return html`${_titulo('Hazla a tu gusto', 'Puedes cambiarlo después en Configuración.')}${htmlApariencia()}`;
@@ -81,29 +108,31 @@ function _pasoApariencia(){
 // Cuentas del catálogo (sin «Otra», que abre el formulario completo).
 const _deCatalogo = id => cuentasActivas().filter(c => c.icono === id);
 function _pasoCuentas(){
-  const tiles = ICONOS_CUENTA.filter(i => i.id !== 'otro').map(i => {
-    const puesta = _deCatalogo(i.id).length > 0;
-    return html`<button type="button" class="bv-banco" aria-pressed="${String(puesta)}" ${raw(Events.attr('bienvenida:banco', i.id))}>${renderIconoCustom({ icono: i.id, color: i.color, tipo: i.tipo, nombre: i.label }, 40)}<span>${i.label}</span></button>`;
-  });
+  // Arriba, las que faltan por sumar; abajo, las que ya están con su saldo (y una equis para quitar las del catálogo).
+  const fichas = ICONOS_CUENTA.filter(i => i.id !== 'otro' && !_deCatalogo(i.id).length).map(i =>
+    html`<button type="button" class="bv-banco" ${raw(Events.attr('bienvenida:banco', i.id))}>${renderIconoCustom({ icono: i.id, color: i.color, tipo: i.tipo, nombre: i.label }, 26)}<span>${i.label}</span><span class="bv-banco-mas" aria-hidden="true">${_svg('mas', 14, 2.2)}</span></button>`);
   const saldos = cuentasActivas().map(c => {
     const ahorro = esCuentaAhorro(c);
     const fuente = fuenteDeCuenta(c.id);
     const tieneSaldo = ahorro ? cajitasDeCuenta(c.id).length > 0 : getSaldoFuente(fuente) !== 0;
+    const quitar = ICONOS_CUENTA.some(i => i.id === c.icono && i.id !== 'otro' && i.id !== 'efectivo')
+      ? html`<button type="button" class="bv-quitar" aria-label="Quitar ${c.nombre}" ${raw(Events.attr('bienvenida:banco', c.icono))}>${_svg('equis', 16, 2)}</button>` : '';
     if(tieneSaldo) return html`<div class="bv-cuenta">${renderIconoCustom(c, 34)}<span class="bv-cuenta-nombre">${c.nombre}</span><span class="bv-cuenta-nota">Ya tiene saldo</span></div>`;
-    return html`<div class="bv-cuenta">${renderIconoCustom(c, 34)}<span class="bv-cuenta-nombre">${c.nombre}</span>${_campo('bv-saldo-' + c.id, 'Saldo de ' + c.nombre)}${ahorro ? _campo('bv-tasa-' + c.id, 'Tasa E.A. (%)', 'Ej: 9,25') : ''}</div>`;
+    return html`<div class="bv-cuenta">${renderIconoCustom(c, 34)}<span class="bv-cuenta-nombre">${c.nombre}</span>${_campo('bv-saldo-' + c.id, 'Saldo de ' + c.nombre, '0', true)}${quitar}${ahorro ? _campo('bv-tasa-' + c.id, 'Tasa E.A. (%)', 'Ej: 9,25') : ''}</div>`;
   });
-  return html`${_titulo('Tus cuentas', 'Elige las que usas y pon lo que tienen hoy.')}
-    <div class="bv-bancos">${tiles}<button type="button" class="bv-banco" ${raw(Events.attr('bienvenida:otraCuenta'))}><span class="bv-banco-mas" aria-hidden="true">+</span><span>Otra</span></button></div>
+  return html`<div class="bv-centrado-pc">${_titulo('Tus cuentas', 'Elige las que usas y pon lo que tienen hoy.')}
+    <div class="bv-bancos">${fichas}<button type="button" class="bv-banco bv-banco-nueva" ${raw(Events.attr('bienvenida:otraCuenta'))}><span class="bv-banco-mas" aria-hidden="true">${_svg('mas', 14, 2.2)}</span><span>Nueva cuenta</span></button></div>
     <h2 class="bv-h2">Saldo inicial</h2><p class="bv-nota">Lo que ya tenían antes de usar la app. No cuenta como ingreso.</p>
-    <div class="bv-lista">${saldos}</div>`;
+    <div class="bv-lista bv-lista-3">${saldos}</div></div>`;
 }
 
+const _SECCION_ICONO = { tarjetas: ['tarjeta', 'rojo'], encargos: ['caja', 'verde'], comprometida: ['reloj', 'ambar'], alcancia: ['ojoOculto', 'morado'], mesada: ['calendario', 'azul'], spotify: ['musica', 'verde'] };
 function _pasoSecciones(){
   return html`${_titulo('¿Qué vas a usar?', 'Activa solo lo que necesitas. Puedes cambiarlo después.')}
-    <div class="bv-lista">${SECCIONES.map(s => html`<button type="button" role="switch" class="bv-interruptor" aria-checked="${String(seccionActiva(s.id))}" ${raw(Events.attr('bienvenida:seccion', s.id))}><span class="bv-fila"><span class="bv-fila-nombre">${s.nombre}</span><span class="bv-fila-nota">${s.sub}</span></span><span class="bv-palanca" aria-hidden="true"></span></button>`)}</div>`;
+    <div class="bv-lista bv-lista-2">${SECCIONES.map(s => html`<button type="button" role="switch" class="bv-interruptor" aria-checked="${String(seccionActiva(s.id))}" ${raw(Events.attr('bienvenida:seccion', s.id))}>${_ico(..._SECCION_ICONO[s.id])}${_texto(s.nombre, s.sub)}<span class="bv-palanca" aria-hidden="true"></span></button>`)}</div>`;
 }
 
-const _bloque = (nombre, nota, filas, acciones) => html`<section class="bv-bloque"><h2 class="bv-h2">${nombre}</h2><p class="bv-nota">${nota}</p>${filas}<div class="bv-acciones">${acciones}</div></section>`;
+const _bloque = (nombre, nota, filas, acciones, icono, tono) => html`<section class="bv-bloque"><div class="bv-bloque-cab">${_ico(icono, tono)}<div><h2 class="bv-h2">${nombre}</h2><p class="bv-nota">${nota}</p></div></div>${filas}<div class="bv-acciones">${acciones}</div></section>`;
 const _saldoDeuda = (d, dir) => dir === 'favor' ? window.getDeudorSaldo(d) : window.getMiDeudaSaldo(d);
 function _deudas(lista, dir){
   return (lista || []).filter(d => !d.archivado).map(d => {
@@ -116,26 +145,26 @@ function _pasoCargar(){
   const bloques = [];
   if(seccionActiva('tarjetas')) bloques.push(_bloque('Tarjetas de crédito', 'Cupo y lo que debes hoy.',
     (S.tarjetasCredito || []).map(tc => html`<div class="bv-dato"><span>${tc.nombre}</span><b>Debes ${fmt(tc.deuda || 0)}</b></div>`),
-    _btn('bienvenida:tarjeta', '+ Agregar tarjeta', 'bv-enlace')));
+    _btn('bienvenida:tarjeta', '+ Agregar tarjeta', 'bv-enlace'), 'tarjeta', 'rojo'));
   bloques.push(_bloque('Prestado', 'Quién te debe y a quién le debes.', [_deudas(S.deudores, 'favor'), _deudas(S.misDeudas, 'contra')],
-    [_btn('bienvenida:meDeben', '+ Me deben', 'bv-enlace'), _btn('bienvenida:yoDebo', '+ Yo debo', 'bv-enlace')]));
+    [_btn('bienvenida:meDeben', '+ Me deben', 'bv-enlace'), _btn('bienvenida:yoDebo', '+ Yo debo', 'bv-enlace')], 'personas', 'ambar'));
   if(seccionActiva('encargos')) bloques.push(_bloque('Encargos', 'Plata ajena que ya estás guardando.',
     (S.encargos || []).map(e => html`<div class="bv-dato"><span>${e.nombre}</span></div>`),
-    _btn('bienvenida:encargo', '+ Agregar encargo', 'bv-enlace')));
+    _btn('bienvenida:encargo', '+ Agregar encargo', 'bv-enlace'), 'caja', 'verde'));
   if(seccionActiva('mesada')) bloques.push(_bloque('Mesada de papás', 'Cuánto te da cada uno al mes.',
-    [_campo('bv-mesada-papa', 'Papá'), _campo('bv-mesada-mama', 'Mamá')], ''));
+    [_campo('bv-mesada-papa', 'Papá'), _campo('bv-mesada-mama', 'Mamá')], '', 'calendario', 'azul'));
   if(seccionActiva('spotify')) bloques.push(_bloque('Spotify compartido', 'Costo del plan y quiénes pagan.',
     [_campo('bv-spotify', 'Costo mensual'), (S.spotify?.integrantes || []).map(i => html`<div class="bv-dato"><span>${window.spotifyNombreDe(i)}</span><b>${fmt(i.cuota || 0)}</b></div>`)],
-    _btn('bienvenida:integrante', '+ Agregar persona', 'bv-enlace')));
-  return html`${_titulo('Déjalo listo', 'Carga lo que ya tienes hoy. Lo que no, lo agregas después.')}${bloques}`;
+    _btn('bienvenida:integrante', '+ Agregar persona', 'bv-enlace'), 'musica', 'verde'));
+  return html`${_titulo('Déjalo listo', 'Carga lo que ya tienes hoy. Lo que no, lo agregas después.')}<div class="bv-bloques">${bloques}</div>`;
 }
 
 function _pasoSeguridad(){
   const conPin = !!leerPin();
   return html`${_titulo('Protege tu información', 'Todo esto es opcional.')}
     <div class="bv-lista">
-      <div class="bv-dato"><span class="bv-fila"><span class="bv-fila-nombre">Candado de pantalla</span><span class="bv-fila-nota">Un PIN de 4 dígitos al abrir la app.</span></span>${conPin ? html`<b>Activado</b>` : html`<button type="button" class="bv-enlace" data-action="pin:setNew">Activar</button>`}</div>
-      <div class="bv-dato"><span class="bv-fila"><span class="bv-fila-nombre">Notificaciones</span><span class="bv-fila-nota">Avisos de Spotify, CDT y encargos por vencer.</span></span><button type="button" class="bv-enlace" data-action="notificaciones:activar">Activar</button></div>
+      <div class="bv-dato">${_ico('candado', 'ambar')}${_texto('Candado de pantalla', 'Un PIN de 4 dígitos al abrir la app.')}${conPin ? html`<b>Activado</b>` : html`<button type="button" class="bv-enlace" data-action="pin:setNew">Activar</button>`}</div>
+      <div class="bv-dato">${_ico('campana', 'ambar')}${_texto('Notificaciones', 'Avisos de Spotify, CDT y encargos por vencer.')}<button type="button" class="bv-enlace" data-action="notificaciones:activar">Activar</button></div>
     </div>
     <p class="bv-nota">El candado no cifra tus datos: evita que alguien curiosee si toma tu teléfono.</p>`;
 }
@@ -143,9 +172,8 @@ function _pasoSeguridad(){
 function _pasoListo(){
   const a = S.apariencia || {};
   const dato = (n, v) => html`<div class="bv-dato"><span>${n}</span><b>${v}</b></div>`;
-  return html`${_titulo('Todo listo', 'Puedes cambiar todo esto en Configuración.')}
+  return html`<div class="bv-centrado"><span class="bv-chulo" aria-hidden="true">${_svg('check', 30, 2.6)}</span>${_titulo('Todo listo', 'Puedes cambiar todo esto en Configuración.')}</div>
     <div class="bv-lista">
-      ${dato('Iconos de cuentas', a.iconosCuentas === 'iconos' ? 'Iconos' : 'Logos')}
       ${dato('Barra de abajo', a.barra === 'flotante' ? 'Botón flotante' : '+ al centro')}
       ${dato('Cuentas', cuentasActivas().map(c => c.nombre).join(', '))}
       ${dato('Secciones activas', SECCIONES.filter(s => seccionActiva(s.id)).map(s => s.corto).join(', ') || 'Solo lo básico')}
@@ -162,10 +190,10 @@ export function renderBienvenida(){
   const numerado = _paso > 0 && clave !== 'listo';
   const total = PASOS.length - 2;
   const posicion = el.querySelector('.bv-cuerpo')?.dataset.paso === clave ? el.querySelector('.bv-cuerpo').scrollTop : 0;
-  el.innerHTML = html`<ol class="bv-riel" aria-hidden="true">${NOMBRES.map((n, i) => html`<li class="${i === _paso ? 'actual' : i < _paso ? 'hecho' : ''}"><i>${i + 1}</i>${n}</li>`)}</ol>
+  el.innerHTML = html`<aside class="bv-riel" aria-hidden="true"><div class="bv-riel-marca"><img src="icons/logo.svg" alt="" width="32" height="32"><span>Mis finanzas</span></div><ol>${NOMBRES.map((n, i) => html`<li class="${i === _paso ? 'actual' : i < _paso ? 'hecho' : ''}"><i>${i < _paso ? _svg('check', 13, 3) : i + 1}</i>${n}</li>`)}</ol></aside>
     <div class="bv-panel">
-      ${numerado ? html`<div class="bv-barra"><div class="bv-barra-fila">${_btn('bienvenida:atras', 'Volver', 'bv-enlace bv-atras')}<span>Paso ${_paso} de ${total}</span>${_btn('bienvenida:omitir', 'Omitir', 'bv-enlace')}</div><div class="bv-segmentos">${Array.from({ length: total }, (_, i) => html`<i class="${i < _paso ? 'on' : ''}"></i>`)}</div></div>` : ''}
-      <div class="bv-cuerpo" data-paso="${clave}">${_PINTORES[clave]()}</div>
+      ${numerado ? html`<div class="bv-barra"><div class="bv-barra-fila"><button type="button" class="bv-atras" aria-label="Volver" ${raw(Events.attr('bienvenida:atras'))}>${_svg('atras', 20, 2.2)}</button><span class="bv-paso">Paso ${_paso} de ${total}</span>${_btn('bienvenida:omitir', 'Omitir', 'bv-enlace')}</div><div class="bv-segmentos">${Array.from({ length: total }, (_, i) => html`<i class="${i < _paso ? 'on' : ''}"></i>`)}</div></div>` : ''}
+      <div class="bv-cuerpo" data-paso="${clave}"><div class="bv-contenido">${_PINTORES[clave]()}</div></div>
       <div class="bv-pie">
         ${_paso > 0 ? _btn('bienvenida:atras', 'Volver', 'bv-secundario bv-atras-pc') : ''}
         ${_btn('bienvenida:siguiente', _paso === 0 ? 'Empezar' : clave === 'listo' ? 'Ir a Inicio' : 'Continuar', 'bv-primario')}

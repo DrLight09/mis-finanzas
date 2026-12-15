@@ -29,22 +29,8 @@ export function getIconoData(iconoId){
   return ICONOS_CUENTA.find(x=>x.id===iconoId)||ICONOS_CUENTA[ICONOS_CUENTA.length-1];
 }
 
-// Estilo «Iconos» (docs/guia-rediseno.md §5.2): un dibujo genérico según la cuenta, en vez de su logo.
-const _GENERICO={efectivo:'efectivo',nu:'tarjeta',nequi:'celular',daviplata:'celular'};
-const _TRAZOS={
-  tarjeta:'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/>',
-  celular:'<rect x="7" y="2" width="10" height="20" rx="3"/><path d="M11 18h2"/>',
-  ahorro:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
-  banco:'<path d="M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 21h18"/>',
-};
-function _iconoGenerico(c){
-  const clave=_GENERICO[c.icono]||(c.tipo==='ahorro'?'ahorro':'banco');
-  if(clave==='efectivo')return getIconoData('efectivo');
-  return { id:clave, color:getIconoData(c.icono).color, svg:'<svg aria-hidden="true" width="60%" height="60%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+_TRAZOS[clave]+'</svg>' };
-}
-
 export function renderIconoCustom(c, size=30){
-  const icono=S.apariencia?.iconosCuentas==='iconos'?_iconoGenerico(c):getIconoData(c.icono);
+  const icono=getIconoData(c.icono);
   const hex=colorLegible(c.color||icono.color||'#60b0f0');
   const hexRgb=hexToRgb(hex);
   if(icono && icono.id!=='otro'){

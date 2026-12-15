@@ -42,7 +42,7 @@ Lista solo declaraciones de nivel superior (funciones, y constantes/objetos glob
 | `js/core/hojas.js` | módulo ES — importado por `js/main.js` | 1 | 0 |
 | `js/core/html-tag.js` | módulo ES — importado por `js/core/apariencia.js`, `js/core/firebase-sync.js`, `js/core/iconos-cuenta.js`, `js/core/movimientos.js`, `js/core/refresh.js`, `js/core/utilidades-ui.js`, `js/main.js`, `js/modules/actividad-reciente.js`, `js/modules/analisis.js`, `js/modules/bienvenida.js`, `js/modules/configuracion.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/mesada.js`, `js/modules/nu.js`, `js/modules/personas.js`, `js/modules/plata-comprometida.js`, `js/modules/prestado.js`, `js/modules/spotify.js`, `js/modules/tarjetas-credito.js` | 3 | 0 |
 | `js/core/huella.js` | lazy — grupo `cierre` | 1 | 0 |
-| `js/core/iconos-cuenta.js` | módulo ES — importado por `js/core/refresh.js`, `js/main.js`, `js/modules/bienvenida.js`, `js/modules/cuentas.js` | 4 | 1 |
+| `js/core/iconos-cuenta.js` | módulo ES — importado por `js/core/refresh.js`, `js/main.js`, `js/modules/bienvenida.js`, `js/modules/cuentas.js` | 3 | 1 |
 | `js/core/ingresos.js` | módulo ES — importado por `js/core/cobros.js`, `js/core/firebase-sync.js`, `js/core/movimientos.js`, `js/core/periodo.js`, `js/core/refresh.js`, `js/core/wrapped-gate.js`, `js/main.js`, `js/modules/analisis.js`, `js/modules/configuracion.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/tarjetas-credito.js`, `js/modules/wrapped.js` | 6 | 0 |
 | `js/core/invariantes.js` | módulo ES — importado por `js/core/cuentas-fuentes.js`, `js/core/globales-logica.js`, `js/core/persistencia.js`, `js/core/personas-core.js`, `js/core/validar-estado.js`, `js/main.js` | 7 | 1 |
 | `js/core/lazy-loader.js` | módulo ES — importado por `js/core/bienvenida-arranque.js`, `js/core/busqueda-global.js`, `js/core/firebase-sync.js`, `js/core/huella.js`, `js/core/movimientos.js`, `js/main.js`, `js/modules/bienvenida.js`, `js/modules/configuracion.js`, `js/modules/inicio.js`, `js/modules/prestado.js` | 1 | 0 |
@@ -88,7 +88,7 @@ Lista solo declaraciones de nivel superior (funciones, y constantes/objetos glob
 | `js/modules/actividad-reciente.js` | lazy — grupo `historial` | 0 | 0 |
 | `js/modules/alcancia.js` | lazy — grupo `alcancia` | 30 | 0 |
 | `js/modules/analisis.js` | lazy — grupo `analisis` | 16 | 0 |
-| `js/modules/bienvenida.js` | lazy — grupo `bienvenida` | 27 | 2 |
+| `js/modules/bienvenida.js` | lazy — grupo `bienvenida` | 31 | 2 |
 | `js/modules/configuracion.js` | lazy — grupo `config` | 35 | 1 |
 | `js/modules/cuentas.js` | lazy — grupo `cuentas` | 85 | 2 |
 | `js/modules/encargos.js` | lazy — grupo `encargos` | 91 | 0 |
@@ -329,7 +329,7 @@ Carga: lazy — grupo `cierre`
 
 Carga: módulo ES — importado por `js/core/refresh.js`, `js/main.js`, `js/modules/bienvenida.js`, `js/modules/cuentas.js`
 
-**Funciones:** `_iconoGenerico`, `getIconoData`, `hexToRgb`, `renderIconoCustom`
+**Funciones:** `getIconoData`, `hexToRgb`, `renderIconoCustom`
 
 **Globales:** `ICONOS_CUENTA`
 
@@ -649,7 +649,7 @@ Carga: lazy — grupo `analisis`
 
 Carga: lazy — grupo `bienvenida`
 
-**Funciones:** `_aplicarCarga`, `_aplicarCuentas`, `_banco`, `_bloque`, `_btn`, `_campo`, `_deCatalogo`, `_deudas`, `_el`, `_fila`, `_fondo`, `_ir`, `_ocultar`, `_pasoApariencia`, `_pasoCargar`, `_pasoComo`, `_pasoCuentas`, `_pasoInicio`, `_pasoListo`, `_pasoSecciones`, `_pasoSeguridad`, `_saldoDeuda`, `_siguiente`, `_titulo`, `abrirBienvenida`, `cerrarBienvenida`, `renderBienvenida`
+**Funciones:** `_aplicarCarga`, `_aplicarCuentas`, `_banco`, `_bloque`, `_btn`, `_campo`, `_deCatalogo`, `_deudas`, `_el`, `_fila`, `_fondo`, `_ico`, `_ir`, `_marca`, `_ocultar`, `_pasoApariencia`, `_pasoCargar`, `_pasoComo`, `_pasoCuentas`, `_pasoInicio`, `_pasoListo`, `_pasoSecciones`, `_pasoSeguridad`, `_saldoDeuda`, `_siguiente`, `_svg`, `_texto`, `_titulo`, `abrirBienvenida`, `cerrarBienvenida`, `renderBienvenida`
 
 **Globales:** `NOMBRES`, `PASOS`
 
@@ -981,7 +981,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_htmlEscapeValue` | `js/core/html-tag.js` |
 | `_htmlHistorialPorGrupos` | `js/modules/prestado.js` |
 | `_htmlMesDot` | `js/modules/mesada.js` |
-| `_iconoGenerico` | `js/core/iconos-cuenta.js` |
+| `_ico` | `js/modules/bienvenida.js` |
 | `_idsQueSeQuitanAlBorrar` | `js/modules/encargos.js` |
 | `_indiceDeDuenos` | `js/core/movimientos.js` |
 | `_initA` | `js/modules/alcancia.js` |
@@ -1006,6 +1006,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_listaHistoria` | `js/core/historia.js` |
 | `_locallyModified` | `js/core/utilidades-ui.js` (window._locallyModified = …) |
 | `_luminancia` | `js/core/cuentas-fuentes.js` |
+| `_marca` | `js/modules/bienvenida.js` |
 | `_marcarCuentaActivaEnSelector` | `js/modules/cuentas.js` |
 | `_marcarEncargoActivoEnLista` | `js/modules/encargos.js` |
 | `_marcarPersonaActivaEnListas` | `js/modules/prestado.js` |
@@ -1219,6 +1220,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_spotifyPintarAvatares` | `js/modules/spotify.js` |
 | `_spotifyProporcionarSplits` | `js/modules/spotify.js` |
 | `_sumarASaldo` | `js/modules/alcancia.js` |
+| `_svg` | `js/modules/bienvenida.js` |
 | `_syncMesadaPagoDebeWrap` | `js/modules/mesada.js` |
 | `_syncSpotifyDebeWrap` | `js/modules/spotify.js` |
 | `_syncSpotifyExtraWrap` | `js/modules/spotify.js` |
@@ -1237,6 +1239,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_tcVivo` | `js/modules/tarjetas-credito.js` |
 | `_terminarMovimientoGenerico` | `js/core/movimientos.js` |
 | `_terminarTC` | `js/modules/tarjetas-credito.js` |
+| `_texto` | `js/modules/bienvenida.js` |
 | `_textoImpacto` | `js/modules/configuracion.js` |
 | `_textoSaldoNegativo` | `js/modules/encargos.js` |
 | `_titulo` | `js/modules/bienvenida.js` |

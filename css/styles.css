@@ -2607,6 +2607,13 @@ body.cargando-datos #screen-inicio>.inicio-esqueleto{display:block;}
 .esq-titulo{width:40%;height:13px;margin-bottom:12px;}
 .esq-cifra{width:64%;height:38px;margin-bottom:14px;}
 .esq-franja{height:56px;border-radius:14px;}
+.esq-col{display:contents;}
+.esq-solo-pc{display:none;}
+.esq-cifra-chica{width:36%;height:28px;margin-bottom:12px;}
+.esq-par{display:flex;gap:8px;}
+.esq-pastilla{flex:1;height:46px;border-radius:14px;}
+.esq-boton{height:44px;border-radius:99px;margin-top:6px;}
+.esq-bloque{flex:1;min-height:120px;border-radius:16px;}
 .esq-fila{display:flex;align-items:center;gap:12px;min-height:58px;}
 .esq-icono{width:40px;height:40px;border-radius:11px;}
 .esq-texto{width:28%;height:12px;}
@@ -2766,15 +2773,20 @@ body:not([data-pantalla="inicio"]) .header h1{font-size:clamp(17px,5.4vw,21px);l
 .bv-banco{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;background:var(--tarjeta);border:1px solid var(--border);border-radius:99px;color:var(--text);font-size:13px;font-weight:600;font-family:'DM Sans',sans-serif;cursor:pointer;}
 .bv-banco-mas{display:flex;align-items:center;color:var(--accent);}
 .bv-banco-nueva{padding-left:12px;border:1.5px dashed var(--border2);background:none;color:var(--accent);}
-.bv-cuenta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
-.bv-cuenta-nombre{flex:1;font-size:14px;font-weight:600;min-width:0;}
+.bv-cuenta{display:flex;flex-direction:column;gap:8px;min-width:0;}
+.bv-cuenta-cab{display:flex;align-items:center;gap:10px;min-width:0;}
+.bv-cuenta-campos{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;}
+.bv-cuenta-campos.bv-con-tasa{grid-template-columns:repeat(2,minmax(0,1fr));}
+.bv-cuenta-campos .bv-campo{margin-top:0;}
+.bv-cuenta-campos .bv-campo input{width:100%;text-align:left;}
+button.bv-tarjeta{width:100%;border:none;color:var(--text);font-family:'DM Sans',sans-serif;cursor:pointer;text-align:left;}
+.bv-chevron{flex:none;display:flex;color:var(--text3);}
+.bv-cuenta-nombre{flex:1;font-size:14px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .bv-cuenta-nota{font-size:12px;color:var(--text3);}
 .bv-quitar{flex:none;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border:none;border-radius:50%;background:none;color:var(--text3);cursor:pointer;}
 .bv-campo{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;font-size:12px;color:var(--text2);margin-top:6px;}
-.bv-cuenta .bv-campo:has(.bv-solo-lector){width:auto;margin-top:0;}
 .bv-solo-lector{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
 .bv-campo input{width:150px;text-align:right;min-height:44px;padding:8px 12px;border-radius:14px;border:1.5px solid var(--border2);background:var(--bg3);color:var(--text);font-size:16px;font-family:'DM Sans',sans-serif;}
-.bv-cuenta .bv-campo:has(.bv-solo-lector) input{width:120px;}
 .bv-pie{display:flex;flex-direction:column;gap:6px;padding:10px 16px max(16px,env(safe-area-inset-bottom));}
 .bv-primario,.bv-secundario{min-height:50px;border-radius:99px;border:none;font-size:15px;font-weight:700;font-family:'DM Sans',sans-serif;cursor:pointer;padding:0 24px;}
 .bv-primario{background:var(--accent);color:var(--on-accent);}
@@ -2819,6 +2831,19 @@ body:not([data-pantalla="inicio"]) .header h1{font-size:clamp(17px,5.4vw,21px);l
 }
 @media (prefers-reduced-motion:reduce){.bv-palanca::after{transition:none;}}
 
+@media (min-width:900px){
+  /* Esqueleto de Inicio: las mismas tres columnas y alturas que la pantalla ya cargada. */
+  body.cargando-datos #screen-inicio>.inicio-esqueleto{display:grid;grid-template-columns:minmax(0,380fr) minmax(0,357fr) minmax(0,330fr);column-gap:12px;align-items:stretch;}
+  .esq-col{display:flex;flex-direction:column;gap:10px;min-width:0;}
+  .esq-solo-pc{display:block;}
+  .esq-solo-movil{display:none;}
+  .esq-col>.esq-tarjeta{margin-bottom:0;display:flex;flex-direction:column;}
+  .esq-col>.esq-crece{flex:1;}
+  .esq-col>.esq-hero{min-height:200px;}
+  .esq-par.esq-par{display:flex;}
+  .esq-tarjeta.esq-solo-pc{display:flex;}
+  .esq-col.esq-solo-pc{display:flex;}
+}
 /* Inicio en PC (guía §12): los bloques propios de la pantalla ancha. Las columnas las arma js/core/disposicion-pc.js. */
 @media (min-width:900px){
   /* ── Inicio (guía §12; columnas armadas por js/core/disposicion-pc.js) ────────────────────────────── */

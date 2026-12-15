@@ -62,7 +62,7 @@ Lista solo declaraciones de nivel superior (funciones, y constantes/objetos glob
 | `js/core/personas-core.js` | módulo ES — importado por `js/core/busqueda-global.js`, `js/core/diferencial.js`, `js/core/movimientos.js`, `js/core/persistencia.js`, `js/main.js`, `js/modules/actividad-reciente.js`, `js/modules/alcancia.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/inicio.js`, `js/modules/mesada.js`, `js/modules/personas.js`, `js/modules/plata-comprometida.js`, `js/modules/prestado.js`, `js/modules/spotify.js`, `js/modules/tarjetas-credito.js`, `js/modules/wrapped.js` | 1 | 0 |
 | `js/core/personas-init.js` | módulo ES — importado por `js/main.js` | 1 | 0 |
 | `js/core/pin-bio.js` | módulo ES — importado por `js/main.js` | 0 | 0 |
-| `js/core/pin-huella.js` | módulo ES — importado por `js/core/pin-bio.js`, `js/main.js` | 10 | 4 |
+| `js/core/pin-huella.js` | módulo ES — importado por `js/core/pin-bio.js`, `js/main.js`, `js/modules/bienvenida.js` | 10 | 4 |
 | `js/core/pin-seguridad.js` | módulo ES — importado por `js/core/pin-bio.js`, `js/main.js`, `js/modules/bienvenida.js` | 14 | 4 |
 | `js/core/plan-deudas.js` | módulo ES — importado por `js/core/globales-logica.js`, `js/main.js`, `js/modules/analisis.js` | 1 | 0 |
 | `js/core/puente.js` | módulo ES — importado por `js/core/apariencia.js`, `js/core/arranque-ui.js`, `js/core/async-css.js`, `js/core/bienvenida-arranque.js`, `js/core/bootstrap.js`, `js/core/busqueda.js`, `js/core/calc-helpers.js`, `js/core/cierre.js`, `js/core/cobros.js`, `js/core/color-picker.js`, `js/core/cuenta-efectos.js`, `js/core/cuentas-fuentes.js`, `js/core/dialogos.js`, `js/core/diferencial.js`, `js/core/disposicion-pc.js`, `js/core/estado.js`, `js/core/eventos-base.js`, `js/core/events.js`, `js/core/exportar-csv.js`, `js/core/fecha.js`, `js/core/formulario.js`, `js/core/formularios-ui.js`, `js/core/fuentes-filtro.js`, `js/core/gastos-fijos-progress.js`, `js/core/globales-logica.js`, `js/core/historia.js`, `js/core/hojas.js`, `js/core/html-tag.js`, `js/core/huella.js`, `js/core/iconos-cuenta.js`, `js/core/ingresos.js`, `js/core/lazy-loader.js`, `js/core/mas-menu.js`, `js/core/modulos-activos.js`, `js/core/money-input.js`, `js/core/movimientos.js`, `js/core/navegacion.js`, `js/core/notificaciones-push.js`, `js/core/nu-calc.js`, `js/core/pantallas-arranque.js`, `js/core/patrimonio.js`, `js/core/periodo.js`, `js/core/persistencia.js`, `js/core/personas-core.js`, `js/core/personas-init.js`, `js/core/pin-huella.js`, `js/core/pin-seguridad.js`, `js/core/refresh.js`, `js/core/registro-errores.js`, `js/core/reordenable.js`, `js/core/resumen-datos.js`, `js/core/saldos-ocultos.js`, `js/core/secciones.js`, `js/core/sheet-behavior.js`, `js/core/sheet-teclado.js`, `js/core/split.js`, `js/core/sw-registro.js`, `js/core/ui.js`, `js/core/utilidades-ui.js`, `js/core/wait-for.js`, `js/core/wrapped-gate.js`, `js/main.js`, `js/modules/actividad-reciente.js`, `js/modules/alcancia.js`, `js/modules/analisis.js`, `js/modules/bienvenida.js`, `js/modules/configuracion.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/mesada.js`, `js/modules/nu.js`, `js/modules/personas.js`, `js/modules/plata-comprometida.js`, `js/modules/prestado.js`, `js/modules/spotify.js`, `js/modules/tarjetas-credito.js`, `js/modules/wrapped.js` | 2 | 0 |
@@ -461,7 +461,7 @@ Carga: módulo ES — importado por `js/main.js`
 
 ### `js/core/pin-huella.js`
 
-Carga: módulo ES — importado por `js/core/pin-bio.js`, `js/main.js`
+Carga: módulo ES — importado por `js/core/pin-bio.js`, `js/main.js`, `js/modules/bienvenida.js`
 
 **Funciones:** `_b64urlToUint8`, `_setCredId`, `_uint8ToB64url`, `huellaActivada`, `huellaAutenticar`, `huellaBorrar`, `huellaCredencial`, `huellaDisponible`, `huellaMarcar`, `huellaRegistrar`
 
@@ -649,7 +649,7 @@ Carga: lazy — grupo `analisis`
 
 Carga: lazy — grupo `bienvenida`
 
-**Funciones:** `_activado`, `_aplicarCarga`, `_aplicarCuentas`, `_banco`, `_bloque`, `_btn`, `_campo`, `_deCatalogo`, `_deudas`, `_el`, `_fila`, `_fondo`, `_ico`, `_ir`, `_marca`, `_ocultar`, `_pasoApariencia`, `_pasoCargar`, `_pasoComo`, `_pasoCuentas`, `_pasoInicio`, `_pasoListo`, `_pasoSecciones`, `_pasoSeguridad`, `_pushActivo`, `_saldoDeuda`, `_siguiente`, `_svg`, `_texto`, `_titulo`, `abrirBienvenida`, `cerrarBienvenida`, `renderBienvenida`
+**Funciones:** `_aplicarCarga`, `_aplicarCuentas`, `_banco`, `_bloque`, `_btn`, `_campo`, `_deCatalogo`, `_deudas`, `_el`, `_fila`, `_fondo`, `_ico`, `_interruptor`, `_ir`, `_marca`, `_ocultar`, `_pasoApariencia`, `_pasoCargar`, `_pasoComo`, `_pasoCuentas`, `_pasoInicio`, `_pasoListo`, `_pasoSecciones`, `_pasoSeguridad`, `_pushActivo`, `_saldoDeuda`, `_siguiente`, `_svg`, `_texto`, `_titulo`, `abrirBienvenida`, `cerrarBienvenida`, `renderBienvenida`
 
 **Globales:** `NOMBRES`, `PASOS`
 
@@ -786,7 +786,6 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_abrirSheetNuevoPrestamo` | `js/modules/prestado.js` |
 | `_abrirSheetPagoCompleto` | `js/modules/prestado.js` |
 | `_accionAdministrarCuenta` | `js/modules/cuentas.js` |
-| `_activado` | `js/modules/bienvenida.js` |
 | `_activasEnOrden` | `js/modules/cuentas.js` |
 | `_actualizarBtnPrestamoTC` | `js/modules/prestado.js` |
 | `_actualizarCierresPatrimonio` | `js/core/patrimonio.js` |
@@ -994,6 +993,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_injectSheet` | `js/modules/plata-comprometida.js` |
 | `_intentarInyectarPersonaSheets` | `js/core/personas-init.js` |
 | `_interpretarLecturaChequeoNu` | `js/modules/nu.js` |
+| `_interruptor` | `js/modules/bienvenida.js` |
 | `_inyectarAlcanciaSheets` | `js/modules/alcancia.js` |
 | `_inyectarPersonaSheets` | `js/modules/personas.js` |
 | `_ir` | `js/modules/bienvenida.js` |

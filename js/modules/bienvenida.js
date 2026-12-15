@@ -15,6 +15,7 @@ import { ahorroAplicarTasaEscrita, ahorroTasaConfigurada } from '../core/nu-calc
 import { SECCIONES, seccionActiva, seccionConDatos } from '../core/secciones.js';
 import { htmlApariencia } from '../core/apariencia.js';
 import { leerPin } from '../core/pin-seguridad.js';
+import { huellaDisponible, huellaActivada, huellaCredencial } from '../core/pin-huella.js';
 import { sinDatosPropios } from '../core/bienvenida-arranque.js';
 exponerGlobales({ abrirBienvenida, cerrarBienvenida, renderBienvenida });
 
@@ -79,6 +80,8 @@ const _TRAZOS = {
   calendario: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   musica: '<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
   candado: '<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+  huella: '<rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18h3"/>',
+  derecha: '<path d="M9 5l7 7-7 7"/>',
   campana: '<path d="M6 17V11a6 6 0 0112 0v6l1.5 2h-15z"/><path d="M10 21h4"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
   equis: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -117,8 +120,9 @@ function _pasoCuentas(){
     const tieneSaldo = ahorro ? cajitasDeCuenta(c.id).length > 0 : getSaldoFuente(fuente) !== 0;
     const quitar = ICONOS_CUENTA.some(i => i.id === c.icono && i.id !== 'otro' && i.id !== 'efectivo')
       ? html`<button type="button" class="bv-quitar" aria-label="Quitar ${c.nombre}" ${raw(Events.attr('bienvenida:banco', c.icono))}>${_svg('equis', 16, 2)}</button>` : '';
-    if(tieneSaldo) return html`<div class="bv-cuenta">${renderIconoCustom(c, 34)}<span class="bv-cuenta-nombre">${c.nombre}</span><span class="bv-cuenta-nota">Ya tiene saldo</span></div>`;
-    return html`<div class="bv-cuenta">${renderIconoCustom(c, 34)}<span class="bv-cuenta-nombre">${c.nombre}</span>${_campo('bv-saldo-' + c.id, 'Saldo de ' + c.nombre, '0', true)}${quitar}${ahorro ? _campo('bv-tasa-' + c.id, 'Tasa E.A. (%)', 'Ej: 9,25') : ''}</div>`;
+    const cab = html`<div class="bv-cuenta-cab">${renderIconoCustom(c, 34)}<span class="bv-cuenta-nombre">${c.nombre}</span>${tieneSaldo ? html`<span class="bv-cuenta-nota">Ya tiene saldo</span>` : quitar}</div>`;
+    if(tieneSaldo) return html`<div class="bv-cuenta">${cab}</div>`;
+    return html`<div class="bv-cuenta">${cab}<div class="bv-cuenta-campos${ahorro ? ' bv-con-tasa' : ''}">${_campo('bv-saldo-' + c.id, 'Saldo de ' + c.nombre, 'Saldo', true)}${ahorro ? _campo('bv-tasa-' + c.id, 'Tasa E.A. (%)', 'Tasa % E.A.', true) : ''}</div></div>`;
   });
   return html`<div class="bv-centrado-pc">${_titulo('Tus cuentas', 'Elige las que usas y pon lo que tienen hoy.')}
     <div class="bv-bancos">${fichas}<button type="button" class="bv-banco bv-banco-nueva" ${raw(Events.attr('bienvenida:otraCuenta'))}><span class="bv-banco-mas" aria-hidden="true">${_svg('mas', 14, 2.2)}</span><span>Nueva cuenta</span></button></div>
@@ -145,7 +149,7 @@ function _pasoCargar(){
   const bloques = [];
   const tarjetas = S.tarjetasCredito || [];
   if(seccionActiva('tarjetas')) bloques.push(_bloque('Tarjetas de crédito', tarjetas.length ? tarjetas.length + (tarjetas.length === 1 ? ' tarjeta' : ' tarjetas') : 'Cupo y lo que debes hoy.',
-    tarjetas.map(tc => html`<div class="bv-dato bv-tarjeta"><span class="bv-fila-txt"><span class="bv-fila-nombre">${tc.nombre}</span><span class="bv-fila-nota">${tc.cupo ? 'Cupo ' + fmt(tc.cupo) : 'Sin cupo anotado'}</span></span><b>Debes ${fmt(tc.deuda || 0)}</b></div>`),
+    tarjetas.map(tc => html`<button type="button" class="bv-dato bv-tarjeta" aria-label="Editar ${tc.nombre}" ${raw(Events.attr('bienvenida:tarjetaEditar', tc.id))}><span class="bv-fila-txt"><span class="bv-fila-nombre">${tc.nombre}</span><span class="bv-fila-nota">${tc.cupo ? 'Cupo ' + fmt(tc.cupo) : 'Sin cupo anotado'}</span></span><b>Debes ${fmt(tc.deuda || 0)}</b><span class="bv-chevron" aria-hidden="true">${_svg('derecha', 16, 2)}</span></button>`),
     _btn('bienvenida:tarjeta', '+ Agregar tarjeta', 'bv-enlace'), 'tarjeta', 'rojo'));
   bloques.push(_bloque('Prestado', 'Quién te debe y a quién le debes.', [_deudas(S.deudores, 'favor'), _deudas(S.misDeudas, 'contra')],
     [_btn('bienvenida:meDeben', '+ Me deben', 'bv-enlace'), _btn('bienvenida:yoDebo', '+ Yo debo', 'bv-enlace')], 'personas', 'ambar'));
@@ -161,13 +165,24 @@ function _pasoCargar(){
 }
 
 const _pushActivo = () => { try { return !!window._firebaseUser && localStorage.getItem('mf_push_ok') === window._firebaseUser.uid; } catch(_) { return false; } };
-const _activado = () => html`<b class="bv-activado">${_svg('check', 14, 2.8)}Activado</b>`;
+const _interruptor = (icono, tono, nombre, nota, activo, accion, fijo = false) => {
+  const cuerpo = html`${_ico(icono, tono)}${_texto(nombre, nota)}<span class="bv-palanca" aria-hidden="true"></span>`;
+  return fijo
+    ? html`<div role="switch" aria-checked="${String(activo)}" aria-disabled="true" class="bv-interruptor">${cuerpo}</div>`
+    : html`<button type="button" role="switch" aria-checked="${String(activo)}" class="bv-interruptor" data-action="${accion}">${cuerpo}</button>`;
+};
 function _pasoSeguridad(){
   const conPin = !!leerPin();
+  const push = _pushActivo();
+  const esIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const huella = huellaDisponible() ? _interruptor('huella', conPin ? 'azul' : 'gris', esIOS ? 'Face ID / Huella' : 'Huella dactilar',
+    conPin ? 'Desbloquea la app con tu biometría en lugar del PIN.' : 'Primero activa el candado de pantalla.',
+    conPin && huellaActivada() && !!huellaCredencial(), huellaActivada() ? 'pin:bioDisable' : 'pin:bioSetup', !conPin) : '';
   return html`${_titulo('Protege tu información', 'Todo esto es opcional.')}
     <div class="bv-lista">
-      <div class="bv-dato">${_ico('candado', conPin ? 'verde' : 'ambar')}${_texto('Candado de pantalla', 'Un PIN de 4 dígitos al abrir la app.')}${conPin ? _activado() : html`<button type="button" class="bv-enlace" data-action="pin:setNew">Activar</button>`}</div>
-      <div class="bv-dato">${_ico('campana', _pushActivo() ? 'verde' : 'ambar')}${_texto('Notificaciones', 'Avisos de Spotify, CDT y encargos por vencer.')}${_pushActivo() ? _activado() : html`<button type="button" class="bv-enlace" data-action="notificaciones:activar">Activar</button>`}</div>
+      ${conPin ? _interruptor('candado', 'verde', 'Candado de pantalla', 'Pide un PIN de 4 dígitos cada vez que abres la app.', true, 'pin:disable') : _interruptor('candado', 'ambar', 'Candado de pantalla', 'Pide un PIN de 4 dígitos cada vez que abres la app.', false, 'pin:setNew')}
+      ${huella}
+      ${push ? _interruptor('campana', 'verde', 'Notificaciones', 'Avisos de Spotify, CDT y encargos por vencer.', true, '', true) : _interruptor('campana', 'ambar', 'Notificaciones', 'Avisos de Spotify, CDT y encargos por vencer.', false, 'notificaciones:activar')}
     </div>
     <p class="bv-nota">El candado no cifra tus datos: evita que alguien curiosee si toma tu teléfono.</p>`;
 }
@@ -289,6 +304,7 @@ Events.registerAll('bienvenida', {
     save(); applyModulos(); renderBienvenida();
   },
   tarjeta: () => window.abrirNuevaTarjeta(),
+  tarjetaEditar: id => window.abrirEditarTC(id),
   meDeben: () => window._abrirSheetNuevaPersona(),
   yoDebo: () => window._abrirSheetNuevaDeuda(),
   montoMeDeben: id => { window.abrirDeudor(id); window._abrirSheetNuevoPrestamo(); },

@@ -722,9 +722,17 @@
         <!-- INICIO -->
         <div class="screen active" id="screen-inicio">
           <div class="inicio-esqueleto" aria-hidden="true">
-            <div class="esq-hero esq-tarjeta"><span class="esq esq-titulo"></span><span class="esq esq-cifra"></span><span class="esq esq-franja"></span></div>
-            <div class="esq-tarjeta"><span class="esq esq-titulo"></span><span class="esq-fila"><span class="esq esq-icono"></span><span class="esq esq-texto"></span><span class="esq esq-monto"></span></span><span class="esq-fila"><span class="esq esq-icono"></span><span class="esq esq-texto"></span><span class="esq esq-monto"></span></span><span class="esq-fila"><span class="esq esq-icono"></span><span class="esq esq-texto"></span><span class="esq esq-monto"></span></span></div>
-            <div class="esq-tarjeta"><span class="esq esq-titulo"></span><span class="esq-fila"><span class="esq esq-icono"></span><span class="esq esq-texto"></span><span class="esq esq-monto"></span></span><span class="esq-fila"><span class="esq esq-icono"></span><span class="esq esq-texto"></span><span class="esq esq-monto"></span></span></div>
+            <div class="esq-col">
+              <div class="esq-hero esq-tarjeta"><span class="esq esq-titulo"></span><span class="esq esq-cifra"></span><span class="esq esq-franja"></span></div>
+              <div class="esq-tarjeta"><span class="esq esq-titulo"></span><span class="esq-fila"><span class="esq esq-icono"></span><span class="esq esq-texto"></span><span class="esq esq-monto"></span></span><span class="esq-fila esq-solo-movil"><span class="esq esq-icono"></span><span class="esq esq-texto"></span><span class="esq esq-monto"></span></span><span class="esq-fila esq-solo-movil"><span class="esq esq-icono"></span><span class="esq esq-texto"></span><span class="esq esq-monto"></span></span><span class="esq esq-boton esq-solo-pc"></span></div>
+            </div>
+            <div class="esq-col">
+              <div class="esq-tarjeta esq-solo-pc"><span class="esq esq-titulo"></span><span class="esq esq-cifra esq-cifra-chica"></span><span class="esq-par"><span class="esq esq-pastilla"></span><span class="esq esq-pastilla"></span></span></div>
+              <div class="esq-tarjeta esq-crece"><span class="esq esq-titulo"></span><span class="esq-fila"><span class="esq esq-icono"></span><span class="esq esq-texto"></span><span class="esq esq-monto"></span></span><span class="esq-fila"><span class="esq esq-icono"></span><span class="esq esq-texto"></span><span class="esq esq-monto"></span></span><span class="esq esq-bloque esq-solo-pc"></span></div>
+            </div>
+            <div class="esq-col esq-solo-pc">
+              <div class="esq-tarjeta esq-crece"><span class="esq esq-titulo"></span><span class="esq esq-bloque"></span></div>
+            </div>
           </div>
           <div id="inicio-patrimonio">
           <!-- Tarjeta principal (docs/guia-rediseno.md §8.1). El tono (verde, ámbar, rojo o sin datos) lo pone renderHeroEstado() (js/modules/inicio.js). -->

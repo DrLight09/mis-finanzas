@@ -36,6 +36,14 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-15 — Bienvenida: Cuentas, Seguridad con interruptores, tarjetas editables y esqueleto de PC
+
+- Cuentas: cada tarjeta tiene cabecera (logo, nombre con puntos suspensivos, quitar) y los campos debajo; la tasa de Ahorro comparte fila con el saldo, así que ninguna tarjeta crece.
+- Seguridad: interruptores para candado, huella y notificaciones (la huella pide primero el candado; las notificaciones activas no se apagan desde la app). Eventos `seguridadcambio` al activar o desactivar.
+- Déjalo listo: la fila de tarjeta abre su edición y lleva flecha.
+- Esqueleto de Inicio en PC: mismas 3 columnas y alturas que la pantalla cargada; el celular no cambia.
+- Probado: build, suite completa, lint, tipos, smoke, navegador, teclado, foco, escenarios, arranque, capturas PC y celular. NO probado: teléfono real, iOS, huella real, Firebase real.
+
 ## 2026-12-15 — Bienvenida: Déjalo listo, Seguridad y Todo listo
 
 - Déjalo listo: bloques compactos en 2 columnas en PC, scroll lejos de «Omitir», Mesada en una sola fila, tarjetas con cupo y deuda, menos espacio entre filas.

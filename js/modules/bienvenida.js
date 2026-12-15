@@ -132,7 +132,7 @@ function _pasoSecciones(){
     <div class="bv-lista bv-lista-2">${SECCIONES.map(s => html`<button type="button" role="switch" class="bv-interruptor" aria-checked="${String(seccionActiva(s.id))}" ${raw(Events.attr('bienvenida:seccion', s.id))}>${_ico(..._SECCION_ICONO[s.id])}${_texto(s.nombre, s.sub)}<span class="bv-palanca" aria-hidden="true"></span></button>`)}</div>`;
 }
 
-const _bloque = (nombre, nota, filas, acciones, icono, tono) => html`<section class="bv-bloque"><div class="bv-bloque-cab">${_ico(icono, tono)}<div><h2 class="bv-h2">${nombre}</h2><p class="bv-nota">${nota}</p></div></div>${filas}<div class="bv-acciones">${acciones}</div></section>`;
+const _bloque = (nombre, nota, filas, acciones, icono, tono) => html`<section class="bv-bloque"><div class="bv-bloque-cab">${_ico(icono, tono)}<div><h2 class="bv-h2">${nombre}</h2><p class="bv-nota">${nota}</p></div></div><div class="bv-filas">${filas}</div><div class="bv-acciones">${acciones}</div></section>`;
 const _saldoDeuda = (d, dir) => dir === 'favor' ? window.getDeudorSaldo(d) : window.getMiDeudaSaldo(d);
 function _deudas(lista, dir){
   return (lista || []).filter(d => !d.archivado).map(d => {
@@ -143,8 +143,9 @@ function _deudas(lista, dir){
 }
 function _pasoCargar(){
   const bloques = [];
-  if(seccionActiva('tarjetas')) bloques.push(_bloque('Tarjetas de crédito', 'Cupo y lo que debes hoy.',
-    (S.tarjetasCredito || []).map(tc => html`<div class="bv-dato"><span>${tc.nombre}</span><b>Debes ${fmt(tc.deuda || 0)}</b></div>`),
+  const tarjetas = S.tarjetasCredito || [];
+  if(seccionActiva('tarjetas')) bloques.push(_bloque('Tarjetas de crédito', tarjetas.length ? tarjetas.length + (tarjetas.length === 1 ? ' tarjeta' : ' tarjetas') : 'Cupo y lo que debes hoy.',
+    tarjetas.map(tc => html`<div class="bv-dato bv-tarjeta"><span class="bv-fila-txt"><span class="bv-fila-nombre">${tc.nombre}</span><span class="bv-fila-nota">${tc.cupo ? 'Cupo ' + fmt(tc.cupo) : 'Sin cupo anotado'}</span></span><b>Debes ${fmt(tc.deuda || 0)}</b></div>`),
     _btn('bienvenida:tarjeta', '+ Agregar tarjeta', 'bv-enlace'), 'tarjeta', 'rojo'));
   bloques.push(_bloque('Prestado', 'Quién te debe y a quién le debes.', [_deudas(S.deudores, 'favor'), _deudas(S.misDeudas, 'contra')],
     [_btn('bienvenida:meDeben', '+ Me deben', 'bv-enlace'), _btn('bienvenida:yoDebo', '+ Yo debo', 'bv-enlace')], 'personas', 'ambar'));
@@ -152,33 +153,37 @@ function _pasoCargar(){
     (S.encargos || []).map(e => html`<div class="bv-dato"><span>${e.nombre}</span></div>`),
     _btn('bienvenida:encargo', '+ Agregar encargo', 'bv-enlace'), 'caja', 'verde'));
   if(seccionActiva('mesada')) bloques.push(_bloque('Mesada de papás', 'Cuánto te da cada uno al mes.',
-    [_campo('bv-mesada-papa', 'Papá'), _campo('bv-mesada-mama', 'Mamá')], '', 'calendario', 'azul'));
-  if(seccionActiva('spotify')) bloques.push(_bloque('Spotify compartido', 'Costo del plan y quiénes pagan.',
+    html`<div class="bv-par">${_campo('bv-mesada-papa', 'Papá')}${_campo('bv-mesada-mama', 'Mamá')}</div>`, '', 'calendario', 'azul'));
+  if(seccionActiva('spotify')) bloques.push(_bloque('Spotify compartido', (S.spotify?.integrantes || []).length ? (S.spotify.integrantes.length === 1 ? '1 integrante' : S.spotify.integrantes.length + ' integrantes') : 'Costo del plan e integrantes.',
     [_campo('bv-spotify', 'Costo mensual'), (S.spotify?.integrantes || []).map(i => html`<div class="bv-dato"><span>${window.spotifyNombreDe(i)}</span><b>${fmt(i.cuota || 0)}</b></div>`)],
     _btn('bienvenida:integrante', '+ Agregar persona', 'bv-enlace'), 'musica', 'verde'));
   return html`${_titulo('Déjalo listo', 'Carga lo que ya tienes hoy. Lo que no, lo agregas después.')}<div class="bv-bloques">${bloques}</div>`;
 }
 
+const _pushActivo = () => { try { return !!window._firebaseUser && localStorage.getItem('mf_push_ok') === window._firebaseUser.uid; } catch(_) { return false; } };
+const _activado = () => html`<b class="bv-activado">${_svg('check', 14, 2.8)}Activado</b>`;
 function _pasoSeguridad(){
   const conPin = !!leerPin();
   return html`${_titulo('Protege tu información', 'Todo esto es opcional.')}
     <div class="bv-lista">
-      <div class="bv-dato">${_ico('candado', 'ambar')}${_texto('Candado de pantalla', 'Un PIN de 4 dígitos al abrir la app.')}${conPin ? html`<b>Activado</b>` : html`<button type="button" class="bv-enlace" data-action="pin:setNew">Activar</button>`}</div>
-      <div class="bv-dato">${_ico('campana', 'ambar')}${_texto('Notificaciones', 'Avisos de Spotify, CDT y encargos por vencer.')}<button type="button" class="bv-enlace" data-action="notificaciones:activar">Activar</button></div>
+      <div class="bv-dato">${_ico('candado', conPin ? 'verde' : 'ambar')}${_texto('Candado de pantalla', 'Un PIN de 4 dígitos al abrir la app.')}${conPin ? _activado() : html`<button type="button" class="bv-enlace" data-action="pin:setNew">Activar</button>`}</div>
+      <div class="bv-dato">${_ico('campana', _pushActivo() ? 'verde' : 'ambar')}${_texto('Notificaciones', 'Avisos de Spotify, CDT y encargos por vencer.')}${_pushActivo() ? _activado() : html`<button type="button" class="bv-enlace" data-action="notificaciones:activar">Activar</button>`}</div>
     </div>
     <p class="bv-nota">El candado no cifra tus datos: evita que alguien curiosee si toma tu teléfono.</p>`;
 }
 
 function _pasoListo(){
   const a = S.apariencia || {};
-  const dato = (n, v) => html`<div class="bv-dato"><span>${n}</span><b>${v}</b></div>`;
-  return html`<div class="bv-centrado"><span class="bv-chulo" aria-hidden="true">${_svg('check', 30, 2.6)}</span>${_titulo('Todo listo', 'Puedes cambiar todo esto en Configuración.')}</div>
-    <div class="bv-lista">
-      ${dato('Barra de abajo', a.barra === 'flotante' ? 'Botón flotante' : '+ al centro')}
-      ${dato('Cuentas', cuentasActivas().map(c => c.nombre).join(', '))}
-      ${dato('Secciones activas', SECCIONES.filter(s => seccionActiva(s.id)).map(s => s.corto).join(', ') || 'Solo lo básico')}
-      ${dato('Candado de pantalla', leerPin() ? 'Activado' : 'Desactivado')}
-    </div>`;
+  const conPin = !!leerPin();
+  const tarjeta = (icono, tono, rotulo, valor) => html`<div class="bv-resumen-card">${_ico(icono, tono)}<span class="bv-fila-txt"><span class="bv-fila-nota">${rotulo}</span><span class="bv-fila-nombre">${valor}</span></span></div>`;
+  return html`<div class="bv-centrado bv-centrado-listo"><span class="bv-chulo" aria-hidden="true">${_svg('check', 30, 2.6)}</span>${_titulo('Todo listo', 'Puedes cambiar todo esto en Configuración.')}</div>
+    <div class="bv-lista bv-lista-2 bv-resumen">
+      ${tarjeta('cuadros', 'azul', 'Barra de abajo', a.barra === 'flotante' ? 'Botón flotante' : '+ al centro')}
+      ${tarjeta('cartera', 'verde', 'Cuentas', cuentasActivas().map(c => c.nombre).join(', '))}
+      ${tarjeta('caja', 'morado', 'Secciones activas', SECCIONES.filter(s => seccionActiva(s.id)).map(s => s.corto).join(', ') || 'Solo lo básico')}
+      ${tarjeta('candado', conPin ? 'verde' : 'gris', 'Candado de pantalla', conPin ? 'Activado' : 'Desactivado')}
+    </div>
+    <p class="bv-nota bv-nota-listo">Empieza anotando tu primer gasto con el botón +.</p>`;
 }
 
 const _PINTORES = { inicio: _pasoInicio, como: _pasoComo, apariencia: _pasoApariencia, cuentas: _pasoCuentas, secciones: _pasoSecciones, cargar: _pasoCargar, seguridad: _pasoSeguridad, listo: _pasoListo };
@@ -296,6 +301,8 @@ document.addEventListener('input', e => {
   if(e.target?.matches?.('[data-bv-campo]')) _borrador[e.target.id] = e.target.value;
 });
 // Al guardar en el formulario de una sección, el resumen se repinta solo (nunca mientras se escribe en un campo de aquí).
+// El PIN y las notificaciones se activan en otras pantallas: al terminar, el paso de Seguridad se repinta para mostrar «Activado».
+window.addEventListener('seguridadcambio', () => renderBienvenida());
 Refresh.registrar('bienvenida', () => {
   if(!document.activeElement?.matches?.('[data-bv-campo]')) renderBienvenida();
 });

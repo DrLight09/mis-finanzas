@@ -88,7 +88,7 @@ Lista solo declaraciones de nivel superior (funciones, y constantes/objetos glob
 | `js/modules/actividad-reciente.js` | lazy — grupo `historial` | 0 | 0 |
 | `js/modules/alcancia.js` | lazy — grupo `alcancia` | 30 | 0 |
 | `js/modules/analisis.js` | lazy — grupo `analisis` | 16 | 0 |
-| `js/modules/bienvenida.js` | lazy — grupo `bienvenida` | 31 | 2 |
+| `js/modules/bienvenida.js` | lazy — grupo `bienvenida` | 33 | 2 |
 | `js/modules/configuracion.js` | lazy — grupo `config` | 35 | 1 |
 | `js/modules/cuentas.js` | lazy — grupo `cuentas` | 85 | 2 |
 | `js/modules/encargos.js` | lazy — grupo `encargos` | 91 | 0 |
@@ -649,7 +649,7 @@ Carga: lazy — grupo `analisis`
 
 Carga: lazy — grupo `bienvenida`
 
-**Funciones:** `_aplicarCarga`, `_aplicarCuentas`, `_banco`, `_bloque`, `_btn`, `_campo`, `_deCatalogo`, `_deudas`, `_el`, `_fila`, `_fondo`, `_ico`, `_ir`, `_marca`, `_ocultar`, `_pasoApariencia`, `_pasoCargar`, `_pasoComo`, `_pasoCuentas`, `_pasoInicio`, `_pasoListo`, `_pasoSecciones`, `_pasoSeguridad`, `_saldoDeuda`, `_siguiente`, `_svg`, `_texto`, `_titulo`, `abrirBienvenida`, `cerrarBienvenida`, `renderBienvenida`
+**Funciones:** `_activado`, `_aplicarCarga`, `_aplicarCuentas`, `_banco`, `_bloque`, `_btn`, `_campo`, `_deCatalogo`, `_deudas`, `_el`, `_fila`, `_fondo`, `_ico`, `_ir`, `_marca`, `_ocultar`, `_pasoApariencia`, `_pasoCargar`, `_pasoComo`, `_pasoCuentas`, `_pasoInicio`, `_pasoListo`, `_pasoSecciones`, `_pasoSeguridad`, `_pushActivo`, `_saldoDeuda`, `_siguiente`, `_svg`, `_texto`, `_titulo`, `abrirBienvenida`, `cerrarBienvenida`, `renderBienvenida`
 
 **Globales:** `NOMBRES`, `PASOS`
 
@@ -786,6 +786,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_abrirSheetNuevoPrestamo` | `js/modules/prestado.js` |
 | `_abrirSheetPagoCompleto` | `js/modules/prestado.js` |
 | `_accionAdministrarCuenta` | `js/modules/cuentas.js` |
+| `_activado` | `js/modules/bienvenida.js` |
 | `_activasEnOrden` | `js/modules/cuentas.js` |
 | `_actualizarBtnPrestamoTC` | `js/modules/prestado.js` |
 | `_actualizarCierresPatrimonio` | `js/core/patrimonio.js` |
@@ -1158,6 +1159,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_procesarDiferencial` | `js/modules/encargos.js` |
 | `_procesarMovimientoEncargoMia` | `js/modules/encargos.js` |
 | `_procesarSiguienteCDTVencido` | `js/modules/nu.js` |
+| `_pushActivo` | `js/modules/bienvenida.js` |
 | `_pushYaActivo` | `js/core/notificaciones-push.js` |
 | `_reemplazarDatos` | `js/modules/configuracion.js` |
 | `_refrescarEstadoPush` | `js/core/notificaciones-push.js` |

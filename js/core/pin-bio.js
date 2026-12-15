@@ -287,6 +287,7 @@ import { huellaDisponible, huellaRegistrar, huellaAutenticar, huellaActivada, hu
         if(window.toast) toast('PIN activado','ok');
         _renderBtn();
         setTimeout(_renderBtn, 100);
+        try { window.dispatchEvent(new Event('seguridadcambio')); } catch (_) {}
         if(window._pendingLaunch) { window._pendingLaunch=false; _launchApp(); }
       } else {
         _shake();

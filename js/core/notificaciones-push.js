@@ -173,6 +173,7 @@ export async function activarNotificaciones() {
     try { localStorage.setItem('mf_push_ok', window._firebaseUser.uid); } catch (_) {}
     _estadoPush('Activadas en este dispositivo');
     toast('Notificaciones activadas', 'ok');
+    try { window.dispatchEvent(new Event('seguridadcambio')); } catch (_) {}
   } catch (e) {
     console.error('Error activando notificaciones:', e);
     _estadoPush(null);

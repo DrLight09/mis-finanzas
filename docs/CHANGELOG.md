@@ -36,6 +36,13 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-15 — Bienvenida: Déjalo listo, Seguridad y Todo listo
+
+- Déjalo listo: bloques compactos en 2 columnas en PC, scroll lejos de «Omitir», Mesada en una sola fila, tarjetas con cupo y deuda, menos espacio entre filas.
+- Seguridad: PIN y notificaciones muestran «Activado» al instante (evento `seguridadcambio`).
+- Todo listo en PC: chulo grande centrado y resumen en 4 tarjetas.
+- Probado: build, suite completa, navegador, escenarios, capturas PC y celular. NO probado: teléfono real, iOS, Firebase real.
+
 ## 2026-12-15 — Eliminar cuenta sin popup bloqueado, panel de Salud animado y barra de ejemplo
 
 - Eliminar cuenta: si Firebase pide acceso reciente, la ventana de Google se abre ANTES de borrar nada (antes se abría después de borrar datos y esperar la red, y el navegador la bloqueaba con auth/popup-blocked; la cuenta quedaba sin datos pero con sesión y, al volver a entrar, no salía la bienvenida). Si se bloquea o se cierra, no se borra nada y el aviso lo dice.

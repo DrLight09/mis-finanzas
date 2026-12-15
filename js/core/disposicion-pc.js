@@ -24,7 +24,8 @@ import { Ui } from './ui.js';
     {
       pantalla: 'inicio',
       columnas: [
-        { clase: 'columna-principal', ids: ['inicio-patrimonio', 'inicio-cuentas-tarjeta', 'inicio-medias', 'inicio-proyeccion'] },
+        { clase: 'columna-principal', ids: ['inicio-patrimonio', 'inicio-cuentas-tarjeta'] },
+        { clase: 'columna-media', ids: ['inicio-medias', 'inicio-proyeccion'] },
         { clase: 'columna-riel', ids: ['s-attn-section', 'inicio-salud'] },
       ],
     },
@@ -92,11 +93,33 @@ import { Ui } from './ui.js';
   var TITULOS_APARTE = { wrapped: 'Tu resumen', salud: 'Salud financiera' };
   function titularSeccion(nombre) {
     if (document.body && document.body.dataset) document.body.dataset.pantalla = nombre;
+    var panel = nombre === 'salud' && consultaPc.matches;
+    panelSalud(panel);
+    if (panel) nombre = 'inicio'; // el panel se abre sobre Inicio: la cabecera sigue siendo la suya
     var destino = document.getElementById('hSeccion');
     if (!destino) return;
     var item = document.querySelector('.menu-lateral-item[data-screen="' + nombre + '"]');
     destino.textContent = TITULOS_APARTE[nombre] || (item && item.getAttribute('title')) || 'Mis finanzas';
   }
+  // PC: Salud es un panel modal sobre Inicio; lo de atrás queda inactivo mientras está abierto.
+  function panelSalud(abierto) {
+    ['.menu-lateral', '.app > .header', '#screen-inicio'].forEach(function (selector) {
+      var el = document.querySelector(selector);
+      if (el) el.inert = abierto;
+    });
+    if (!abierto) return;
+    var fecha = document.getElementById('salud-fecha'), hoyTexto = document.getElementById('hDate');
+    if (fecha && hoyTexto) fecha.textContent = hoyTexto.textContent;
+    var cerrar = document.querySelector('.salud-cerrar');
+    if (cerrar && cerrar.focus) setTimeout(function () { cerrar.focus(); }, 0);
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || !consultaPc.matches || document.body.dataset.pantalla !== 'salud' || document.querySelector('.overlay.open')) return;
+    var cerrar = document.querySelector('.salud-cerrar');
+    if (cerrar) cerrar.click();
+  });
   titularSeccion('inicio');
+  // Al cambiar de tamaño con Salud abierta: el panel pasa a pantalla (y al revés), con su título y lo de atrás activo o inactivo.
+  if (consultaPc.addEventListener) consultaPc.addEventListener('change', function () { titularSeccion(document.body.dataset.pantalla || 'inicio'); });
   if (typeof Ui !== 'undefined') Ui.pantalla('*', titularSeccion, { key: 'titulo-seccion' });
 })();

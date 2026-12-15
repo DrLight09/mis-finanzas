@@ -603,12 +603,12 @@ El prototipo los asume. Los puntos 1, 3 y 4 (bienvenida y apariencia) ya están 
 2. Quitar la invitación «Agrega tu banco, Nequi o cuenta de ahorro…» (`refresh.js`).
 3. Ajuste de iconos de cuentas (logos o genéricos).
 4. Ajuste de barra de abajo.
-5. Mostrar CDTs solo si existe algún CDT (`refresh.js`).
+5. ~~Mostrar CDTs solo si existe algún CDT (`refresh.js`).~~ Hecho (2026-12-15).
 6. Topes «Ver N más» y rojos primero.
 7. Comparar gastos con la misma fecha del mes anterior.
 8. Un solo veredicto en Salud.
 9. Resúmenes en Inicio (celular y PC), detalle de Salud (pantalla en celular, panel lateral en PC) y Proyección en Análisis.
-10. PC en tres columnas (`disposicion-pc.js`, `pc.css`).
+10. ~~PC en tres columnas (`disposicion-pc.js`, `pc.css`).~~ Hecho para Inicio (2026-12-15).
 
 ### Pendiente de verificar (código, fuera del diseño)
 

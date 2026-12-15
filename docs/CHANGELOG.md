@@ -36,6 +36,17 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-15 — Inicio en PC según el prototipo
+
+- Tres columnas (patrimonio y cuentas · gastos, tarjetas y proyección · avisos y salud), con separación menor y filas compactas.
+- Gastos, tarjetas, salud y proyección tienen tarjeta propia de PC; celular no cambia de diseño.
+- «Ver detalle» de Salud abre un panel a la derecha (se cierra con X, Escape o clic afuera); ya no hay botón de volver en PC. «Ver en Análisis» muestra la proyección en tres columnas.
+- «Registrar» es un panel en la esquina, sin X. Buscador de la cabecera menos blanco y menú lateral según la guía §12.
+- El cuadro de CDTs solo aparece si hay algún CDT. Sin datos, la tarjeta de patrimonio sale gris.
+- Celular: en el detalle de la proyección, la línea de deuda de tarjetas queda después del cuadro de 30 días.
+
+Probado: npm test, build, lint, tipos, acoplamiento, smoke, navegador, teclado, foco, escenarios, arranque, repintado y capturas en PC (1000 y 1366, sin datos, con datos y con muchas cuentas). NO probado: celular real, iOS, Firebase real, GitHub Pages.
+
 ## 2026-12-14 — Bienvenida de primer uso
 
 - Nueva pantalla de 8 pasos (celular y PC): presentación, apariencia, cuentas con su saldo, secciones, «Déjalo listo» (tarjetas, prestado, encargos, mesada y Spotify con los formularios de siempre), seguridad y resumen. Sale sola solo si no hay datos; se repite desde Configuración → «Ver la bienvenida».

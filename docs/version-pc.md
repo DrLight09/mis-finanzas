@@ -36,7 +36,11 @@ El modo lo decide **solo el CSS** (`@media`). No hay JS que elija entre celular 
 
 Bloques (en orden de celular): patrimonio (`inicio-patrimonio`: hero, cuentas, neto de TC), tarjetas (`tc-deuda-card`), gastos del mes (`inicio-gastos`), salud financiera (`inicio-salud`), proyección (`inicio-proyeccion`), necesita atención (`s-attn-section`).
 
-En PC: columna principal = patrimonio, gastos y proyección lado a lado. Riel = necesita atención, tarjetas de crédito, salud financiera.
+En PC (guía §12) hay tres columnas: principal = patrimonio y cuentas; media = gastos, tarjetas y proyección; riel = necesita atención y salud.
+
+Las tarjetas con diseño propio en PC pintan los dos marcados en el mismo bloque: `.inicio-movil` se oculta en PC y `.inicio-pc` solo se ve en PC (estilos en el último `@media` de `styles.css`).
+
+El detalle de Salud es un panel lateral (`panelSalud` en `disposicion-pc.js`): la pantalla `salud` se muestra sobre Inicio, lo de atrás queda `inert`, y se cierra con X, Escape o clic afuera. La proyección se abre en Análisis.
 
 ## 6. Cuentas
 

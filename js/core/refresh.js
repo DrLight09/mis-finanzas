@@ -62,9 +62,10 @@ export const TOPE_CUENTAS_INICIO={celular:4,pc:5};
 export function renderGastoComparado(mes, fijos, variables){
   const el=document.getElementById('s-gcomp');
   if(!el)return;
+  [['s-gfijos',fijos],['s-gvar',variables]].forEach(([id,valor])=>{const caja=document.getElementById(id);if(caja)caja.textContent=fmtNoCents(valor);});
   const anterior=Periodo.mesAnterior(mes);
   const antes=Periodo.gastoHastaDia(anterior, Number(hoy().slice(8,10)));
-  if(!(antes>0)){ el.textContent='Fijos '+fmtNoCents(fijos)+' · variables '+fmtNoCents(variables); el.className='inicio-media-contexto'; return; }
+  if(!(antes>0)){ el.textContent='Fijos '+fmtNoCents(fijos)+' · variables '+fmtNoCents(variables); el.className='inicio-media-contexto inicio-sin-comparacion'; return; }
   const diferencia=fijos+variables-antes;
   const nombre=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][Number(anterior.slice(5,7))-1];
   el.textContent=Math.abs(diferencia)<1 ? 'Igual que a esta fecha en '+nombre : fmtNoCents(Math.abs(diferencia))+(diferencia<0?' menos':' más')+' que a esta fecha en '+nombre;
@@ -178,7 +179,7 @@ export function _refreshNucleo(){
   renderCuentasInicio();
   document.getElementById('s-prest').textContent=fmtNoCents(prest);
   document.getElementById('s-cdt').textContent=fmtNoCents(cdts);
-  const _cdtTile=document.getElementById('s-cdt-tile');if(_cdtTile)_cdtTile.style.display=cuentasAhorro({soloActivas:true}).length?'':'none';
+  const _cdtTile=document.getElementById('s-cdt-tile');if(_cdtTile)_cdtTile.style.display=(S.cajitas||[]).some(c=>(c.cdts||[]).length)?'':'none';
   document.getElementById('s-gtotal').textContent=fmtNoCents(gastoFijoTotal+gastoVariableMes);
   renderGastoComparado(mes,gastoFijoTotal,gastoVariableMes);
   // Mismos tres números en el resumen de la pantalla Gastos (solo se ve en PC, css/pc.css).

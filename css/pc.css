@@ -20,9 +20,13 @@
   .app > .header{grid-column:2;grid-row:1;padding-left:22px;padding-right:22px;}
   .app > .scroll-area{grid-column:2;grid-row:2;padding:16px 22px 24px;}
   /* Buscador como el prototipo: el botón de la cabecera se ve como un campo («Buscar movimientos, personas, cuentas» y el atajo Ctrl K). */
-  #btn-buscar-global{width:325px;height:36px;padding:0 12px;justify-content:flex-start;gap:8px;font-size:12px;}
+  .header #btn-buscar-global{width:360px;height:40px;padding:0 14px;justify-content:flex-start;gap:10px;border-radius:14px;color:var(--text2);font:400 13px 'DM Sans',sans-serif;}
+  #btn-buscar-global svg{width:15px;height:15px;flex-shrink:0;}
   #btn-buscar-global .buscar-texto{display:inline;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   #btn-buscar-global .buscar-atajo{display:inline;margin-left:auto;font:400 10px 'DM Mono',monospace;border:1px solid var(--border2);border-radius:6px;padding:1px 6px;color:var(--text2);}
+  .header #btn-toggle-saldos{width:40px;height:40px;}
+  .header .btn-add{border-radius:50%;box-shadow:none;}
+  .header .btn-cabecera-volver{display:none;} /* en PC no hay «volver»: se usa el menú */
   .app > footer{display:none;} /* la barra inferior y su menú «Más» se reemplazan por el menú lateral */
 
   /* Las pantallas que todavía no tienen su distribución de PC conservan su columna de celular, centrada. */
@@ -30,20 +34,20 @@
   .scroll-area > .screen.en-columnas{max-width:none;margin-left:0;margin-right:0;}
 
   /* ── Menú lateral ────────────────────────────────────────────────────────────────────────────────── */
-  .menu-lateral{grid-column:1;grid-row:1 / span 2;display:flex;flex-direction:column;min-height:0;background:var(--bg2);border-right:1px solid var(--border);padding:14px 10px 10px;}
+  .menu-lateral{grid-column:1;grid-row:1 / span 2;display:flex;flex-direction:column;min-height:0;background:var(--barra);border-right:1px solid var(--border);padding:12px 10px 8px;}
   .menu-lateral-nav{flex:1;min-height:0;overflow:visible;display:flex;flex-direction:column;gap:0;} /* sin scroll: cabe en 768 px de alto (ver el ajuste de pantallas bajas al final) */
   .menu-lateral-marca{display:flex;align-items:center;gap:10px;padding:2px 8px 12px;font-size:15px;font-weight:700;letter-spacing:-.3px;flex-shrink:0;}
   .menu-lateral-logo{width:30px;height:30px;display:block;flex-shrink:0;}
   .btn-cabecera-mas{display:none;} /* en PC todo está en el menú lateral */
   .header h1{font-size:22px;}
-  .menu-lateral-grupo{font-family:'DM Mono',monospace;font-size:9.5px;font-weight:500;letter-spacing:1.1px;text-transform:uppercase;color:var(--text3);padding:9px 10px 3px;}
+  .menu-lateral-grupo{font-size:11px;font-weight:600;color:var(--text3);padding:8px 10px 3px;}
   .menu-lateral-grupo:first-child{padding-top:2px;}
-  .menu-lateral-item{display:flex;align-items:center;gap:10px;width:100%;padding:6px 10px;border:0;border-radius:10px;background:none;color:var(--text2);font:500 12.5px 'DM Sans',sans-serif;text-align:left;cursor:pointer;}
+  .menu-lateral-item{display:flex;align-items:center;gap:11px;width:100%;height:32px;flex-shrink:1;min-height:0;padding:0 10px;border:0;border-radius:11px;background:none;color:var(--text2);font:500 13px 'DM Sans',sans-serif;text-align:left;cursor:pointer;}
   .menu-lateral-item[hidden]{display:none;}
   .menu-lateral-item:hover{background:var(--bg3);color:var(--text);}
   .menu-lateral-item:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
-  .menu-lateral-item.active{background:color-mix(in srgb,var(--accent) 9%,transparent);color:var(--accent);}
-  .menu-lateral-icono{width:17px;height:17px;flex-shrink:0;}
+  .menu-lateral-item.active{background:var(--accent);color:var(--on-accent);font-weight:700;}
+  .menu-lateral-icono{width:18px;height:18px;flex-shrink:0;}
   .menu-lateral-texto{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .menu-lateral-pie{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--border);padding-top:8px;margin-top:8px;}
   .menu-lateral-sync{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:10px;background:var(--bg3);color:var(--text2);font-size:11.5px;}
@@ -87,17 +91,6 @@
   .cuenta-card-ord .cuenta-card-saldo{font-size:13px;}
   .cuenta-ord-grip{position:static;grid-area:flecha;}
   .cuentas-selector-ordenando .cuenta-card-head{padding-right:0;}
-
-  /* ── Inicio (columnas armadas por js/core/disposicion-pc.js) ─────────────────────────────────────── */
-  #screen-inicio.en-columnas.active{display:flex;align-items:flex-start;gap:14px;}
-  .columna-principal{flex:1;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;row-gap:10px;align-content:start;}
-  .columna-principal > #inicio-patrimonio,
-  .columna-principal > #inicio-cuentas-tarjeta,
-  .columna-riel{width:var(--riel-ancho);flex-shrink:0;display:flex;flex-direction:column;gap:6px;}
-  /* El primer título de cada bloque ya no necesita el aire de arriba que tiene al ir apilado en celular. */
-  .columna-principal #inicio-medias > .sec-title:first-child,
-  .columna-principal #inicio-proyeccion > .sec-title:first-child,
-  .columna-riel .sec-title{margin-top:0;}
 
   /* ── Gastos: variables a la izquierda y fijos mensuales en el riel derecho, los dos a la vez (sin pestañas) ───────────────────── */
   .scroll-area > #screen-gastos{max-width:none;margin-left:0;margin-right:0;}
@@ -352,4 +345,60 @@
 @media (min-width:900px) and (prefers-reduced-motion:no-preference){
   .overlay.open .sheet{animation:hoja-modal-in var(--sheet-in-ms) cubic-bezier(.22,1,.36,1);}
 }
+}
+
+/* Lo del rediseño va fuera de la capa «legado» (guía §14): así gana a los estilos nuevos de css/styles.css sin subir especificidad. */
+@media (min-width:900px){
+  /* «Registrar»: panel pequeño bajo el botón «+», no una hoja centrada. Se cierra tocando fuera o con Escape. */
+  #sheet-menu{align-items:flex-start;justify-content:flex-end;padding:60px 22px 0 0;}
+  #sheet-menu .sheet{width:340px;border-radius:24px;padding:14px;}
+  #sheet-menu .sheet-x.sheet-x-siempre{display:none;}
+  #sheet-menu .sheet-title{font-size:16px;min-height:0;margin:2px 4px 10px;padding:0;}
+  #sheet-menu .action-grid{grid-template-columns:1fr;gap:4px;}
+  #sheet-menu .action-card{flex-direction:row;align-items:center;gap:12px;min-height:58px;padding:9px 10px;border-radius:16px;background:none;}
+  #sheet-menu .action-card:hover,#sheet-menu .action-card:focus-visible{background:var(--tarjeta-alta);}
+  #sheet-menu .action-card>svg{margin:0;}
+  /* ── Salud (guía §12, «Detalle en PC»): panel derecho sobre Inicio oscurecido ──────────────────────── */
+  body[data-pantalla="salud"] #screen-inicio.en-columnas{display:grid;grid-template-columns:minmax(0,380fr) minmax(0,357fr) minmax(0,330fr);column-gap:12px;align-items:stretch;}
+  body[data-pantalla="salud"] .header #btn-buscar-global{display:flex;}
+  body[data-pantalla="salud"] .header .btn-cabecera-volver{display:none;}
+  #screen-salud.active{display:block;position:fixed;inset:0;z-index:150;max-width:none;margin:0;animation:none;}
+  .salud-fondo{display:block;position:absolute;inset:0;width:100%;border:0;padding:0;background:rgba(0,0,0,.62);cursor:default;}
+  .salud-panel{position:absolute;top:0;right:0;bottom:0;width:min(760px,100%);overflow-y:auto;padding:16px 18px 20px;border-radius:28px 0 0 28px;background:var(--barra);}
+  .salud-panel-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px;}
+  .salud-panel-cab h2{margin:0;font-size:20px;}
+  .salud-panel-cab p{margin:2px 0 0;font-size:12px;color:var(--text2);}
+  .salud-cerrar{display:grid;place-items:center;width:40px;height:40px;flex-shrink:0;border:0;border-radius:50%;background:var(--tarjeta-alta);color:var(--text);cursor:pointer;}
+  .salud-panel .salud-detalle{display:grid;grid-template-columns:minmax(0,352fr) minmax(0,362fr);grid-auto-rows:min-content;column-gap:10px;align-items:start;}
+  .salud-panel .salud-detalle > *{grid-column:1;}
+  .salud-panel .salud-detalle > :is(.inicio-puntaje,.inicio-salud-tips){grid-column:2;grid-row:1 / span 3;}
+  .salud-panel .salud-detalle > .inicio-inicial ~ .inicio-pilares{grid-column:1;}
+  .salud-panel .salud-detalle .inicio-pilares{gap:10px;padding:0;background:none;}
+  .salud-panel .salud-detalle .inicio-pilar{padding:10px 14px;border-radius:14px;background:var(--tarjeta);}
+  .salud-panel .salud-detalle .inicio-pilar+.inicio-pilar{border-top:0;}
+  .salud-panel .salud-detalle .inicio-pilar{position:relative;padding-right:32px;}
+  .salud-panel .salud-detalle .inicio-pilar::after{content:'›';position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:18px;color:var(--text3);}
+  .salud-panel .salud-detalle .inicio-puntaje{margin:0;padding:14px;border-radius:20px;background:var(--tarjeta);}
+  body[data-pantalla="salud"] #lateral-inicio{background:var(--accent);color:var(--on-accent);}
+
+  /* ── Proyección en Análisis (guía §12): balance y cómo se calcula · proyección · próximos 30 días ── */
+  #analisis-resumen{display:grid;grid-template-columns:minmax(0,380fr) minmax(0,357fr) minmax(0,330fr);grid-auto-flow:row;column-gap:12px;row-gap:10px;align-items:start;margin-bottom:12px;}
+  #analisis-resumen > *{grid-column:1 / -1;margin:0;}
+  #analisis-resumen > .sec-title{display:none;}
+  #analisis-resumen > #proyeccion-card{display:contents;}
+  #analisis-resumen > #analisis-balance-hero{grid-column:1;grid-row:1;}
+  #proyeccion-card :is(.proy-principal,.proy-calculo,.inicio-proy-caja){margin:0;padding:14px;border:0;border-radius:20px;background:var(--tarjeta);}
+  #proyeccion-card .proy-principal{grid-column:2;grid-row:1 / span 2;}
+  #proyeccion-card .inicio-proy-caja{grid-column:3;grid-row:1 / span 2;}
+  #proyeccion-card .proy-calculo{grid-column:1;grid-row:2;}
+  #proyeccion-card .proy-calculo :is(.inicio-proy-deuda,.inicio-proy-extra,.inicio-proy-runway,.inicio-proy-irregular,.inicio-proy-base){font-family:'DM Sans',sans-serif;font-size:12px;line-height:1.45;text-align:left;}
+  #proyeccion-card > .empty-state{grid-column:2 / 4;grid-row:1 / span 2;}
+  #proyeccion-card .inicio-proy-seccion{font:600 15px 'DM Sans',sans-serif;color:var(--text);text-transform:none;letter-spacing:0;margin:0 0 10px;}
+}
+
+/* PC angosto: los pilares en una sola columna y las cifras más pequeñas, para que no se corten. */
+@media (min-width:900px) and (max-width:1150px){
+  .inicio-pc-pilares{grid-template-columns:minmax(0,1fr);}
+  .inicio-pc-cifra{padding:7px 6px;}
+  .inicio-pc-cifra b{font-size:11px;letter-spacing:-.2px;white-space:nowrap;}
 }

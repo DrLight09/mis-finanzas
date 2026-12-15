@@ -323,7 +323,7 @@ const esperar = ms => new Promise(r => setTimeout(r, ms));
     const inicioCelular = hijos('screen-inicio'), cuentasCelular = hijos('screen-cuentas');
     const panel = () => ev(`document.getElementById('screen-cuentas').dataset.panelActivo`);
     cambiarModo(true);
-    c5(hijos('screen-inicio').replace('inicio-esqueleto,', '') === 'columna-principal,columna-riel', 'PC: Inicio no quedó en columna principal + riel: ' + hijos('screen-inicio'));
+    c5(hijos('screen-inicio').replace('inicio-esqueleto,', '') === 'columna-principal,columna-media,columna-riel', 'PC: Inicio no quedó en sus tres columnas: ' + hijos('screen-inicio'));
     c5(hijos('screen-cuentas') === 'columna-lista,columna-centro,columna-movimientos', 'PC: Cuentas no quedó en lista | centro | movimientos: ' + hijos('screen-cuentas'));
     c5(panel() === 'cuentas-detalle-simple' && ev('cuentaActual') === 'cuenta:nequi', 'PC: al estar en Cuentas debe abrirse la primera cuenta (' + panel() + ', ' + ev('cuentaActual') + ')');
     c5(ev(`document.querySelector('#selector-cuentas-lista .cuenta-card-activa')?.dataset.fuente`) === 'cuenta:nequi', 'PC: la cuenta abierta no está resaltada en la lista');

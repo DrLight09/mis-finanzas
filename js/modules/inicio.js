@@ -408,7 +408,7 @@ export function renderHealthScore(){
   el.style.minHeight = '';
   if(!res || res.sinDatos){
     el.innerHTML = emptyInline('Registra más datos para calcular tu salud financiera.');
-    _pintarSaludResumen({ estado: 'Sin datos', linea: 'Registra más datos para calcular tu salud financiera.' });
+    _pintarSaludResumen({ estado: 'Sin datos', linea: 'Registra más datos para calcular tu salud financiera.', vacio: true });
     return;
   }
   const { score, consejos } = res;
@@ -448,7 +448,16 @@ export function renderHealthScore(){
   const pilaresHtml = !pilares.length ? '' : `<div class="inicio-pilares">${pilares.map(p =>
     irBtn(p.ir, `<span class="inicio-pilar-punto inicio-pilar-${p.nivel}" aria-hidden="true"></span><span class="inicio-pilar-tit">${escHtml(p.titulo)}</span>${dichos.has(p.id) && p.nivel !== 'verde' ? '' : `<span class="inicio-pilar-txt">${escHtml(p.texto)}</span>`}`, 'inicio-pilar')
   ).join('')}</div>`;
+  // PC (guía §12): la tarjeta muestra los cuatro pilares con una palabra; la explicación queda en el detalle.
+  const PALABRA = { verde:'Bien', ambar:'Revisar', rojo:'Urgente' };
+  const CLASE = { verde:'inicio-pc-verde', ambar:'inicio-pc-ambar', rojo:'inicio-pc-rojo' };
+  const pilaresPc = Salud.pilares(sit).map(p => {
+    const nivel = p.id === 'deuda' && !(sit.deudaPropia > 0) ? 'verde' : p.nivel;
+    return { titulo: p.titulo, nivel, palabra: PALABRA[nivel] || 'Sin datos', clase: CLASE[nivel] || '' };
+  });
   _pintarSaludResumen({
+    pilares: inicial || sinBase ? [] : pilaresPc,
+    vacio: inicial,
     estado: est ? est.etiqueta : 'Salud',
     tono: est ? est.tono : '',
     puntaje: sinBase ? null : score,
@@ -495,12 +504,21 @@ function _anilloSalud(puntaje, tono, lado){
   </span>`;
 }
 
+const _ICONO_PULSO = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>';
 const _ICONO_SIGUE = '<svg aria-hidden="true" class="inicio-resumen-sigue" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 
-function _pintarSaludResumen({ estado, tono = '', puntaje = null, linea = '', urgente = '' }){
+function _pintarSaludResumen({ estado, tono = '', puntaje = null, linea = '', urgente = '', pilares = [], vacio = false }){
   const el = document.getElementById('salud-resumen');
   if(!el) return;
-  el.innerHTML = html`<button type="button" class="inicio-resumen-btn" ${raw(Events.attr('inicio:verSalud'))}>
+  el.classList.toggle('inicio-pc-vacio', vacio);
+  const pc = vacio
+    ? html`<div class="inicio-pc inicio-pc-cab"><h2 class="inicio-pc-titulo">Salud financiera</h2></div>
+      <div class="inicio-pc inicio-pc-nada"><span class="inicio-resumen-caja">${raw(_ICONO_PULSO)}</span><p>Registra más datos para calcular tu salud financiera.</p></div>`
+    : html`<div class="inicio-pc inicio-pc-cab"><h2 class="inicio-pc-titulo">Salud financiera</h2><button type="button" class="inicio-pc-enlace" ${raw(Events.attr('inicio:verSalud'))}>Ver detalle ${raw(_ICONO_SIGUE)}</button></div>
+      <div class="inicio-pc inicio-pc-fila">${raw(_anilloSalud(puntaje, tono, 56))}<span class="inicio-resumen-txt"><span class="inicio-pc-estado">${estado}</span>${linea ? html`<span class="inicio-resumen-linea">${linea}</span>` : ''}</span></div>
+      ${urgente ? html`<button type="button" class="inicio-pc inicio-pc-urgente" ${raw(Events.attr('inicio:verSalud'))}><span>${urgente}</span>${raw(_ICONO_SIGUE)}</button>` : ''}
+      ${pilares.length ? html`<div class="inicio-pc inicio-pc-pilares">${pilares.map(x => html`<span class="inicio-pc-pilar"><span class="inicio-pilar-punto inicio-pilar-${x.nivel}" aria-hidden="true"></span><span class="inicio-pc-pilar-tit">${x.titulo}</span><span class="inicio-pc-palabra ${x.clase}">${x.palabra}</span></span>`)}</div>` : ''}`;
+  el.innerHTML = html`<button type="button" class="inicio-resumen-btn inicio-movil" ${raw(Events.attr('inicio:verSalud'))}>
     ${raw(_anilloSalud(puntaje, tono, 46))}
     <span class="inicio-resumen-txt">
       <span class="inicio-resumen-rotulo">Salud financiera</span>
@@ -509,7 +527,7 @@ function _pintarSaludResumen({ estado, tono = '', puntaje = null, linea = '', ur
       ${urgente ? html`<span class="inicio-resumen-linea inicio-resumen-urgente">${urgente}</span>` : ''}
     </span>
     ${raw(_ICONO_SIGUE)}
-  </button>`.toString();
+  </button>${pc}`.toString();
 }
 
 /* ====================================================
@@ -550,13 +568,15 @@ export function calcEstadoHero(d, liquidez){
 export function renderHeroEstado(d){
   const hero = document.getElementById('heroTotal');
   if(!hero) return;
+  d = d || calcPatrimonioDesglose();
   const e = calcEstadoHero(d);
   ['c-green','c-red','c-amber','c-text2'].forEach(c => hero.classList.remove(c));
   hero.classList.add(e.clase);
   const tarjeta = document.getElementById('inicio-hero'); // el tono va en la tarjeta entera
   if(tarjeta){
     ['inicio-hero-rojo','inicio-hero-ambar','inicio-hero-vacio'].forEach(c => tarjeta.classList.remove(c));
-    const tono = e.clase === 'c-red' ? 'inicio-hero-rojo' : e.clase === 'c-amber' ? 'inicio-hero-ambar' : e.clase === 'c-text2' ? 'inicio-hero-vacio' : '';
+    const sinDatos = e.estado === 'sano' && d.visible === 0 && d.activos === 0 && d.pasivos === 0; // recién creado: gris, no verde
+    const tono = e.clase === 'c-red' ? 'inicio-hero-rojo' : e.clase === 'c-amber' ? 'inicio-hero-ambar' : (e.clase === 'c-text2' || sinDatos) ? 'inicio-hero-vacio' : '';
     if(tono) tarjeta.classList.add(tono);
   }
   const el = document.getElementById('hero-estado');
@@ -619,7 +639,7 @@ export function renderProyeccion(){
       'Sin datos suficientes',
       'Registra movimientos para ver tu proyección a 3, 6 y 12 meses.',
       null, null, { compacto: true });
-    _pintarProyeccionResumen({ mensaje: 'Sin datos suficientes', apoyo: 'Registra movimientos para ver tu proyección.' });
+    _pintarProyeccionResumen({ mensaje: 'Sin datos suficientes', apoyo: 'Registra movimientos para ver tu proyección.', vacio: true });
     return;
   }
 
@@ -769,10 +789,14 @@ export function renderProyeccion(){
     const mensaje = (mesesRunway && !yaDicho) ? `Tu plata duraría unos ${mesesRunway} ${mesesRunway === 1 ? 'mes' : 'meses'}`
       : (p6 < 0 && patrimonio >= 0) ? 'En 6 meses pasarías a números rojos'
       : `En 6 meses tendrías ${fmt(p6)}`;
-    _pintarProyeccionResumen({ mensaje, apoyo: `${conSigno(tendenciaMensual)} al mes${bajo30}`, chip: nivelConfianza === 'estable' ? 'estable' : 'est', baja: tendenciaMensual < 0 });
+    _pintarProyeccionResumen({ mensaje, apoyo: `${conSigno(tendenciaMensual)} al mes${bajo30}`, chip: nivelConfianza === 'estable' ? 'estable' : 'est', baja: tendenciaMensual < 0,
+      cifras: [['3 meses', p3], ['6 meses', p6], ['1 año', p12]].map(([rotulo, v]) => ({ rotulo, valor: fmt(v), sube: v >= patrimonio })) });
   }
 
+  // En PC (guía §12) las tres partes van en columnas: proyección · próximos 30 días · cómo se calcula.
   el.innerHTML = historialInsuficiente ? `
+    <div class="proy-principal">
+    <div class="inicio-pc inicio-pc-cab"><h2 class="inicio-pc-titulo">Proyección</h2></div>
     <div class="inicio-proy-fila">
       <span class="inicio-proy-etiqueta">Tendencia mensual<span class="inicio-proy-info"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="8"/><line x1="12" y1="12" x2="12" y2="16"/></svg></span></span>
       <span class="inicio-proy-valor inicio-proy-valor-nulo">${SIN_DATO}</span>
@@ -780,9 +804,12 @@ export function renderProyeccion(){
     <div class="inicio-proy-aviso">
       <div class="inicio-proy-aviso-txt">Tendencia en construcción: llevas ${Math.min(diasReales, MIN_DIAS_PARA_TENDENCIA)} de ${MIN_DIAS_PARA_TENDENCIA} días de historial.<br>Estará lista en ${Math.max(1, MIN_DIAS_PARA_TENDENCIA - diasReales)} día${MIN_DIAS_PARA_TENDENCIA - diasReales > 1 ? 's' : ''}: vuelve entonces para ver tendencias y proyecciones.</div>
     </div>
-    ${deudaInfo}
+    </div>
     ${cajaInfo}
+    ${deudaInfo ? `<div class="proy-calculo"><div class="inicio-pc inicio-pc-cab"><h2 class="inicio-pc-titulo">Cómo se calcula</h2></div>${deudaInfo}</div>` : ''}
   ` : `
+    <div class="proy-principal">
+    <div class="inicio-pc inicio-pc-cab"><h2 class="inicio-pc-titulo">Proyección</h2></div>
     <div id="_proy-header" class="inicio-proy-fila inicio-proy-fila-click" data-tendencia="${tendenciaMensual}">
       <span class="inicio-proy-etiqueta">Tendencia mensual<span class="inicio-proy-info"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="8"/><line x1="12" y1="12" x2="12" y2="16"/></svg></span></span>
       <span class="inicio-proy-valor ${tendenciaMensual>=0?'inicio-proy-pos':'inicio-proy-neg'}">${tendenciaMensual>=0?'+':''}${fmt(tendenciaMensual)}</span>
@@ -807,8 +834,11 @@ export function renderProyeccion(){
       }).join('')}
       <div id="_proy-tt" class="inicio-proy-tt" style="display:none;"></div>
     </div>
-    ${deudaInfo}
+    </div>
     ${cajaInfo}
+    <div class="proy-calculo">
+    <div class="inicio-pc inicio-pc-cab"><h2 class="inicio-pc-titulo">Cómo se calcula</h2></div>
+    ${deudaInfo}
     ${extraInfo}
     ${runwayInfo}
     ${irregularInfo}
@@ -818,6 +848,7 @@ export function renderProyeccion(){
         ? `<span class="inicio-proy-chip inicio-proy-chip-estable">ESTABLE</span>`
         : `<span class="inicio-proy-chip inicio-proy-chip-est">estimación</span>`
       }
+    </div>
     </div>`;
 
   // Bind listeners DESPUÉS de setear innerHTML
@@ -847,12 +878,20 @@ export function renderProyeccion(){
   })();
 }
 
-function _pintarProyeccionResumen({ mensaje, apoyo, chip = '', baja = false }){
+function _pintarProyeccionResumen({ mensaje, apoyo, chip = '', baja = false, cifras = null, vacio = false }){
   const el = document.getElementById('proy-resumen');
   if(!el) return;
   const trazo = baja ? '<polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/>' : '<polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>';
   const etiqueta = chip === 'estable' ? '<span class="inicio-proy-chip inicio-proy-chip-estable">ESTABLE</span>' : chip === 'est' ? '<span class="inicio-proy-chip inicio-proy-chip-est">estimación</span>' : '';
-  el.innerHTML = html`<button type="button" class="inicio-resumen-btn" ${raw(Events.attr('inicio:verProyeccion'))}>
+  el.classList.toggle('inicio-pc-vacio', vacio);
+  const caja = html`<span class="inicio-resumen-caja ${baja ? 'inicio-resumen-caja-baja' : ''}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${raw(trazo)}</svg></span>`;
+  const pc = vacio
+    ? html`<div class="inicio-pc inicio-pc-cab"><h2 class="inicio-pc-titulo">Proyección</h2></div>
+      <div class="inicio-pc inicio-pc-nada">${caja}<b>${mensaje}</b><p>${apoyo}</p></div>`
+    : html`<div class="inicio-pc inicio-pc-cab"><h2 class="inicio-pc-titulo">Proyección ${raw(etiqueta)}</h2><button type="button" class="inicio-pc-enlace" ${raw(Events.attr('inicio:verProyeccion'))}>Ver en Análisis ${raw(_ICONO_SIGUE)}</button></div>
+      <div class="inicio-pc inicio-pc-fila">${caja}<span class="inicio-resumen-txt"><span class="inicio-resumen-titulo">${mensaje}</span><span class="inicio-resumen-linea">${apoyo}</span></span></div>
+      ${cifras ? html`<div class="inicio-pc inicio-pc-cifras">${cifras.map(c => html`<span class="inicio-pc-cifra"><span>${c.rotulo}</span><b class="${c.sube ? 'inicio-proy-pos' : 'inicio-proy-neg'}">${c.valor}</b></span>`)}</div>` : ''}`;
+  el.innerHTML = html`<button type="button" class="inicio-resumen-btn inicio-movil" ${raw(Events.attr('inicio:verProyeccion'))}>
     <span class="inicio-resumen-caja ${baja ? 'inicio-resumen-caja-baja' : ''}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${raw(trazo)}</svg></span>
     <span class="inicio-resumen-txt">
       <span class="inicio-resumen-rotulo">Proyección ${raw(etiqueta)}</span>
@@ -860,7 +899,7 @@ function _pintarProyeccionResumen({ mensaje, apoyo, chip = '', baja = false }){
       <span class="inicio-resumen-linea">${apoyo}</span>
     </span>
     ${raw(_ICONO_SIGUE)}
-  </button>`.toString();
+  </button>${pc}`.toString();
 }
 
 // Cierra el tooltip de Proyección al tocar fuera de la tarjeta. Se registra UNA vez al cargar el

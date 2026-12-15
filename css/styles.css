@@ -706,6 +706,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 .ms-preview-amber{color:var(--amber);}
 /* Sin texto no ocupa lugar: el JS lo deja vacío con textContent = '' (mesadaPagoPreview y mesadaPagoPendientePreview) */
 .ms-preview:empty{display:none;}
+.salud-fondo,.salud-panel-cab{display:none;} /* el panel de Salud es de PC (css/pc.css) */
+.inicio-pc,.inicio-pc-nota{display:none;} /* bloques propios de PC (css/pc.css) */
 .sheet-x{display:none;} /* botón X de la hoja: solo PC (css/pc.css); en celular se cierra con el gesto, el asa o el botón de abajo */
 .sheet-par{display:contents;} /* envoltorio de dos campos que en PC van lado a lado (css/pc.css); en celular no cambia nada */
 .sheet-acciones{display:contents;} /* envoltorio de «Guardar» + «Cancelar»: en celular no cambia nada, en PC se ponen en fila (css/pc.css) */
@@ -2744,3 +2746,69 @@ body:not([data-pantalla="inicio"]) .header h1{font-size:clamp(17px,5.4vw,21px);l
   .bv-atras-pc{display:block;margin-right:auto;}
 }
 @media (prefers-reduced-motion:reduce){.bv-palanca::after{transition:none;}}
+
+/* Inicio en PC (guía §12): los bloques propios de la pantalla ancha. Las columnas las arma js/core/disposicion-pc.js. */
+@media (min-width:900px){
+  /* ── Inicio (guía §12; columnas armadas por js/core/disposicion-pc.js) ────────────────────────────── */
+  .inicio-movil,.inicio-media .inicio-media-contexto.inicio-sin-comparacion{display:none;}
+  .inicio-pc{display:flex;}
+  .scroll-area > #screen-inicio{min-height:100%;}
+  #screen-inicio.en-columnas.active{display:grid;grid-template-columns:minmax(0,380fr) minmax(0,357fr) minmax(0,330fr);column-gap:12px;align-items:stretch;}
+  .columna-principal,.columna-media,.columna-riel{min-width:0;display:flex;flex-direction:column;gap:10px;}
+  #screen-inicio :is(.sec-title,.inicio-tarjeta,.hero,.inicio-medias,#inicio-proyeccion,#inicio-salud){margin:0;}
+  .inicio-medias{flex-direction:column;align-items:stretch;gap:10px;}
+  .inicio-medias > *{width:100%;}
+  #inicio-gastos .inicio-media-nota{font-size:11.5px;line-height:1.3;color:var(--text2);}
+  .inicio-medias #tc-deuda-card{width:100%;}
+  /* Sin datos, la última tarjeta de la columna llega hasta abajo. */
+  :is(#inicio-proyeccion,#inicio-salud):has(> .inicio-pc-vacio){flex:1;display:flex;flex-direction:column;}
+  .inicio-resumen.inicio-pc-vacio{flex:1;display:flex;flex-direction:column;}
+  .inicio-resumen{padding:12px 14px;display:flex;flex-direction:column;gap:8px;}
+  .inicio-resumen:empty{display:none;}
+  .inicio-pc-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px;}
+  .inicio-pc-titulo{display:flex;align-items:center;gap:8px;margin:0;font-size:15px;font-weight:600;}
+  .inicio-pc-enlace{display:inline-flex;align-items:center;gap:2px;border:0;background:none;padding:4px 0;color:var(--accent);font:600 12px 'DM Sans',sans-serif;cursor:pointer;}
+  .inicio-pc-enlace .inicio-resumen-sigue{width:13px;height:13px;color:inherit;}
+  .inicio-pc-fila{align-items:center;gap:12px;}
+  .inicio-pc-estado{font-size:17px;font-weight:700;}
+  .inicio-pc-nada{flex:1;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;text-align:center;color:var(--text2);font-size:12.5px;line-height:1.45;}
+  .inicio-pc-nada b{color:var(--text);font-size:14px;}
+  .inicio-pc-nada p{margin:0;max-width:260px;}
+  .inicio-pc-urgente{align-items:center;justify-content:space-between;gap:8px;min-height:36px;padding:7px 12px;border:0;border-radius:12px;background:rgba(var(--red-rgb),.14);color:var(--red);font:600 12px 'DM Sans',sans-serif;text-align:left;cursor:pointer;}
+  .inicio-pc-urgente .inicio-resumen-sigue{color:inherit;}
+  .inicio-pc-pilares{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+  .inicio-pc-pilar{display:flex;align-items:center;gap:8px;min-height:32px;padding:0 10px;border-radius:11px;background:var(--bg3);font-size:12px;}
+  .inicio-pc-pilar-tit{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}
+  .inicio-pc-palabra{font-size:11.5px;color:var(--text3);}
+  .inicio-pc-verde{color:var(--accent);}
+  .inicio-pc-ambar{color:var(--amber);}
+  .inicio-pc-rojo{color:var(--red);}
+  .inicio-pc-cifras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+  .inicio-pc-cifra{display:flex;flex-direction:column;gap:2px;padding:7px 9px;border-radius:12px;background:var(--bg3);font-size:11px;color:var(--text2);}
+  .inicio-pc-cifra b{font-size:13.5px;overflow-wrap:anywhere;}
+  /* Gastos del mes: cifra grande, comparación y fijos / variables. */
+  #inicio-gastos .inicio-media{width:100%;padding:12px 14px;}
+  #inicio-gastos .inicio-media-titulo,#tc-deuda-card .inicio-pc-titulo{font-size:15px;}
+  #inicio-gastos .inicio-media-cifra{font-size:26px;}
+  .inicio-gasto-cajas{width:100%;gap:8px;margin-top:5px;}
+  .inicio-gasto-caja{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:6px 10px;border-radius:12px;background:var(--bg3);}
+  .inicio-gasto-rotulo{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2);}
+  .inicio-gasto-punto{width:7px;height:7px;border-radius:50%;background:var(--blue);}
+  .inicio-gasto-punto-var{background:var(--purple);}
+  .inicio-gasto-caja b{font-size:14px;overflow-wrap:anywhere;}
+  /* Tarjetas de crédito */
+  .inicio-pc-tarjetas{width:100%;flex-direction:column;gap:8px;padding:12px 14px;border-radius:20px;background:var(--tarjeta);}
+  .inicio-pc-card{display:flex;flex-direction:column;gap:2px;font-size:12.5px;}
+  .inicio-pc-card-linea{display:flex;align-items:baseline;justify-content:space-between;gap:8px;}
+  .inicio-pc-card-der{justify-content:flex-end;}
+  .inicio-pc-card-monto{font-size:13.5px;}
+  .inicio-pc-card-libre,.inicio-pc-mas{font-size:11px;color:var(--text2);}
+  .inicio-pc-mas{text-align:center;}
+  .inicio-pc-cajita{display:flex;flex-direction:column;gap:3px;padding:8px 11px;border-radius:12px;background:rgba(var(--amber-rgb),.12);font-size:11.5px;}
+  .inicio-pc-cubre{font-size:11.5px;color:var(--text2);}
+  /* Medidas compactas de patrimonio, cuentas y avisos. */
+  #screen-inicio .inicio-tarjeta{padding:12px 14px;}
+  #screen-inicio .inicio-cuenta{min-height:46px;}
+  #screen-inicio .inicio-cuenta > :first-child{width:34px;height:34px;}
+  #s-attn-list > *{min-height:36px;font-size:12.5px;}
+}

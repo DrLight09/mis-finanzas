@@ -29,7 +29,9 @@ Actualizado: 2026-12-13. Prototipo: https://claude.ai/artifact/LE1xwhs6ccEYVyTCB
 ### Avance (2026-12-14)
 - Hecho en celular: cabecera, barra, patrimonio, avisos, cuentas, gastos, tarjetas, salud (resumen y detalle), hojas «Registrar» y «Más», proyección (resumen en Inicio y detalle en Análisis) y esqueleto.
 - Bienvenida hecha en celular y PC (8 pasos, con «Déjalo listo»), más Apariencia e interruptores de secciones en Configuración.
-- Falta: rediseño de Configuración, PC (menú agrupado, columnas y paneles), dibujar en el prototipo la barra de sincronización y el modo sin conexión, y la revisión final del prototipo.
+- Hecho en PC (2026-12-15): Inicio según guía §12 (menú agrupado, tres columnas, tarjetas propias, panel de Salud, «Registrar» en la esquina, proyección en Análisis).
+- Pendiente de Inicio: revisión de Sebas en PC y celular. «Wrapped» del menú del prototipo no se agregó (es de temporada) y los iconos del menú difieren.
+- Falta: rediseño de Configuración, dibujar en el prototipo la barra de sincronización y el modo sin conexión, y la revisión final del prototipo.
 
 - Pendiente: unificar los iconos de la app y del prototipo (unos de cada uno). Por ahora solo cambió el de Efectivo.
 

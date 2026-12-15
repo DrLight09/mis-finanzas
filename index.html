@@ -643,11 +643,11 @@
           </button>
           <button type="button" class="menu-lateral-item" id="lateral-analisis" data-screen="analisis" title="Análisis financiero">
             <svg aria-hidden="true" class="menu-lateral-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg>
-            <span class="menu-lateral-texto">Análisis financiero</span>
+            <span class="menu-lateral-texto">Análisis</span>
           </button>
           <button type="button" class="menu-lateral-item" id="lateral-historial" data-screen="historial" title="Actividad reciente">
             <svg aria-hidden="true" class="menu-lateral-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><polyline points="12 7 12 12 15.5 14" /></svg>
-            <span class="menu-lateral-texto">Actividad reciente</span>
+            <span class="menu-lateral-texto">Actividad</span>
           </button>
         </nav>
         <div class="menu-lateral-pie">
@@ -767,7 +767,12 @@
               <button type="button" class="inicio-media" data-action="inicio:verGastos">
                 <span class="inicio-media-titulo">Gastos del mes</span>
                 <span class="inicio-media-cifra" id="s-gtotal">$0</span>
+                <span class="inicio-pc inicio-media-nota">Total gastado este mes</span>
                 <span class="inicio-media-contexto" id="s-gcomp"></span>
+                <span class="inicio-pc inicio-gasto-cajas">
+                  <span class="inicio-gasto-caja"><span class="inicio-gasto-rotulo"><span class="inicio-gasto-punto inicio-gasto-punto-fijo"></span>Fijos</span><b id="s-gfijos">$0</b></span>
+                  <span class="inicio-gasto-caja"><span class="inicio-gasto-rotulo"><span class="inicio-gasto-punto inicio-gasto-punto-var"></span>Variables</span><b id="s-gvar">$0</b></span>
+                </span>
               </button>
             </div>
             <div id="tc-deuda-card" style="display:none;"></div>
@@ -1838,7 +1843,15 @@
         <!-- CONFIGURACIÓN -->
         <!-- ANÁLISIS FINANCIERO -->
         <div class="screen" id="screen-salud">
-          <div id="health-score-card" class="salud-detalle"></div>
+          <!-- En PC la pantalla es un panel sobre Inicio oscurecido (css/pc.css); en celular, la pantalla de siempre. -->
+          <button type="button" class="salud-fondo" data-action="inicio:volver" tabindex="-1" aria-hidden="true"></button>
+          <div class="salud-panel">
+            <div class="salud-panel-cab">
+              <div><h2>Salud financiera</h2><p id="salud-fecha"></p></div>
+              <button type="button" class="salud-cerrar" data-action="inicio:volver" aria-label="Cerrar"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            </div>
+            <div id="health-score-card" class="salud-detalle"></div>
+          </div>
         </div>
 
         <div class="screen" id="screen-analisis">

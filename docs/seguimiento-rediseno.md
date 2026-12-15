@@ -1,14 +1,15 @@
 # Seguimiento del rediseño
 
-Actualizado: 2026-12-13. Prototipo: https://claude.ai/artifact/LE1xwhs6ccEYVyTCBZtGpw
+Actualizado: 2026-12-15. Prototipo: https://claude.ai/artifact/KsCYTPz3NjLd7nwRmKwjfQ
 
 ## Estado de las secciones
 
 | Sección | Estado |
 |---|---|
 | Fase 1 · Arranque | **Finalizada** (probada por Sebas el 2026-12-13) |
-| Inicio | **En curso** (pantalla principal en celular lista; hojas y Bienvenida listas; faltan Configuración y PC) |
-| Cuentas, Gastos, Prestados (en ese orden) | Pendiente |
+| Inicio (celular y PC) y Bienvenida (8 pasos, celular y PC) | **Terminados y entregados** (2026-12-15); falta la revisión de Sebas en un teléfono real |
+| **Cuentas** | **En curso.** Fase 1 hecha (lista, tarjeta principal, movimientos); faltan Nu/cajitas, hojas, ordenar y archivadas. Ver `CONTINUAR-EN-OTRO-CHAT.md` |
+| Gastos, Prestados (en ese orden) | Pendiente |
 | Spotify, Mesada de papás, Análisis, Tarjetas, Encargos, Plata comprometida, Alcancía, Configuración, Personas, Actividad reciente | Pendiente, sin orden fijo |
 
 ## Sesión 1 · Arranque
@@ -35,6 +36,9 @@ Actualizado: 2026-12-13. Prototipo: https://claude.ai/artifact/LE1xwhs6ccEYVyTCB
 
 - Bienvenida ajustada en PC y celular con iconos (2026-12-15). «Iconos de cuentas» ya no es una opción. Falta dibujar en la app el «Así queda» de la barra (lo trae el prototipo).
 - Pendiente: unificar los iconos de la app y del prototipo (unos de cada uno). Por ahora solo cambió el de Efectivo.
+
+- Bienvenida terminada (2026-12-15): Déjalo listo en 2 columnas (tarjetas con cupo y flecha que abre su edición, Mesada en una fila), Cuentas sin estirar tarjetas (cabecera + campos; la tasa comparte fila con el saldo), Seguridad con interruptores (candado, huella, notificaciones) y Todo listo en PC con resumen en 4 tarjetas.
+- Esqueleto de Inicio en PC con las mismas 3 columnas que la pantalla cargada.
 
 ## Decisiones tomadas
 - `CONTINUAR-EN-OTRO-CHAT.md` y `PRUEBAS-AL-FINAL.md` recibidos y leídos.

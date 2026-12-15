@@ -526,7 +526,7 @@ export function _motivoNoArchivar(c){
   if(esCuentaFija(c))return 'Efectivo es una cuenta permanente: no se archiva ni se elimina (sí puedes renombrarla).';
   if(cuentaSePuedeEliminar(c.id))return 'La cuenta "'+c.nombre+'" no tiene movimientos: no hace falta archivarla, puedes eliminarla.';
   const total=esCuentaAhorro(c)?ahorroTotal(c.id):(c.saldo||0);
-  if(Math.abs(total)>=0.01)return 'Primero deja "'+c.nombre+'" en cero: mueve el saldo a otra cuenta (botón «Mover a otra cuenta»). Disponible: '+fmt(total)+'.';
+  if(Math.abs(total)>=0.01)return 'Primero deja "'+c.nombre+'" en cero: mueve el saldo a otra cuenta (botón «Transferir»). Disponible: '+fmt(total)+'.';
   const encargo=_encargosConSaldoEn(_fuentesDeCuenta(c));
   if(encargo.length)return 'La cuenta "'+c.nombre+'" tiene plata de encargos guardada aquí:\n\n'+encargo.map(e=>'• '+e.nombre+': '+fmt(e.saldo)).join('\n')+'\n\nPrimero devuelve o mueve ese dinero desde cada encargo.';
   const cdts=cajitasDeCuenta(c.id).reduce((a,x)=>a+(x.cdts||[]).length,0);

@@ -101,7 +101,7 @@ export const CuentaPantallas={};
 export const TIPOS_CUENTA={
   banco:    {nombre:'Cuenta bancaria',   etiqueta:'Saldo disponible'},
   billetera:{nombre:'Billetera digital', etiqueta:'Saldo disponible'},
-  efectivo: {nombre:'Efectivo',          etiqueta:'Disponible en efectivo', fija:true},
+  efectivo: {nombre:'Efectivo',          etiqueta:'Saldo disponible', fija:true},
   ahorro:   {nombre:'Cuenta de ahorro',  etiqueta:'Total en ahorro'}
 };
 // Efectivo es PERMANENTE: casi todo el mundo maneja plata en efectivo, así que existe siempre (se crea sola) y no se archiva ni se

@@ -2123,12 +2123,12 @@ describe('cuentas-textos', () => {
   test('Nu usa los mismos botones que las demás cuentas', () => {
     assert.equal(etiquetaDe('btn-nu-entro'), etiquetaDe('btn-agregar-cuenta-det'));
     assert.equal(etiquetaDe('btn-nu-salio'), etiquetaDe('btn-restar-cuenta-det'));
-    assert.equal(etiquetaDe('btn-nu-entro'), 'Agregar dinero');
-    assert.equal(etiquetaDe('btn-nu-salio'), 'Retirar dinero');
+    assert.equal(etiquetaDe('btn-nu-entro'), 'Agregar');
+    assert.equal(etiquetaDe('btn-nu-salio'), 'Retirar');
   });
   test('el detalle de una cajita también', () => {
-    assert.equal(etiquetaDe('cajita-det-agregar'), 'Agregar dinero');
-    assert.equal(etiquetaDe('cajita-det-retirar'), 'Retirar dinero');
+    assert.equal(etiquetaDe('cajita-det-agregar'), 'Agregar');
+    assert.equal(etiquetaDe('cajita-det-retirar'), 'Retirar');
   });
   test('los sheets y mensajes del retiro y del movimiento de Nu usan "retirar"/"agregar", no "restar"/"entró"/"salió"', () => {
     assert.match(index, /id="rdTitle">Retirar dinero</);

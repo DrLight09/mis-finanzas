@@ -36,6 +36,15 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-15 — Cuentas fase 1: lista, tarjeta principal y movimientos
+
+- Lista: una tarjeta con filas (logo, nombre, saldo, flecha), «Agregar cuenta» punteado y «Cuentas archivadas» en tarjeta; en PC la cuenta abierta se resalta con su color.
+- Cuenta (Nequi, Efectivo, bancos y personalizadas): tarjeta principal teñida con el color de la cuenta, barra única «Agregar · Retirar · Transferir» (los botones de Nu y cajitas también dicen ahora Agregar / Retirar / Transferir), «Saldo disponible» en Efectivo, cabecera con botones neutros y saldo inicial en fila.
+- Movimientos: búsqueda en píldora, filtros como píldoras y filas sin caja con separador.
+- PC: columnas 300 · 370 (en cuadro) · resto.
+- Falta (fases siguientes): Nu y cajitas, hojas de Mover plata, Nueva y Editar cuenta, Ordenar, Archivadas, encargos dentro de la cuenta, detalle del movimiento con «Eliminar» y movimientos agrupados por día.
+- Probado: build, suite completa, lint, tipos, smoke, navegador, teclado, foco, escenarios, arranque, repintado, capturas PC y celular. NO probado: teléfono real, iOS, Firebase real.
+
 ## 2026-12-15 — Bienvenida: Cuentas, Seguridad con interruptores, tarjetas editables y esqueleto de PC
 
 - Cuentas: cada tarjeta tiene cabecera (logo, nombre con puntos suspensivos, quitar) y los campos debajo; la tasa de Ahorro comparte fila con el saldo, así que ninguna tarjeta crece.

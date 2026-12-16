@@ -8,7 +8,7 @@ Actualizado: 2026-12-15. Prototipo: https://claude.ai/artifact/KsCYTPz3NjLd7nwRm
 |---|---|
 | Fase 1 · Arranque | **Finalizada** (probada por Sebas el 2026-12-13) |
 | Inicio (celular y PC) y Bienvenida (8 pasos, celular y PC) | **Terminados y entregados** (2026-12-15); falta la revisión de Sebas en un teléfono real |
-| **Cuentas** | **En curso.** Fase 1 hecha (lista, tarjeta principal, movimientos); faltan Nu/cajitas, hojas, ordenar y archivadas. Ver `CONTINUAR-EN-OTRO-CHAT.md` |
+| **Cuentas** | **En curso.** Fases 1 y 2 hechas (lista, tarjeta principal, movimientos); faltan Nu/cajitas, hojas, ordenar y archivadas. Ver `CONTINUAR-EN-OTRO-CHAT.md` |
 | Gastos, Prestados (en ese orden) | Pendiente |
 | Spotify, Mesada de papás, Análisis, Tarjetas, Encargos, Plata comprometida, Alcancía, Configuración, Personas, Actividad reciente | Pendiente, sin orden fijo |
 

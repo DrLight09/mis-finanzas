@@ -36,6 +36,18 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-16 — Cuentas fase 2b: pantallas de Meta y CDTs de la cajita
+
+Meta con tarjeta teñida, barra y estadísticas en DM Sans, chip de aportes y caja de saldo mínimo; botones Editar/Eliminar meta en píldora. CDTs con tarjeta sin borde, tarjeta roja si venció, celdas Apertura/Vence, Cobrar/Cerrar CDT en píldora y «Agregar otro CDT» punteado. «Esperado hoy» ahora sale redondeado.
+
+Probado: npm test 1567, lint, tipos, acoplamiento, smoke, navegador, teclado, foco, escenarios, arranque; capturas móvil y PC de Meta y CDTs. NO probado: hojas Crear/Cobrar/Cerrar CDT y Configurar meta (siguen con estilo viejo; van con la fase 3), teléfono real.
+
+## 2026-12-15 — Cuentas fase 2: ahorro (Nu), cajitas y pantalla de cajita
+
+Tarjeta de ahorro teñida con total, intereses estimados y pastilla «Tasa EA %» en una fila; barra Agregar/Retirar/Transferir dentro de la tarjeta; «Cajitas» en una tarjeta con contador, «Chequeo rápido» en píldora y filas con icono, «+$/día», chips de CDT/Meta y monto. Pantalla de cajita con tarjeta teñida, nombre editable, barra de acciones y tarjetas de Meta y CDTs.
+
+Probado: npm test 1567, lint, tipos, acoplamiento, smoke, navegador, teclado, foco, escenarios, arranque, repintado; capturas en móvil y PC. NO probado: Meta/CDT (subpantallas) restilizadas, teléfono real.
+
 ## 2026-12-15 — Cuentas fase 1: lista, tarjeta principal y movimientos
 
 - Lista: una tarjeta con filas (logo, nombre, saldo, flecha), «Agregar cuenta» punteado y «Cuentas archivadas» en tarjeta; en PC la cuenta abierta se resalta con su color.

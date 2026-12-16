@@ -2986,3 +2986,103 @@ img,svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;}
   #screen-cuentas .columna-movimientos .cuenta-movs-bloque{background:none;padding:0;margin:0;}
   #screen-cuentas .columna-movimientos .cuenta-movs-bloque > .sec-title{margin:2px 0 10px;}
 }
+/* Cuenta de ahorro (Nu) y cajitas: total con intereses y tasa en una fila, acciones dentro de la tarjeta y cajitas en una tarjeta con filas */
+#cuentas-detalle-nu .detail-header .ix-det-cuenta-nombre,#cuentas-detalle-cajita .detail-header .ix-ccuenta{color:var(--text);font-size:21px;font-weight:700;letter-spacing:-.4px;}
+#cuentas-detalle-nu .detail-header-action,#cuentas-detalle-cajita .detail-header-action{width:44px;height:44px;border-radius:14px;background:var(--boton-icono);color:var(--text);border:0;display:flex;align-items:center;justify-content:center;}
+#cuentas-detalle-nu .detail-header-action.ix-btn-eliminar-cuenta-custom,#cuentas-detalle-cajita .detail-header-action{color:var(--red);}
+#cuentas-detalle-nu .cuenta-hero{background:color-mix(in srgb,var(--cuenta) 17%,var(--bg));border:0;border-radius:24px;padding:16px 14px 14px;margin-bottom:10px;}
+#cuentas-detalle-nu .cuenta-hero-label{font-family:inherit;font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;opacity:1;color:color-mix(in srgb,var(--cuenta) 70%,var(--text));padding:0 4px;}
+#cuentas-detalle-nu .cuenta-hero-saldo{font-family:inherit;font-size:40px;font-weight:700;letter-spacing:-1.6px;line-height:1.05;color:var(--text);margin:6px 0 8px;padding:0 4px;}
+.nu-hero-fila{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;padding:0 4px;}
+.nu-hero-intereses{font-size:12.5px;font-weight:600;color:var(--accent);min-width:0;flex:1;}
+.nu-hero-intereses:empty{display:none;}
+.nu-tasa-pildora{display:flex;align-items:center;gap:8px;height:44px;padding:0 6px 0 14px;border-radius:99px;background:rgba(0,0,0,.34);margin-left:auto;flex:none;}
+.nu-tasa-rotulo{font-size:12px;font-weight:600;color:var(--text);white-space:nowrap;}
+#cuentas-detalle-nu input.ix-nutasaglobal{width:64px;height:34px;padding:0 10px;border-radius:99px;border:0;background:var(--bg3);color:var(--text);font-family:inherit;font-size:14px;font-weight:600;text-align:center;}
+#cuentas-detalle-nu .ix-nutasaaviso{margin:0 4px 10px;}
+#cuentas-detalle-nu .cuenta-actions{display:flex;flex-wrap:nowrap;gap:0;height:48px;margin:0;padding:3px;border-radius:16px;background:rgba(0,0,0,.34);}
+#cuentas-detalle-nu .cuenta-action-btn{flex:1;min-width:0;min-height:0;height:100%;padding:0 6px;border:0;border-radius:13px;background:none;color:var(--text);font-size:13px;font-weight:700;gap:6px;}
+#cuentas-detalle-nu .cuenta-action-btn + .cuenta-action-btn{border-left:1px solid rgba(255,255,255,.12);border-radius:0;}
+#cuentas-detalle-nu .cuenta-action-btn.cuenta-action-btn--cuenta{background:var(--accent);color:var(--on-accent);border-radius:13px;border-left:0;}
+#cuentas-detalle-nu .cuenta-action-btn.cuenta-action-btn--cuenta + .cuenta-action-btn{border-left:0;}
+#cuentas-detalle-nu .cuenta-action-btn--rojo svg{color:var(--red);}
+#cuentas-detalle-nu .cuenta-action-btn--azul svg{color:var(--blue);}
+#cuentas-detalle-nu .cuenta-action-btn svg{width:16px;height:16px;}
+#cuentas-detalle-nu .cuenta-action-btn:disabled{opacity:.4;}
+.nu-cajitas-card{background:var(--tarjeta);border-radius:22px;padding:14px 14px 6px;margin-bottom:10px;}
+.nu-cajitas-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;}
+.nu-cajitas-titulo{font-size:16px;font-weight:600;letter-spacing:-.2px;}
+.nu-cajitas-card .cajita-limit-msg{font-family:inherit;font-size:12px;color:var(--text2);text-align:left;padding:2px 0 0;}
+.nu-cajitas-card .ix-btn-nu-chequeo{display:inline-flex;align-items:center;gap:6px;width:auto;margin:0;height:44px;padding:0 14px;border:0;border-radius:99px;background:var(--bg3);color:var(--text);font-family:inherit;font-size:13px;font-weight:600;}
+.nu-cajitas-card .ix-btn-nu-chequeo:disabled{opacity:.45;}
+.nu-cajitas-card .ix-nuchequeoaviso{font-family:inherit;font-size:11.5px;color:var(--text2);margin:0 0 6px;}
+.nu-cajitas-card .nu-cajita-fila{background:none;border:0;border-bottom:1px solid var(--divisor);border-radius:0;margin:0;padding:10px 0;min-height:60px;gap:12px;}
+.nu-cajitas-card .nu-cajita-fila:hover{background:none;}
+.nu-cajita-icono{width:40px;height:40px;border-radius:12px;background:rgba(var(--nu-rgb),.16);color:var(--nu-light);display:flex;align-items:center;justify-content:center;flex:none;}
+.nu-cajitas-card .nu-cajita-nombre{font-size:15px;font-weight:600;}
+.nu-cajita-sub{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;}
+.nu-cajitas-card .nu-cajita-dia{font-family:inherit;font-size:12px;color:var(--accent);margin:0;}
+.nu-cajitas-card .nu-cajita-saldo{font-family:inherit;font-size:16px;font-weight:600;color:var(--text);}
+.nu-cajitas-card .nu-badge-cdt,.nu-cajitas-card .nu-badge-meta{font-family:inherit;font-size:11px;font-weight:600;padding:2px 8px;}
+.nu-cajitas-card #btnAddCajita{width:100%;height:52px;margin:8px 0 8px;border:1.5px dashed var(--border2);border-radius:18px;background:none;color:var(--accent);font-size:14px;font-weight:600;}
+@media (min-width:900px){
+  #cuentas-detalle-nu .cuenta-hero{background:color-mix(in srgb,var(--cuenta) 17%,var(--bg2));}
+  #cuentas-detalle-nu .cuenta-actions{height:44px;}
+  .nu-cajitas-card{background:var(--bg3);}
+}
+/* Cajita: tarjeta teñida, barra de acciones y tarjetas de Meta y CDTs */
+#cuentas-detalle-cajita .cuenta-hero{background:color-mix(in srgb,var(--cuenta) 17%,var(--bg));border:0;border-radius:24px;padding:16px 14px 14px;margin-bottom:10px;}
+#cuentas-detalle-cajita .cuenta-hero-label{font-family:inherit;font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;opacity:1;color:color-mix(in srgb,var(--cuenta) 70%,var(--text));padding:0 4px;}
+#cuentas-detalle-cajita .cuenta-hero-saldo{font-family:inherit;font-size:40px;font-weight:700;letter-spacing:-1.6px;line-height:1.05;color:var(--text);margin:6px 0 4px;padding:0 4px;}
+#cuentas-detalle-cajita .ix-cajita-det-interes{font-family:inherit;font-size:12.5px;font-weight:600;color:var(--accent);padding:0 4px;}
+#cuentas-detalle-cajita .ix-div-087{font-family:inherit;font-size:12px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text2);margin:0 0 6px 4px;}
+#cuentas-detalle-cajita .ix-div-086{margin-top:14px;padding-top:0;border-top:0;}
+#cuentas-detalle-cajita input.ix-cajita-det-name-input{height:44px;padding:0 14px;border:0;border-radius:14px;background:rgba(0,0,0,.34);color:var(--text);font-size:15px;font-weight:600;}
+#cuentas-detalle-cajita .cuenta-actions{display:flex;flex-wrap:nowrap;gap:0;height:48px;margin:0 0 10px;padding:3px;border-radius:16px;background:var(--tarjeta);border:0;}
+#cuentas-detalle-cajita .cuenta-action-btn{flex:1;min-width:0;min-height:0;height:100%;padding:0 6px;border:0;border-radius:13px;background:none;color:var(--text);font-size:13px;font-weight:700;gap:6px;}
+#cuentas-detalle-cajita .cuenta-action-btn.ix-cajita-det-agregar{background:var(--accent);color:var(--on-accent);}
+#cuentas-detalle-cajita .cuenta-action-btn--rojo svg{color:var(--red);}
+#cuentas-detalle-cajita .cuenta-action-btn--azul svg{color:var(--blue);}
+#cuentas-detalle-cajita .cuenta-action-btn:disabled{opacity:.4;}
+#cajita-det-meta-card,#cajita-det-cdt-card{background:var(--tarjeta);border:0;border-radius:18px;padding:14px;}
+#cajita-det-meta-card:hover,#cajita-det-cdt-card:hover{border:0;background:var(--bg3);}
+#cuentas-detalle-cajita .ix-cajita-det-meta-card [class*="label"],#cuentas-detalle-cajita .ix-cajita-det-meta-card>div:first-child{font-family:inherit;text-transform:none;letter-spacing:0;font-size:14px;font-weight:600;}
+/* Meta y CDTs de la cajita: mismas tarjetas sin borde, letra DM Sans y botones grandes */
+#cuentas-sub-meta .detail-header-title,#cuentas-sub-cdts .detail-header-title{color:var(--text);font-size:21px;font-weight:700;letter-spacing:-.4px;}
+#cuentas-sub-meta .card,#cuentas-sub-cdts .card{border:0;border-radius:22px;}
+#cuentas-sub-meta .nu-meta-card{background:color-mix(in srgb,var(--accent) 10%,var(--bg));padding:16px;}
+#cuentas-sub-meta .nu-meta-obj{font-family:inherit;font-size:30px;font-weight:700;letter-spacing:-1px;color:var(--text);}
+#cuentas-sub-meta .nu-meta-obj-etq,#cuentas-sub-cdts .nu-meta-obj-etq{font-size:12.5px;color:var(--text2);}
+#cuentas-sub-meta .nu-meta-barra{height:8px;border-radius:99px;background:rgba(0,0,0,.34);}
+#cuentas-sub-meta .nu-meta-fill{border-radius:99px;}
+#cuentas-sub-meta .nu-meta-pie{font-family:inherit;font-size:13px;font-weight:600;color:var(--text);flex-wrap:wrap;gap:4px 10px;}
+#cuentas-sub-meta .nu-meta-pie span:last-child{font-weight:500;color:var(--text2);}
+#cuentas-sub-meta .badge[class*="nu-estado-"]{border:0;font-family:inherit;font-size:12px;font-weight:600;padding:5px 12px;border-radius:99px;}
+#cuentas-sub-meta .nu-meta-stats{gap:8px;}
+#cuentas-sub-meta .cajita-meta-stat{background:rgba(0,0,0,.28);border-radius:14px;padding:10px 12px;}
+#cuentas-sub-meta .cajita-meta-stat-label{font-family:inherit;font-size:11.5px;text-transform:none;letter-spacing:0;color:var(--text2);margin-bottom:2px;}
+#cuentas-sub-meta .cajita-meta-stat-val{font-family:inherit;font-size:15px;font-weight:700;color:var(--text);}
+#cuentas-sub-meta .cajita-meta-aporte-chip{font-family:inherit;font-size:12px;font-weight:600;padding:6px 12px;border:0;background:rgba(0,0,0,.28);color:var(--text);}
+#cuentas-sub-meta .nu-min-caja-lg{background:rgba(0,0,0,.22);border:0;border-radius:14px;padding:12px 14px;}
+#cuentas-sub-meta .nu-min-cap-lg{font-family:inherit;font-size:14px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text);}
+#cuentas-sub-meta .nu-min-txt-12{font-size:12px;}
+#cuentas-sub-meta .nu-min-bajo-11,#cuentas-sub-meta .nu-min-ok-11{font-family:inherit;font-size:13px;font-weight:700;}
+#cuentas-sub-meta .btn,#cuentas-sub-cdts .btn.btn-ghost{height:52px;border:0;border-radius:99px;background:var(--bg3);color:var(--text);font-size:14px;font-weight:700;}
+#cuentas-sub-meta .btn.nu-btn-peligro{background:color-mix(in srgb,var(--red) 16%,var(--bg));color:var(--red);}
+#cuentas-sub-cdts .nu-cdt-card{background:var(--tarjeta);padding:16px;}
+#cuentas-sub-cdts .nu-cdt-card:has(.bg-red){background:color-mix(in srgb,var(--red) 10%,var(--bg));}
+#cuentas-sub-cdts .nu-cdt-val{font-family:inherit;font-size:30px;font-weight:700;letter-spacing:-1px;color:var(--text);}
+#cuentas-sub-cdts .nu-cdt-rte{font-family:inherit;font-size:12px;color:var(--text2);}
+#cuentas-sub-cdts .badge{border:0;font-family:inherit;font-size:12px;font-weight:600;padding:5px 12px;border-radius:99px;}
+#cuentas-sub-cdts .nu-cdt-celda{background:rgba(0,0,0,.28);border-radius:14px;padding:10px 12px;}
+#cuentas-sub-cdts .nu-cdt-cap{font-family:inherit;font-size:11.5px;text-transform:none;letter-spacing:0;color:var(--text2);}
+#cuentas-sub-cdts .nu-cdt-dato{font-family:inherit;font-size:15px;font-weight:700;}
+#cuentas-sub-cdts .nu-cdt-btns{gap:8px;}
+#cuentas-sub-cdts .nu-cdt-btns .btn{height:48px;border:0;border-radius:99px;background:rgba(0,0,0,.34);color:var(--text);font-weight:700;font-size:14px;}
+#cuentas-sub-cdts .nu-cdt-btns .btn.nu-btn-cobrar{background:var(--accent);color:var(--on-accent);}
+#cuentas-sub-cdts .nu-cdt-btns .btn.nu-btn-reinvertir{background:color-mix(in srgb,var(--red) 16%,var(--bg));color:var(--red);}
+#cuentas-sub-cdts .nu-cdt-btns .nu-ico-chk{display:none;}
+#cuentas-sub-cdts .nu-btn-crear-ico{font-size:14px;font-weight:700;color:var(--accent);}
+#cuentas-sub-cdts .btn.btn-ghost:has(.nu-btn-crear-ico){background:none;border:1.5px dashed var(--border2);border-radius:18px;}
+#cuentas-sub-cdts .nu-disp{font-family:inherit;font-size:13px;color:var(--text2);text-align:left;padding:0 4px;margin-top:12px;}
+#cuentas-sub-meta .nu-meta-vacia,#cuentas-sub-cdts .nu-cdt-vacio{background:var(--tarjeta);}

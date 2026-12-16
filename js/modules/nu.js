@@ -920,14 +920,13 @@ export function renderCajitas(){
     const metaPct=hasMeta?Math.min(100,(k.val/c.meta.objetivo)*100):0;
     // Badges indicadores
     const cdtBadge=hasCDTs?html`<span class="nu-badge-cdt"><svg aria-hidden="true" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>${cdts.length===1?fmt(totalCDT):cdts.length+' CDTs'}</span>`:'';
-    const metaBadge=hasMeta?html`<span class="nu-badge-meta">${metaPct.toFixed(0)}%</span>`:'';
+    const metaBadge=hasMeta?html`<span class="nu-badge-meta">Meta ${metaPct.toFixed(0)}%</span>`:'';
     return html`<div class="cajita-row-hover nu-cajita-fila" id="cajita-row-${c.id}" ${raw(Events.attr('nu:abrirDetalleCajita', c.id))}>
-      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--nu-light)" stroke-width="2" stroke-linecap="round" class="nu-no-shrink"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
+      <span class="nu-cajita-icono"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg></span>
       <div class="nu-cajita-cuerpo">
         <div class="nu-cajita-nombre">${c.nombre}</div>
-        ${interesHoy>0.1?html`<div class="nu-cajita-dia">+${fmt(interesHoy)}/día</div>`:''}
+        <div class="nu-cajita-sub">${interesHoy>0.1?html`<span class="nu-cajita-dia">+${fmt(interesHoy)}/día</span>`:''}${cdtBadge}${metaBadge}</div>
       </div>
-      <div class="nu-cajita-badges">${cdtBadge}${metaBadge}</div>
       <div class="nu-cajita-der">
         <div class="nu-cajita-saldo">${fmt(k.val)}</div>
       </div>
@@ -1137,7 +1136,7 @@ export function abrirSubMeta(){
         </div>
         <div class="nu-meta-stats ${aportesHtml||minimoHtml?'nu-mb12':'nu-mb0'}">
           <div class="cajita-meta-stat"><div class="cajita-meta-stat-label">Cuota/mes</div><div class="cajita-meta-stat-val">${fmt(p.cuotaMensual)}</div></div>
-          <div class="cajita-meta-stat"><div class="cajita-meta-stat-label">Esperado hoy</div><div class="cajita-meta-stat-val">${fmt(p.esperadoHoy)}</div></div>
+          <div class="cajita-meta-stat"><div class="cajita-meta-stat-label">Esperado hoy</div><div class="cajita-meta-stat-val">${fmt(Math.round(p.esperadoHoy))}</div></div>
           <div class="cajita-meta-stat"><div class="cajita-meta-stat-label">Meses rest.</div><div class="cajita-meta-stat-val">${p.mesesRestantes}</div></div>
         </div>
         ${aportesHtml?html`<div class="cajita-meta-aporte-row nu-chq-campo">${aportesHtml}</div>`:''}

@@ -53,7 +53,7 @@ import { Ui } from '../core/ui.js';
 import { focusSheetField } from '../core/sheet-teclado.js';
 import { renderEncargosEnCuenta } from './encargos.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _reiniciarPantallasCuenta, abrirCuenta, volverSelector, renderArchivadas, abrirArchivadas, renderDetalleCuenta, _tituloCuentaHtml, _pintarAdministrarCuenta, _accionAdministrarCuenta, _renderDetalleSimple, selColorNuevaCuenta, selIconoNuevaCuenta, selTipoNuevaCuenta, _mostrarTipoNuevaCuenta, alternarAhorroNuevaCuenta, _renderTiposNuevaCuenta, renderIconGrid, abrirNuevaCuenta, abrirOnboarding, crearCuentaDeCatalogo, crearCuenta, _descriptorDeCuenta, _descriptorCuenta, _cuentasSelector, _cuentaSelectorHtml, _activasEnOrden, moverCuenta, ordenarCuentas, _aplicarOrdenArrastre, alternarOrdenCuentas, moverCuentaUI, _cuentaOrdenHtml, renderSelectorCuentas, _encargosConSaldoEn, _fuentesDeCuenta, cuentaSePuedeEliminar, _motivoNoArchivar, archivarCuenta, reactivarCuenta, eliminarCuenta, editarCuenta, _resetSheetNuevaCuenta, _showCuentasPanel, _abrirCuentaPorDefecto, _marcarCuentaActivaEnSelector, getMovimientosCuenta, _getMovimientosFilter, renderMovimientosFiltros, _movimientosOnSearch, _movimientosOnTipo, _movimientosOnFecha, _movimientosLimpiarFechas, _movimientosMas, _movimientosRefresh, _movimientosAplicarFiltro, renderMovimientosCuenta, abrirAgregarDinero, registrarEntradaConApertura, registrarSalida, getAperturaMovimiento, renderBannerApertura, abrirRegistrarApertura, abrirEditarApertura, confirmarEditarApertura, abrirRestarDinero, _setBtnEstado, _setBtnTransferir, _motivoSinRetiro, actualizarBotonRetirar, actualizarBotonesTransferir, abrirTransferir, validarTransferencia, abrirMoverPlata, moverAgregar, moverRetirar, moverTransferir, moverPlata, moverPlataModo, moverPlataMas, confirmarMoverPlata, _moverPintar, _moverPreview, _moverFuentes, _moverMotivo, _moverOrigenCambio, _moverDestinoCambio });
+exponerGlobales({ _reiniciarPantallasCuenta, abrirCuenta, volverSelector, renderArchivadas, abrirArchivadas, renderDetalleCuenta, _tituloCuentaHtml, _pintarAdministrarCuenta, _accionAdministrarCuenta, _renderDetalleSimple, selColorNuevaCuenta, selIconoNuevaCuenta, selTipoNuevaCuenta, _mostrarTipoNuevaCuenta, alternarAhorroNuevaCuenta, _renderTiposNuevaCuenta, renderIconGrid, _pintarPreviaCuenta, _plegarSelectoresCuenta, alternarSelectorCuenta, abrirNuevaCuenta, abrirOnboarding, crearCuentaDeCatalogo, crearCuenta, _descriptorDeCuenta, _descriptorCuenta, _cuentasSelector, _cuentaSelectorHtml, _activasEnOrden, moverCuenta, ordenarCuentas, _aplicarOrdenArrastre, alternarOrdenCuentas, moverCuentaUI, _cuentaOrdenHtml, renderSelectorCuentas, _encargosConSaldoEn, _fuentesDeCuenta, cuentaSePuedeEliminar, _motivoNoArchivar, archivarCuenta, reactivarCuenta, eliminarCuenta, editarCuenta, _resetSheetNuevaCuenta, _showCuentasPanel, _abrirCuentaPorDefecto, _marcarCuentaActivaEnSelector, getMovimientosCuenta, _getMovimientosFilter, renderMovimientosFiltros, _movimientosOnSearch, _movimientosOnTipo, _movimientosOnFecha, _movimientosLimpiarFechas, _movimientosMas, _movimientosRefresh, _movimientosAplicarFiltro, renderMovimientosCuenta, abrirAgregarDinero, registrarEntradaConApertura, registrarSalida, getAperturaMovimiento, renderBannerApertura, abrirRegistrarApertura, abrirEditarApertura, confirmarEditarApertura, abrirRestarDinero, _setBtnEstado, _setBtnTransferir, _motivoSinRetiro, actualizarBotonRetirar, actualizarBotonesTransferir, abrirTransferir, validarTransferencia, abrirMoverPlata, moverAgregar, moverRetirar, moverTransferir, moverPlata, moverPlataModo, moverPlataMas, confirmarMoverPlata, _moverPintar, _moverPreview, _moverFuentes, _moverMotivo, _moverOrigenCambio, _moverDestinoCambio });
 
 /* ───────────────────────────────────────────────────────────────
    SECCIÓN: Selector de cuentas (Nequi / Nu / Efectivo / personalizada)
@@ -198,6 +198,44 @@ export let _nuevaCuentaIconoSel='otro';
 export function selColorNuevaCuenta(color){
   _nuevaCuentaColorSel=color;
   marcarColorSeleccionado('.nc-color-opt', color); // js/core/color-picker.js
+  _pintarPreviaCuenta();
+}
+
+// Vista previa de la cuenta (icono, nombre, rótulo) y las dos filas-selector (ícono y color): se repinta al cambiar cualquiera.
+export function _pintarPreviaCuenta(){
+  const ic=getIconoData(_nuevaCuentaIconoSel);
+  const nombre=((document.getElementById('nc_nombre')||{}).value||'').trim();
+  const color=colorLegible(_nuevaCuentaColorSel||ic.color);
+  const rgb=hexToRgb(color);
+  const icono=document.getElementById('cuentaPreviaIcono');
+  if(icono){icono.innerHTML=html`${raw(ic.svg)}`;icono.style.color=color;icono.style.background=`rgba(${rgb},.18)`;}
+  const nom=document.getElementById('cuentaPreviaNombre');
+  if(nom)nom.textContent=nombre||'Nueva cuenta';
+  const sub=document.getElementById('cuentaPreviaSub');
+  if(sub)sub.textContent=_nuevaCuentaTipoSel==='ahorro'?'Ahorro':'Saldo';
+  const valor=document.getElementById('cuentaFilaIconoValor');
+  if(valor&&valor.style&&valor.style.setProperty){valor.style.setProperty('--cuenta-ico',color);valor.style.setProperty('--cuenta-ico-fondo',`rgba(${rgb},.18)`);}
+  if(valor)valor.innerHTML=html`<span class="cuenta-selector-mini">${raw(ic.svg)}</span><span class="cuenta-selector-nombre">${ic.label}</span>`;
+  const punto=document.getElementById('cuentaColorPunto');
+  if(punto)punto.style.background=_nuevaCuentaColorSel||ic.color;
+}
+const _SELECTORES_CUENTA={icono:{fila:'cuentaFilaIcono',panel:'nc-icon-grid'},color:{fila:'cuentaFilaColor',panel:'nc-color-picker'}};
+export function _plegarSelectoresCuenta(){
+  Object.values(_SELECTORES_CUENTA).forEach(({fila,panel})=>{
+    const f=document.getElementById(fila),p=document.getElementById(panel);
+    if(p)p.hidden=true;
+    if(f&&f.setAttribute)f.setAttribute('aria-expanded','false');
+  });
+}
+export function alternarSelectorCuenta(cual){
+  const sel=_SELECTORES_CUENTA[cual];
+  if(!sel)return;
+  const panel=document.getElementById(sel.panel),fila=document.getElementById(sel.fila);
+  if(!panel)return;
+  const abrir=panel.hidden;
+  _plegarSelectoresCuenta();
+  panel.hidden=!abrir;
+  if(fila&&fila.setAttribute)fila.setAttribute('aria-expanded',abrir?'true':'false');
 }
 
 export function selIconoNuevaCuenta(iconoId){
@@ -213,6 +251,7 @@ export function selIconoNuevaCuenta(iconoId){
   }
   if(!_nuevaCuentaModoEdicion){selTipoNuevaCuenta(icono.tipo||'banco');_mostrarTipoNuevaCuenta();}
   renderIconGrid();
+  _plegarSelectoresCuenta(); // elegido el ícono, la lista se recoge
 }
 
 // Clase de cuenta que se está creando (ver TIPOS_CUENTA). La de ahorro no pide saldo inicial: su plata va en cajitas.
@@ -233,6 +272,7 @@ export function selTipoNuevaCuenta(tipo){
   if(nota)nota.textContent=tipo==='ahorro'
     ?'Una cuenta de ahorro guarda su plata en cajitas que crecen con la tasa EA de la cuenta (y pueden tener CDTs). Las creas dentro de la cuenta.'
     :'';
+  _pintarPreviaCuenta();
 }
 
 // El interruptor de ahorro solo se muestra cuando el preset no define ya cómo se comporta la cuenta: con «Otra» o con un banco genérico
@@ -283,6 +323,8 @@ export function abrirNuevaCuenta(){
   const si=document.getElementById('nc_saldo');
   if(ni){ni.value='';ni.dataset.auto='0';}
   if(si)si.value='';
+  _plegarSelectoresCuenta();
+  _pintarPreviaCuenta();
   openSheet('nueva-cuenta');
 }
 
@@ -596,6 +638,8 @@ export function editarCuenta(id){
   marcarColorSeleccionado('.nc-color-opt', _nuevaCuentaColorSel); // js/core/color-picker.js
   // Se vuelve a dibujar el grid (así marca SU ícono; antes se dejaba el que hubiera quedado marcado de la última vez)
   renderIconGrid();
+  _plegarSelectoresCuenta();
+  _pintarPreviaCuenta();
   const titulo=document.querySelector('#sheet-nueva-cuenta .sheet-title');
   if(titulo) titulo.textContent='Editar cuenta';
   const btnCrear=document.getElementById('btn-crear-cuenta-custom');
@@ -1562,6 +1606,7 @@ Events.registerAll('cuentas', {
   abrirArchivadas,
   alternarOrdenCuentas,
   selColorNuevaCuenta: selColorNuevaCuenta,
+  alternarSelectorCuenta: alternarSelectorCuenta,
   abrirOnboarding,
   reactivarCuenta,
   resetSheetNuevaCuenta: _resetSheetNuevaCuenta,
@@ -1650,6 +1695,9 @@ if (_detalleSimple) _detalleSimple.addEventListener('click', e => {
   else _accionAdministrarCuenta(btn.id);
 });
 
+export const nombreNuevaCuenta = document.getElementById('nc_nombre');
+if (nombreNuevaCuenta) nombreNuevaCuenta.addEventListener('input', () => { nombreNuevaCuenta.dataset.auto = '0'; _pintarPreviaCuenta(); });
+
 // --- Mover plata: cuentas elegidas, monto y casillas (vista previa y botón en vivo) ---
 export const moverOrigen = document.getElementById('moverOrigen');
 if (moverOrigen) moverOrigen.addEventListener('change', _moverOrigenCambio);
@@ -1686,5 +1734,5 @@ Ui.en('abrir-transferir', () => abrirTransferir(), { key: 'cuentas-transferir' }
 Ui.en('abrir-agregar-dinero', () => abrirMoverPlata({ modo: 'agregar' }), { key: 'cuentas-agregar-dinero' }); // ídem
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
-exponerGlobales({ _origenLibroCta, _consultaPcCuentas, MOVIMIENTOS_PAGINA, _movimientosFilters, _MIN_RETIRO, TR_MIN_EFECTIVO, btnAgregarCuentaCustom, _nuevaCuentaNombreInput, btnCrearCuentaCustom, btnEaConf, _selectorCuentasLista, _archivadasLista, _volverDeArchivadas, _detalleSimple, _detalleAhorro, moverOrigen, moverDestino, moverMonto, moverEsApertura });
+exponerGlobales({ _origenLibroCta, _consultaPcCuentas, MOVIMIENTOS_PAGINA, _movimientosFilters, _MIN_RETIRO, TR_MIN_EFECTIVO, btnAgregarCuentaCustom, _nuevaCuentaNombreInput, btnCrearCuentaCustom, btnEaConf, _selectorCuentasLista, _archivadasLista, _volverDeArchivadas, _detalleSimple, _detalleAhorro, moverOrigen, moverDestino, moverMonto, moverEsApertura, nombreNuevaCuenta });
 exponerVariables({ cuentaActual: [() => cuentaActual, v => { cuentaActual = v; }] });

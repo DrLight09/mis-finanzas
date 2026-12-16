@@ -2559,30 +2559,35 @@
 
     <!-- NUEVA CUENTA PERSONALIZADA -->
     <div class="overlay" id="sheet-nueva-cuenta" data-sheet-id="nueva-cuenta">
-      <div class="sheet">
+      <div class="sheet sheet-cuenta-form">
         <div class="sheet-handle"></div>
+        <button type="button" class="sheet-x sheet-x-siempre" data-close-sheet="nueva-cuenta" data-action="cuentas:resetSheetNuevaCuenta" data-args="[]" aria-label="Cerrar"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg></button>
         <div class="sheet-title">Nueva cuenta</div>
-        <div class="ig">
-          <div class="il">Tipo</div>
-          <div class="cuenta-tipos" id="nc-tipos"></div>
-          <div class="ix-fs11-ctext2" id="nc_tipo_nota"></div>
+        <!-- Vista previa: cómo se verá la cuenta en la lista (icono, nombre y rótulo del saldo) -->
+        <div class="cuenta-previa" aria-live="polite">
+          <span class="cuenta-previa-icono" id="cuentaPreviaIcono"></span>
+          <span class="cuenta-previa-texto"><span class="cuenta-previa-nombre" id="cuentaPreviaNombre">Nueva cuenta</span><span class="cuenta-previa-sub" id="cuentaPreviaSub">Saldo</span></span>
         </div>
-        <div class="ig"><label class="il" for="nc_nombre">Nombre de la
-            cuenta</label><input type="text" id="nc_nombre" maxlength="30"
-            placeholder="Ej: Mi banco, Nequi trabajo..."></div>
-        <div class="ig"><label class="il" for="nc_saldo">Saldo
-            inicial</label><input type="text" inputmode="decimal" id="nc_saldo"
-            placeholder="0,00" class="money-input"></div>
-        <!-- Selector de ícono/banco -->
         <div class="ig">
           <div class="il">Ícono</div>
-          <div class="ix-nc-icon-grid" id="nc-icon-grid"></div>
+          <button type="button" class="cuenta-selector-fila" id="cuentaFilaIcono" aria-label="Ícono de la cuenta" aria-expanded="false" aria-controls="nc-icon-grid" data-action="cuentas:alternarSelectorCuenta" data-args="[&quot;icono&quot;]">
+            <span class="cuenta-selector-icono" id="cuentaFilaIconoValor"></span>
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9" /></svg>
+          </button>
+          <div class="ix-nc-icon-grid" id="nc-icon-grid" hidden></div>
         </div>
-        <!-- Color (se actualiza automáticamente con el ícono, pero se puede cambiar) -->
+        <div class="ig"><label class="il" for="nc_nombre">Nombre de la cuenta</label><input type="text" id="nc_nombre" maxlength="30"
+            placeholder="Ej: Mi banco, Nequi trabajo..."></div>
+        <div class="ig"><label class="il" for="nc_saldo">Saldo inicial</label><input type="text" inputmode="decimal" id="nc_saldo"
+            placeholder="0,00" class="money-input"></div>
+        <!-- Color (se actualiza solo con el ícono, pero se puede cambiar) -->
         <div class="ig">
-          <div class="il">Color</div>
-          <div class="ix-nc-color-picker"
-            id="nc-color-picker">
+          <button type="button" class="cuenta-selector-fila cuenta-selector-color" id="cuentaFilaColor" aria-expanded="false" aria-controls="nc-color-picker" data-action="cuentas:alternarSelectorCuenta" data-args="[&quot;color&quot;]">
+            <span class="cuenta-selector-rotulo">Color</span>
+            <span class="cuenta-color-punto" id="cuentaColorPunto"></span>
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9" /></svg>
+          </button>
+          <div class="ix-nc-color-picker" id="nc-color-picker" hidden>
             <div class="nc-color-opt ix-div-196" data-color="#60b0f0"
               data-action="cuentas:selColorNuevaCuenta" data-args="[&quot;#60b0f0&quot;]"></div>
             <div class="nc-color-opt ix-div-197" data-color="#c8f060"
@@ -2601,12 +2606,15 @@
               data-action="cuentas:selColorNuevaCuenta" data-args="[&quot;#f0a060&quot;]"></div>
           </div>
         </div>
-        <button type="button" class="btn btn-primary ix-mt12"
-          id="btn-crear-cuenta-custom">Crear
-          cuenta</button>
-        <button type="button" class="btn btn-ghost"
-          data-close-sheet="nueva-cuenta"
-          data-action="cuentas:resetSheetNuevaCuenta" data-args="[]">Cancelar</button>
+        <div class="ig">
+          <div class="il">Tipo</div>
+          <div class="cuenta-tipos" id="nc-tipos"></div>
+          <div class="ix-fs11-ctext2" id="nc_tipo_nota"></div>
+        </div>
+        <div class="sheet-acciones">
+          <button type="button" class="btn btn-primary ix-mt12" id="btn-crear-cuenta-custom">Crear cuenta</button>
+          <button type="button" class="btn btn-ghost" data-close-sheet="nueva-cuenta" data-action="cuentas:resetSheetNuevaCuenta" data-args="[]">Cancelar</button>
+        </div>
       </div>
     </div>
 
@@ -4489,12 +4497,13 @@
       data-sheet-id="editar-apertura">
       <div class="sheet">
         <div class="sheet-handle"></div>
+        <button type="button" class="sheet-x" data-close-sheet="editar-apertura" aria-label="Cerrar"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         <div class="sheet-title" id="eaTitle">Corregir saldo inicial</div>
-        <p class="ix-p-321">El saldo
+        <p class="apertura-explicacion">El saldo
           inicial se actualiza y la diferencia se ajusta en tu cuenta
           automaticamente. No cuenta como ingreso.</p>
-        <div class="ix-div-332">
-          <div class="ix-div-333">Saldo
+        <div class="apertura-actual">
+          <div class="apertura-actual-etq">Saldo
             inicial actual</div>
           <div class="ix-easaldoactual" id="eaSaldoActual">$0</div>
         </div>
@@ -4502,7 +4511,7 @@
             inicial</label>
           <input type="text" inputmode="decimal" id="eaMonto" placeholder="0,00"
             class="money-input"></div>
-        <div class="ix-adpreview" id="eaPreview"></div>
+        <div class="ix-adpreview apertura-preview" id="eaPreview"></div>
         <div class="sheet-acciones">
           <button type="button" class="btn btn-primary ix-btn-confirmar-editar-apertura"
           id="btn-confirmar-editar-apertura">Actualizar

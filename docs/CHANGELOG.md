@@ -36,6 +36,18 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-16 — Cuentas fase 3C: Saldo inicial y detalle del movimiento
+
+«Corregir saldo inicial» con la fila del saldo actual, el campo grande y la vista previa; el detalle del movimiento con etiqueta de color, monto grande, «Registrado desde», caja Antes/Después y el botón «Eliminar movimiento» (nuevo, solo si la fila de la lista también lo tenía; usa la misma confirmación de siempre). Se quitaron 3 clases viejas.
+
+Probado: npm test 1568, lint, tipos, acoplamiento, smoke, navegador (axe), teclado, foco, escenarios, arranque, repintado y capturas en celular y PC. NO probado: celular real, iOS.
+
+## 2026-12-16 — Cuentas fase 3B: Nueva y Editar cuenta
+
+La hoja (la misma para crear y editar) ahora tiene: vista previa de la cuenta arriba (ícono, nombre y «Saldo»/«Ahorro» en vivo), fila «Ícono» que despliega la lista y se recoge al elegir, nombre, saldo inicial, fila «Color» con su punto que despliega los colores, e interruptor «cuenta de ahorro» con su explicación. X arriba a la derecha y botones en fila a la derecha en PC (regla de §2 ter). Misma lógica de siempre (presets, tipos, nombres repetidos).
+
+Probado: npm test 1568, lint, tipos, smoke, navegador (axe), teclado, foco; capturas móvil y PC de crear y editar. NO probado: teléfono real; el selector de ícono sigue en rejilla (el prototipo lo abre como lista).
+
 ## 2026-12-16 — Regla de botones del pie de hoja en PC
 
 Una sola regla para toda hoja con formulario: en PC, «Cancelar» y la acción principal van en una fila a la derecha (`.sheet-acciones`, píldoras de 44 px), no uno por fila. Se generalizó la de Mesada con el estilo del rediseño y se aplicó a Mover plata y Editar saldo inicial. En celular no cambia. Documentada en docs/guia-estilo-sheets.md §2 ter.

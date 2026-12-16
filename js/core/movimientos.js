@@ -92,7 +92,7 @@ import { save } from './persistencia.js';
 import { refresh } from './refresh.js';
 import { Ui } from './ui.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ registrarDueno, _filaSecundariaTieneDueno, abrirDetalleMovimiento, _cuentaOperacionesPosteriores, eliminarMovimiento, _eliminarMovimientoImpl, eliminarMovimientoDe, _rerenderCuentaActiva, toggleExtraordinario });
+exponerGlobales({ registrarDueno, _filaSecundariaTieneDueno, abrirDetalleMovimiento, _cuentaOperacionesPosteriores, eliminarMovimiento, _eliminarMovimientoImpl, eliminarMovimientoDe, eliminarDesdeDetalle, _rerenderCuentaActiva, toggleExtraordinario });
 
 // ── Libro (js/core/cuentas-fuentes.js) ─────────────────────────────────────────────────────────────────────────────────
 // _origenLibroMovimiento(ref, rev): al borrar un movimiento desde el feed o el historial de una cuenta, todo lo que se devuelve queda en el libro como reversión de ese movimiento (ref = id borrado). Con rev=true es una reversión (tipo 'reversion', mismo ref que lo que deshace).
@@ -408,9 +408,11 @@ export function abrirDetalleMovimiento(el){
     richHtml = `<div class="mdet-rich">${cajaPartes}</div>`;
   }
 
+  // Solo se ofrece borrar desde acá si la fila de la lista también tenía su botón de eliminar (así se respetan los candados de cada fila).
+  const puedeEliminarDesdeDetalle = !!(movimientoId && el.querySelector && el.querySelector('[data-action="core:eliminarMovimiento"]'));
   document.getElementById('mvdContent').innerHTML = `
     <div class="mdet-cab">
-      <div class="mdet-tipo">${escHtml(tipoLabel)}</div>
+      <div class="mdet-tipo ${claseMonto}">${escHtml(tipoLabel)}</div>
       <div class="mdet-monto-grande ${claseMonto}">${signo} ${fmt(Math.abs(monto))}</div>
       <div class="mdet-desc">${escHtml(desc)}</div>
       <div class="mdet-fecha">${escHtml(fecha)}</div>
@@ -431,7 +433,8 @@ export function abrirDetalleMovimiento(el){
       </div>
     </div>
     ${otrasHtml}
-    ${richHtml}`;
+    ${richHtml}
+    ${puedeEliminarDesdeDetalle ? `<button type="button" class="movimiento-detalle-eliminar" ${raw(Events.attr('core:eliminarDesdeDetalle', movimientoId))}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>Eliminar movimiento</button>` : ''}`;
   openSheet('mov-detalle');
 }
 
@@ -632,6 +635,15 @@ export function _rerenderCuentaActiva() {
 // Registro bajo el namespace 'core' — ver nota de cabecera de este archivo.
 Events.on('core:abrirDetalleMovimiento', abrirDetalleMovimiento);
 Events.on('core:eliminarMovimiento', eliminarMovimiento);
+// Borrar desde la ventana de detalle: se cierra la ventana y se sigue el mismo camino que el botón de la fila (confirmación incluida).
+export async function eliminarDesdeDetalle(movimientoId) {
+  if (!movimientoId || _movimientoEliminando.has(movimientoId)) return;
+  closeSheet('mov-detalle');
+  _movimientoEliminando.add(movimientoId);
+  try { await eliminarMovimientoDe({ movimientoId }); }
+  finally { _movimientoEliminando.delete(movimientoId); }
+}
+Events.on('core:eliminarDesdeDetalle', eliminarDesdeDetalle);
 // Marca o quita «extraordinario» en una entrada ya registrada (S.movimientos). No mueve plata: solo cambia cómo cuenta en el ingreso típico.
 export function toggleExtraordinario(id) {
   const m = (S.movimientos || []).find(x => x.id === id);

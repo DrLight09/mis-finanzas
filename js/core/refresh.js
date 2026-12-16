@@ -84,7 +84,7 @@ export function renderCuentasInicio(){
   const resto=activas.slice(visibles.length);
   const icono=c=>renderIconoCustom(c,40);
   const flecha=html`<svg aria-hidden="true" class="inicio-flecha" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>`;
-  el.innerHTML=html`${visibles.map(c=>html`<button type="button" class="inicio-cuenta" ${raw(Events.attr('inicio:abrirCuenta',fuenteDeCuenta(c)))}>${icono(c)}<span class="inicio-cuenta-nombre">${c.nombre}</span><span class="inicio-cuenta-saldo">${fmtNoCents(saldoDe(c))}</span>${flecha}</button>`)}${resto.length?html`<button type="button" class="inicio-mas" ${raw(Events.attr('inicio:verCuentas'))}>Ver ${resto.length} cuentas más · ${fmtNoCents(resto.reduce((a,c)=>a+saldoDe(c),0))}</button>`:''}${soloEfectivo?html`<button type="button" class="btn btn-primary inicio-agregar-cuenta" ${raw(Events.attr('cuentas:abrirOnboarding'))}>Agregar cuenta</button>`:''}`;
+  el.innerHTML=html`${visibles.map(c=>html`<button type="button" class="inicio-cuenta" ${raw(Events.attr('inicio:abrirCuenta',fuenteDeCuenta(c.id)))}>${icono(c)}<span class="inicio-cuenta-nombre">${c.nombre}</span><span class="inicio-cuenta-saldo">${fmtNoCents(saldoDe(c))}</span>${flecha}</button>`)}${resto.length?html`<button type="button" class="inicio-mas" ${raw(Events.attr('inicio:verCuentas'))}>Ver ${resto.length} cuentas más · ${fmtNoCents(resto.reduce((a,c)=>a+saldoDe(c),0))}</button>`:''}${soloEfectivo?html`<button type="button" class="btn btn-primary inicio-agregar-cuenta" ${raw(Events.attr('cuentas:abrirOnboarding'))}>Agregar cuenta</button>`:''}`;
 }
 
 export function _refreshNucleo(){

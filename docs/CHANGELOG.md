@@ -36,6 +36,30 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-16 — Mover plata en Nu: selector «¿A qué cajita?»
+
+Dentro de una cuenta de ahorro (Nu), si hay más de una cajita, el desplegable de «Mover plata» se cambia por un botón con el nombre y el saldo que abre la hoja «¿A qué cajita?» (cuadrícula de 2 columnas, la elegida resaltada con ✓). El `<select>` sigue siendo la fuente de verdad y solo se oculta, así que el resto de la lógica no cambió. Las demás cuentas y la pestaña Transferir siguen con el desplegable (decisión A). Con una sola cajita tampoco aparece.
+
+Probado: npm test 1568, lint, tipos, smoke, navegador (axe), teclado, foco, escenarios, arranque y capturas en celular y PC. NO probado: celular real, iOS, hoja con muchas cajitas (10).
+
+## 2026-12-16 — Chequeo rápido: estado en vivo
+
+Cada cajita del Chequeo rápido muestra, mientras escribes, «Cuadra con lo calculado» o «Tienes $X más/menos de lo calculado» (se compara con el total esperado, encargos incluidos). Solo informa: el aviso de diferencia grande al guardar sigue igual.
+
+Probado: npm test 1568, lint, capturas en celular y PC (diferencia). NO probado: el caso «Cuadra» con saldo real (las cajitas de prueba valían $0), celular real.
+
+## 2026-12-16 — Cuentas: revisión de detalles (selector, header, radios, carga, teclado)
+
+1) Inicio → cuenta: el botón mandaba el identificador «cuenta:[object Object]» (se pasaba el objeto en vez del id), por eso no abría la cuenta tocada (en PC quedaba Efectivo; en celular no abría nada). Corregido en js/core/refresh.js; la fila elegida se marca antes de pintar el detalle y el detalle entra con una animación corta de opacidad (respeta «reducir movimiento»). Hover y fila seleccionada en PC ahora tienen la misma geometría (antes la seleccionada tenía margen y relleno propios). 2) En PC el título, «Ordenar» y la lista van en una sola tarjeta, como el prototipo. 3) Radios de las tarjetas de Cuentas reducidos (24/22/20/18/16 → 18/16/14/14/12). 4) Ordenar en PC: el asa quedaba como celda de una rejilla que ya no existía y empujaba todo a la esquina; ahora va fija a la izquierda y las filas siguen en columna. 5) Header móvil: Inicio era la única pantalla con título de 28 px; ahora todas usan la misma regla. 6) `.sec-fila` solo la usa Cuentas; el margen grande salía de sumar el de la clase (18 px) y el del título (14 px): quedó uno solo. 7) Teclado y sheets (sheet-teclado.js): cuando el teclado se cierra sin pasar por otro campo (p. ej. al tocar el botón del selector de íconos) se suelta el espacio reservado, y tras cada foco se vuelve a medir 5 veces (120 a 1600 ms) además de los avisos del navegador, por si el aviso llega tarde o no llega. 8) «Registrar saldo inicial» ya con el diseño del prototipo (fase 4D). 9) Carga de una pantalla: se empieza a bajar su código al acercar el cursor o el dedo al botón del menú, y si aún así falta se muestra un esqueleto con la forma de la pantalla (3 columnas en PC) en vez del texto «Cargando…».
+
+Probado: npm test 1568, lint, tipos, acoplamiento, smoke, navegador (axe), teclado (PC), foco, escenarios, arranque, repintado y capturas/mediciones en celular y PC. NO probado: el punto 7 en un celular real (no se puede reproducir aquí; si falla de nuevo se puede activar el panel con #sheetdebug en la URL para ver qué mide), iOS.
+
+## 2026-12-16 — Cuentas fase 4D: diálogos, estados vacíos y hojas restantes
+
+Todos los diálogos de confirmación de la app (archivar, eliminar, avisos) pasan al estilo del prototipo: tarjeta centrada, botones en pastilla apilados, acción de peligro en salmón. Los avisos de un solo botón («No se puede archivar…») ya no muestran «Cancelar». Cuenta archivada: banner ámbar con botón «Reactivar» ancho. Cuenta nueva: «Registrar saldo inicial» como fila con ícono y los movimientos vacíos dentro de su tarjeta. Pantalla de la cajita con el orden del prototipo (acciones dentro de la tarjeta, Meta y CDTs como filas con ícono, nombre al final). Meta vacía con ícono de meta y botón verde. Chequeo rápido (filas con el valor a la derecha) y Cambio de tasa con X, parejas y botones en una fila en PC.
+
+Probado: npm test 1568, lint, tipos, acoplamiento, smoke, navegador (axe), teclado, foco, escenarios, arranque y capturas en celular y PC. NO probado: celular real, iOS; la hoja de Chequeo rápido con cajitas reales (en las capturas no había cajitas aptas) ni el Cambio de tasa en pantalla; el estado «Cuadra / diferencia» en vivo del Chequeo del prototipo no se hizo (es lógica nueva).
+
 ## 2026-12-16 — Cuentas fase 4C: encargos en la cuenta, sin resultados
 
 En el detalle de una cuenta (no de ahorro) los encargos pasan a una fila compacta «Encargos en esta cuenta · N personas · total» que abre una hoja con cada persona y su saldo; tocar una persona abre su encargo como antes. El texto «Sin resultados para esos filtros» queda más legible. «Solo Efectivo» ya funcionaba como el prototipo (sin botón Ordenar con una sola cuenta). Los encargos dentro de cuentas de ahorro (por cajita, con intereses) no cambian.

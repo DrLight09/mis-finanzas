@@ -37,7 +37,6 @@ body{font-family:'DM Sans',sans-serif;color:var(--text);}
 .scroll-area{flex:1;overflow-y:auto;padding:14px 14px 20px;-webkit-overflow-scrolling:touch;}
 .scroll-area::-webkit-scrollbar{display:none;}
 .bottom-nav{background:var(--barra);border-top:1px solid var(--border);display:flex;align-items:center;padding:6px 6px max(8px,env(safe-area-inset-bottom));flex-shrink:0;}
-.screen-loading{display:flex;align-items:center;justify-content:center;padding:60px 20px;color:var(--text3);font-family:'DM Mono',monospace;font-size:13px;}
 .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:56px;padding:4px 0;background:none;border:none;cursor:pointer;color:var(--text3);font-size:11px;font-weight:500;font-family:'DM Sans',sans-serif;transition:color .2s;border-radius:14px;}
 .nav-item svg{width:22px;height:22px;}
 .nav-item.active{color:var(--accent);font-weight:700;}
@@ -2624,10 +2623,11 @@ body.cargando-datos .bottom-nav .nav-item::after{width:36px;height:7px;border-ra
 body.cargando-datos .bottom-nav .nav-item{font-size:0;}
 body.cargando-datos .bottom-nav .nav-agregar{background:rgba(var(--accent-rgb),.22);color:transparent;}
 
-/* Títulos largos («Análisis financiero», «Tarjetas de crédito»): caben junto a los botones de la cabecera en celular. */
+/* Cabecera global en celular: el mismo tamaño en todas las pantallas (antes Inicio era la excepción y quedaba más alta).
+   Los títulos largos («Análisis financiero», «Tarjetas de crédito») caben junto a los botones. */
 @media (max-width:899px){
-body:not([data-pantalla="inicio"]) .header>div:nth-of-type(1){min-width:0;flex:1;}
-body:not([data-pantalla="inicio"]) .header h1{font-size:clamp(17px,5.4vw,21px);line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.header>div:nth-of-type(1){min-width:0;flex:1;}
+.header h1{font-size:clamp(17px,5.4vw,21px);line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 }
 .inicio-resumen-linea{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;}
 
@@ -2910,8 +2910,10 @@ img,svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;}
 
 /* ── Cuentas (rediseño, guía §17): lista en una tarjeta con filas, tarjeta principal teñida y barra única de acciones ─────────────── */
 #screen-cuentas .sec-title{font-family:inherit;font-size:16px;font-weight:600;letter-spacing:-.2px;text-transform:none;color:var(--text);margin:14px 0 10px;}
-#screen-cuentas .sec-fila{display:flex;align-items:center;justify-content:space-between;gap:10px;}
-.cuentas-selector-grid{display:flex;flex-direction:column;gap:0;background:var(--tarjeta);border-radius:22px;padding:2px 14px;margin-bottom:10px;}
+#screen-cuentas .sec-fila{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 4px;}
+#screen-cuentas .sec-fila .sec-title{margin:10px 0;}
+.cuentas-selector-tarjeta{display:contents;}
+.cuentas-selector-grid{display:flex;flex-direction:column;gap:0;background:var(--tarjeta);border-radius:16px;padding:2px 14px;margin-bottom:10px;}
 .cuentas-selector-grid .cuenta-card{display:grid;grid-template-columns:40px minmax(0,1fr) auto 14px;grid-template-areas:"icono nombre saldo flecha" "icono etiqueta saldo flecha";column-gap:12px;row-gap:0;align-items:center;min-height:64px;padding:0;border:0;border-radius:0;background:none;overflow:visible;box-shadow:none;border-bottom:1px solid var(--divisor);}
 .cuentas-selector-grid .cuenta-card:last-child{border-bottom:0;}
 .cuentas-selector-grid .cuenta-card-head{display:contents;margin:0;}
@@ -2921,14 +2923,14 @@ img,svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;}
 .cuentas-selector-grid .cuenta-card-saldo{grid-area:saldo;font-family:inherit;font-size:16px;font-weight:600;color:var(--text);padding:0;text-align:right;line-height:1.2;overflow-wrap:normal;word-break:normal;}
 .cuentas-selector-grid .cuenta-card-flecha{position:static;grid-area:flecha;stroke:var(--text3);}
 .cuentas-selector-grid .cuenta-card-ord .cuenta-card-saldo{font-size:14px;opacity:.6;}
-.ix-btn-agregar-cuenta-custom{height:52px;border-radius:18px;border:1.5px dashed var(--border2);background:none;color:var(--accent);font-size:14px;font-weight:600;font-family:inherit;margin-top:0;}
-.btn-cuentas-archivadas{min-height:52px;border-radius:18px;border:0;background:var(--tarjeta);color:var(--text);font-size:14px;font-weight:500;font-family:inherit;margin-top:10px;}
+.ix-btn-agregar-cuenta-custom{height:52px;border-radius:14px;border:1.5px dashed var(--border2);background:none;color:var(--accent);font-size:14px;font-weight:600;font-family:inherit;margin-top:0;}
+.btn-cuentas-archivadas{min-height:52px;border-radius:14px;border:0;background:var(--tarjeta);color:var(--text);font-size:14px;font-weight:500;font-family:inherit;margin-top:10px;}
 .btn-ordenar-cuentas{min-height:36px;padding:0 14px;border-radius:99px;border:0;background:var(--bg3);color:var(--text);font-family:inherit;font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;}
 .btn-ordenar-cuentas .btn-ordenar-txt{font-family:inherit;text-transform:none;letter-spacing:0;font-size:13px;}
-#cuentas-detalle-simple .cuenta-hero{--tinte:color-mix(in srgb,var(--cuenta) 17%,var(--bg));background:var(--tinte);border:0;border-radius:24px;padding:16px 14px 14px;margin-bottom:10px;}
+#cuentas-detalle-simple .cuenta-hero{--tinte:color-mix(in srgb,var(--cuenta) 17%,var(--bg));background:var(--tinte);border:0;border-radius:18px;padding:16px 14px 14px;margin-bottom:10px;}
 #cuentas-detalle-simple .cuenta-hero-label{font-family:inherit;font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;opacity:1;color:color-mix(in srgb,var(--cuenta) 70%,var(--text));padding:0 4px;}
 #cuentas-detalle-simple .cuenta-hero-saldo{font-family:inherit;font-size:40px;font-weight:700;letter-spacing:-1.6px;line-height:1.05;color:var(--text);margin:6px 0 12px;padding:0 4px;}
-#cuentas-detalle-simple .cuenta-actions{display:flex;flex-wrap:nowrap;gap:0;height:48px;margin:0;padding:3px;border-radius:16px;background:rgba(0,0,0,.34);}
+#cuentas-detalle-simple .cuenta-actions{display:flex;flex-wrap:nowrap;gap:0;height:48px;margin:0;padding:3px;border-radius:12px;background:rgba(0,0,0,.34);}
 #cuentas-detalle-simple .cuenta-action-btn{flex:1;min-width:0;min-height:0;height:100%;padding:0 6px;border:0;border-radius:13px;background:none;color:var(--text);font-size:13px;font-weight:700;gap:6px;}
 #cuentas-detalle-simple .cuenta-action-btn + .cuenta-action-btn{border-left:1px solid rgba(255,255,255,.12);border-radius:0;}
 #cuentas-detalle-simple .cuenta-action-btn.cuenta-action-btn--cuenta{background:var(--accent);color:var(--on-accent);border-radius:13px;border-left:0;}
@@ -2937,27 +2939,27 @@ img,svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;}
 #cuentas-detalle-simple .cuenta-action-btn--azul svg{color:var(--blue);}
 #cuentas-detalle-simple .cuenta-action-btn svg{width:16px;height:16px;}
 #cuentas-detalle-simple .cuenta-action-btn:disabled{opacity:.4;}
-#cuentas-detalle-simple .cuenta-apertura{background:var(--tarjeta);border:0;border-radius:18px;min-height:56px;padding:6px 8px 6px 16px;}
+#cuentas-detalle-simple .cuenta-apertura{background:var(--tarjeta);border:0;border-radius:14px;min-height:56px;padding:6px 8px 6px 16px;}
 #cuentas-detalle-simple .cuenta-apertura-lbl{font-family:inherit;font-size:11.5px;text-transform:none;letter-spacing:0;color:var(--text2);}
 #cuentas-detalle-simple .cuenta-apertura-monto{font-family:inherit;font-size:15px;font-weight:600;color:var(--text);}
 #cuentas-detalle-simple .cuenta-apertura-corregir{border:0;background:none;color:var(--accent);font-size:13px;min-height:44px;padding:0 10px;border-radius:99px;}
-#cuentas-detalle-simple .cuenta-apertura-registrar{border-radius:18px;min-height:52px;border-color:var(--border2);background:none;color:var(--accent);}
+#cuentas-detalle-simple .cuenta-apertura-registrar{border-radius:14px;min-height:52px;border-color:var(--border2);background:none;color:var(--accent);}
 #cuentas-detalle-simple .cuenta-movs-bloque > .sec-title{font-size:15px;margin:6px 0 10px;}
 @media (min-width:900px){
   #screen-cuentas.en-columnas.active{gap:12px;}
   #screen-cuentas .columna-lista{width:300px;background:none;border:0;padding:0;}
-  #screen-cuentas .columna-centro{flex:none;width:370px;background:var(--bg2);border-radius:22px;padding:8px 6px;}
-  #screen-cuentas .columna-movimientos{width:auto;flex:1;min-width:0;background:var(--tarjeta);border:0;border-radius:22px;padding:14px;}
+  #screen-cuentas .columna-centro{flex:none;width:370px;background:var(--bg2);border-radius:16px;padding:8px 6px;}
+  #screen-cuentas .columna-movimientos{width:auto;flex:1;min-width:0;background:var(--tarjeta);border:0;border-radius:16px;padding:14px;}
   #screen-cuentas .columna-lista .sec-title{margin-top:0;}
   #screen-cuentas .cuentas-selector-grid .cuenta-card:hover{background:rgba(var(--cuenta-rgb),.08);}
-  #screen-cuentas .cuentas-selector-grid .cuenta-card-activa{background:rgba(var(--cuenta-rgb),.16);border-radius:16px;box-shadow:none;margin:0 -8px;padding:0 8px;border-bottom-color:transparent;}
+  #screen-cuentas .cuentas-selector-grid .cuenta-card-activa{background:rgba(var(--cuenta-rgb),.16);border-radius:12px;box-shadow:none;margin:0 -8px;padding:0 8px;border-bottom-color:transparent;}
   #cuentas-detalle-simple .cuenta-hero{background:color-mix(in srgb,var(--cuenta) 17%,var(--bg2));}
   #cuentas-detalle-simple .cuenta-actions{height:44px;}
 }
 #cuentas-detalle-simple .detail-header .ix-det-cuenta-nombre{color:var(--text);font-size:21px;font-weight:700;letter-spacing:-.4px;}
 #cuentas-detalle-simple .detail-header-action{width:44px;height:44px;border-radius:14px;background:var(--boton-icono);color:var(--text);border:0;display:flex;align-items:center;justify-content:center;}
 #cuentas-detalle-simple .detail-header-action.ix-btn-eliminar-cuenta-custom{color:var(--red);}
-.cuenta-movs-bloque{background:var(--tarjeta);border-radius:22px;padding:14px 14px 6px;margin-top:10px;}
+.cuenta-movs-bloque{background:var(--tarjeta);border-radius:16px;padding:14px 14px 6px;margin-top:10px;}
 .cuenta-movs-bloque.cuenta-movs-bloque-vacio{background:none;padding:0;}
 .cuenta-movs-bloque .movs-search-wrap{margin-bottom:8px;}
 .cuenta-movs-bloque .movs-search-input{height:44px;border-radius:99px;border:0;background:var(--bg3);color:var(--text);font-family:inherit;font-size:13px;padding:0 14px 0 38px;width:100%;}
@@ -2983,7 +2985,7 @@ img,svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;}
 #cuentas-detalle-nu .detail-header .ix-det-cuenta-nombre,#cuentas-detalle-cajita .detail-header .ix-ccuenta{color:var(--text);font-size:21px;font-weight:700;letter-spacing:-.4px;}
 #cuentas-detalle-nu .detail-header-action,#cuentas-detalle-cajita .detail-header-action{width:44px;height:44px;border-radius:14px;background:var(--boton-icono);color:var(--text);border:0;display:flex;align-items:center;justify-content:center;}
 #cuentas-detalle-nu .detail-header-action.ix-btn-eliminar-cuenta-custom,#cuentas-detalle-cajita .detail-header-action{color:var(--red);}
-#cuentas-detalle-nu .cuenta-hero{background:color-mix(in srgb,var(--cuenta) 17%,var(--bg));border:0;border-radius:24px;padding:16px 14px 14px;margin-bottom:10px;}
+#cuentas-detalle-nu .cuenta-hero{background:color-mix(in srgb,var(--cuenta) 17%,var(--bg));border:0;border-radius:18px;padding:16px 14px 14px;margin-bottom:10px;}
 #cuentas-detalle-nu .cuenta-hero-label{font-family:inherit;font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;opacity:1;color:color-mix(in srgb,var(--cuenta) 70%,var(--text));padding:0 4px;}
 #cuentas-detalle-nu .cuenta-hero-saldo{font-family:inherit;font-size:40px;font-weight:700;letter-spacing:-1.6px;line-height:1.05;color:var(--text);margin:6px 0 8px;padding:0 4px;}
 .nu-hero-fila{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;padding:0 4px;}
@@ -2993,7 +2995,7 @@ img,svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;}
 .nu-tasa-rotulo{font-size:12px;font-weight:600;color:var(--text);white-space:nowrap;}
 #cuentas-detalle-nu input.ix-nutasaglobal{width:64px;height:34px;padding:0 10px;border-radius:99px;border:0;background:var(--bg3);color:var(--text);font-family:inherit;font-size:14px;font-weight:600;text-align:center;}
 #cuentas-detalle-nu .ix-nutasaaviso{margin:0 4px 10px;}
-#cuentas-detalle-nu .cuenta-actions{display:flex;flex-wrap:nowrap;gap:0;height:48px;margin:0;padding:3px;border-radius:16px;background:rgba(0,0,0,.34);}
+#cuentas-detalle-nu .cuenta-actions{display:flex;flex-wrap:nowrap;gap:0;height:48px;margin:0;padding:3px;border-radius:12px;background:rgba(0,0,0,.34);}
 #cuentas-detalle-nu .cuenta-action-btn{flex:1;min-width:0;min-height:0;height:100%;padding:0 6px;border:0;border-radius:13px;background:none;color:var(--text);font-size:13px;font-weight:700;gap:6px;}
 #cuentas-detalle-nu .cuenta-action-btn + .cuenta-action-btn{border-left:1px solid rgba(255,255,255,.12);border-radius:0;}
 #cuentas-detalle-nu .cuenta-action-btn.cuenta-action-btn--cuenta{background:var(--accent);color:var(--on-accent);border-radius:13px;border-left:0;}
@@ -3002,7 +3004,7 @@ img,svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;}
 #cuentas-detalle-nu .cuenta-action-btn--azul svg{color:var(--blue);}
 #cuentas-detalle-nu .cuenta-action-btn svg{width:16px;height:16px;}
 #cuentas-detalle-nu .cuenta-action-btn:disabled{opacity:.4;}
-.nu-cajitas-card{background:var(--tarjeta);border-radius:22px;padding:14px 14px 6px;margin-bottom:10px;}
+.nu-cajitas-card{background:var(--tarjeta);border-radius:16px;padding:14px 14px 6px;margin-bottom:10px;}
 .nu-cajitas-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;}
 .nu-cajitas-titulo{font-size:16px;font-weight:600;letter-spacing:-.2px;}
 .nu-cajitas-card .cajita-limit-msg{font-family:inherit;font-size:12px;color:var(--text2);text-align:left;padding:2px 0 0;}
@@ -3017,32 +3019,32 @@ img,svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;}
 .nu-cajitas-card .nu-cajita-dia{font-family:inherit;font-size:12px;color:var(--accent);margin:0;}
 .nu-cajitas-card .nu-cajita-saldo{font-family:inherit;font-size:16px;font-weight:600;color:var(--text);}
 .nu-cajitas-card .nu-badge-cdt,.nu-cajitas-card .nu-badge-meta{font-family:inherit;font-size:11px;font-weight:600;padding:2px 8px;}
-.nu-cajitas-card #btnAddCajita{width:100%;height:52px;margin:8px 0 8px;border:1.5px dashed var(--border2);border-radius:18px;background:none;color:var(--accent);font-size:14px;font-weight:600;}
+.nu-cajitas-card #btnAddCajita{width:100%;height:52px;margin:8px 0 8px;border:1.5px dashed var(--border2);border-radius:14px;background:none;color:var(--accent);font-size:14px;font-weight:600;}
 @media (min-width:900px){
   #cuentas-detalle-nu .cuenta-hero{background:color-mix(in srgb,var(--cuenta) 17%,var(--bg2));}
   #cuentas-detalle-nu .cuenta-actions{height:44px;}
   .nu-cajitas-card{background:var(--bg3);}
 }
 /* Cajita: tarjeta teñida, barra de acciones y tarjetas de Meta y CDTs */
-#cuentas-detalle-cajita .cuenta-hero{background:color-mix(in srgb,var(--cuenta) 17%,var(--bg));border:0;border-radius:24px;padding:16px 14px 14px;margin-bottom:10px;}
+#cuentas-detalle-cajita .cuenta-hero{background:color-mix(in srgb,var(--cuenta) 17%,var(--bg));border:0;border-radius:18px;padding:16px 14px 14px;margin-bottom:10px;}
 #cuentas-detalle-cajita .cuenta-hero-label{font-family:inherit;font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;opacity:1;color:color-mix(in srgb,var(--cuenta) 70%,var(--text));padding:0 4px;}
 #cuentas-detalle-cajita .cuenta-hero-saldo{font-family:inherit;font-size:40px;font-weight:700;letter-spacing:-1.6px;line-height:1.05;color:var(--text);margin:6px 0 4px;padding:0 4px;}
 #cuentas-detalle-cajita .ix-cajita-det-interes{font-family:inherit;font-size:12.5px;font-weight:600;color:var(--accent);padding:0 4px;}
 #cuentas-detalle-cajita .ix-div-087{font-family:inherit;font-size:12px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text2);margin:0 0 6px 4px;}
 #cuentas-detalle-cajita .ix-div-086{margin-top:14px;padding-top:0;border-top:0;}
 #cuentas-detalle-cajita input.ix-cajita-det-name-input{height:44px;padding:0 14px;border:0;border-radius:14px;background:rgba(0,0,0,.34);color:var(--text);font-size:15px;font-weight:600;}
-#cuentas-detalle-cajita .cuenta-actions{display:flex;flex-wrap:nowrap;gap:0;height:48px;margin:0 0 10px;padding:3px;border-radius:16px;background:var(--tarjeta);border:0;}
+#cuentas-detalle-cajita .cuenta-actions{display:flex;flex-wrap:nowrap;gap:0;height:48px;margin:0 0 10px;padding:3px;border-radius:12px;background:var(--tarjeta);border:0;}
 #cuentas-detalle-cajita .cuenta-action-btn{flex:1;min-width:0;min-height:0;height:100%;padding:0 6px;border:0;border-radius:13px;background:none;color:var(--text);font-size:13px;font-weight:700;gap:6px;}
 #cuentas-detalle-cajita .cuenta-action-btn.ix-cajita-det-agregar{background:var(--accent);color:var(--on-accent);}
 #cuentas-detalle-cajita .cuenta-action-btn--rojo svg{color:var(--red);}
 #cuentas-detalle-cajita .cuenta-action-btn--azul svg{color:var(--blue);}
 #cuentas-detalle-cajita .cuenta-action-btn:disabled{opacity:.4;}
-#cajita-det-meta-card,#cajita-det-cdt-card{background:var(--tarjeta);border:0;border-radius:18px;padding:14px;}
+#cajita-det-meta-card,#cajita-det-cdt-card{background:var(--tarjeta);border:0;border-radius:14px;padding:14px;}
 #cajita-det-meta-card:hover,#cajita-det-cdt-card:hover{border:0;background:var(--bg3);}
 #cuentas-detalle-cajita .ix-cajita-det-meta-card [class*="label"],#cuentas-detalle-cajita .ix-cajita-det-meta-card>div:first-child{font-family:inherit;text-transform:none;letter-spacing:0;font-size:14px;font-weight:600;}
 /* Meta y CDTs de la cajita: mismas tarjetas sin borde, letra DM Sans y botones grandes */
 #cuentas-sub-meta .detail-header-title,#cuentas-sub-cdts .detail-header-title{color:var(--text);font-size:21px;font-weight:700;letter-spacing:-.4px;}
-#cuentas-sub-meta .card,#cuentas-sub-cdts .card{border:0;border-radius:22px;}
+#cuentas-sub-meta .card,#cuentas-sub-cdts .card{border:0;border-radius:16px;}
 #cuentas-sub-meta .nu-meta-card{background:color-mix(in srgb,var(--accent) 10%,var(--bg));padding:16px;}
 #cuentas-sub-meta .nu-meta-obj{font-family:inherit;font-size:30px;font-weight:700;letter-spacing:-1px;color:var(--text);}
 #cuentas-sub-meta .nu-meta-obj-etq,#cuentas-sub-cdts .nu-meta-obj-etq{font-size:12.5px;color:var(--text2);}
@@ -3076,7 +3078,7 @@ img,svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;}
 #cuentas-sub-cdts .nu-cdt-btns .btn.nu-btn-reinvertir{background:color-mix(in srgb,var(--red) 16%,var(--bg));color:var(--red);}
 #cuentas-sub-cdts .nu-cdt-btns .nu-ico-chk{display:none;}
 #cuentas-sub-cdts .nu-btn-crear-ico{font-size:14px;font-weight:700;color:var(--accent);}
-#cuentas-sub-cdts .btn.btn-ghost:has(.nu-btn-crear-ico){background:none;border:1.5px dashed var(--border2);border-radius:18px;}
+#cuentas-sub-cdts .btn.btn-ghost:has(.nu-btn-crear-ico){background:none;border:1.5px dashed var(--border2);border-radius:14px;}
 #cuentas-sub-cdts .nu-disp{font-family:inherit;font-size:13px;color:var(--text2);text-align:left;padding:0 4px;margin-top:12px;}
 #cuentas-sub-meta .nu-meta-vacia,#cuentas-sub-cdts .nu-cdt-vacio{background:var(--tarjeta);}
 /* Mover plata (una sola ventana: pestañas Agregar · Retirar · Transferir) */
@@ -3084,7 +3086,7 @@ img,svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;}
 #sheet-mover-plata .mover-tabs{display:flex;gap:4px;padding:4px;margin:2px 0 14px;border-radius:99px;background:var(--bg3);}
 #sheet-mover-plata .mover-tab{flex:1;height:40px;border:0;border-radius:99px;background:none;color:var(--text2);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;}
 #sheet-mover-plata .mover-tab.activo{background:var(--accent);color:var(--on-accent);}
-#sheet-mover-plata .mover-monto{display:block;padding:14px 16px;margin-bottom:8px;border-radius:20px;background:var(--bg3);}
+#sheet-mover-plata .mover-monto{display:block;padding:14px 16px;margin-bottom:8px;border-radius:14px;background:var(--bg3);}
 #sheet-mover-plata .mover-monto-label{display:block;font-size:13px;font-weight:600;color:var(--text2);margin-bottom:4px;}
 #sheet-mover-plata .mover-monto-fila{display:flex;align-items:center;gap:6px;}
 #sheet-mover-plata .mover-monto-signo{font-size:30px;font-weight:600;color:var(--text3);}
@@ -3095,11 +3097,11 @@ img,svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;}
 #sheet-mover-plata .mover-preview-malo{color:var(--red);}
 #sheet-mover-plata .mover-hint{margin-top:4px;padding-left:4px;font-size:12px;color:var(--text2);}
 #sheet-mover-plata .mover-hint:empty{display:none;}
-#sheet-mover-plata .mover-mas-btn{display:flex;align-items:center;gap:10px;width:100%;height:48px;margin:2px 0 10px;padding:0 14px;border:0;border-radius:16px;background:var(--bg3);color:var(--text);font-family:inherit;font-size:14px;cursor:pointer;}
+#sheet-mover-plata .mover-mas-btn{display:flex;align-items:center;gap:10px;width:100%;height:48px;margin:2px 0 10px;padding:0 14px;border:0;border-radius:12px;background:var(--bg3);color:var(--text);font-family:inherit;font-size:14px;cursor:pointer;}
 #sheet-mover-plata .mover-mas-titulo{font-weight:600;}
 #sheet-mover-plata .mover-mas-resumen{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-size:12px;color:var(--text2);}
 #sheet-mover-plata .mover-mas-btn[aria-expanded="true"] svg{transform:rotate(180deg);}
-#sheet-mover-plata .mover-opcion{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;margin-bottom:8px;border-radius:16px;background:var(--bg3);cursor:pointer;}
+#sheet-mover-plata .mover-opcion{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;margin-bottom:8px;border-radius:12px;background:var(--bg3);cursor:pointer;}
 #sheet-mover-plata .mover-opcion input{flex:none;margin-top:3px;}
 #sheet-mover-plata .mover-opcion-texto{display:flex;flex-direction:column;gap:2px;min-width:0;}
 #sheet-mover-plata .mover-opcion-titulo{font-size:14px;font-weight:600;color:var(--text);}
@@ -3111,18 +3113,18 @@ img,svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;}
 #sheet-mover-plata .mover-opcion[hidden],#sheet-mover-plata .mover-mas-btn[hidden],#sheet-mover-plata .mover-mas[hidden],#sheet-mover-plata .ig[hidden]{display:none;}
 #sheet-mover-plata .il{font-family:inherit;font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text2);margin:0 0 6px 4px;}
 #sheet-mover-plata .ig .cuenta-nota-opc,#sheet-mover-plata .il .ix-span-262{font-family:inherit;font-size:12px;font-weight:500;text-transform:none;}
-#sheet-mover-plata .select-wrap select,#sheet-mover-plata input[type=text]:not(.mover-monto-input),#sheet-mover-plata input[type=date]{height:48px;border:0;border-radius:16px;background:var(--bg3);font-family:inherit;font-size:15px;}
+#sheet-mover-plata .select-wrap select,#sheet-mover-plata input[type=text]:not(.mover-monto-input),#sheet-mover-plata input[type=date]{height:48px;border:0;border-radius:12px;background:var(--bg3);font-family:inherit;font-size:15px;}
 /* Nueva / Editar cuenta: vista previa, filas-selector plegables (ícono y color) e interruptor de ahorro */
 #sheet-nueva-cuenta [hidden]{display:none;}
 #sheet-nueva-cuenta .il{font-family:inherit;font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text2);margin:0 0 6px 4px;}
-#sheet-nueva-cuenta input[type=text]{height:48px;border:0;border-radius:16px;background:var(--bg3);font-family:inherit;font-size:15px;}
-.cuenta-previa{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:2px 0 16px;border-radius:18px;background:var(--bg3);}
+#sheet-nueva-cuenta input[type=text]{height:48px;border:0;border-radius:12px;background:var(--bg3);font-family:inherit;font-size:15px;}
+.cuenta-previa{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:2px 0 16px;border-radius:14px;background:var(--bg3);}
 .cuenta-previa-icono{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none;}
 .cuenta-previa-icono svg{width:22px;height:22px;}
 .cuenta-previa-texto{display:flex;flex-direction:column;min-width:0;}
 .cuenta-previa-nombre{font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .cuenta-previa-sub{font-size:12px;color:var(--text2);}
-.cuenta-selector-fila{display:flex;align-items:center;gap:10px;width:100%;height:52px;padding:0 14px;border:0;border-radius:16px;background:var(--bg3);color:var(--text);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;}
+.cuenta-selector-fila{display:flex;align-items:center;gap:10px;width:100%;height:52px;padding:0 14px;border:0;border-radius:12px;background:var(--bg3);color:var(--text);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;}
 .cuenta-selector-icono{display:flex;align-items:center;gap:12px;flex:1;min-width:0;}
 .cuenta-selector-mini{background:var(--cuenta-ico-fondo);color:var(--cuenta-ico);width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none;}
 .cuenta-selector-mini svg{width:18px;height:18px;}
@@ -3137,7 +3139,7 @@ img,svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;}
 #sheet-nueva-cuenta .cuenta-ico-op-label{font-family:inherit;font-size:10.5px;}
 #sheet-nueva-cuenta .nc-color-opt{width:32px;height:32px;}
 #sheet-nueva-cuenta .ig:has(#nc-tipos) > .il{display:none;}
-#sheet-nueva-cuenta .nc-tipo-opt.cuenta-tipo-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:0 14px;border:0;border-radius:16px;background:var(--bg3);color:var(--text);font-size:14px;font-weight:600;text-align:left;}
+#sheet-nueva-cuenta .nc-tipo-opt.cuenta-tipo-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:0 14px;border:0;border-radius:12px;background:var(--bg3);color:var(--text);font-size:14px;font-weight:600;text-align:left;}
 #sheet-nueva-cuenta .nc-tipo-opt.cuenta-tipo-opt::after{content:"";flex:none;width:44px;height:26px;border-radius:99px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--border2);background-image:radial-gradient(circle at 13px 13px,var(--text3) 9px,transparent 10px);}
 #sheet-nueva-cuenta .nc-tipo-opt.cuenta-tipo-sel{color:var(--text);background:var(--bg3);}
 #sheet-nueva-cuenta .nc-tipo-opt.cuenta-tipo-sel::after{background-color:var(--accent);box-shadow:none;background-image:radial-gradient(circle at 31px 13px,var(--on-accent) 9px,transparent 10px);}
@@ -3148,7 +3150,7 @@ img,svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;}
 #sheet-editar-apertura .apertura-actual{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 2px;margin-bottom:12px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
 #sheet-editar-apertura .apertura-actual-etq{font-size:13px;color:var(--text2);}
 #sheet-editar-apertura .ix-easaldoactual{font-size:16px;font-weight:600;color:var(--text);}
-#sheet-editar-apertura .ig{background:var(--bg3);border-radius:16px;padding:12px 16px;margin-bottom:12px;}
+#sheet-editar-apertura .ig{background:var(--bg3);border-radius:12px;padding:12px 16px;margin-bottom:12px;}
 #sheet-editar-apertura .il{font-size:12px;color:var(--text3);}
 #sheet-editar-apertura #eaMonto{font-size:26px;font-weight:600;background:transparent;border:0;padding:4px 0;box-shadow:none;}
 #sheet-editar-apertura .apertura-preview{display:block;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--accent) 12%,var(--bg));color:var(--accent);font-size:13px;font-weight:600;text-align:center;}
@@ -3159,7 +3161,7 @@ img,svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;}
 #sheet-mov-detalle .mdet-monto-grande{font-size:34px;font-weight:600;letter-spacing:-1px;margin:4px 0 8px;}
 #sheet-mov-detalle .mdet-desc{font-size:16px;}
 #sheet-mov-detalle .mdet-origen{justify-content:space-between;padding:0 2px 12px;margin-bottom:12px;border-bottom:1px solid var(--border);font-size:13px;}
-#sheet-mov-detalle .mdet-caja-saldo{background:var(--bg3);border:0;border-radius:16px;}
+#sheet-mov-detalle .mdet-caja-saldo{background:var(--bg3);border:0;border-radius:12px;}
 #sheet-mov-detalle .movimiento-detalle-eliminar{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;margin:4px 0 10px;border:0;border-radius:999px;background:color-mix(in srgb,var(--red) 14%,var(--bg));color:var(--red);font:inherit;font-size:14px;font-weight:600;cursor:pointer;}
 #sheet-mov-detalle .sheet-cerrar-movil{width:100%;height:48px;border-radius:999px;}
 #sheet-mov-detalle .mdet-origen>svg{display:none;}
@@ -3170,7 +3172,7 @@ img,svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;}
 .sheet-cdt .cdt-fila-etiqueta{font-size:13px;color:var(--text2);font-family:inherit;margin:0;}
 .sheet-cdt .cdt-fila-valor{font-size:16px;font-weight:600;font-family:inherit;color:var(--text);}
 .sheet-cdt .ix-cobrar-detalle-est{flex-basis:100%;}
-.sheet-cdt .cdt-monto{display:block;padding:14px 16px;margin-bottom:10px;border-radius:20px;background:var(--bg3);}
+.sheet-cdt .cdt-monto{display:block;padding:14px 16px;margin-bottom:10px;border-radius:14px;background:var(--bg3);}
 .sheet-cdt .cdt-monto-etiqueta{display:block;font-size:13px;font-weight:600;color:var(--text2);margin-bottom:4px;}
 .sheet-cdt .cdt-monto-fila{display:flex;align-items:center;gap:6px;}
 .sheet-cdt .cdt-monto-signo{font-size:30px;font-weight:600;color:var(--text3);}
@@ -3180,7 +3182,7 @@ img,svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;}
 .sheet-cdt .cdt-pareja{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
 .sheet-cdt .ig .il{font-size:13px;font-weight:600;color:var(--text2);text-transform:none;letter-spacing:0;font-family:inherit;}
 .sheet-cdt .ig .il .ix-span-262{display:block;font-size:11px;font-weight:400;color:var(--text3);}
-.sheet-cdt input[type=text]:not(.cdt-monto-entrada),.sheet-cdt input[type=date]{height:48px;border:0;border-radius:16px;background:var(--bg3);font-family:inherit;font-size:15px;}
+.sheet-cdt input[type=text]:not(.cdt-monto-entrada),.sheet-cdt input[type=date]{height:48px;border:0;border-radius:12px;background:var(--bg3);font-family:inherit;font-size:15px;}
 .sheet-cdt .cdt-resumen{display:block;padding:12px 14px;margin:0 0 12px;border-radius:14px;background:color-mix(in srgb,var(--accent) 12%,var(--bg));color:var(--accent);font-family:inherit;font-size:13px;font-weight:600;line-height:1.45;text-align:center;min-height:0;}
 .sheet-cdt .cdt-resumen:empty{display:none;}
 .sheet-cdt .ix-cobrar-diff{font-family:inherit;font-size:13px;}
@@ -3207,24 +3209,132 @@ img,svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;}
 
 /* ── Cuentas fase 4B: modo Ordenar (fichas sueltas con el asa a la izquierda) ── */
 .cuentas-selector-grid.cuentas-selector-ordenando{background:none;padding:0;gap:10px;}
-.cuentas-selector-ordenando .cuenta-card{border-radius:20px;background:var(--tarjeta);border:0;padding:12px 14px 12px 52px;grid-template-columns:40px minmax(0,1fr) auto;grid-template-areas:"icono nombre saldo" "icono etiqueta saldo";}
+.cuentas-selector-ordenando .cuenta-card{border-radius:14px;background:var(--tarjeta);border:0;padding:12px 14px 12px 52px;grid-template-columns:40px minmax(0,1fr) auto;grid-template-areas:"icono nombre saldo" "icono etiqueta saldo";}
 .cuentas-selector-ordenando .cuenta-card-head{padding-right:0;}
 .cuentas-selector-ordenando .cuenta-ord-grip{top:50%;right:auto;left:8px;transform:translateY(-50%);width:36px;height:36px;background:none;color:var(--text3);}
 .cuentas-selector-ordenando .cuenta-card-ord .cuenta-card-saldo{opacity:1;font-size:15px;}
 .btn-ordenar-cuentas.activo{background:var(--accent);color:var(--on-accent);}
 
 /* ── Cuentas fase 4C: encargos en la cuenta (fila + hoja), solo Efectivo, sin resultados ── */
-.encargos-cuenta-resumen{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 0;padding:12px 14px;border:0;border-radius:18px;background:color-mix(in srgb,var(--blue) 10%,var(--bg));color:var(--text);font-family:inherit;text-align:left;cursor:pointer;}
+.encargos-cuenta-resumen{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 0;padding:12px 14px;border:0;border-radius:14px;background:color-mix(in srgb,var(--blue) 10%,var(--bg));color:var(--text);font-family:inherit;text-align:left;cursor:pointer;}
 .encargos-cuenta-resumen-ico{flex:none;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:12px;background:color-mix(in srgb,var(--blue) 18%,var(--bg));color:var(--blue);}
 .encargos-cuenta-resumen-txt{flex:1;min-width:0;display:flex;flex-direction:column;}
 .encargos-cuenta-resumen-tit{font-size:14px;font-weight:600;}
 .encargos-cuenta-resumen-sub{font-size:12px;color:var(--text2);}
 .encargos-cuenta-resumen-monto{font-size:15px;font-weight:700;color:var(--blue);}
 .encargos-cuenta-resumen>svg:last-child{color:var(--text3);flex:none;}
-#sheet-encargos-cuenta .encargos-cuenta-fila{display:flex;align-items:center;gap:12px;width:100%;margin-bottom:8px;padding:12px 14px;border:0;border-radius:16px;background:var(--bg3);color:var(--text);font-family:inherit;text-align:left;cursor:pointer;}
+#sheet-encargos-cuenta .encargos-cuenta-fila{display:flex;align-items:center;gap:12px;width:100%;margin-bottom:8px;padding:12px 14px;border:0;border-radius:12px;background:var(--bg3);color:var(--text);font-family:inherit;text-align:left;cursor:pointer;}
 #sheet-encargos-cuenta .encargos-cuenta-fila-txt{flex:1;min-width:0;display:flex;flex-direction:column;}
 #sheet-encargos-cuenta .encargos-cuenta-fila-der{display:flex;flex-direction:column;align-items:flex-end;}
 #sheet-encargos-cuenta .encargos-cuenta-total{display:flex;justify-content:space-between;align-items:center;padding:10px 4px 0;margin-top:4px;border-top:1px solid var(--border);}
 #sheet-encargos-cuenta .enc-saldo-azul,#sheet-encargos-cuenta .enc-de-total,#sheet-encargos-cuenta .enc-tot-val,#sheet-encargos-cuenta .enc-nota{font-family:inherit;}
 #sheet-encargos-cuenta .enc-saldo-azul{font-size:15px;font-weight:700;}
 .cuenta-movs-sin-res{font-size:13px;color:var(--text2);padding:22px 0 14px;}
+
+/* ── Cuentas fase 4D: diálogos de confirmación (archivar, eliminar, avisos) ── */
+#dialog-box{background:var(--bg2);border:0;border-radius:28px;padding:24px 20px 20px;max-width:340px;}
+#dialog-title{font-size:19px;font-weight:700;margin-bottom:10px;}
+#dialog-msg{font-size:14px;line-height:1.5;margin-bottom:18px;}
+#dialog-actions{flex-direction:column-reverse;gap:8px;}
+#dialog-actions button{flex:none;min-height:50px;padding:0 16px;border-radius:999px;border:0;font-size:15px;font-weight:700;background:var(--bg3);color:var(--text);}
+#dialog-actions button.dialog-ok-normal{background:var(--accent);color:var(--on-accent);}
+#dialog-actions button.dialog-ok-peligro{background:color-mix(in srgb,var(--red) 85%,white);color:var(--on-accent);}
+
+/* ── Cuentas fase 4D: estados (cuenta nueva, archivada, vacíos) ── */
+#dialog-cancel[hidden]{display:none;}
+.cuenta-movs-bloque.cuenta-movs-bloque-vacio{background:var(--tarjeta);padding:14px 14px 6px;}
+.cuenta-movs-bloque-vacio > .sec-title{display:block;}
+.cuenta-movs-bloque-vacio > .movs-filtros-wrap{display:none;}
+.cuenta-movs-bloque-vacio > .empty-inline{margin:0;padding:22px 0 18px;text-align:center;color:var(--text2);font-size:13px;}
+#cuentas-detalle-simple .cuenta-apertura-vacia{margin-bottom:10px;}
+#cuentas-detalle-simple .cuenta-apertura-registrar{display:flex;align-items:center;gap:12px;text-align:left;min-height:60px;padding:10px 14px;border:0;border-radius:14px;background:var(--tarjeta);color:var(--text);}
+.cuenta-apertura-registrar-ico{flex:none;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:12px;background:color-mix(in srgb,var(--accent) 14%,var(--bg));color:var(--accent);}
+.cuenta-apertura-registrar-txt{display:flex;flex-direction:column;min-width:0;}
+.cuenta-apertura-registrar-tit{font-size:14px;font-weight:700;}
+.cuenta-apertura-registrar-sub{font-size:12px;font-weight:400;color:var(--text2);}
+.cuenta-apertura-nota{display:none;}
+.cuenta-archivada-banner{flex-direction:column;align-items:stretch;gap:12px;padding:14px;border:0;border-radius:14px;background:color-mix(in srgb,var(--amber) 11%,var(--bg));color:var(--text);}
+.cuenta-archivada-texto{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45;}
+.cuenta-archivada-texto svg{flex:none;color:var(--amber);margin-top:1px;}
+.cuenta-archivada-banner .cuenta-archivada-reactivar{width:100%;height:48px;border-radius:999px;}
+#cuentas-detalle-cajita .cuenta-hero .cuenta-actions{margin:14px 0 0;background:rgba(0,0,0,.3);}
+#cuentas-detalle-cajita .cajita-accesos{display:flex;flex-direction:column;gap:10px;margin-bottom:10px;}
+#cuentas-detalle-cajita .cajita-acceso{display:flex;align-items:center;gap:12px;padding:14px;cursor:pointer;}
+#cuentas-detalle-cajita .cajita-acceso-ico{flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;}
+#cuentas-detalle-cajita .cajita-acceso-ico-meta{background:color-mix(in srgb,var(--accent) 14%,var(--bg));color:var(--accent);}
+#cuentas-detalle-cajita .cajita-acceso-ico-cdt{background:color-mix(in srgb,var(--purple) 16%,var(--bg));color:var(--purple);}
+#cuentas-detalle-cajita .cajita-acceso-txt{flex:1;min-width:0;}
+#cuentas-detalle-cajita .cajita-acceso-tit{font-size:15px;font-weight:700;color:var(--text);}
+#cuentas-detalle-cajita .cajita-acceso-sub{font-size:12.5px;color:var(--text2);margin-top:1px;}
+#cuentas-detalle-cajita .cajita-acceso-flecha{flex:none;color:var(--text3);}
+#cuentas-detalle-cajita .cajita-nombre-fila{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:14px;background:var(--tarjeta);}
+#cuentas-detalle-cajita .cajita-nombre-etq{font-size:13px;color:var(--text2);flex:none;}
+#cuentas-detalle-cajita .cajita-nombre-fila input.ix-cajita-det-name-input{flex:1;min-width:0;max-width:220px;background:var(--bg3);}
+#cuentas-sub-meta .cajita-acceso-sub,#cuentas-detalle-cajita #cajita-det-meta-preview{font-family:inherit;}
+#sheet-chequeo-nu .nu-chq-campo{display:grid;grid-template-columns:minmax(0,1fr) 140px;align-items:center;column-gap:12px;padding:12px 14px;margin-bottom:8px;border-radius:12px;background:var(--bg3);}
+#sheet-chequeo-nu .nu-chq-campo .il{display:flex;flex-direction:column;font-size:14px;font-weight:700;color:var(--text);margin:0;}
+#sheet-chequeo-nu .nu-chq-debe{font-size:12px;font-weight:400;color:var(--text2);}
+#sheet-chequeo-nu .nu-chq-campo input{height:44px;border-radius:12px;background:var(--bg2);text-align:right;}
+#sheet-chequeo-nu .nu-chq-nota{grid-column:1 / -1;margin-top:6px;}
+#cuentas-sub-meta .empty-state .btn,#cuentas-sub-meta .empty-state button{background:var(--accent);color:var(--on-accent);border:0;border-radius:999px;font-weight:700;}
+
+/* ── Cuentas: correcciones de revisión (selector en PC) ── */
+@media (min-width:900px){
+  /* título + «Ordenar» + lista en una sola tarjeta */
+  #screen-cuentas .cuentas-selector-tarjeta{display:block;background:var(--tarjeta);border-radius:16px;padding:12px 14px 6px;margin-bottom:10px;}
+  #screen-cuentas .cuentas-selector-tarjeta .sec-fila{margin:0 0 6px;}
+  #screen-cuentas .cuentas-selector-tarjeta .sec-fila .sec-title{margin:0;}
+  #screen-cuentas .cuentas-selector-tarjeta .cuentas-selector-grid{background:none;border-radius:0;padding:0;margin:0;gap:2px;}
+  /* todas las filas tienen la misma geometría: el hover y la seleccionada solo cambian de color (antes la seleccionada era más ancha) */
+  #screen-cuentas .cuentas-selector-grid .cuenta-card{margin:0 -8px;padding:0 8px;border-bottom:0;border-radius:12px;transition:background-color .15s ease;}
+  #screen-cuentas .cuentas-selector-grid .cuenta-card:hover{background:rgba(var(--cuenta-rgb),.08);}
+  #screen-cuentas .cuentas-selector-grid .cuenta-card-activa,#screen-cuentas .cuentas-selector-grid .cuenta-card-activa:hover{background:rgba(var(--cuenta-rgb),.16);margin:0 -8px;padding:0 8px;border-radius:12px;}
+  /* modo Ordenar: las filas siguen en una columna y el asa va fija a la izquierda */
+  #screen-cuentas .cuentas-selector-grid.cuentas-selector-ordenando{display:flex;flex-direction:column;gap:6px;}
+  #screen-cuentas .cuentas-selector-ordenando .cuenta-card{margin:0;padding:8px 14px 8px 52px;background:var(--bg3);}
+  #screen-cuentas .cuentas-selector-ordenando .cuenta-ord-grip{position:absolute;grid-area:auto;}
+}
+@media (min-width:900px){
+  #screen-cuentas .cuentas-selector-tarjeta .sec-fila .sec-title{font-size:15px;white-space:nowrap;}
+  #screen-cuentas .cuentas-selector-ordenando .cuenta-card{padding-left:44px;column-gap:10px;}
+  #screen-cuentas .cuentas-selector-ordenando .cuenta-ord-grip{left:4px;}
+  #cuentas-detalle-simple .cuenta-apertura-registrar{background:var(--bg3);}
+}
+.cuenta-entra{animation:cuenta-entra .18s ease-out;}
+@keyframes cuenta-entra{from{opacity:.0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+@media (prefers-reduced-motion:reduce){.cuenta-entra{animation:none;}}
+.cuenta-card{transition:background-color .15s ease,box-shadow .15s ease;}
+
+/* ── Carga de una pantalla que se descarga bajo demanda: esqueleto con la forma de la pantalla ── */
+.screen-loading{display:flex;flex-direction:column;gap:12px;padding:8px 0;font-size:0;color:transparent;}
+.screen-loading .esqueleto-bloque{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:16px;background:var(--tarjeta);}
+.screen-loading .esqueleto-bloque i{display:block;height:44px;border-radius:12px;background:var(--esqueleto);animation:pulso-esqueleto 1.4s ease-in-out infinite;}
+.screen-loading .esqueleto-bloque i:first-child{height:18px;width:55%;}
+.screen-loading .esqueleto-centro,.screen-loading .esqueleto-detalle{display:none;}
+@media (min-width:900px){
+  .screen-loading{flex-direction:row;align-items:stretch;gap:12px;padding:0;min-height:420px;}
+  .screen-loading .esqueleto-lista{width:300px;flex:none;}
+  .screen-loading .esqueleto-centro{display:flex;width:370px;flex:none;}
+  .screen-loading .esqueleto-detalle{display:flex;flex:1;min-width:0;}
+}
+@media (prefers-reduced-motion:reduce){.screen-loading .esqueleto-bloque i{animation:none;}}
+.screen:has(> .screen-loading) > :not(.screen-loading){position:absolute;visibility:hidden;pointer-events:none;width:0;height:0;overflow:hidden;}
+@media (min-width:900px){.screen > .screen-loading{flex:1 1 100%;width:100%;}}
+
+/* Chequeo rápido: estado en vivo por cajita */
+#sheet-chequeo-nu .chequeo-estado{grid-column:1 / -1;margin-top:8px;font-size:12px;font-weight:600;color:var(--amber, var(--text2));}
+#sheet-chequeo-nu .chequeo-estado[hidden]{display:none;}
+#sheet-chequeo-nu .chequeo-estado-cuadra{color:var(--green);}
+
+/* Mover plata dentro de Nu: botón que reemplaza el desplegable y hoja «¿A qué cajita?» */
+.mover-cajita-boton{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--border2);background:var(--bg3);color:var(--text);font:inherit;font-size:15px;font-weight:600;cursor:pointer;text-align:left;}
+.mover-cajita-boton[hidden]{display:none;}
+.mover-cajita-boton:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.mover-cajita-boton-saldo{font-weight:700;color:var(--text2);}
+.elegir-cajita-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px;}
+.elegir-cajita-opcion{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 14px;border-radius:12px;border:1.5px solid transparent;background:var(--bg3);color:var(--text);font:inherit;text-align:left;cursor:pointer;min-width:0;transition:background-color .15s ease,border-color .15s ease;}
+.elegir-cajita-opcion:hover{background:var(--bg4);}
+.elegir-cajita-opcion-activa{border-color:var(--nu-light);background:rgba(var(--nu-rgb),.14);}
+.elegir-cajita-nombre{font-size:13px;font-weight:600;color:var(--text2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.elegir-cajita-saldo{font-size:16px;font-weight:800;}
+.elegir-cajita-check{position:absolute;top:10px;right:10px;color:var(--nu-light);}

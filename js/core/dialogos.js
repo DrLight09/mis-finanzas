@@ -59,7 +59,9 @@ export function dialogo(titulo, msg, btnOk='Confirmar', peligro=false, btnCancel
     document.getElementById('dialog-msg').textContent=msg;
     const btn=document.getElementById('dialog-confirm');
     btn.textContent=btnOk;
-    document.getElementById('dialog-cancel').textContent=btnCancelar;
+    const cancelar=document.getElementById('dialog-cancel');
+    cancelar.textContent=btnCancelar||'';
+    cancelar.hidden=!btnCancelar;   // sin texto de cancelar = aviso de un solo botón
     btn.classList.toggle('dialog-ok-peligro',!!peligro);
     btn.classList.toggle('dialog-ok-normal',!peligro);
     document.getElementById('dialog-overlay').classList.add('open');
@@ -90,7 +92,7 @@ export function confirmarEliminar({titulo,objeto,detalle='',irreversible=true,et
   return dialogo(titulo||('Eliminar '+objeto),partes.join(' '),etiqueta,true);
 }
 export function avisarNoSePuede(titulo,motivo){
-  return dialogo(titulo||'No se puede',motivo,'Entendido',false);
+  return dialogo(titulo||'No se puede',motivo,'Entendido',false,'');
 }
 
 // Convierte un string de fecha 'YYYY-M-D' o 'YYYY-MM-DD' (con o sin ceros a

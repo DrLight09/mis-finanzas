@@ -182,6 +182,7 @@ export function verificarTasaAhorro(cuentaId){
 export function poblarChequeoNu(){
   const contenedor=document.getElementById('chequeoNuLista');
   if(!contenedor)return;
+  _escucharChequeoNu();
   // Solo las cajitas que ya generaron intereses un día completo (cada una por su cuenta): comparar el saldo real con un
   // cálculo de 0 días no dice nada de la tasa. Las nuevas aparecen solas cuando cumplen su primer día.
   const cuentaId=_ahorroActualId();
@@ -193,8 +194,32 @@ export function poblarChequeoNu(){
       <label class="il" for="chq-${c.id}">${c.nombre} <span class="nu-chq-debe">(debería verse: ${fmt(e.total)})</span></label>
       <input type="text" inputmode="decimal" class="money-input" id="chq-${c.id}" data-chq-cajita="${c.id}" placeholder="${fmt(e.total)}">
       ${e.encargos>0?html`<div class="nu-chq-nota">Incluye ${fmt(e.encargos)} de encargos guardados en esta cajita.</div>`:''}
+      <div class="chequeo-estado" id="chq-estado-${c.id}" role="status" aria-live="polite" hidden></div>
     </div>`;
   })}${faltan>0?html`<div class="nu-chq-faltan">${faltan===1?'Hay 1 cajita que no aparece':'Hay '+faltan+' cajitas que no aparecen'}: todavía no ${faltan===1?'cumple':'cumplen'} un día completo generando intereses.</div>`:''}`;
+}
+
+// Estado en vivo de cada campo: «Cuadra» o cuánto se aleja lo anotado de lo calculado. Solo informa; el aviso de
+// diferencia grande al guardar sigue siendo el que decide.
+function _actualizarEstadoChequeoNu(inp){
+  const caja=document.getElementById('chq-estado-'+inp.dataset.chqCajita);
+  if(!caja)return;
+  const raw=(inp.value||'').replace(/\./g,'').replace(',','.');
+  const val=parseFloat(raw);
+  const c=(S.cajitas||[]).find(cc=>cc.id===inp.dataset.chqCajita);
+  if(!raw||isNaN(val)||val<=0||!c){caja.hidden=true;caja.textContent='';return;}
+  const diferencia=Math.round((val-_interpretarLecturaChequeoNu(c,val).referencia)*100)/100;
+  caja.hidden=false;
+  caja.classList.toggle('chequeo-estado-cuadra',Math.abs(diferencia)<1);
+  caja.textContent=Math.abs(diferencia)<1?'Cuadra con lo calculado':(diferencia>0?'Tienes '+fmt(diferencia)+' más de lo calculado':'Tienes '+fmt(-diferencia)+' menos de lo calculado');
+}
+let _chequeoNuEscucha=false;
+function _escucharChequeoNu(){
+  if(_chequeoNuEscucha)return;
+  const contenedor=document.getElementById('chequeoNuLista');
+  if(!contenedor)return;
+  _chequeoNuEscucha=true;
+  contenedor.addEventListener('input',ev=>{const inp=ev.target.closest&&ev.target.closest('[data-chq-cajita]');if(inp)_actualizarEstadoChequeoNu(inp);});
 }
 
 // Abre el chequeo solo si hay algo que chequear (el botón ya sale deshabilitado; esto cubre cualquier otra vía).
@@ -1100,7 +1125,7 @@ export function abrirSubMeta(){
   if(!p){
     // Sin meta — mostrar formulario rápido
     el.innerHTML=html`<div class="card nu-meta-vacia">${raw(emptyState(
-      '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+      '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>',
       'Sin meta configurada',
       'Define un objetivo de ahorro para esta cajita y lleva el seguimiento mes a mes.',
       'Configurar meta',

@@ -151,12 +151,28 @@ export function showScreen(name){
 // solo grupo en el piloto (Alcancía, ~14 KiB) la descarga es rápida en la
 // enorme mayoría de las conexiones; si el piloto se extiende a módulos más
 // pesados (Cuentas, Encargos) vale la pena revisar si esto sigue alcanzando.
+// Al acercar el cursor o apoyar el dedo en un botón de pantalla (menú lateral o barra de abajo) se empieza a bajar su código: cuando llega
+// el toque ya está listo y casi nunca se ve el esqueleto. No repite pedidos (Loader.ensure comparte la descarga en curso).
+function _precargarPorIntencion(e) {
+  const boton = e.target && e.target.closest && e.target.closest('[data-screen]');
+  const nombre = boton && boton.dataset.screen;
+  if (!nombre || typeof Loader === 'undefined' || !Loader.GROUPS[nombre] || Loader.isLoaded(nombre)) return;
+  Loader.ensure(nombre).catch(() => {}); // si falla, showScreen() muestra el aviso al abrirla
+}
+document.addEventListener('pointerover', _precargarPorIntencion, { passive: true });
+document.addEventListener('touchstart', _precargarPorIntencion, { passive: true });
+
 export function _showScreenLoading(name) {
   const scr = document.getElementById('screen-' + name);
   if (!scr || scr.querySelector('.screen-loading')) return;
+  // Un esqueleto con la forma de la pantalla (columnas en PC, tarjetas apiladas en celular) en vez de un texto suelto: se ve igual que la
+  // carga de Inicio y no «salta» al aparecer el contenido. Los bloques son decorativos; el lector de pantalla oye solo «Cargando».
   const el = document.createElement('div');
   el.className = 'screen-loading';
-  el.textContent = 'Cargando…';
+  el.setAttribute('role', 'status');
+  el.setAttribute('aria-label', 'Cargando');
+  const bloques = ['lista', 'centro', 'detalle'];
+  el.innerHTML = bloques.map(b => '<div class="esqueleto-bloque esqueleto-' + b + '" aria-hidden="true"><i></i><i></i><i></i><i></i></div>').join('');
   scr.appendChild(el);
 }
 export function _hideScreenLoading(name) {

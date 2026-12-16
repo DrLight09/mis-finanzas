@@ -53,7 +53,7 @@ import { Ui } from '../core/ui.js';
 import { focusSheetField } from '../core/sheet-teclado.js';
 import { renderEncargosEnCuenta } from './encargos.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _reiniciarPantallasCuenta, abrirCuenta, volverSelector, renderArchivadas, abrirArchivadas, renderDetalleCuenta, _tituloCuentaHtml, _pintarAdministrarCuenta, _accionAdministrarCuenta, _renderDetalleSimple, selColorNuevaCuenta, selIconoNuevaCuenta, selTipoNuevaCuenta, _mostrarTipoNuevaCuenta, alternarAhorroNuevaCuenta, _renderTiposNuevaCuenta, renderIconGrid, _pintarPreviaCuenta, _plegarSelectoresCuenta, alternarSelectorCuenta, abrirNuevaCuenta, abrirOnboarding, crearCuentaDeCatalogo, crearCuenta, _descriptorDeCuenta, _descriptorCuenta, _cuentasSelector, _cuentaSelectorHtml, _activasEnOrden, moverCuenta, ordenarCuentas, _aplicarOrdenArrastre, alternarOrdenCuentas, moverCuentaUI, _cuentaOrdenHtml, renderSelectorCuentas, _encargosConSaldoEn, _fuentesDeCuenta, cuentaSePuedeEliminar, _motivoNoArchivar, archivarCuenta, reactivarCuenta, eliminarCuenta, editarCuenta, _resetSheetNuevaCuenta, _showCuentasPanel, _abrirCuentaPorDefecto, _marcarCuentaActivaEnSelector, getMovimientosCuenta, _getMovimientosFilter, renderMovimientosFiltros, _movimientosOnSearch, _movimientosOnTipo, _movimientosOnFecha, _movimientosLimpiarFechas, _movimientosMas, _movimientosRefresh, _movimientosAplicarFiltro, renderMovimientosCuenta, abrirAgregarDinero, registrarEntradaConApertura, registrarSalida, getAperturaMovimiento, renderBannerApertura, abrirRegistrarApertura, abrirEditarApertura, confirmarEditarApertura, abrirRestarDinero, _setBtnEstado, _setBtnTransferir, _motivoSinRetiro, actualizarBotonRetirar, actualizarBotonesTransferir, abrirTransferir, validarTransferencia, abrirMoverPlata, moverAgregar, moverRetirar, moverTransferir, moverPlata, moverPlataModo, moverPlataMas, confirmarMoverPlata, _moverPintar, _moverPreview, _moverFuentes, _moverMotivo, _moverOrigenCambio, _moverDestinoCambio });
+exponerGlobales({ _reiniciarPantallasCuenta, abrirCuenta, volverSelector, renderArchivadas, abrirArchivadas, renderDetalleCuenta, _tituloCuentaHtml, _pintarAdministrarCuenta, _accionAdministrarCuenta, _renderDetalleSimple, selColorNuevaCuenta, selIconoNuevaCuenta, selTipoNuevaCuenta, _mostrarTipoNuevaCuenta, alternarAhorroNuevaCuenta, _renderTiposNuevaCuenta, renderIconGrid, _pintarPreviaCuenta, _plegarSelectoresCuenta, alternarSelectorCuenta, abrirNuevaCuenta, abrirOnboarding, crearCuentaDeCatalogo, crearCuenta, _descriptorDeCuenta, _descriptorCuenta, _cuentasSelector, _cuentaSelectorHtml, _activasEnOrden, moverCuenta, ordenarCuentas, _aplicarOrdenArrastre, alternarOrdenCuentas, moverCuentaUI, _cuentaOrdenHtml, renderSelectorCuentas, _encargosConSaldoEn, _fuentesDeCuenta, cuentaSePuedeEliminar, _motivoNoArchivar, archivarCuenta, reactivarCuenta, eliminarCuenta, editarCuenta, _resetSheetNuevaCuenta, _showCuentasPanel, _abrirCuentaPorDefecto, _marcarCuentaActivaEnSelector, getMovimientosCuenta, _getMovimientosFilter, renderMovimientosFiltros, _movimientosOnSearch, _movimientosOnTipo, _movimientosOnFecha, _movimientosLimpiarFechas, _movimientosMas, _movimientosRefresh, _movimientosAplicarFiltro, renderMovimientosCuenta, abrirAgregarDinero, registrarEntradaConApertura, registrarSalida, getAperturaMovimiento, renderBannerApertura, abrirRegistrarApertura, abrirEditarApertura, confirmarEditarApertura, abrirRestarDinero, _setBtnEstado, _setBtnTransferir, _motivoSinRetiro, actualizarBotonRetirar, actualizarBotonesTransferir, abrirTransferir, validarTransferencia, abrirMoverPlata, moverAgregar, moverRetirar, moverTransferir, moverPlata, moverPlataModo, moverPlataMas, confirmarMoverPlata, _moverPintar, _moverPreview, _moverFuentes, _moverMotivo, _moverOrigenCambio, _moverDestinoCambio, moverElegirCajita, moverElegirCajitaOpcion });
 
 /* ───────────────────────────────────────────────────────────────
    SECCIÓN: Selector de cuentas (Nequi / Nu / Efectivo / personalizada)
@@ -81,10 +81,21 @@ export function abrirCuenta(fuente) {
   if (d.pantallaPropia && !pantalla) return;
   cuentaActual = fuente;
   _volverA = d.archivada ? 'archivadas' : 'selector';
+  _marcarCuentaActivaEnSelector(); // primero lo barato: la fila elegida se marca en el acto, antes de pintar el detalle
   _reiniciarPantallasCuenta();
-  _showCuentasPanel(pantalla ? pantalla.panel : 'cuentas-detalle-simple');
+  const idPanel = pantalla ? pantalla.panel : 'cuentas-detalle-simple';
+  _showCuentasPanel(idPanel);
   renderDetalleCuenta(fuente);
   document.getElementById('scrollArea').scrollTop = 0;
+  _animarEntradaCuenta(idPanel);
+}
+// Entrada suave del detalle al cambiar de cuenta (solo opacidad y un desplazamiento mínimo: no pesa y respeta «reducir movimiento»).
+function _animarEntradaCuenta(idPanel) {
+  const el = document.getElementById(idPanel);
+  if (!el) return;
+  el.classList.remove('cuenta-entra');
+  void el.offsetWidth; // reinicia la animación aunque el panel ya estuviera visible (PC: cambio de cuenta sin cambiar de panel)
+  el.classList.add('cuenta-entra');
 }
 // Desde dónde se abrió el detalle: una cuenta archivada se abre desde la pantalla «Cuentas archivadas» y «volver» regresa allí.
 export let _volverA = 'selector';
@@ -148,7 +159,7 @@ export function _pintarAdministrarCuenta(d, ids) {
   if (btnDel) btnDel.style.display = cuentaSePuedeEliminar(d.id) ? '' : 'none';
   const banner = document.getElementById(ids.banner);
   if (banner) banner.innerHTML = d.archivada
-    ? html`<div class="cuenta-archivada-banner"><span>Cuenta archivada: no aparece al elegir cuentas, pero su historial se conserva.</span><button type="button" class="btn btn-ghost" ${raw(Events.attr('cuentas:reactivarCuenta', d.id))}>Reactivar</button></div>`
+    ? html`<div class="cuenta-archivada-banner"><span class="cuenta-archivada-texto"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 002 2h12a2 2 0 002-2V8M10 12h4"/></svg>Cuenta archivada: no aparece al elegir cuentas, pero su historial se conserva.</span><button type="button" class="btn btn-primary cuenta-archivada-reactivar" ${raw(Events.attr('cuentas:reactivarCuenta', d.id))}>Reactivar</button></div>`
     : '';
 }
 export function _accionAdministrarCuenta(btnId) {
@@ -1223,10 +1234,9 @@ export function renderBannerApertura(fuente,opts){
     // No tiene saldo inicial — mostrar botón para registrarlo
     el.innerHTML=html`<div class="cuenta-apertura-vacia">
       <button type="button" ${raw(Events.attr('cuentas:abrirRegistrarApertura', fuente))} class="cuenta-apertura-registrar">
-        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        Registrar saldo inicial
+        <span class="cuenta-apertura-registrar-ico"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+        <span class="cuenta-apertura-registrar-txt"><span class="cuenta-apertura-registrar-tit">Registrar saldo inicial</span><span class="cuenta-apertura-registrar-sub">Plata que ya tenías antes de usar la app</span></span>
       </button>
-      <div class="cuenta-apertura-nota">Plata que ya tenías antes de usar la app</div>
     </div>`;
   }
 }
@@ -1471,6 +1481,52 @@ function _moverPoblar(id, fuentes, preferida) {
   sel.innerHTML = html`${fuentes.map(f => html`<option value="${f.val}">${f.label}</option>`)}`;
   if (fuentes.some(f => f.val === previa)) sel.value = previa;
   else if (fuentes.length) sel.selectedIndex = 0;
+  _moverSincronizarElegir(id);
+}
+
+// Dentro de Nu (el ámbito son solo cajitas) con más de una cajita, el desplegable nativo se cambia por un botón que abre la
+// hoja «¿A qué cajita?». El <select> sigue siendo la fuente de verdad (lo leen todas las demás funciones); solo se oculta.
+function _moverUsaElegirCajita(sel) {
+  return !!_moverAmbito && sel.options.length > 1 && [...sel.options].every(o => Fuente.esCajita(o.value));
+}
+// Dentro de la cuenta, «Gastos (Nu)» sobra: se muestra solo el nombre de la cajita.
+function _nombreCajitaElegir(opcion) {
+  const cajita = (S.cajitas || []).find(c => 'cajita:' + c.id === opcion.value);
+  const cuenta = cajita && getCuenta(cajita.cuentaId);
+  const sufijo = cuenta ? ' (' + cuenta.nombre + ')' : '';
+  return sufijo && opcion.textContent.endsWith(sufijo) ? opcion.textContent.slice(0, -sufijo.length) : opcion.textContent;
+}
+function _moverSincronizarElegir(id) {
+  const sel = _moverEl(id), boton = _moverEl(id + 'Elegir');
+  if (!sel || !boton || !sel.options) return;
+  const activo = _moverUsaElegirCajita(sel);
+  sel.parentElement.hidden = activo;
+  boton.hidden = !activo;
+  const etiqueta = sel.parentElement.parentElement.querySelector('label.il');
+  if (etiqueta) etiqueta.htmlFor = activo ? id + 'Elegir' : id;
+  if (!activo) return;
+  const opcion = sel.options[sel.selectedIndex];
+  boton.querySelector('.mover-cajita-boton-nombre').textContent = opcion ? _nombreCajitaElegir(opcion) : '';
+  boton.querySelector('.mover-cajita-boton-saldo').textContent = opcion ? fmt(getSaldoFuente(opcion.value)) : '';
+}
+
+export function moverElegirCajita(id) {
+  const sel = _moverEl(id);
+  if (!sel) return;
+  const cajitas = [...sel.options];
+  _moverEl('elegirCajitaResumen').textContent = cajitas.length + ' cajitas · toca una para elegirla';
+  _moverEl('elegirCajitaGrid').innerHTML = html`${cajitas.map(o => html`<button type="button" class="elegir-cajita-opcion${o.value === sel.value ? ' elegir-cajita-opcion-activa' : ''}" aria-pressed="${o.value === sel.value}" ${raw(Events.attr('cuentas:moverElegirCajitaOpcion', id, o.value))}><span class="elegir-cajita-nombre">${_nombreCajitaElegir(o)}</span><span class="elegir-cajita-saldo">${fmt(getSaldoFuente(o.value))}</span>${o.value === sel.value ? raw('<svg class="elegir-cajita-check" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>') : ''}</button>`)}`;
+  openSheet('elegir-cajita');
+}
+
+export function moverElegirCajitaOpcion(id, valor) {
+  const sel = _moverEl(id);
+  closeSheet('elegir-cajita');
+  if (!sel) return;
+  sel.value = valor;
+  sel.dispatchEvent(new Event('change'));
+  _moverSincronizarElegir(id);
+  _moverPreview();
 }
 
 // Llena los dos selects para la pestaña `modo`; `preferida` se elige donde sirva (destino en Agregar; origen en Retirar y Transferir).
@@ -1644,6 +1700,8 @@ Events.registerAll('cuentas', {
   abrirTransferir,
   moverPlataModo,
   moverPlataMas,
+  moverElegirCajita,
+  moverElegirCajitaOpcion,
   confirmarMoverPlata,
 });
 

@@ -194,9 +194,19 @@ function iniciarNuevo(){
 
   // ── Medidas ──
   function alMedir(){ if(performance.now()<bloqueoHasta) return; clearTimeout(tLect); tLect=setTimeout(aplicar,LECT_MS); }
+  // Red de seguridad: además de los avisos del navegador (geometrychange / visualViewport), se vuelve a medir unas veces tras un cambio de foco.
+  // Hay teléfonos donde el aviso llega tarde o no llega (el teclado quedaba tapando el sheet, o el hueco quedaba reservado sin teclado).
+  var tSondeo=[];
+  function sondear(){
+    tSondeo.forEach(clearTimeout); tSondeo=[120,300,600,1000,1600].map(function(ms){ return setTimeout(function(){ if(performance.now()>=bloqueoHasta) aplicar(); },ms); });
+  }
   function aplicar(){
     if(performance.now()<bloqueoHasta) return;
-    if(!necesitaTeclado(document.activeElement)) return;
+    if(!necesitaTeclado(document.activeElement)){
+      // El teclado se cerró sin que el foco pasara por un campo (p. ej. se tocó un botón del sheet): si ya no tapa nada, se suelta el espacio reservado.
+      if(kb>0&&leerKb()===0){ clearTimeout(tDec); fijarKb(0,'teclado cerrado, sin campo enfocado'); }
+      return;
+    }
     var real=leerKb(), fu=ultFuente;
     if(predicho){                                  // llegó la primera medida tras una predicción
       if(real>0){ predicho=false; clearTimeout(tWatch); if(fu) fuente=fu; if(Math.abs(real-kb)>2) fijarKb(real,'medido (tras predicción)'); }
@@ -239,6 +249,7 @@ function iniciarNuevo(){
         else { sinTecladoHasta=performance.now()+30000; fijarKb(0,'no apareció teclado'); }
       },1100);
     } else alMedir();
+    sondear();
     requestAnimationFrame(function(){ hacerVisible(el); });
   },true);
   document.addEventListener('focusout',function(e){
@@ -249,6 +260,7 @@ function iniciarNuevo(){
       clearTimeout(tLect); clearTimeout(tDec); clearTimeout(tWatch); clearTimeout(tRe); predicho=false;
       bloqueoHasta=performance.now()+BLOQUEO_MS;
       fijarKb(0,'sin foco');
+      tSondeo.forEach(clearTimeout);
       setTimeout(function(){ if(!necesitaTeclado(document.activeElement)&&kb>0) fijarKb(0,'reconciliar'); },BLOQUEO_MS+50);
     },SOLTAR_MS);
   },true);

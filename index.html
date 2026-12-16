@@ -4477,8 +4477,10 @@
             </div>
           </div>
         </div>
-        <button type="button" class="btn btn-primary" id="btn-confirmar-mover" data-action="cuentas:confirmarMoverPlata">Agregar</button>
-        <button type="button" class="btn btn-ghost" data-close-sheet="mover-plata">Cancelar</button>
+        <div class="sheet-acciones">
+          <button type="button" class="btn btn-primary" id="btn-confirmar-mover" data-action="cuentas:confirmarMoverPlata">Agregar</button>
+          <button type="button" class="btn btn-ghost" data-close-sheet="mover-plata">Cancelar</button>
+        </div>
       </div>
     </div>
 
@@ -4501,11 +4503,13 @@
           <input type="text" inputmode="decimal" id="eaMonto" placeholder="0,00"
             class="money-input"></div>
         <div class="ix-adpreview" id="eaPreview"></div>
-        <button type="button" class="btn btn-primary ix-btn-confirmar-editar-apertura"
+        <div class="sheet-acciones">
+          <button type="button" class="btn btn-primary ix-btn-confirmar-editar-apertura"
           id="btn-confirmar-editar-apertura">Actualizar
           saldo inicial</button>
         <button type="button" class="btn btn-ghost"
           data-close-sheet="editar-apertura">Cancelar</button>
+        </div>
       </div>
     </div>
     <!-- CREAR CDT dentro de una cajita -->

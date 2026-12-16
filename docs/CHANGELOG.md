@@ -36,6 +36,12 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-16 — Regla de botones del pie de hoja en PC
+
+Una sola regla para toda hoja con formulario: en PC, «Cancelar» y la acción principal van en una fila a la derecha (`.sheet-acciones`, píldoras de 44 px), no uno por fila. Se generalizó la de Mesada con el estilo del rediseño y se aplicó a Mover plata y Editar saldo inicial. En celular no cambia. Documentada en docs/guia-estilo-sheets.md §2 ter.
+
+Probado: npm test, navegador, teclado y foco; captura PC de Mover plata. NO probado: PC real. Las demás hojas se pasan a la regla al rediseñar su módulo.
+
 ## 2026-12-16 — Cuentas fase 3A: «Mover plata», una sola ventana
 
 Agregar, Retirar y Transferir (y los «Entró/Salió» de Nu y el menú +) pasan a UNA ventana con pestañas: monto grande, vista previa, cuenta de origen/destino con saldo, descripción, fecha y «Más opciones» (saldo inicial, extraordinario, nota). Cambiar de pestaña conserva monto, fecha y nota. En PC, dos columnas. Se borraron las 5 hojas viejas (agregar-dinero, menú agregar, restar-dinero, nu-movimiento, transferir) y su código. La lógica queda en tres funciones sin DOM (moverAgregar, moverRetirar, moverTransferir) y la ventana solo lee los campos. Desde Nu, Agregar/Retirar se limitan a las cajitas de esa cuenta.

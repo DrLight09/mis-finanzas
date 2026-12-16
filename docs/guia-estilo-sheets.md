@@ -138,7 +138,9 @@ No usar "Sumar"/"Restar", "Entró plata"/"Salió plata" en Cuentas. **Encargos**
 
 ---
 
-## 2 ter. Cerrar una hoja: X, «Cancelar», «Cerrar» y Esc (hojas de Mesada; las demás se pasan cuando se acomode su módulo en PC)
+## 2 ter. Botones del pie de una hoja en PC: regla general (X, «Cancelar», «Cerrar» y Esc)
+
+**Regla (2026-12-16, vale para TODA hoja con formulario):** en PC los botones del pie van en UNA fila a la derecha dentro de `.sheet-acciones`, nunca uno por fila a todo el ancho: acción principal a la derecha (píldora, 44 px, mínimo 120 px) y «Cancelar» a su izquierda en píldora gris. La acción destructiva (Eliminar…) es la principal en rojo. En celular no cambia: botones a todo el ancho, principal arriba y «Cancelar» debajo. Cada hoja pasa a esta regla cuando se rediseña su módulo (hechas: Mesada, Mover plata, Editar saldo inicial). Se probó contra la alternativa de botones a todo el ancho también en PC: ocupa una fila por botón, alarga la hoja y en un modal de 520–720 px se ve de página web, no de aplicación; la fila a la derecha es lo que usan las apps de escritorio modernas.
 
 - **Formularios** (`sheet-mesada-pago`, `sheet-mesada-pend`): en celular, sin cambios («Guardar» y debajo «Cancelar», a todo el ancho). En PC, botón **X** arriba a la derecha (`.sheet-x`, con `data-close-sheet`) y «Cancelar» al lado de «Guardar», a la derecha y sin ocupar todo el ancho: los dos botones van dentro de `<div class="sheet-acciones">` (en celular es `display:contents`, no cambia nada; en PC es una fila).
 - **Hojas que solo informan** (`sheet-mesada-det`): en celular el botón de abajo dice **«Cerrar»** (no hay nada que cancelar; lleva `.sheet-cerrar-movil`); en PC no hay botón de abajo, se cierran con la X, con **Esc** o tocando fuera.

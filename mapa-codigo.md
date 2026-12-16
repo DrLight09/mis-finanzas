@@ -90,8 +90,8 @@ Lista solo declaraciones de nivel superior (funciones, y constantes/objetos glob
 | `js/modules/analisis.js` | lazy — grupo `analisis` | 16 | 0 |
 | `js/modules/bienvenida.js` | lazy — grupo `bienvenida` | 33 | 2 |
 | `js/modules/configuracion.js` | lazy — grupo `config` | 35 | 1 |
-| `js/modules/cuentas.js` | lazy — grupo `cuentas` | 94 | 4 |
-| `js/modules/encargos.js` | lazy — grupo `encargos` | 91 | 0 |
+| `js/modules/cuentas.js` | lazy — grupo `cuentas` | 96 | 4 |
+| `js/modules/encargos.js` | lazy — grupo `encargos` | 93 | 0 |
 | `js/modules/gastos.js` | módulo ES — importado por `js/core/eventos-base.js`, `js/main.js` | 26 | 1 |
 | `js/modules/inicio.js` | módulo ES — importado por `js/core/arranque-ui.js`, `js/main.js`, `js/modules/analisis.js`, `js/modules/gastos.js`, `js/modules/plata-comprometida.js` | 29 | 2 |
 | `js/modules/mesada.js` | lazy — grupo `mesada` | 58 | 1 |
@@ -665,7 +665,7 @@ Carga: lazy — grupo `config`
 
 Carga: lazy — grupo `cuentas`
 
-**Funciones:** `_abrirCuentaPorDefecto`, `_accionAdministrarCuenta`, `_activasEnOrden`, `_aplicarOrdenArrastre`, `_cuentaOrdenHtml`, `_cuentaSelectorHtml`, `_cuentasSelector`, `_descriptorCuenta`, `_descriptorDeCuenta`, `_encargosConSaldoEn`, `_fuentesDeCuenta`, `_getMovimientosFilter`, `_marcarCuentaActivaEnSelector`, `_mostrarTipoNuevaCuenta`, `_motivoNoArchivar`, `_motivoSinRetiro`, `_moverArmar`, `_moverDestinoCambio`, `_moverEl`, `_moverFuenteActual`, `_moverFuentes`, `_moverLeer`, `_moverMotivo`, `_moverOrigenCambio`, `_moverPintar`, `_moverPoblar`, `_moverPreview`, `_movimientosAplicarFiltro`, `_movimientosLimpiarFechas`, `_movimientosMas`, `_movimientosOnFecha`, `_movimientosOnSearch`, `_movimientosOnTipo`, `_movimientosRefresh`, `_pintarAdministrarCuenta`, `_pintarPreviaCuenta`, `_plegarSelectoresCuenta`, `_reiniciarPantallasCuenta`, `_renderDetalleSimple`, `_renderTiposNuevaCuenta`, `_resetSheetNuevaCuenta`, `_setBtnEstado`, `_setBtnTransferir`, `_showCuentasPanel`, `_tituloCuentaHtml`, `abrirAgregarDinero`, `abrirArchivadas`, `abrirCuenta`, `abrirEditarApertura`, `abrirMoverPlata`, `abrirNuevaCuenta`, `abrirOnboarding`, `abrirRegistrarApertura`, `abrirRestarDinero`, `abrirTransferir`, `actualizarBotonesTransferir`, `actualizarBotonRetirar`, `alternarAhorroNuevaCuenta`, `alternarOrdenCuentas`, `alternarSelectorCuenta`, `archivarCuenta`, `confirmarEditarApertura`, `confirmarMoverPlata`, `crearCuenta`, `crearCuentaDeCatalogo`, `cuentaSePuedeEliminar`, `editarCuenta`, `eliminarCuenta`, `getAperturaMovimiento`, `getMovimientosCuenta`, `moverAgregar`, `moverCuenta`, `moverCuentaUI`, `moverPlata`, `moverPlataMas`, `moverPlataModo`, `moverRetirar`, `moverTransferir`, `ordenarCuentas`, `reactivarCuenta`, `registrarEntradaConApertura`, `registrarSalida`, `renderArchivadas`, `renderBannerApertura`, `renderDetalleCuenta`, `renderIconGrid`, `renderMovimientosCuenta`, `renderMovimientosFiltros`, `renderSelectorCuentas`, `selColorNuevaCuenta`, `selIconoNuevaCuenta`, `selTipoNuevaCuenta`, `validarTransferencia`, `volverSelector`
+**Funciones:** `_abrirCuentaPorDefecto`, `_accionAdministrarCuenta`, `_activasEnOrden`, `_aplicarOrdenArrastre`, `_cuentaOrdenHtml`, `_cuentaSelectorHtml`, `_cuentasSelector`, `_descriptorCuenta`, `_descriptorDeCuenta`, `_encargosConSaldoEn`, `_etiquetaDiaMovimiento`, `_fuentesDeCuenta`, `_getMovimientosFilter`, `_iconoMovimiento`, `_marcarCuentaActivaEnSelector`, `_mostrarTipoNuevaCuenta`, `_motivoNoArchivar`, `_motivoSinRetiro`, `_moverArmar`, `_moverDestinoCambio`, `_moverEl`, `_moverFuenteActual`, `_moverFuentes`, `_moverLeer`, `_moverMotivo`, `_moverOrigenCambio`, `_moverPintar`, `_moverPoblar`, `_moverPreview`, `_movimientosAplicarFiltro`, `_movimientosLimpiarFechas`, `_movimientosMas`, `_movimientosOnFecha`, `_movimientosOnSearch`, `_movimientosOnTipo`, `_movimientosRefresh`, `_pintarAdministrarCuenta`, `_pintarPreviaCuenta`, `_plegarSelectoresCuenta`, `_reiniciarPantallasCuenta`, `_renderDetalleSimple`, `_renderTiposNuevaCuenta`, `_resetSheetNuevaCuenta`, `_setBtnEstado`, `_setBtnTransferir`, `_showCuentasPanel`, `_tituloCuentaHtml`, `abrirAgregarDinero`, `abrirArchivadas`, `abrirCuenta`, `abrirEditarApertura`, `abrirMoverPlata`, `abrirNuevaCuenta`, `abrirOnboarding`, `abrirRegistrarApertura`, `abrirRestarDinero`, `abrirTransferir`, `actualizarBotonesTransferir`, `actualizarBotonRetirar`, `alternarAhorroNuevaCuenta`, `alternarOrdenCuentas`, `alternarSelectorCuenta`, `archivarCuenta`, `confirmarEditarApertura`, `confirmarMoverPlata`, `crearCuenta`, `crearCuentaDeCatalogo`, `cuentaSePuedeEliminar`, `editarCuenta`, `eliminarCuenta`, `getAperturaMovimiento`, `getMovimientosCuenta`, `moverAgregar`, `moverCuenta`, `moverCuentaUI`, `moverPlata`, `moverPlataMas`, `moverPlataModo`, `moverRetirar`, `moverTransferir`, `ordenarCuentas`, `reactivarCuenta`, `registrarEntradaConApertura`, `registrarSalida`, `renderArchivadas`, `renderBannerApertura`, `renderDetalleCuenta`, `renderIconGrid`, `renderMovimientosCuenta`, `renderMovimientosFiltros`, `renderSelectorCuentas`, `selColorNuevaCuenta`, `selIconoNuevaCuenta`, `selTipoNuevaCuenta`, `validarTransferencia`, `volverSelector`
 
 **Globales:** `MOVER_MODOS`, `MOVER_TEXTOS`, `MOVIMIENTOS_PAGINA`, `TR_MIN_EFECTIVO`
 
@@ -673,7 +673,7 @@ Carga: lazy — grupo `cuentas`
 
 Carga: lazy — grupo `encargos`
 
-**Funciones:** `_abrirEncargoPorDefecto`, `_actualizarMoverEncargoDestinoHint`, `_actualizarMoverEncargoOrigenHint`, `_actualizarMoverEncargoPreview`, `_actualizarMovimientoEncargoCuentaHint`, `_actualizarPartePreview`, `_actualizarTransfEncargoPreview`, `_actualizarTraspasoHint`, `_actualizarTraspasoOrigenHint`, `_actualizarTraspasoPreview`, `_alternarEncargosArchivados`, `_compraConTcActualizarCuentaEncargoHint`, `_compraConTcActualizarDestinoHint`, `_compraConTcActualizarPreview`, `_compraConTcMiAgregarRow`, `_compraConTcMiSplitToggle`, `_confirmarMoverEncargoCuentasSplit`, `_confirmarUsarParte`, `_crearSplitSobrante`, `_diferencialMiSplitPreview`, `_diferencialRenderHistorialParte`, `_encargoArchivado`, `_encargoDetallePartes`, `_encargoDetallePersona`, `_encargoGrupoSplit`, `_encargoMovimientoVivo`, `_encargoPicker`, `_encargoSplitCarrier`, `_encargoSplitKey`, `_encargosVisibles`, `_getEncargoSaldoEnCuenta`, `_getEncargoSaldoPorCuenta`, `_getEncargoSaldoSinCuenta`, `_idsQueSeQuitanAlBorrar`, `_irAEncargo`, `_marcarEncargoActivoEnLista`, `_miaLeerCuentas`, `_miaMontoEfectivo`, `_miaResumenLado`, `_mostrarPanelEncargos`, `_moverEncargoGetFuentesOptions`, `_moverEncargoSplitPreview`, `_moverEncargoSplitToggle`, `_movimientoEncargoActualizarFaltante`, `_movimientoEncargoConfirmarPrestarFaltante`, `_movimientoEncargoFaltanteCuentaHint`, `_movimientoEncargoMiaPreview`, `_movimientoEncargoMiaToggle`, `_movimientoEncargoSplitPreview`, `_pintarEncargoDetalle`, `_pintarEncargosList`, `_procesarDiferencial`, `_procesarMovimientoEncargoMia`, `_salidaEncargoMenuIr`, `_textoSaldoNegativo`, `_usarParteFuentePreview`, `_usarParteFuentes`, `_usarParteMiAgregarRow`, `_usarParteMiSplitToggle`, `_validarMovimientoEncargoMia`, `abrirCompraConTC`, `abrirEncargoDesdeCuenta`, `abrirEncargoDetalle`, `abrirMoverEntreCuentasEncargo`, `abrirMovimientoEncargo`, `abrirNuevaParte`, `abrirNuevoEncargo`, `abrirSalidaEncargoMenu`, `abrirTransferenciaEncargo`, `abrirTraspasoEncargo`, `abrirUsarParteSheet`, `cerrarPartSheet`, `confirmarCompraConTC`, `confirmarMoverEncargoCuentas`, `confirmarMovimientoEncargo`, `confirmarTransferenciaEncargo`, `confirmarTraspasoEncargo`, `crearEncargo`, `deleteMovimientoEncargo`, `editarEncargoActual`, `editarParte`, `eliminarEncargoActual`, `eliminarParte`, `getEncargo`, `guardarEditarEncargo`, `guardarParte`, `renderEncargoParts`, `renderEncargosEnCuenta`, `renderEncargosList`, `usarParte`, `volverEncargosLista`
+**Funciones:** `_abrirEncargoPorDefecto`, `_actualizarMoverEncargoDestinoHint`, `_actualizarMoverEncargoOrigenHint`, `_actualizarMoverEncargoPreview`, `_actualizarMovimientoEncargoCuentaHint`, `_actualizarPartePreview`, `_actualizarTransfEncargoPreview`, `_actualizarTraspasoHint`, `_actualizarTraspasoOrigenHint`, `_actualizarTraspasoPreview`, `_alternarEncargosArchivados`, `_compraConTcActualizarCuentaEncargoHint`, `_compraConTcActualizarDestinoHint`, `_compraConTcActualizarPreview`, `_compraConTcMiAgregarRow`, `_compraConTcMiSplitToggle`, `_confirmarMoverEncargoCuentasSplit`, `_confirmarUsarParte`, `_crearSplitSobrante`, `_diferencialMiSplitPreview`, `_diferencialRenderHistorialParte`, `_encargoArchivado`, `_encargoDetallePartes`, `_encargoDetallePersona`, `_encargoGrupoSplit`, `_encargoMovimientoVivo`, `_encargoPicker`, `_encargoSplitCarrier`, `_encargoSplitKey`, `_encargosVisibles`, `_getEncargoSaldoEnCuenta`, `_getEncargoSaldoPorCuenta`, `_getEncargoSaldoSinCuenta`, `_idsQueSeQuitanAlBorrar`, `_irAEncargo`, `_marcarEncargoActivoEnLista`, `_miaLeerCuentas`, `_miaMontoEfectivo`, `_miaResumenLado`, `_mostrarPanelEncargos`, `_moverEncargoGetFuentesOptions`, `_moverEncargoSplitPreview`, `_moverEncargoSplitToggle`, `_movimientoEncargoActualizarFaltante`, `_movimientoEncargoConfirmarPrestarFaltante`, `_movimientoEncargoFaltanteCuentaHint`, `_movimientoEncargoMiaPreview`, `_movimientoEncargoMiaToggle`, `_movimientoEncargoSplitPreview`, `_pintarEncargoDetalle`, `_pintarEncargosList`, `_procesarDiferencial`, `_procesarMovimientoEncargoMia`, `_salidaEncargoMenuIr`, `_textoSaldoNegativo`, `_usarParteFuentePreview`, `_usarParteFuentes`, `_usarParteMiAgregarRow`, `_usarParteMiSplitToggle`, `_validarMovimientoEncargoMia`, `abrirCompraConTC`, `abrirDesdeListaCuenta`, `abrirEncargoDesdeCuenta`, `abrirEncargoDetalle`, `abrirListaEnCuenta`, `abrirMoverEntreCuentasEncargo`, `abrirMovimientoEncargo`, `abrirNuevaParte`, `abrirNuevoEncargo`, `abrirSalidaEncargoMenu`, `abrirTransferenciaEncargo`, `abrirTraspasoEncargo`, `abrirUsarParteSheet`, `cerrarPartSheet`, `confirmarCompraConTC`, `confirmarMoverEncargoCuentas`, `confirmarMovimientoEncargo`, `confirmarTransferenciaEncargo`, `confirmarTraspasoEncargo`, `crearEncargo`, `deleteMovimientoEncargo`, `editarEncargoActual`, `editarParte`, `eliminarEncargoActual`, `eliminarParte`, `getEncargo`, `guardarEditarEncargo`, `guardarParte`, `renderEncargoParts`, `renderEncargosEnCuenta`, `renderEncargosList`, `usarParte`, `volverEncargosLista`
 
 ### `js/modules/gastos.js`
 
@@ -949,6 +949,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_estaArchivada` | `js/modules/prestado.js` |
 | `_estadoGlobal` | `js/core/invariantes.js` |
 | `_estadoPush` | `js/core/notificaciones-push.js` |
+| `_etiquetaDiaMovimiento` | `js/modules/cuentas.js` |
 | `_eventosCaja` | `js/modules/inicio.js` |
 | `_fechaCorta` | `js/modules/inicio.js` |
 | `_fechaSafe` | `js/core/dialogos.js` |
@@ -983,6 +984,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_htmlMesDot` | `js/modules/mesada.js` |
 | `_i` | `js/core/apariencia.js` |
 | `_ico` | `js/modules/bienvenida.js` |
+| `_iconoMovimiento` | `js/modules/cuentas.js` |
 | `_idsQueSeQuitanAlBorrar` | `js/modules/encargos.js` |
 | `_indiceDeDuenos` | `js/core/movimientos.js` |
 | `_initA` | `js/modules/alcancia.js` |
@@ -1418,6 +1420,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `abrirConPin` | `js/core/pantallas-arranque.js` |
 | `abrirCrearCDT` | `js/modules/nu.js` |
 | `abrirCuenta` | `js/modules/cuentas.js` |
+| `abrirDesdeListaCuenta` | `js/modules/encargos.js` |
 | `abrirDetalleCajita` | `js/modules/nu.js` |
 | `abrirDetalleMesada` | `js/modules/mesada.js` |
 | `abrirDetalleMovimiento` | `js/core/movimientos.js` |
@@ -1431,6 +1434,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `abrirElegirFuenteSpotify` | `js/modules/spotify.js` |
 | `abrirEncargoDesdeCuenta` | `js/modules/encargos.js` |
 | `abrirEncargoDetalle` | `js/modules/encargos.js` |
+| `abrirListaEnCuenta` | `js/modules/encargos.js` |
 | `abrirMetaCajita` | `js/modules/nu.js` |
 | `abrirMiDeuda` | `js/modules/prestado.js` |
 | `abrirMoverEntreCuentasEncargo` | `js/modules/encargos.js` |

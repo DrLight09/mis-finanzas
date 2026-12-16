@@ -4523,116 +4523,125 @@
     </div>
     <!-- CREAR CDT dentro de una cajita -->
     <div class="overlay" id="sheet-crear-cdt" data-sheet-id="crear-cdt">
-      <div class="sheet">
+      <div class="sheet sheet-cdt">
         <div class="sheet-handle"></div>
+        <button type="button" class="sheet-x" data-close-sheet="crear-cdt" aria-label="Cerrar"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         <div class="sheet-title" id="cdtSheetTitle">Crear CDT en cajita</div>
-        <p class="ix-div-168"
+        <p class="cdt-explicacion"
           id="cdtDesc">La plata sale de la cajita y queda bloqueada en el CDT
           hasta la fecha de vencimiento. Al vencer, regresa con los intereses
           generados.</p>
-        <div class="ix-cdtdisponiblebox" id="cdtDisponibleBox">
-          <div class="ix-div-339">Disponible
+        <div class="cdt-fila-dato" id="cdtDisponibleBox">
+          <div class="cdt-fila-etiqueta">Disponible
             en cajita</div>
-          <div class="ix-cdtcajitasaldo"
+          <div class="cdt-fila-valor"
             id="cdtCajitaSaldo">$0</div>
         </div>
-        <div class="ig">
-          <div class="ix-div-239">
-            <label class="il ix-mb0" for="cdt_monto" id="cdtMontoLabel">Monto a
-              invertir (mín. $50.000)</label>
-            <button class="ix-btn-cdt-invertir-todo" type="button" id="btn-cdt-invertir-todo">
-              Invertir todo
-            </button>
-          </div>
-          <input type="text" inputmode="decimal" id="cdt_monto"
-            placeholder="0,00" class="money-input">
+        <div class="cdt-monto">
+          <label class="cdt-monto-etiqueta" for="cdt_monto" id="cdtMontoLabel">Monto a invertir (mín. $50.000)</label>
+          <span class="cdt-monto-fila"><span class="cdt-monto-signo">$</span><input type="text" inputmode="decimal" id="cdt_monto" placeholder="0" class="money-input cdt-monto-entrada" autocomplete="off"></span>
         </div>
+        <div class="cdt-invertir-todo"><button class="ix-btn-cdt-invertir-todo" type="button" id="btn-cdt-invertir-todo">Invertir todo</button></div>
+        <div class="cdt-pareja">
         <div class="ig"><label class="il" for="cdt_tasa">Tasa EA %</label><input
             type="text" inputmode="decimal" id="cdt_tasa"
             placeholder="9,25" maxlength="8" autocomplete="off" data-tasa-ea></div>
+        <div class="ig"><label class="il" for="cdt_rte">Retefuente % <span class="ix-span-262">(el banco
+              retiene sobre intereses · por defecto 4%)</span></label><input
+            type="text" inputmode="decimal" id="cdt_rte"
+            placeholder="4,00"></div>
+        </div>
+        <div class="cdt-pareja">
         <div class="ig"><label class="il" for="cdt_inicio">Fecha de apertura
             <span class="ix-span-262">(cuándo
               abriste el CDT)</span></label><input type="date"
             id="cdt_inicio"></div>
         <div class="ig"><label class="il" for="cdt_vence">Fecha de
             vencimiento</label><input type="date" id="cdt_vence"></div>
-        <div class="ig"><label class="il" for="cdt_rte">Retefuente % <span class="ix-span-262">(el banco
-              retiene sobre intereses · por defecto 4%)</span></label><input
-            type="text" inputmode="decimal" id="cdt_rte"
-            placeholder="4,00"></div>
-        <div class="ix-cdt-preview" id="cdt_preview"></div>
-        <button type="button" class="btn btn-primary"
-          id="btn-confirmar-crear-cdt">Crear CDT</button>
-        <button type="button" class="btn btn-ghost"
-          data-close-sheet="crear-cdt">Cancelar</button>
+        </div>
+        <div class="ix-cdt-preview cdt-resumen" id="cdt_preview"></div>
+        <div class="sheet-acciones">
+          <button type="button" class="btn btn-primary" id="btn-confirmar-crear-cdt">Crear CDT</button>
+          <button type="button" class="btn btn-ghost" data-close-sheet="crear-cdt">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ENCARGOS en esta cuenta (lista que abre la fila del detalle de la cuenta) -->
+    <div class="overlay" id="sheet-encargos-cuenta" data-sheet-id="encargos-cuenta">
+      <div class="sheet sheet-cdt">
+        <div class="sheet-handle"></div>
+        <button type="button" class="sheet-x" data-close-sheet="encargos-cuenta" aria-label="Cerrar"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        <div class="sheet-title">Encargos en esta cuenta</div>
+        <p class="cdt-explicacion">Plata que administras de otras personas guardada aquí</p>
+        <div id="encargosCuentaLista"></div>
       </div>
     </div>
 
     <!-- COBRAR CDT vencido -->
     <div class="overlay" id="sheet-cobrar-cdt" data-sheet-id="cobrar-cdt">
-      <div class="sheet">
+      <div class="sheet sheet-cdt">
         <div class="sheet-handle"></div>
+        <button type="button" class="sheet-x" data-close-sheet="cobrar-cdt" aria-label="Cerrar"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         <div class="sheet-title">Cobrar CDT vencido</div>
-        <p class="ix-div-168" id="cobrar_intro">Pon el
+        <p class="cdt-explicacion" id="cobrar_intro">Pon el
           valor exacto que Nu te depositó. Así el saldo en la cajita queda
           idéntico a la app del banco.</p>
-        <div class="ix-div-343">
-          <div class="ix-div-339">Valor
+        <div class="cdt-fila-dato">
+          <div class="cdt-fila-etiqueta">Valor
             estimado por la app</div>
-          <div class="ix-cobrar-estimado"
+          <div class="cdt-fila-valor"
             id="cobrar_estimado">$0</div>
           <div class="ix-cobrar-detalle-est"
             id="cobrar_detalle_est"></div>
         </div>
-        <div class="ig">
-          <label class="il" for="cobrar_valor">Valor real depositado por tu banco
-            <span class="ix-span-262">(copia
-              el "Total neto actual" de la app)</span></label>
-          <input type="text" inputmode="decimal" id="cobrar_valor"
-            placeholder="0,00" class="money-input">
+        <div class="cdt-monto">
+          <label class="cdt-monto-etiqueta" for="cobrar_valor">Valor real depositado por tu banco</label>
+          <span class="cdt-monto-fila"><span class="cdt-monto-signo">$</span><input type="text" inputmode="decimal" id="cobrar_valor" placeholder="0" class="money-input cdt-monto-entrada" autocomplete="off"></span>
         </div>
+        <div class="cdt-nota-campo">Copia el «Total neto actual» de la app.</div>
         <div class="ix-cobrar-diff"
           id="cobrar_diff"></div>
-        <button type="button" class="btn btn-primary"
-          id="btn-confirmar-cobrar-cdt">Cobrar y acreditar a cajita</button>
-        <button type="button" class="btn btn-ghost"
-          data-close-sheet="cobrar-cdt"
-          data-action="nu:cancelarCobrarCDT" data-args="[]">Cancelar</button>
+        <div class="sheet-acciones">
+          <button type="button" class="btn btn-primary" id="btn-confirmar-cobrar-cdt">Cobrar y acreditar a cajita</button>
+          <button type="button" class="btn btn-ghost" data-close-sheet="cobrar-cdt" data-action="nu:cancelarCobrarCDT" data-args="[]">Cancelar</button>
+        </div>
       </div>
     </div>
 
     <!-- META DE AHORRO para cajita -->
     <div class="overlay" id="sheet-meta-cajita" data-sheet-id="meta-cajita">
-      <div class="sheet">
+      <div class="sheet sheet-cdt sheet-meta">
         <div class="sheet-handle"></div>
+        <button type="button" class="sheet-x" data-close-sheet="meta-cajita" aria-label="Cerrar"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         <div class="sheet-title">Meta de ahorro</div>
-        <p class="ix-div-168">Define
+        <p class="cdt-explicacion">Define
           cuánto quieres ahorrar y la app te dirá cuánto deberías llevar mes a
           mes.</p>
-        <div class="ig"><label class="il" for="meta_objetivo">Monto
-            objetivo</label><input type="text" inputmode="decimal"
-            id="meta_objetivo" placeholder="Ej: 1.000.000"
-            class="money-input"></div>
+        <div class="cdt-monto">
+          <label class="cdt-monto-etiqueta" for="meta_objetivo">Monto objetivo</label>
+          <span class="cdt-monto-fila"><span class="cdt-monto-signo">$</span><input type="text" inputmode="decimal" id="meta_objetivo" placeholder="0" class="money-input cdt-monto-entrada" autocomplete="off"></span>
+        </div>
+        <div class="cdt-pareja">
         <div class="ig"><label class="il" for="meta_inicio">Fecha de
             inicio</label><input type="date" id="meta_inicio"></div>
         <div class="ig"><label class="il" for="meta_fin">Fecha
             límite</label><input type="date" id="meta_fin"></div>
-        <div class="ix-meta-cuota-preview"
+        </div>
+        <div class="ix-meta-cuota-preview cdt-resumen"
           id="meta_cuota_preview"></div>
-        <div class="ig ix-div-348">
-          <div class="ix-div-349">APORTES
-            MENSUALES (opcional)</div>
+        <div class="ig cdt-aportes">
+          <div class="cdt-aportes-titulo">Aportes mensuales (opcional)</div>
           <div id="meta_aportes_list"></div>
           <button class="btn-add-cuenta" type="button" id="btn-add-meta-aporte">+
             Agregar fuente de aporte mensual</button>
         </div>
-        <div class="ix-meta-min-wrap" style="display:none;"
+        <div class="cdt-minimo" style="display:none;"
           id="meta_min_wrap">
-          <div class="ix-div-352">SALDO
-            MÍNIMO A MANTENER</div>
+          <div class="cdt-aportes-titulo">Saldo mínimo a mantener</div>
           <input type="text" inputmode="decimal" id="meta_minimo"
             placeholder="Ej: 400.000" class="money-input ix-mb4">
-          <div class="ix-fs10-ctext3">Si prestas plata de
+          <div class="cdt-nota-campo">Si prestas plata de
             aquí, la app mostrará cuánto debería haber vs. cuánto hay
             realmente.</div>
         </div>
@@ -4641,12 +4650,11 @@
           data-action="nu:toggleMetaMinWrap" data-args="[]"><i
             class="fa-solid fa-chevron-down ix-mr4"></i>Configurar saldo mínimo</button>
         <div class="ix-h10"></div>
-        <button type="button" class="btn btn-primary"
-          id="btn-guardar-meta">Guardar meta</button>
-        <button type="button" class="btn btn-ghost ix-btn-quitar-meta" id="btn-quitar-meta" style="display:none;">Quitar
-          meta</button>
-        <button type="button" class="btn btn-ghost"
-          data-close-sheet="meta-cajita">Cancelar</button>
+        <div class="sheet-acciones">
+          <button type="button" class="btn btn-primary" id="btn-guardar-meta">Guardar meta</button>
+          <button type="button" class="btn btn-ghost cdt-quitar" id="btn-quitar-meta" style="display:none;">Quitar meta</button>
+          <button type="button" class="btn btn-ghost" data-close-sheet="meta-cajita">Cancelar</button>
+        </div>
       </div>
     </div>
 

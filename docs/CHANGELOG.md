@@ -36,6 +36,30 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-16 — Cuentas fase 4C: encargos en la cuenta, sin resultados
+
+En el detalle de una cuenta (no de ahorro) los encargos pasan a una fila compacta «Encargos en esta cuenta · N personas · total» que abre una hoja con cada persona y su saldo; tocar una persona abre su encargo como antes. El texto «Sin resultados para esos filtros» queda más legible. «Solo Efectivo» ya funcionaba como el prototipo (sin botón Ordenar con una sola cuenta). Los encargos dentro de cuentas de ahorro (por cajita, con intereses) no cambian.
+
+Probado: npm test 1568, lint, tipos, smoke, navegador (axe), teclado, foco, escenarios, arranque y capturas en celular y PC. NO probado: celular real, iOS.
+
+## 2026-12-16 — Cuentas fase 4B: modo Ordenar
+
+En el modo Ordenar las cuentas son fichas sueltas con el asa de arrastre a la izquierda (antes tapaba el saldo) y «Listo» va en verde. Solo CSS; el arrastre y los botones subir/bajar no cambian. La pantalla de cuentas archivadas ya coincidía con el prototipo y no se tocó.
+
+Probado: npm test 1568, navegador (axe), teclado, foco, arranque y capturas en celular. NO probado: arrastre con el dedo en un celular real, iOS.
+
+## 2026-12-16 — Cuentas fase 4A: movimientos agrupados por día
+
+La lista de movimientos de la cuenta (y de las cajitas) ahora lleva un encabezado por día («14 nov», con año si no es el actual) y una ficha con ícono a la izquierda (sale en rojo, entra en verde, transferencia y apertura en azul). La fecha sale de la fila porque ya está en el encabezado, pero la búsqueda por fecha sigue funcionando. `filaMovimiento` (compartida) ganó un parámetro opcional `icono`; Gastos y Encargos no lo usan y quedan igual.
+
+Probado: npm test 1568, lint, tipos, acoplamiento, smoke, navegador (axe), teclado, foco, escenarios, arranque, repintado y capturas en celular y PC. NO probado: celular real, iOS.
+
+## 2026-12-16 — Cuentas fase 3D: hojas de CDT y Meta
+
+Crear CDT, Cobrar/Cerrar CDT y Meta de ahorro con el estilo del prototipo: monto grande con «$», tasa y retefuente y fechas en parejas, resumen en verde, X en PC y botones en una fila (regla de hojas). Los ids y la lógica no cambian.
+
+Probado: npm test 1568, lint, tipos, smoke, navegador (axe), teclado, foco, escenarios, arranque y capturas en celular y PC. NO probado: celular real, iOS.
+
 ## 2026-12-16 — Cuentas fase 3C: Saldo inicial y detalle del movimiento
 
 «Corregir saldo inicial» con la fila del saldo actual, el campo grande y la vista previa; el detalle del movimiento con etiqueta de color, monto grande, «Registrado desde», caja Antes/Después y el botón «Eliminar movimiento» (nuevo, solo si la fila de la lista también lo tenía; usa la misma confirmación de siempre). Se quitaron 3 clases viejas.

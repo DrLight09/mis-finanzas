@@ -3163,3 +3163,68 @@ img,svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;}
 #sheet-mov-detalle .movimiento-detalle-eliminar{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;margin:4px 0 10px;border:0;border-radius:999px;background:color-mix(in srgb,var(--red) 14%,var(--bg));color:var(--red);font:inherit;font-size:14px;font-weight:600;cursor:pointer;}
 #sheet-mov-detalle .sheet-cerrar-movil{width:100%;height:48px;border-radius:999px;}
 #sheet-mov-detalle .mdet-origen>svg{display:none;}
+
+/* ── Cuentas fase 3D: hojas de CDT (crear, cobrar) y meta de ahorro ── */
+.sheet-cdt .cdt-explicacion{font-size:13px;line-height:1.5;color:var(--text2);margin:0 0 12px;}
+.sheet-cdt .cdt-fila-dato{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:0 2px;margin-bottom:10px;background:none;border:0;}
+.sheet-cdt .cdt-fila-etiqueta{font-size:13px;color:var(--text2);font-family:inherit;margin:0;}
+.sheet-cdt .cdt-fila-valor{font-size:16px;font-weight:600;font-family:inherit;color:var(--text);}
+.sheet-cdt .ix-cobrar-detalle-est{flex-basis:100%;}
+.sheet-cdt .cdt-monto{display:block;padding:14px 16px;margin-bottom:10px;border-radius:20px;background:var(--bg3);}
+.sheet-cdt .cdt-monto-etiqueta{display:block;font-size:13px;font-weight:600;color:var(--text2);margin-bottom:4px;}
+.sheet-cdt .cdt-monto-fila{display:flex;align-items:center;gap:6px;}
+.sheet-cdt .cdt-monto-signo{font-size:30px;font-weight:600;color:var(--text3);}
+.sheet-cdt input.cdt-monto-entrada{flex:1;min-width:0;width:100%;height:48px;padding:0;border:0;background:none;color:var(--text);font-family:inherit;font-size:34px;font-weight:700;letter-spacing:-1px;box-shadow:none;}
+.sheet-cdt .cdt-invertir-todo{display:flex;justify-content:flex-end;margin:-2px 2px 12px;}
+.sheet-cdt .ix-btn-cdt-invertir-todo{background:none;border:0;color:var(--accent);font-family:inherit;font-size:13px;font-weight:600;padding:4px 0;cursor:pointer;}
+.sheet-cdt .cdt-pareja{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.sheet-cdt .ig .il{font-size:13px;font-weight:600;color:var(--text2);text-transform:none;letter-spacing:0;font-family:inherit;}
+.sheet-cdt .ig .il .ix-span-262{display:block;font-size:11px;font-weight:400;color:var(--text3);}
+.sheet-cdt input[type=text]:not(.cdt-monto-entrada),.sheet-cdt input[type=date]{height:48px;border:0;border-radius:16px;background:var(--bg3);font-family:inherit;font-size:15px;}
+.sheet-cdt .cdt-resumen{display:block;padding:12px 14px;margin:0 0 12px;border-radius:14px;background:color-mix(in srgb,var(--accent) 12%,var(--bg));color:var(--accent);font-family:inherit;font-size:13px;font-weight:600;line-height:1.45;text-align:center;min-height:0;}
+.sheet-cdt .cdt-resumen:empty{display:none;}
+.sheet-cdt .ix-cobrar-diff{font-family:inherit;font-size:13px;}
+.sheet-cdt .cdt-nota-campo{font-size:12px;color:var(--text3);margin:0 2px 12px;line-height:1.4;}
+.sheet-cdt .cdt-aportes{background:none;border:0;padding:0;margin-bottom:12px;}
+.sheet-cdt .cdt-aportes-titulo{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:8px;}
+.sheet-cdt .cdt-minimo{margin:0 0 12px;padding:0;background:none;border:0;}
+.sheet-cdt .ix-btn-toggle-meta-min{font-family:inherit;font-size:13px;font-weight:600;color:var(--accent);margin:0 0 12px;}
+.sheet-cdt .cdt-quitar{color:var(--red);background:color-mix(in srgb,var(--red) 12%,var(--bg));}
+.sheet-cdt .cdt-quitar[hidden]{display:none;}
+
+/* ── Cuentas fase 4: movimientos agrupados por día ── */
+.cuenta-movs-dia{font-size:12px;font-weight:600;color:var(--text2);padding:14px 0 2px;}
+.cuenta-movs-dia:first-child{padding-top:4px;}
+.gasto-item-icono{flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;margin-right:12px;background:var(--bg3);color:var(--text2);}
+.gasto-item-icono-rojo{background:color-mix(in srgb,var(--red) 14%,var(--bg));color:var(--red);}
+.gasto-item-icono-verde{background:color-mix(in srgb,var(--accent) 14%,var(--bg));color:var(--accent);}
+.gasto-item-icono-azul{background:color-mix(in srgb,var(--blue) 14%,var(--bg));color:var(--blue);}
+.cuenta-movs-bloque .cuenta-mov-fecha:empty{display:none;}
+.cuenta-movs-bloque .gasto-item-meta{margin-top:4px;padding-left:52px;}
+.cuenta-movs-bloque .gasto-item-top .gasto-item-info{min-width:0;flex:1;}
+.cuenta-movs-bloque .gasto-nombre-fila .cuenta-chip-auto{display:flex;margin:2px 0 0;}
+.cuenta-movs-bloque .gasto-item-top .gasto-acciones{flex:none;}
+
+/* ── Cuentas fase 4B: modo Ordenar (fichas sueltas con el asa a la izquierda) ── */
+.cuentas-selector-grid.cuentas-selector-ordenando{background:none;padding:0;gap:10px;}
+.cuentas-selector-ordenando .cuenta-card{border-radius:20px;background:var(--tarjeta);border:0;padding:12px 14px 12px 52px;grid-template-columns:40px minmax(0,1fr) auto;grid-template-areas:"icono nombre saldo" "icono etiqueta saldo";}
+.cuentas-selector-ordenando .cuenta-card-head{padding-right:0;}
+.cuentas-selector-ordenando .cuenta-ord-grip{top:50%;right:auto;left:8px;transform:translateY(-50%);width:36px;height:36px;background:none;color:var(--text3);}
+.cuentas-selector-ordenando .cuenta-card-ord .cuenta-card-saldo{opacity:1;font-size:15px;}
+.btn-ordenar-cuentas.activo{background:var(--accent);color:var(--on-accent);}
+
+/* ── Cuentas fase 4C: encargos en la cuenta (fila + hoja), solo Efectivo, sin resultados ── */
+.encargos-cuenta-resumen{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 0;padding:12px 14px;border:0;border-radius:18px;background:color-mix(in srgb,var(--blue) 10%,var(--bg));color:var(--text);font-family:inherit;text-align:left;cursor:pointer;}
+.encargos-cuenta-resumen-ico{flex:none;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:12px;background:color-mix(in srgb,var(--blue) 18%,var(--bg));color:var(--blue);}
+.encargos-cuenta-resumen-txt{flex:1;min-width:0;display:flex;flex-direction:column;}
+.encargos-cuenta-resumen-tit{font-size:14px;font-weight:600;}
+.encargos-cuenta-resumen-sub{font-size:12px;color:var(--text2);}
+.encargos-cuenta-resumen-monto{font-size:15px;font-weight:700;color:var(--blue);}
+.encargos-cuenta-resumen>svg:last-child{color:var(--text3);flex:none;}
+#sheet-encargos-cuenta .encargos-cuenta-fila{display:flex;align-items:center;gap:12px;width:100%;margin-bottom:8px;padding:12px 14px;border:0;border-radius:16px;background:var(--bg3);color:var(--text);font-family:inherit;text-align:left;cursor:pointer;}
+#sheet-encargos-cuenta .encargos-cuenta-fila-txt{flex:1;min-width:0;display:flex;flex-direction:column;}
+#sheet-encargos-cuenta .encargos-cuenta-fila-der{display:flex;flex-direction:column;align-items:flex-end;}
+#sheet-encargos-cuenta .encargos-cuenta-total{display:flex;justify-content:space-between;align-items:center;padding:10px 4px 0;margin-top:4px;border-top:1px solid var(--border);}
+#sheet-encargos-cuenta .enc-saldo-azul,#sheet-encargos-cuenta .enc-de-total,#sheet-encargos-cuenta .enc-tot-val,#sheet-encargos-cuenta .enc-nota{font-family:inherit;}
+#sheet-encargos-cuenta .enc-saldo-azul{font-size:15px;font-weight:700;}
+.cuenta-movs-sin-res{font-size:13px;color:var(--text2);padding:22px 0 14px;}

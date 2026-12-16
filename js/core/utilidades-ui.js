@@ -167,7 +167,7 @@ export function emptyInline(texto, opts){
    (nombre + fecha | monto + acciones) > bloques de meta. El aspecto (borde, color) sigue siendo una clase
    que pasa el módulo en `clase` (tc-item-b-*, enc-item-b-*): nunca estilos en línea.
    Opciones: clase, attrs (atributos ya escapados, p. ej. data-mov-*), nombre, nombreClase, nombreExtra (html),
-   sub, subClase, monto + montoClase (o montoHtml para un monto propio), acciones (html), antesMeta (html),
+   icono + iconoClase (ficha con ícono a la izquierda, opcional), sub, subClase, monto + montoClase (o montoHtml para un monto propio), acciones (html), antesMeta (html),
    meta (contenido de .gasto-item-meta; sin él no se dibuja), metaClase, despues (html). Va en el núcleo,
    igual que emptyState(): html/raw se resuelven al llamar. */
 export function botonEliminarFila(accion, args, titulo) {
@@ -179,6 +179,7 @@ export function filaMovimiento(o) {
   const monto = o.montoHtml !== undefined ? o.montoHtml : html`<span class="row-amount ${o.montoClase || ''}">${o.monto}</span>`;
   return html`<div class="gasto-item${o.clase ? ' ' + o.clase : ''}" ${raw(o.attrs || '')}>
     <div class="gasto-item-top">
+      ${o.icono ? html`<span class="gasto-item-icono ${o.iconoClase || ''}" aria-hidden="true">${o.icono}</span>` : ''}
       <div class="gasto-item-info">
         <div class="${nombreClase}">${o.nombre}${o.nombreExtra || ''}</div>
         <div class="row-sub${o.subClase ? ' ' + o.subClase : ''}">${o.sub}</div>

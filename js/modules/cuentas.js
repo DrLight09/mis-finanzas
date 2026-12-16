@@ -37,7 +37,7 @@ import { ICONOS_CUENTA, getIconoData, renderIconoCustom, hexToRgb } from '../cor
 import { html, raw } from '../core/html-tag.js';
 import { ICONO_VACIO_CUENTAS, emptyInline, emptyState, filaMovimiento } from '../core/utilidades-ui.js';
 import { Events } from '../core/events.js';
-import { S, crearMovimientoApertura, escHtml, fmt, fmtSaldoSelector, hoy, uid } from '../core/estado.js';
+import { MC, S, crearMovimientoApertura, escHtml, fmt, fmtSaldoSelector, hoy, uid } from '../core/estado.js';
 import { marcarColorSeleccionado } from '../core/color-picker.js';
 import { parseMoney, save } from '../core/persistencia.js';
 import { Refresh, refresh } from '../core/refresh.js';
@@ -1033,6 +1033,24 @@ export function _movimientosAplicarFiltro(movimientos, cuentaKey) {
   return res;
 }
 
+// Encabezado de día de la lista de movimientos: «14 nov» (con el año si no es el actual).
+function _etiquetaDiaMovimiento(fecha) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fecha || '');
+  if (!m) return fecha || 'Sin fecha';
+  const dia = String(parseInt(m[3], 10));
+  const mes = (MC[parseInt(m[2], 10) - 1] || '').toLowerCase();
+  return m[1] === hoy().slice(0, 4) ? `${dia} ${mes}` : `${dia} ${mes} ${m[1]}`;
+}
+const _ICONO_MOVIMIENTO_TRAZO = 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
+// Ficha de ícono por tipo de movimiento: sale (flecha arriba-derecha), entra (abajo-izquierda), transferencia (dos flechas), otros (punto).
+function _iconoMovimiento(m, esPositivo) {
+  const svg = (d) => raw(`<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" ${_ICONO_MOVIMIENTO_TRAZO}>${d}</svg>`);
+  if (m.tipo === 'transferencia') return { icono: svg('<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>'), clase: 'gasto-item-icono-azul' };
+  if (m.tipo === 'apertura') return { icono: svg('<path d="M12 3v18M5 10l7-7 7 7"/>'), clase: 'gasto-item-icono-azul' };
+  if (esPositivo) return { icono: svg('<path d="M17 7L7 17M7 8v9h9"/>'), clase: 'gasto-item-icono-verde' };
+  return { icono: svg('<path d="M7 17L17 7M8 7h9v9"/>'), clase: 'gasto-item-icono-rojo' };
+}
+
 export function renderMovimientosCuenta(elId, movimientos, accentColor, cuentaKey, filtrosElIdExplicito) {
   const el = document.getElementById(elId);
   if (!el) return;
@@ -1061,6 +1079,7 @@ export function renderMovimientosCuenta(elId, movimientos, accentColor, cuentaKe
   const paginar = !!cuentaKey && esFuenteCuenta(cuentaKey);
   const visibles = paginar ? filtrados.slice(0, _getMovimientosFilter(cuentaKey).limite || MOVIMIENTOS_PAGINA) : filtrados;
   const faltan = filtrados.length - visibles.length;
+  let diaPintado = null;
   el.innerHTML = html`${visibles.map(m => {
     const esSalida = m.tipo === 'salida_manual' || m.tipo === 'gasto';
     const esApertura = m.tipo === 'apertura';
@@ -1087,13 +1106,17 @@ export function renderMovimientosCuenta(elId, movimientos, accentColor, cuentaKe
     // OTRAS filas no depende del DOM sino de getMovimientosCuenta(), que sí incluye estas filas.
     const alcanciaOculto = !!m._alcanciaOculto;
     const puedeVerDetalle = !!m.fuente && !alcanciaOculto;
-    return filaMovimiento({
+    const ficha = _iconoMovimiento(m, esPositivo);
+    const encabezadoDia = m.fecha !== diaPintado ? html`<div class="cuenta-movs-dia">${_etiquetaDiaMovimiento(m.fecha)}</div>` : '';
+    diaPintado = m.fecha;
+    return html`${encabezadoDia}${filaMovimiento({
+      icono: ficha.icono, iconoClase: ficha.clase,
       clase: puedeVerDetalle ? 'gasto-item-click' : '',
       attrs: html`${dataId} ${dataTipo} ${dataFuente} ${dataDestino} ${dataMonto} ${dataFuenteReal} ${dataFecha} ${dataOrigen} ${dataOtras} ${puedeVerDetalle ? raw('data-cuenta-key="'+escHtml(cuentaKey)+'" data-action="core:abrirDetalleMovimiento"') : ''}`,
       nombreClase: 'row-name gasto-nombre-fila',
       nombre: m.desc,
       nombreExtra: esSecundarioHistorial ? html`<span class="cuenta-chip-auto"><svg aria-hidden="true" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Automático</span>` : '',
-      sub: m.fecha || '—',
+      sub: '',   // la fecha va en el encabezado del día
       subClase: 'cuenta-mov-fecha',
       montoHtml: alcanciaOculto
                 ? html`<div title="Monto oculto — se ve dentro de Alcancía" class="cuenta-monto-oculto"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="6" viewBox="0 0 32 6" fill="currentColor" role="img" aria-label="Monto oculto" class="cuenta-svg-block"><circle cx="2" cy="3" r="2"/><circle cx="11.3333" cy="3" r="2"/><circle cx="20.6667" cy="3" r="2"/><circle cx="30" cy="3" r="2"/></svg></div>`
@@ -1106,7 +1129,7 @@ export function renderMovimientosCuenta(elId, movimientos, accentColor, cuentaKe
         ${m.cat ? html`<span class="badge badge-xs bg-blue">${m.cat}</span>` : ''}
         ${m.nota ? html`<span class="cuenta-mov-nota">${m.nota}</span>` : ''}
         ${m.tipo === 'transferencia' && m._fuenteDestino ? html`<span class="cuenta-transf-destino"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" class="cuenta-transf-ico"><path fill-rule="evenodd" d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5zm14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5z"/></svg> ${fuenteLabel(m._fuenteDestino||m._fuenteOrigen)}</span>` : ''}`
-    });
+    })}`;
   })}${faltan > 0 ? html`<button type="button" ${raw(Events.attr('cuentas:movimientosMas', cuentaKey))} class="cuenta-movs-limpiar">Mostrar más (${faltan} restantes)</button>` : ''}`;
 }
 

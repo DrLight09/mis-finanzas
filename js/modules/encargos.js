@@ -67,7 +67,7 @@ import { Duenos, confirmarSimulacionReversion, registrarDueno } from '../core/mo
 import { _autoGrupoIdMovimiento } from './prestado.js';
 import { guardarEditarSpotify } from './spotify.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _alternarEncargosArchivados, editarEncargoActual, guardarEditarEncargo, renderEncargosEnCuenta, abrirEncargoDesdeCuenta, getEncargo, renderEncargosList, _pintarEncargosList, _mostrarPanelEncargos, _marcarEncargoActivoEnLista, _abrirEncargoPorDefecto, abrirEncargoDetalle, _pintarEncargoDetalle, renderEncargoParts, abrirNuevaParte, editarParte, _actualizarPartePreview, cerrarPartSheet, guardarParte, usarParte, eliminarParte, _encargoDetallePartes, volverEncargosLista, crearEncargo, _diferencialMiSplitPreview, _movimientoEncargoMiaToggle, _miaMontoEfectivo, _miaLeerCuentas, _miaResumenLado, _movimientoEncargoMiaPreview, _validarMovimientoEncargoMia, _procesarMovimientoEncargoMia, _procesarDiferencial, _crearSplitSobrante, _usarParteMiSplitToggle, _usarParteMiAgregarRow, _usarParteFuentes, _usarParteFuentePreview, _confirmarUsarParte, abrirUsarParteSheet, _diferencialRenderHistorialParte, abrirMovimientoEncargo, _actualizarMovimientoEncargoCuentaHint, _movimientoEncargoSplitPreview, _getEncargoSaldoPorCuenta, _getEncargoSaldoSinCuenta, _getEncargoSaldoEnCuenta, _encargoSplitKey, _encargoGrupoSplit, _encargoSplitCarrier, confirmarMovimientoEncargo, _movimientoEncargoActualizarFaltante, _movimientoEncargoFaltanteCuentaHint, _movimientoEncargoConfirmarPrestarFaltante, deleteMovimientoEncargo, eliminarEncargoActual, abrirSalidaEncargoMenu, _salidaEncargoMenuIr, abrirTraspasoEncargo, _actualizarTraspasoOrigenHint, _actualizarTraspasoHint, _actualizarTraspasoPreview, confirmarTraspasoEncargo, abrirMoverEntreCuentasEncargo, _actualizarMoverEncargoOrigenHint, _actualizarMoverEncargoDestinoHint, _moverEncargoGetFuentesOptions, _moverEncargoSplitToggle, _moverEncargoSplitPreview, _actualizarMoverEncargoPreview, _confirmarMoverEncargoCuentasSplit, confirmarMoverEncargoCuentas, abrirTransferenciaEncargo, _actualizarTransfEncargoPreview, confirmarTransferenciaEncargo, abrirNuevoEncargo, _compraConTcMiSplitToggle, _compraConTcMiAgregarRow, abrirCompraConTC, _compraConTcActualizarCuentaEncargoHint, _compraConTcActualizarDestinoHint, _compraConTcActualizarPreview, confirmarCompraConTC, _irAEncargo, _encargoDetallePersona });
+exponerGlobales({ _alternarEncargosArchivados, editarEncargoActual, guardarEditarEncargo, renderEncargosEnCuenta, abrirListaEnCuenta, abrirDesdeListaCuenta, abrirEncargoDesdeCuenta, getEncargo, renderEncargosList, _pintarEncargosList, _mostrarPanelEncargos, _marcarEncargoActivoEnLista, _abrirEncargoPorDefecto, abrirEncargoDetalle, _pintarEncargoDetalle, renderEncargoParts, abrirNuevaParte, editarParte, _actualizarPartePreview, cerrarPartSheet, guardarParte, usarParte, eliminarParte, _encargoDetallePartes, volverEncargosLista, crearEncargo, _diferencialMiSplitPreview, _movimientoEncargoMiaToggle, _miaMontoEfectivo, _miaLeerCuentas, _miaResumenLado, _movimientoEncargoMiaPreview, _validarMovimientoEncargoMia, _procesarMovimientoEncargoMia, _procesarDiferencial, _crearSplitSobrante, _usarParteMiSplitToggle, _usarParteMiAgregarRow, _usarParteFuentes, _usarParteFuentePreview, _confirmarUsarParte, abrirUsarParteSheet, _diferencialRenderHistorialParte, abrirMovimientoEncargo, _actualizarMovimientoEncargoCuentaHint, _movimientoEncargoSplitPreview, _getEncargoSaldoPorCuenta, _getEncargoSaldoSinCuenta, _getEncargoSaldoEnCuenta, _encargoSplitKey, _encargoGrupoSplit, _encargoSplitCarrier, confirmarMovimientoEncargo, _movimientoEncargoActualizarFaltante, _movimientoEncargoFaltanteCuentaHint, _movimientoEncargoConfirmarPrestarFaltante, deleteMovimientoEncargo, eliminarEncargoActual, abrirSalidaEncargoMenu, _salidaEncargoMenuIr, abrirTraspasoEncargo, _actualizarTraspasoOrigenHint, _actualizarTraspasoHint, _actualizarTraspasoPreview, confirmarTraspasoEncargo, abrirMoverEntreCuentasEncargo, _actualizarMoverEncargoOrigenHint, _actualizarMoverEncargoDestinoHint, _moverEncargoGetFuentesOptions, _moverEncargoSplitToggle, _moverEncargoSplitPreview, _actualizarMoverEncargoPreview, _confirmarMoverEncargoCuentasSplit, confirmarMoverEncargoCuentas, abrirTransferenciaEncargo, _actualizarTransfEncargoPreview, confirmarTransferenciaEncargo, abrirNuevoEncargo, _compraConTcMiSplitToggle, _compraConTcMiAgregarRow, abrirCompraConTC, _compraConTcActualizarCuentaEncargoHint, _compraConTcActualizarDestinoHint, _compraConTcActualizarPreview, confirmarCompraConTC, _irAEncargo, _encargoDetallePersona });
 
 // ── Libro (js/core/cuentas-fuentes.js): origen de cada cambio de saldo ────────────────────────────────────────────────
 // _origenLibroEncargo(ref, rev): cada sumar/descontarFuente deja en el libro { modulo:'encargos', ref:<id del movimiento del encargo> }.
@@ -237,33 +237,39 @@ export function renderEncargosEnCuenta(elId, tipoCuenta) {
     }
   });
   if (!filas.length) { el.innerHTML = ''; return; }
-  // Color de la cuenta: el que eligió el usuario (azul si la cuenta ya no existe).
-  const cuentaTipo = getCuentaDeFuente(tipoCuenta);
-  const color = cuentaTipo ? colorCuenta(cuentaTipo) : 'var(--blue)';
+  // Una fila compacta en el detalle de la cuenta; la lista completa (quién y cuánto) se abre en una hoja.
+  _encargosEnCuentaFilas = filas;
+  const total = filas.reduce((a,f)=>a+f.saldo,0);
   el.innerHTML = html`
-    <div class="sec-title">Encargos en esta cuenta</div>
-    <div class="enc-cap-caja">
-      <div class="enc-lista-cap">Plata que administras de otras personas guardada aquí</div>
-      ${filas.map(({encargo, saldo}) => html`
-        <div class="enc-lista-fila" data-encargo-id="${encargo.id}" ${raw(Events.attr('encargos:abrirDesdeCuenta', encargo.id))}>
-          <div class="enc-lista-pers" ${raw(Events.attr('encargos:abrirDesdeCuenta', encargo.id))}>
-            <div class="avatar enc-av-azul-28">${iniciales(Personas.nombre(encargo.personaId))}</div>
-            <div class="enc-lista-nombre">
-              <div class="enc-nombre-ell">${Personas.nombre(encargo.personaId)}</div>
-              ${encargo.nota?html`<div class="enc-nota">${encargo.nota}</div>`:''}
-            </div>
-          </div>
-          <div class="enc-lista-der">
-            <div class="enc-saldo-azul">${fmt(saldo)}</div>
-            <div class="enc-de-total">de ${fmt(encargoSaldo(encargo))} total</div>
-          </div>
-        </div>
-      `)}
-      <div class="enc-lista-pie">
-        <span class="enc-nota">Total encargos aquí</span>
-        <span class="enc-tot-val">${fmt(filas.reduce((a,f)=>a+f.saldo,0))}</span>
-      </div>
-    </div>`;
+    <button type="button" class="encargos-cuenta-resumen" ${raw(Events.attr('encargos:abrirListaEnCuenta'))}>
+      <span class="encargos-cuenta-resumen-ico"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg></span>
+      <span class="encargos-cuenta-resumen-txt"><span class="encargos-cuenta-resumen-tit">Encargos en esta cuenta</span><span class="encargos-cuenta-resumen-sub">${filas.length === 1 ? '1 persona' : filas.length + ' personas'}</span></span>
+      <span class="encargos-cuenta-resumen-monto">${fmt(total)}</span>
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+    </button>`;
+}
+
+// Filas del último render de «Encargos en esta cuenta»: la hoja de detalle las pinta al abrirse.
+let _encargosEnCuentaFilas = [];
+
+export function abrirListaEnCuenta() {
+  const lista = document.getElementById('encargosCuentaLista');
+  if (!lista || !_encargosEnCuentaFilas.length) return;
+  lista.innerHTML = html`
+    ${_encargosEnCuentaFilas.map(({encargo, saldo}) => html`
+      <button type="button" class="encargos-cuenta-fila" data-encargo-id="${encargo.id}" ${raw(Events.attr('encargos:abrirDesdeListaCuenta', encargo.id))}>
+        <span class="avatar enc-av-azul-28">${iniciales(Personas.nombre(encargo.personaId))}</span>
+        <span class="encargos-cuenta-fila-txt"><span class="enc-nombre-ell">${Personas.nombre(encargo.personaId)}</span>${encargo.nota ? html`<span class="enc-nota">${encargo.nota}</span>` : ''}</span>
+        <span class="encargos-cuenta-fila-der"><span class="enc-saldo-azul">${fmt(saldo)}</span><span class="enc-de-total">de ${fmt(encargoSaldo(encargo))} total</span></span>
+      </button>`)}
+    <div class="encargos-cuenta-total"><span class="enc-nota">Total encargos aquí</span><span class="enc-tot-val">${fmt(_encargosEnCuentaFilas.reduce((a,f)=>a+f.saldo,0))}</span></div>`;
+  openSheet('encargos-cuenta');
+}
+
+// Tocar una persona en la hoja: se cierra y se abre el encargo (igual que antes desde la fila).
+export function abrirDesdeListaCuenta(id) {
+  closeSheet('encargos-cuenta');
+  abrirEncargoDesdeCuenta(id);
 }
 
 export function abrirEncargoDesdeCuenta(id) {
@@ -3328,6 +3334,8 @@ export function confirmarCompraConTC() {
    ═══════════════════════════════════════════════════════════════ */
 
 Events.registerAll('encargos', {
+  abrirListaEnCuenta:     () => abrirListaEnCuenta(),                 // fila «Encargos en esta cuenta»
+  abrirDesdeListaCuenta:  (...args) => abrirDesdeListaCuenta(...args), // una persona de la hoja
   nuevo:                  (...args) => abrirNuevoEncargo(...args),        // botón del estado vacío (el de pie usa un listener por id)
   abrirMovimiento:               (...args) => abrirMovimientoEncargo(...args),          // data-args: ["entrada"] | ["salida"]
   abrirSalidaMenu:        (...args) => abrirSalidaEncargoMenu(...args),

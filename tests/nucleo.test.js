@@ -1711,7 +1711,7 @@ describe('historial-patrimonio', () => {
   test('una transferencia entre cuentas propias no cambia el patrimonio: su eliminación no toca el historial', async () => {
     const app = entorno([{ fecha: dia(-2), valor: 10000, valorVisible: 10000 }, { fecha: dia(-1), valor: 10000, valorVisible: 10000 }, { fecha: dia(0), valor: 10000, valorVisible: 10000 }]);
     app.sumarFuente('cuenta:nequi', 10000, { origen: { modulo: 't', ref: 'base' } });
-    app.confirmarTransferir();
+    assert.equal(app.moverTransferir({ origen: 'cuenta:nequi', destino: 'cuenta:efectivo', monto: 3000, fecha: app.hoy() }).ok, true);
     const t = app.S.transferencias[0]; t.ts = ts(-2);
     const antes = valores(app);
     await app.eliminarMovimiento(boton('transferencia', t.id, 'cuenta:nequi', 3000));

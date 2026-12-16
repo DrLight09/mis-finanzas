@@ -30,12 +30,7 @@ export function applyModulos(){
   const mostrarBanners=(mod.corregirSaldo!==false);
   const bannerApertura=document.getElementById('banner-apertura-cuenta');
   if(bannerApertura)bannerApertura.style.display=mostrarBanners?'':'none';
-  // Ocultar el toggle "Es saldo inicial" en el sheet de agregar dinero
-  const agregarDineroAperturaWrap=document.getElementById('agregarDineroAperturaWrap');
-  if(agregarDineroAperturaWrap)agregarDineroAperturaWrap.style.display=mostrarBanners?'flex':'none';
-  // Ocultar el toggle "Es saldo inicial" en el sheet de Nu (entra plata)
-  const nuMovimientoAperturaWrap=document.getElementById('nuMovimientoAperturaWrap');
-  if(nuMovimientoAperturaWrap&&!mostrarBanners)nuMovimientoAperturaWrap.style.display='none';
+  // El toggle «Es saldo inicial» de Mover plata se decide al pintar la ventana (cuentas.js: _mpPintar lee S.modulos.corregirSaldo).
   // Actualizar "Necesita atención" en Inicio para reflejar el nuevo estado de módulos
   // (ej: avisos de Spotify deben aparecer/desaparecer al activar/desactivar el módulo)
   Ui.emitir('modulos'); // ganchos de otros módulos: Inicio repinta «Necesita atención» (js/modules/inicio.js), el menú Más, ...

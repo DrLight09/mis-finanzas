@@ -62,8 +62,7 @@ function crear(d, azar) {
   }
   if (r < 0.75) {
     const origen = elegir(CUENTAS), destino = elegir(CUENTAS.filter(c => c !== origen));
-    campo('tr_origen', origen); campo('tr_destino', destino); campo('tr_monto', monto + ',00'); campo('tr_nota', ''); campo('tr_fecha', HOY);
-    app.confirmarTransferir();
+    assert.equal(app.moverTransferir({ origen, destino, monto, fecha: HOY, nota: '' }).ok, true);
     return { id: app.S.transferencias[app.S.transferencias.length - 1].id, tipo: 'transferencia', fuente: origen, monto, efecto: suma(delta(origen, -monto), delta(destino, monto)) };
   }
   const fuente = elegir(CUENTAS);

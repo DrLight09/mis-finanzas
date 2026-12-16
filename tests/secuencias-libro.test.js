@@ -1,6 +1,6 @@
 'use strict';
 // Secuencias ALEATORIAS de crear y eliminar movimientos con las funciones REALES de la app (ingreso, retiro, transferencia y gasto, creados con
-// `registrarEntradaConApertura`, `registrarSalida`, `confirmarTransferir` y `addGastoVar`; eliminados con `eliminarMovimiento`, que es la
+// `registrarEntradaConApertura`, `registrarSalida`, `moverTransferir` y `addGastoVar`; eliminados con `eliminarMovimiento`, que es la
 // ruta de la pantalla), vigilando el libro después de CADA paso. Semilla fija: si falla, se reproduce.
 //   · el saldo de cada cuenta == lo que dice un modelo independiente (saldo inicial + movimientos vivos);
 //   · el libro cuadra con los saldos (Libro.verificar) y es coherente con los registros (Libro.verificarEspejo);
@@ -75,9 +75,8 @@ async function correrSecuencia(semilla, pasos) {
       vivos.push({ tipo: 'salida_manual', id: m.id, fuente, monto, efecto: delta(fuente, -monto) }); aplicar(delta(fuente, -monto)); revisar(paso, 'retiro');
     } else if (r < 0.58) {
       const origen = elegir(CUENTAS), destino = elegir(CUENTAS.filter(c => c !== origen));
-      campo(dom, 'tr_origen', origen); campo(dom, 'tr_destino', destino); campo(dom, 'tr_monto', montoTexto(monto)); campo(dom, 'tr_nota', ''); campo(dom, 'tr_fecha', HOY);
       const antes = app.S.transferencias.length;
-      app.confirmarTransferir();
+      app.moverTransferir({ origen, destino, monto, fecha: HOY, nota: '' });
       assert.equal(app.S.transferencias.length, antes + 1, `semilla ${semilla}, paso ${paso}: la transferencia no se creó`);
       const t = app.S.transferencias[app.S.transferencias.length - 1];
       const efecto = delta(origen, -monto).map((v, i) => v + delta(destino, monto)[i]);

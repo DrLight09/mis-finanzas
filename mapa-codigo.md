@@ -76,7 +76,7 @@ Lista solo declaraciones de nivel superior (funciones, y constantes/objetos glob
 | `js/core/salud.js` | módulo ES — importado por `js/core/globales-logica.js`, `js/main.js`, `js/modules/analisis.js`, `js/modules/inicio.js` | 1 | 0 |
 | `js/core/secciones.js` | módulo ES — importado por `js/core/cuentas-fuentes.js`, `js/core/fuentes-filtro.js`, `js/core/mas-menu.js`, `js/core/modulos-activos.js`, `js/core/refresh.js`, `js/main.js`, `js/modules/bienvenida.js`, `js/modules/configuracion.js`, `js/modules/tarjetas-credito.js` | 2 | 1 |
 | `js/core/sheet-behavior.js` | módulo ES — importado por `js/main.js`, `js/modules/alcancia.js` | 0 | 1 |
-| `js/core/sheet-teclado.js` | módulo ES — importado por `js/core/formularios-ui.js`, `js/core/sheet-behavior.js`, `js/main.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/nu.js`, `js/modules/personas.js`, `js/modules/plata-comprometida.js`, `js/modules/tarjetas-credito.js` | 8 | 1 |
+| `js/core/sheet-teclado.js` | módulo ES — importado por `js/core/formularios-ui.js`, `js/core/sheet-behavior.js`, `js/main.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/personas.js`, `js/modules/plata-comprometida.js`, `js/modules/tarjetas-credito.js` | 8 | 1 |
 | `js/core/split.js` | módulo ES — importado por `js/main.js`, `js/modules/alcancia.js`, `js/modules/analisis.js`, `js/modules/encargos.js`, `js/modules/gastos.js`, `js/modules/mesada.js`, `js/modules/prestado.js`, `js/modules/spotify.js` | 10 | 0 |
 | `js/core/sw-registro.js` | módulo ES — importado por `js/main.js` | 1 | 0 |
 | `js/core/ui.js` | módulo ES — importado por `js/core/arranque-ui.js`, `js/core/cuentas-fuentes.js`, `js/core/disposicion-pc.js`, `js/core/eventos-base.js`, `js/core/formularios-ui.js`, `js/core/mas-menu.js`, `js/core/modulos-activos.js`, `js/core/movimientos.js`, `js/core/navegacion.js`, `js/core/nu-calc.js`, `js/core/refresh.js`, `js/main.js`, `js/modules/alcancia.js`, `js/modules/analisis.js`, `js/modules/configuracion.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/gastos.js`, `js/modules/inicio.js`, `js/modules/mesada.js`, `js/modules/nu.js`, `js/modules/personas.js`, `js/modules/plata-comprometida.js`, `js/modules/prestado.js`, `js/modules/spotify.js`, `js/modules/tarjetas-credito.js`, `js/modules/wrapped.js` | 1 | 0 |
@@ -90,12 +90,12 @@ Lista solo declaraciones de nivel superior (funciones, y constantes/objetos glob
 | `js/modules/analisis.js` | lazy — grupo `analisis` | 16 | 0 |
 | `js/modules/bienvenida.js` | lazy — grupo `bienvenida` | 33 | 2 |
 | `js/modules/configuracion.js` | lazy — grupo `config` | 35 | 1 |
-| `js/modules/cuentas.js` | lazy — grupo `cuentas` | 85 | 2 |
+| `js/modules/cuentas.js` | lazy — grupo `cuentas` | 91 | 4 |
 | `js/modules/encargos.js` | lazy — grupo `encargos` | 91 | 0 |
 | `js/modules/gastos.js` | módulo ES — importado por `js/core/eventos-base.js`, `js/main.js` | 26 | 1 |
 | `js/modules/inicio.js` | módulo ES — importado por `js/core/arranque-ui.js`, `js/main.js`, `js/modules/analisis.js`, `js/modules/gastos.js`, `js/modules/plata-comprometida.js` | 29 | 2 |
 | `js/modules/mesada.js` | lazy — grupo `mesada` | 58 | 1 |
-| `js/modules/nu.js` | lazy — grupo `cuentas` | 60 | 0 |
+| `js/modules/nu.js` | lazy — grupo `cuentas` | 56 | 0 |
 | `js/modules/personas.js` | módulo ES — importado por `js/core/busqueda-global.js`, `js/core/diferencial.js`, `js/core/personas-init.js`, `js/main.js`, `js/modules/encargos.js`, `js/modules/mesada.js`, `js/modules/prestado.js`, `js/modules/spotify.js` | 40 | 1 |
 | `js/modules/plata-comprometida.js` | lazy — grupo `comprometida` | 32 | 0 |
 | `js/modules/prestado.js` | lazy — grupo `prestamos` | 123 | 0 |
@@ -561,7 +561,7 @@ Carga: módulo ES — importado por `js/main.js`, `js/modules/alcancia.js`
 
 ### `js/core/sheet-teclado.js`
 
-Carga: módulo ES — importado por `js/core/formularios-ui.js`, `js/core/sheet-behavior.js`, `js/main.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/nu.js`, `js/modules/personas.js`, `js/modules/plata-comprometida.js`, `js/modules/tarjetas-credito.js`
+Carga: módulo ES — importado por `js/core/formularios-ui.js`, `js/core/sheet-behavior.js`, `js/main.js`, `js/modules/cuentas.js`, `js/modules/encargos.js`, `js/modules/personas.js`, `js/modules/plata-comprometida.js`, `js/modules/tarjetas-credito.js`
 
 **Funciones:** `arrancar`, `estadoTeclado`, `focusSheetField`, `iniciarNuevo`, `kbVisible`, `LOG`, `necesitaTeclado`, `soltarCampoOculto`
 
@@ -665,9 +665,9 @@ Carga: lazy — grupo `config`
 
 Carga: lazy — grupo `cuentas`
 
-**Funciones:** `_abrirCuentaPorDefecto`, `_accionAdministrarCuenta`, `_activasEnOrden`, `_aperturaToggleUI`, `_aplicarOrdenArrastre`, `_cuentaOrdenHtml`, `_cuentaSelectorHtml`, `_cuentasSelector`, `_descriptorCuenta`, `_descriptorDeCuenta`, `_encargosConSaldoEn`, `_fuentesDeCuenta`, `_getMovimientosFilter`, `_marcarCuentaActivaEnSelector`, `_mostrarTipoNuevaCuenta`, `_motivoNoArchivar`, `_motivoSinRetiro`, `_movimientosAplicarFiltro`, `_movimientosLimpiarFechas`, `_movimientosMas`, `_movimientosOnFecha`, `_movimientosOnSearch`, `_movimientosOnTipo`, `_movimientosRefresh`, `_pintarAdministrarCuenta`, `_reiniciarPantallasCuenta`, `_renderDetalleSimple`, `_renderTiposNuevaCuenta`, `_resetSheetNuevaCuenta`, `_setBtnEstado`, `_setBtnTransferir`, `_showCuentasPanel`, `_tituloCuentaHtml`, `_trDestinoCambio`, `_trOrigenCambio`, `_trPodarSelect`, `abrirAgregarDinero`, `abrirArchivadas`, `abrirCuenta`, `abrirEditarApertura`, `abrirNuevaCuenta`, `abrirOnboarding`, `abrirRegistrarApertura`, `abrirRestarDinero`, `abrirTransferir`, `actualizarAgregarDineroMenuPreview`, `actualizarAgregarDineroMenuSaldo`, `actualizarBotonesTransferir`, `actualizarBotonRetirar`, `actualizarTransfPreview`, `alternarAhorroNuevaCuenta`, `alternarOrdenCuentas`, `archivarCuenta`, `confirmarAgregarDinero`, `confirmarAgregarDineroMenu`, `confirmarEditarApertura`, `confirmarRestarDinero`, `confirmarTransferir`, `crearCuenta`, `crearCuentaDeCatalogo`, `cuentaSePuedeEliminar`, `editarCuenta`, `eliminarCuenta`, `getAperturaMovimiento`, `getMovimientosCuenta`, `moverCuenta`, `moverCuentaUI`, `openSheet_agregarDineroMenu`, `ordenarCuentas`, `reactivarCuenta`, `registrarEntradaConApertura`, `registrarSalida`, `renderArchivadas`, `renderBannerApertura`, `renderDetalleCuenta`, `renderIconGrid`, `renderMovimientosCuenta`, `renderMovimientosFiltros`, `renderSelectorCuentas`, `selColorNuevaCuenta`, `selIconoNuevaCuenta`, `selTipoNuevaCuenta`, `toggleAgregarDineroApertura`, `validarTransferencia`, `volverSelector`
+**Funciones:** `_abrirCuentaPorDefecto`, `_accionAdministrarCuenta`, `_activasEnOrden`, `_aplicarOrdenArrastre`, `_cuentaOrdenHtml`, `_cuentaSelectorHtml`, `_cuentasSelector`, `_descriptorCuenta`, `_descriptorDeCuenta`, `_encargosConSaldoEn`, `_fuentesDeCuenta`, `_getMovimientosFilter`, `_marcarCuentaActivaEnSelector`, `_mostrarTipoNuevaCuenta`, `_motivoNoArchivar`, `_motivoSinRetiro`, `_moverArmar`, `_moverDestinoCambio`, `_moverEl`, `_moverFuenteActual`, `_moverFuentes`, `_moverLeer`, `_moverMotivo`, `_moverOrigenCambio`, `_moverPintar`, `_moverPoblar`, `_moverPreview`, `_movimientosAplicarFiltro`, `_movimientosLimpiarFechas`, `_movimientosMas`, `_movimientosOnFecha`, `_movimientosOnSearch`, `_movimientosOnTipo`, `_movimientosRefresh`, `_pintarAdministrarCuenta`, `_reiniciarPantallasCuenta`, `_renderDetalleSimple`, `_renderTiposNuevaCuenta`, `_resetSheetNuevaCuenta`, `_setBtnEstado`, `_setBtnTransferir`, `_showCuentasPanel`, `_tituloCuentaHtml`, `abrirAgregarDinero`, `abrirArchivadas`, `abrirCuenta`, `abrirEditarApertura`, `abrirMoverPlata`, `abrirNuevaCuenta`, `abrirOnboarding`, `abrirRegistrarApertura`, `abrirRestarDinero`, `abrirTransferir`, `actualizarBotonesTransferir`, `actualizarBotonRetirar`, `alternarAhorroNuevaCuenta`, `alternarOrdenCuentas`, `archivarCuenta`, `confirmarEditarApertura`, `confirmarMoverPlata`, `crearCuenta`, `crearCuentaDeCatalogo`, `cuentaSePuedeEliminar`, `editarCuenta`, `eliminarCuenta`, `getAperturaMovimiento`, `getMovimientosCuenta`, `moverAgregar`, `moverCuenta`, `moverCuentaUI`, `moverPlata`, `moverPlataMas`, `moverPlataModo`, `moverRetirar`, `moverTransferir`, `ordenarCuentas`, `reactivarCuenta`, `registrarEntradaConApertura`, `registrarSalida`, `renderArchivadas`, `renderBannerApertura`, `renderDetalleCuenta`, `renderIconGrid`, `renderMovimientosCuenta`, `renderMovimientosFiltros`, `renderSelectorCuentas`, `selColorNuevaCuenta`, `selIconoNuevaCuenta`, `selTipoNuevaCuenta`, `validarTransferencia`, `volverSelector`
 
-**Globales:** `MOVIMIENTOS_PAGINA`, `TR_MIN_EFECTIVO`
+**Globales:** `MOVER_MODOS`, `MOVER_TEXTOS`, `MOVIMIENTOS_PAGINA`, `TR_MIN_EFECTIVO`
 
 ### `js/modules/encargos.js`
 
@@ -703,7 +703,7 @@ Carga: lazy — grupo `mesada`
 
 Carga: lazy — grupo `cuentas`
 
-**Funciones:** `_abrirConfirmarTasaNu`, `_ahorroActual`, `_ahorroActualId`, `_cajitaDetDelete`, `_cajitasAhorroActual`, `_cancelarCobrarCDT`, `_cdtModoSheet`, `_interpretarLecturaChequeoNu`, `_metaAporteEliminar`, `_motivoNuChequeo`, `_motivoNuMovimiento`, `_motivoNuSinCajitas`, `_motivoNuSinTasa`, `_nombreAhorro`, `_nuActualizarBotonesTransferir`, `_nuMovimientoActualizarPreview`, `_nuMovimientoRenderCajitas`, `_nuMovimientoToggleApertura`, `_procesarSiguienteCDTVencido`, `_refreshCajitaDet`, `_renderDetalleCajita`, `_renderMetaAportes`, `_updateMetaCuotaPreview`, `_wireTasaInput`, `abrirChequeoNu`, `abrirCobrarCDT`, `abrirCrearCDT`, `abrirDetalleCajita`, `abrirMetaCajita`, `abrirNuMovimiento`, `abrirSubCDTs`, `abrirSubMeta`, `actualizarBotonesNu`, `addCajita`, `calcMetaProgreso`, `calcularSerieTasaImplicita`, `confirmarCambioTasaNu`, `confirmarCobrarCDT`, `confirmarCrearCDT`, `confirmarNuMovimiento`, `confirmarSheetCDT`, `corregirChequeoNu`, `deleteCajita`, `editarCDT`, `guardarCDT`, `guardarChequeoNu`, `guardarMetaCajita`, `liberarCDTManual`, `materializarIntereses`, `poblarChequeoNu`, `quitarMetaCajita`, `registrarTasaHistorial`, `renderCajitas`, `renderDetalleAhorro`, `toggleMetaMinWrap`, `validarCamposCDT`, `verificarTasaAhorro`, `verificarVencimientosCDT`, `volverADetalleCajita`, `volverANu`
+**Funciones:** `_abrirConfirmarTasaNu`, `_ahorroActual`, `_ahorroActualId`, `_cajitaDetDelete`, `_cajitasAhorroActual`, `_cancelarCobrarCDT`, `_cdtModoSheet`, `_interpretarLecturaChequeoNu`, `_metaAporteEliminar`, `_motivoNuChequeo`, `_motivoNuMovimiento`, `_motivoNuSinCajitas`, `_motivoNuSinTasa`, `_nombreAhorro`, `_nuActualizarBotonesTransferir`, `_procesarSiguienteCDTVencido`, `_refreshCajitaDet`, `_renderDetalleCajita`, `_renderMetaAportes`, `_updateMetaCuotaPreview`, `_wireTasaInput`, `abrirChequeoNu`, `abrirCobrarCDT`, `abrirCrearCDT`, `abrirDetalleCajita`, `abrirMetaCajita`, `abrirNuMovimiento`, `abrirSubCDTs`, `abrirSubMeta`, `actualizarBotonesNu`, `addCajita`, `calcMetaProgreso`, `calcularSerieTasaImplicita`, `confirmarCambioTasaNu`, `confirmarCobrarCDT`, `confirmarCrearCDT`, `confirmarSheetCDT`, `corregirChequeoNu`, `deleteCajita`, `editarCDT`, `guardarCDT`, `guardarChequeoNu`, `guardarMetaCajita`, `liberarCDTManual`, `materializarIntereses`, `poblarChequeoNu`, `quitarMetaCajita`, `registrarTasaHistorial`, `renderCajitas`, `renderDetalleAhorro`, `toggleMetaMinWrap`, `validarCamposCDT`, `verificarTasaAhorro`, `verificarVencimientosCDT`, `volverADetalleCajita`, `volverANu`
 
 ### `js/modules/personas.js`
 
@@ -830,7 +830,6 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_alternarEncargosArchivados` | `js/modules/encargos.js` |
 | `_alternarPerfilPersona` | `js/modules/personas.js` |
 | `_anilloSalud` | `js/modules/inicio.js` |
-| `_aperturaToggleUI` | `js/modules/cuentas.js` |
 | `_aplicarAbonoEncargo` | `js/modules/prestado.js` |
 | `_aplicarAbonoNormal` | `js/modules/prestado.js` |
 | `_aplicarCarga` | `js/modules/bienvenida.js` |
@@ -1053,9 +1052,20 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_motivoNuSinCajitas` | `js/modules/nu.js` |
 | `_motivoNuSinTasa` | `js/modules/nu.js` |
 | `_motivoSinRetiro` | `js/modules/cuentas.js` |
+| `_moverArmar` | `js/modules/cuentas.js` |
+| `_moverDestinoCambio` | `js/modules/cuentas.js` |
+| `_moverEl` | `js/modules/cuentas.js` |
 | `_moverEncargoGetFuentesOptions` | `js/modules/encargos.js` |
 | `_moverEncargoSplitPreview` | `js/modules/encargos.js` |
 | `_moverEncargoSplitToggle` | `js/modules/encargos.js` |
+| `_moverFuenteActual` | `js/modules/cuentas.js` |
+| `_moverFuentes` | `js/modules/cuentas.js` |
+| `_moverLeer` | `js/modules/cuentas.js` |
+| `_moverMotivo` | `js/modules/cuentas.js` |
+| `_moverOrigenCambio` | `js/modules/cuentas.js` |
+| `_moverPintar` | `js/modules/cuentas.js` |
+| `_moverPoblar` | `js/modules/cuentas.js` |
+| `_moverPreview` | `js/modules/cuentas.js` |
 | `_movimientoEncargoActualizarFaltante` | `js/modules/encargos.js` |
 | `_movimientoEncargoConfirmarPrestarFaltante` | `js/modules/encargos.js` |
 | `_movimientoEncargoFaltanteCuentaHint` | `js/modules/encargos.js` |
@@ -1085,9 +1095,6 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_normTxt` | `js/modules/mesada.js` |
 | `_nuActualizarBotonesTransferir` | `js/modules/nu.js` |
 | `_nuevaSal` | `js/core/pin-seguridad.js` |
-| `_nuMovimientoActualizarPreview` | `js/modules/nu.js` |
-| `_nuMovimientoRenderCajitas` | `js/modules/nu.js` |
-| `_nuMovimientoToggleApertura` | `js/modules/nu.js` |
 | `_obtenerTokenPush` | `js/core/notificaciones-push.js` |
 | `_ocultar` | `js/modules/bienvenida.js` |
 | `_onMovimientoMontoInput` | `js/modules/prestado.js` |
@@ -1251,9 +1258,6 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `_tituloCuentaHtml` | `js/modules/cuentas.js` |
 | `_toastTexto` | `js/core/dialogos.js` |
 | `_trasCambioDePersonas` | `js/modules/personas.js` |
-| `_trDestinoCambio` | `js/modules/cuentas.js` |
-| `_trOrigenCambio` | `js/modules/cuentas.js` |
-| `_trPodarSelect` | `js/modules/cuentas.js` |
 | `_ubicarMovimientoGenerico` | `js/core/movimientos.js` |
 | `_uint8ToB64url` | `js/core/pin-huella.js` |
 | `_updateMetaCuotaPreview` | `js/modules/nu.js` |
@@ -1428,6 +1432,7 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `abrirMetaCajita` | `js/modules/nu.js` |
 | `abrirMiDeuda` | `js/modules/prestado.js` |
 | `abrirMoverEntreCuentasEncargo` | `js/modules/encargos.js` |
+| `abrirMoverPlata` | `js/modules/cuentas.js` |
 | `abrirMovimientoEncargo` | `js/modules/encargos.js` |
 | `abrirMovimientoMiDeuda` | `js/modules/prestado.js` |
 | `abrirNuevaCuenta` | `js/modules/cuentas.js` |
@@ -1461,8 +1466,6 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `aCSV` | `js/core/exportar-csv.js` |
 | `activarNotificaciones` | `js/core/notificaciones-push.js` |
 | `activarSeleccionRespaldos` | `js/modules/configuracion.js` |
-| `actualizarAgregarDineroMenuPreview` | `js/modules/cuentas.js` |
-| `actualizarAgregarDineroMenuSaldo` | `js/modules/cuentas.js` |
 | `actualizarBotonesNu` | `js/modules/nu.js` |
 | `actualizarBotonesTransferir` | `js/modules/cuentas.js` |
 | `actualizarBotonRetirar` | `js/modules/cuentas.js` |
@@ -1476,7 +1479,6 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `actualizarSpotifyDestinoPreview` | `js/modules/spotify.js` |
 | `actualizarSpotifyPagarPreview` | `js/modules/spotify.js` |
 | `actualizarSpotifyResolverPreview` | `js/modules/spotify.js` |
-| `actualizarTransfPreview` | `js/modules/cuentas.js` |
 | `addCajita` | `js/modules/nu.js` |
 | `addGastoFijo` | `js/modules/gastos.js` |
 | `addGastoVar` | `js/modules/gastos.js` |
@@ -1585,8 +1587,6 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `compararResumenes` | `js/core/resumen-datos.js` |
 | `conciliarAlcancia` | `js/core/fusion.js` |
 | `conEstadoAislado` | `js/core/persistencia.js` |
-| `confirmarAgregarDinero` | `js/modules/cuentas.js` |
-| `confirmarAgregarDineroMenu` | `js/modules/cuentas.js` |
 | `confirmarBorrarMovimientoViejo` | `js/core/dialogos.js` |
 | `confirmarCambioTasaNu` | `js/modules/nu.js` |
 | `confirmarCargoEspecialTC` | `js/modules/tarjetas-credito.js` |
@@ -1599,22 +1599,20 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `confirmarEliminar` | `js/core/dialogos.js` |
 | `confirmarMesadaPago` | `js/modules/mesada.js` |
 | `confirmarMoverEncargoCuentas` | `js/modules/encargos.js` |
+| `confirmarMoverPlata` | `js/modules/cuentas.js` |
 | `confirmarMovimiento` | `js/modules/prestado.js` |
 | `confirmarMovimientoEncargo` | `js/modules/encargos.js` |
 | `confirmarMovimientoMiDeuda` | `js/modules/prestado.js` |
-| `confirmarNuMovimiento` | `js/modules/nu.js` |
 | `confirmarPagarGastoFijo` | `js/modules/gastos.js` |
 | `confirmarPagarSpotify` | `js/modules/spotify.js` |
 | `confirmarPagarTC` | `js/modules/tarjetas-credito.js` |
 | `confirmarPendienteMesada` | `js/modules/mesada.js` |
 | `confirmarPrestamoTC` | `js/modules/prestado.js` |
-| `confirmarRestarDinero` | `js/modules/cuentas.js` |
 | `confirmarSheetCDT` | `js/modules/nu.js` |
 | `confirmarSimulacionReversion` | `js/core/movimientos.js` |
 | `confirmarSpotifyDestino` | `js/modules/spotify.js` |
 | `confirmarSpotifyResolverPendiente` | `js/modules/spotify.js` |
 | `confirmarTransferenciaEncargo` | `js/modules/encargos.js` |
-| `confirmarTransferir` | `js/modules/cuentas.js` |
 | `confirmarTraspasoEncargo` | `js/modules/encargos.js` |
 | `conId` | `js/core/fusion.js` |
 | `corregirChequeoNu` | `js/modules/nu.js` |
@@ -1905,9 +1903,17 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `mostrarPantallaLogin` | `js/core/pantallas-arranque.js` |
 | `mostrarSi` | `js/core/utilidades-ui.js` |
 | `MOTIVOS_CIERRE` | `js/modules/configuracion.js` |
+| `MOVER_MODOS` | `js/modules/cuentas.js` |
+| `MOVER_TEXTOS` | `js/modules/cuentas.js` |
+| `moverAgregar` | `js/modules/cuentas.js` |
 | `moverCuenta` | `js/modules/cuentas.js` |
 | `moverCuentaUI` | `js/modules/cuentas.js` |
 | `moverEnCuenta` | `js/core/cuenta-efectos.js` |
+| `moverPlata` | `js/modules/cuentas.js` |
+| `moverPlataMas` | `js/modules/cuentas.js` |
+| `moverPlataModo` | `js/modules/cuentas.js` |
+| `moverRetirar` | `js/modules/cuentas.js` |
+| `moverTransferir` | `js/modules/cuentas.js` |
 | `MOVIL` | `js/core/sheet-teclado.js` |
 | `MOVIMIENTOS_PAGINA` | `js/modules/cuentas.js` |
 | `movimientosSinClase` | `js/core/persistencia.js` |
@@ -1921,7 +1927,6 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `onChangeMovimiento_encargo_sel` | `js/modules/prestado.js` |
 | `opcionesCuenta` | `js/core/cuentas-fuentes.js` |
 | `openSheet` | `js/core/navegacion.js` |
-| `openSheet_agregarDineroMenu` | `js/modules/cuentas.js` |
 | `openSheet_pagarSpotify` | `js/modules/spotify.js` |
 | `ordenarCuentas` | `js/modules/cuentas.js` |
 | `PAGINA_GASTOS` | `js/modules/gastos.js` |
@@ -2107,7 +2112,6 @@ Un nombre declarado (function/const/let/var) en dos archivos es una posible coli
 | `TIPOS` | `js/core/exportar-csv.js` |
 | `TIPOS_CUENTA` | `js/core/cuentas-fuentes.js` |
 | `toast` | `js/core/dialogos.js` |
-| `toggleAgregarDineroApertura` | `js/modules/cuentas.js` |
 | `toggleCompraGrande` | `js/modules/gastos.js` |
 | `toggleDesdeEncargo` | `js/modules/prestado.js` |
 | `toggleExtraordinario` | `js/core/movimientos.js` |

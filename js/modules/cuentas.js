@@ -53,7 +53,7 @@ import { Ui } from '../core/ui.js';
 import { focusSheetField } from '../core/sheet-teclado.js';
 import { renderEncargosEnCuenta } from './encargos.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _reiniciarPantallasCuenta, abrirCuenta, volverSelector, renderArchivadas, abrirArchivadas, renderDetalleCuenta, _tituloCuentaHtml, _pintarAdministrarCuenta, _accionAdministrarCuenta, _renderDetalleSimple, selColorNuevaCuenta, selIconoNuevaCuenta, selTipoNuevaCuenta, _mostrarTipoNuevaCuenta, alternarAhorroNuevaCuenta, _renderTiposNuevaCuenta, renderIconGrid, abrirNuevaCuenta, abrirOnboarding, crearCuentaDeCatalogo, crearCuenta, _descriptorDeCuenta, _descriptorCuenta, _cuentasSelector, _cuentaSelectorHtml, _activasEnOrden, moverCuenta, ordenarCuentas, _aplicarOrdenArrastre, alternarOrdenCuentas, moverCuentaUI, _cuentaOrdenHtml, renderSelectorCuentas, _encargosConSaldoEn, _fuentesDeCuenta, cuentaSePuedeEliminar, _motivoNoArchivar, archivarCuenta, reactivarCuenta, eliminarCuenta, editarCuenta, _resetSheetNuevaCuenta, _showCuentasPanel, _abrirCuentaPorDefecto, _marcarCuentaActivaEnSelector, getMovimientosCuenta, _getMovimientosFilter, renderMovimientosFiltros, _movimientosOnSearch, _movimientosOnTipo, _movimientosOnFecha, _movimientosLimpiarFechas, _movimientosMas, _movimientosRefresh, _movimientosAplicarFiltro, renderMovimientosCuenta, abrirAgregarDinero, _aperturaToggleUI, registrarEntradaConApertura, registrarSalida, toggleAgregarDineroApertura, confirmarAgregarDinero, openSheet_agregarDineroMenu, actualizarAgregarDineroMenuSaldo, actualizarAgregarDineroMenuPreview, confirmarAgregarDineroMenu, getAperturaMovimiento, renderBannerApertura, abrirRegistrarApertura, abrirEditarApertura, confirmarEditarApertura, abrirRestarDinero, confirmarRestarDinero, _setBtnEstado, _setBtnTransferir, _motivoSinRetiro, actualizarBotonRetirar, actualizarBotonesTransferir, abrirTransferir, _trPodarSelect, _trOrigenCambio, _trDestinoCambio, validarTransferencia, actualizarTransfPreview, confirmarTransferir });
+exponerGlobales({ _reiniciarPantallasCuenta, abrirCuenta, volverSelector, renderArchivadas, abrirArchivadas, renderDetalleCuenta, _tituloCuentaHtml, _pintarAdministrarCuenta, _accionAdministrarCuenta, _renderDetalleSimple, selColorNuevaCuenta, selIconoNuevaCuenta, selTipoNuevaCuenta, _mostrarTipoNuevaCuenta, alternarAhorroNuevaCuenta, _renderTiposNuevaCuenta, renderIconGrid, abrirNuevaCuenta, abrirOnboarding, crearCuentaDeCatalogo, crearCuenta, _descriptorDeCuenta, _descriptorCuenta, _cuentasSelector, _cuentaSelectorHtml, _activasEnOrden, moverCuenta, ordenarCuentas, _aplicarOrdenArrastre, alternarOrdenCuentas, moverCuentaUI, _cuentaOrdenHtml, renderSelectorCuentas, _encargosConSaldoEn, _fuentesDeCuenta, cuentaSePuedeEliminar, _motivoNoArchivar, archivarCuenta, reactivarCuenta, eliminarCuenta, editarCuenta, _resetSheetNuevaCuenta, _showCuentasPanel, _abrirCuentaPorDefecto, _marcarCuentaActivaEnSelector, getMovimientosCuenta, _getMovimientosFilter, renderMovimientosFiltros, _movimientosOnSearch, _movimientosOnTipo, _movimientosOnFecha, _movimientosLimpiarFechas, _movimientosMas, _movimientosRefresh, _movimientosAplicarFiltro, renderMovimientosCuenta, abrirAgregarDinero, registrarEntradaConApertura, registrarSalida, getAperturaMovimiento, renderBannerApertura, abrirRegistrarApertura, abrirEditarApertura, confirmarEditarApertura, abrirRestarDinero, _setBtnEstado, _setBtnTransferir, _motivoSinRetiro, actualizarBotonRetirar, actualizarBotonesTransferir, abrirTransferir, validarTransferencia, abrirMoverPlata, moverAgregar, moverRetirar, moverTransferir, moverPlata, moverPlataModo, moverPlataMas, confirmarMoverPlata, _moverPintar, _moverPreview, _moverFuentes, _moverMotivo, _moverOrigenCambio, _moverDestinoCambio });
 
 /* ───────────────────────────────────────────────────────────────
    SECCIÓN: Selector de cuentas (Nequi / Nu / Efectivo / personalizada)
@@ -1073,56 +1073,14 @@ export function renderMovimientosCuenta(elId, movimientos, accentColor, cuentaKe
 /* ---- AGREGAR DINERO ---- */
 export let agregarDineroFuente='';
 
-export function abrirAgregarDinero(fuente,nombre){
-  save();
-  agregarDineroFuente=fuente;
-  const label=nombre||fuenteLabel(fuente);
-  document.getElementById('agregarDineroTitle').textContent='Agregar a '+label;
-  const actual=getSaldoFuente(fuente);
-  document.getElementById('agregarDineroSaldoActual').textContent=fmt(actual);
-  document.getElementById('agregarDineroMonto').value='';
-  document.getElementById('agregarDineroDesc').value='';
-  document.getElementById('agregarDineroFecha').value=hoy();
-  const _xa=document.getElementById('agregarDineroEsExtra'); if(_xa)_xa.checked=false;
-  const agregarDineroNotaEl=document.getElementById('agregarDineroNota');
-  if(agregarDineroNotaEl)agregarDineroNotaEl.value='';
-  document.getElementById('agregarDineroPreview').textContent='';
-  // Reset apertura toggle
-  const checkbox=document.getElementById('agregarDineroEsApertura');
-  if(checkbox){checkbox.checked=false;}
-  const lbl=document.getElementById('agregarDineroDescLabel');
-  if(lbl)lbl.innerHTML='¿De dónde viene esta plata? <span class="c-red">*</span>';
-  const inp=document.getElementById('agregarDineroDesc');
-  if(inp)inp.placeholder='Ej: Mesada, regalo, venta, sueldo...';
-  openSheet('agregar-dinero');
-  focusSheetField('agregarDineroDesc');
-}
+/* ---- MOVER PLATA: una sola ventana con tres pestañas (Agregar · Retirar · Transferir) ----
+   Las tres acciones comparten monto, fecha y botón; cambian las cuentas (de dónde sale / a dónde entra) y los textos.
+   Núcleo sin DOM: moverAgregar / moverRetirar / moverTransferir (devuelven {ok, msg, tipo}). La ventana solo lee los campos y las llama.
+   Entradas: abrirMoverPlata({modo, fuente, ambito}) y las tres de siempre (abrirAgregarDinero, abrirRestarDinero, abrirTransferir). */
+export function abrirAgregarDinero(fuente){ abrirMoverPlata({ modo: 'agregar', fuente }); }
 
 /* ---- SALDO INICIAL / APERTURA — núcleo reutilizable ----
-   Cualquier sheet que agregue dinero a una fuente (cuenta, cajita, etc.)
-   y quiera ofrecer el toggle "Es saldo inicial" debe usar estas 2 funciones
-   en vez de reimplementar el comportamiento:
-     1) _aperturaToggleUI(ids)   -> maneja el cambio de label/placeholder al marcar/desmarcar
-     2) registrarEntradaConApertura(...) -> aplica el saldo + crea el movimiento correcto
-   Así, agregar un nuevo sheet con este patrón es solo: poner el wrap HTML
-   (copiando el de agregarDineroAperturaWrap), darle ids propios, y llamar estas 2 funciones. */
-
-export function _aperturaToggleUI(ids){
-  // ids = {checkbox, lbl, inp, notaPlaceholder, descPlaceholder}
-  const checkbox=document.getElementById(ids.checkbox);
-  if(!checkbox)return;
-  const lbl=ids.lbl?document.getElementById(ids.lbl):null;
-  const inp=ids.inp?document.getElementById(ids.inp):null;
-  const notaPh=ids.notaPlaceholder||'Ej: Ahorros de varios meses...';
-  const descPh=ids.descPlaceholder||'Ej: Mesada, regalo, venta, sueldo...';
-  if(checkbox.checked){
-    if(lbl)lbl.innerHTML='Nota opcional <span class="cuenta-nota-opc">(ej: ahorros de varios meses)</span>';
-    if(inp)inp.placeholder=notaPh;
-  } else {
-    if(lbl)lbl.innerHTML='¿De dónde viene esta plata? <span class="c-red">*</span>';
-    if(inp)inp.placeholder=descPh;
-  }
-}
+   registrarEntradaConApertura(...) aplica el saldo y crea el movimiento correcto; lo usa «Mover plata» (pestaña Agregar, casilla «saldo inicial»). */
 
 export function registrarEntradaConApertura(fuente,monto,fecha,desc,esApertura,nota,extraordinario){
   // Aplica el monto a la fuente y registra el movimiento con el tipo correcto.
@@ -1160,92 +1118,6 @@ export function registrarSalida(fuente,monto,fecha,desc,nota){
   descontarFuente(fuente,monto,_origenLibroCta(movimiento.id));
   return movimiento.desc;
 }
-
-export function toggleAgregarDineroApertura(){
-  _aperturaToggleUI({checkbox:'agregarDineroEsApertura',lbl:'agregarDineroDescLabel',inp:'agregarDineroDesc'});
-}
-
-document.addEventListener('input',function(e){
-  if(e.target.id==='agregarDineroMonto'){
-    const v=parseMoney(e.target.value)||0;
-    const actual=getSaldoFuente(agregarDineroFuente);
-    const prev=document.getElementById('agregarDineroPreview');
-    if(v>0){prev.textContent=fmt(actual)+' + '+fmt(v)+' = '+fmt(actual+v);prev.style.color='var(--accent)';}
-    else{prev.textContent='';}
-  }
-});
-
-export function confirmarAgregarDinero(){
-  const v=parseMoney(document.getElementById('agregarDineroMonto').value)||0;
-  const desc=document.getElementById('agregarDineroDesc').value.trim();
-  const fecha=document.getElementById('agregarDineroFecha').value||hoy();
-  const nota=document.getElementById('agregarDineroNota')?.value.trim()||'';
-  const esApertura=document.getElementById('agregarDineroEsApertura')?.checked||false;
-  if(!esApertura&&!desc){toast('Describe de dónde viene esta plata','err');return;}
-  if(!v){toast('Ingresa un monto válido','err');return;}
-  if(!agregarDineroFuente)return;
-  // Los intereses de una cajita se materializan solos al sumar (sumarFuente, js/core/cuentas-fuentes.js).
-  const descFinal=registrarEntradaConApertura(agregarDineroFuente,v,fecha,desc,esApertura,nota,document.getElementById('agregarDineroEsExtra')?.checked||false);
-  save();
-  closeSheet('agregar-dinero');
-  refresh();
-  agregarDineroFuente='';
-toast(fmt(v) + (esApertura?' registrado como saldo inicial':' agregado — ' + descFinal), 'ok');
-}
-
-export function openSheet_agregarDineroMenu(){
-  poblarFuente('agregarDineroMenuDestino');
-  // Replace options with all accounts including all cajitas (sin tarjetas de crédito — no son destino válido)
-  const sel=document.getElementById('agregarDineroMenuDestino');
-  const fuentes=getFuentesSinTC();
-  sel.innerHTML=html`${fuentes.map(f=>html`<option value="${f.val}">${f.label}</option>`)}`;
-  actualizarAgregarDineroMenuSaldo();
-  document.getElementById('agregarDineroMenuMonto').value='';
-  document.getElementById('agregarDineroMenuDesc').value='';
-  document.getElementById('agregarDineroMenuFecha').value=hoy();
-  const _xm=document.getElementById('agregarDineroMenuEsExtra'); if(_xm)_xm.checked=false;
-  const agregarDineroMenuNotaEl=document.getElementById('agregarDineroMenuNota');
-  if(agregarDineroMenuNotaEl)agregarDineroMenuNotaEl.value='';
-  document.getElementById('agregarDineroMenuPreview').textContent='';
-}
-
-export function actualizarAgregarDineroMenuSaldo(){
-  const fuente=document.getElementById('agregarDineroMenuDestino').value;
-  const actual=getSaldoFuente(fuente);
-  document.getElementById('agregarDineroMenuSaldo').textContent='Saldo actual: '+fmt(actual);
-  actualizarAgregarDineroMenuPreview();
-}
-
-export function actualizarAgregarDineroMenuPreview(){
-  const fuente=document.getElementById('agregarDineroMenuDestino').value;
-  const v=parseMoney(document.getElementById('agregarDineroMenuMonto').value)||0;
-  const actual=getSaldoFuente(fuente);
-  const prev=document.getElementById('agregarDineroMenuPreview');
-  if(v>0){prev.textContent=fmt(actual)+' + '+fmt(v)+' = '+fmt(actual+v);prev.style.color='var(--accent)';}
-  else{prev.textContent='';}
-}
-
-export function confirmarAgregarDineroMenu(){
-  const fuente=document.getElementById('agregarDineroMenuDestino').value;
-  const v=parseMoney(document.getElementById('agregarDineroMenuMonto').value)||0;
-  const desc=document.getElementById('agregarDineroMenuDesc').value.trim();
-  const fecha=document.getElementById('agregarDineroMenuFecha').value||hoy();
-  const nota=document.getElementById('agregarDineroMenuNota')?.value.trim()||'';
-  if(!desc){toast('Describe de dónde viene esta plata','err');return;}
-  if(!v||!fuente)return;
-  // Registrar movimiento de entrada
-  if(!S.movimientos)S.movimientos=[];
-  const _movimientoAgregarDineroMenu={id:uid(),tipo:'entrada',clase:'ingreso',fuente,monto:v,fecha,desc};
-  if(nota)_movimientoAgregarDineroMenu.nota=nota;
-  if(document.getElementById('agregarDineroMenuEsExtra')?.checked)_movimientoAgregarDineroMenu.extraordinario=true;
-  S.movimientos.push(_movimientoAgregarDineroMenu);
-  sumarFuente(fuente,v,_origenLibroCta(_movimientoAgregarDineroMenu.id));
-  save();
-  closeSheet('agregar-dinero-menu');
-  refresh();
-  toast(fmt(v) + ' agregado — ' + desc, 'ok');
-}
-
 
 /* ---- SALDO INICIAL / APERTURA ---- */
 export let _eaFuente=''; // fuente de la cuenta cuyo saldo inicial se corrige
@@ -1293,17 +1165,8 @@ export function renderBannerApertura(fuente,opts){
 }
 
 export function abrirRegistrarApertura(fuente){
-  // Abre el sheet normal de agregar dinero con el toggle de apertura ya marcado.
-  const nombre=fuenteLabel(fuente);
-  abrirAgregarDinero(fuente, nombre);
-  // Forzar toggle activo después de que abra
-  setTimeout(()=>{
-    const checkbox=document.getElementById('agregarDineroEsApertura');
-    if(checkbox&&!checkbox.checked){
-      checkbox.checked=true;
-      toggleAgregarDineroApertura();
-    }
-  },120);
+  // Abre «Mover plata» en Agregar con «saldo inicial» ya marcado y «Más opciones» desplegado.
+  abrirMoverPlata({ modo: 'agregar', fuente, apertura: true });
 }
 
 export function abrirEditarApertura(fuente){
@@ -1367,58 +1230,7 @@ document.addEventListener('input',function(e){
 /* ---- RESTAR DINERO ---- */
 export let rdFuente='';
 
-export function abrirRestarDinero(fuente,nombre){
-  const motivo=_motivoSinRetiro(fuente);
-  if(motivo){toast(motivo,'err',3500);return;}
-  save();
-  rdFuente=fuente;
-  const label=nombre||fuenteLabel(fuente);
-  document.getElementById('rdTitle').textContent='Retirar de '+label;
-  const actual=getSaldoFuente(fuente);
-  document.getElementById('rdSaldoActual').textContent=fmt(actual);
-  document.getElementById('rdMonto').value='';
-  document.getElementById('rdDesc').value='';
-  document.getElementById('rdFecha').value=hoy();
-  const rdNotaEl=document.getElementById('rdNota');
-  if(rdNotaEl)rdNotaEl.value='';
-  document.getElementById('rdPreview').textContent='';
-  openSheet('restar-dinero');
-  focusSheetField('rdDesc');
-}
-
-document.addEventListener('input',function(e){
-  if(e.target.id==='rdMonto'){
-    const v=parseMoney(e.target.value)||0;
-    const actual=getSaldoFuente(rdFuente);
-    const prev=document.getElementById('rdPreview');
-    const resultado=actual-v;
-    if(v>0){
-      prev.textContent=fmt(actual)+' − '+fmt(v)+' = '+fmt(resultado);
-      prev.style.color=resultado<0?'var(--red)':'var(--accent)';
-    } else{prev.textContent='';}
-  }
-});
-
-export function confirmarRestarDinero(){
-  const v=parseMoney(document.getElementById('rdMonto').value)||0;
-  const desc=document.getElementById('rdDesc').value.trim();
-  const fecha=document.getElementById('rdFecha').value||hoy();
-  const nota=document.getElementById('rdNota')?.value.trim()||'';
-  if(!desc){toast('Describe en qué se gastó o a dónde fue','err');return;}
-  if(!v){toast('Ingresa un monto válido','err');return;}
-  if(!rdFuente)return;
-  // Guarda de saldo. descontarFuente() recorta el saldo en 0, pero registrarSalida()
-  // guarda el movimiento con el monto COMPLETO: restar más de lo que hay dejaba el saldo en 0 y el
-  // historial diciendo que salió más plata de la que había, y al borrar ese movimiento
-  // (sumarFuente(monto)) la cuenta recibía de más. Misma regla que Transferir: se compara en centavos.
-  const _val=Plata.validarSalida(rdFuente,v);
-  if(!_val.ok){toast(_val.motivo,'err',3500);return;}
-  registrarSalida(rdFuente,v,fecha,desc,nota);
-  save();refresh();
-  closeSheet('restar-dinero');
-  rdFuente='';
-  toast('− '+fmt(v)+' retirado — '+desc,'salida');
-}
+export function abrirRestarDinero(fuente){ abrirMoverPlata({ modo: 'retirar', fuente }); }
 
 /* ---- Botones "Mover a otra cuenta": solo activos si la cuenta tiene >= $1,00 ----
    Una cuenta sin saldo (o con centavos sueltos) no puede ser origen de una
@@ -1442,7 +1254,7 @@ export function _setBtnTransferir(btn, ok) {
 
 /* ---- Retirar dinero: solo con saldo ----
    Nequi, Efectivo, cuentas personalizadas (y cajitas) no pueden retirar con saldo 0: el botón sale deshabilitado y
-   abrirRestarDinero() lo vuelve a comprobar. confirmarRestarDinero() sigue validando el monto contra el saldo. */
+   abrirMoverPlata() lo vuelve a comprobar. moverRetirar() sigue validando el monto contra el saldo. */
 export const _MIN_RETIRO = 0.01; // cualquier saldo positivo (se compara en centavos, como el resto de FuentesFiltro)
 
 export function _motivoSinRetiro(fuente) {
@@ -1463,68 +1275,7 @@ export function actualizarBotonesTransferir() {
 }
 
 /* ---- TRANSFERIR ENTRE CUENTAS ---- */
-export function abrirTransferir(origenSugerido) {
-  // Populate both selects (sin tarjetas de crédito — no son cuentas líquidas)
-  const fuentes = getFuentesSinTC();
-  // El origen solo lista cuentas con saldo >= $1,00 (FuentesFiltro, js/core/fuentes-filtro.js):
-  // de una cuenta en $0 — o con centavos sueltos — no puede salir plata. El destino NO se
-  // filtra por saldo: la plata entra, y una cuenta vacía es un destino perfectamente válido.
-  const fuentesOrigen = FuentesFiltro.filtrar(fuentes, FuentesFiltro.PRESET.SALIDA);
-  // Sin ninguna cuenta con saldo no hay nada que transferir: se avisa en vez de abrir un sheet
-  // inutilizable (cubre también el botón del menú "+" y el "Transferir" de "Sumar dinero").
-  if (!fuentesOrigen.length) {
-    toast('No tienes ninguna cuenta con al menos ' + fmt(FuentesFiltro.MIN.GENERAL) + ' para transferir', 'err', 3500);
-    return;
-  }
-  document.getElementById('tr_origen').innerHTML = html`${fuentesOrigen.map(f => html`<option value="${f.val}">${f.label}</option>`)}`;
-  // Pre-select suggested origin if provided y tiene saldo
-  if (origenSugerido && fuentesOrigen.some(f => f.val === origenSugerido)) {
-    document.getElementById('tr_origen').value = origenSugerido;
-  }
-  // El destino nunca puede ofrecer la cuenta ya elegida como origen — misma
-  // mecánica de exclusión mutua que usan las filas de Dividir (ver
-  // splitActualizarOpciones en js/core/split.js), acá para los dos selects
-  // fijos de Transferir en vez de un número variable de filas.
-  _trPodarSelect('tr_destino', fuentes, document.getElementById('tr_origen').value);
-  document.getElementById('tr_monto').value = '';
-  document.getElementById('tr_nota').value = '';
-  const trFechaEl = document.getElementById('tr_fecha');
-  if (trFechaEl) trFechaEl.value = hoy();
-  document.getElementById('tr_preview').textContent = '';
-  actualizarTransfPreview();
-  openSheet('transferir');
-  focusSheetField('tr_monto');
-}
-
-// Reconstruye el <select> #selId a partir de `fuentes` (ya filtrada por
-// saldo si corresponde a ese select), quitando la opción cuyo value sea
-// `valExcluir` — la cuenta ya elegida en el OTRO select. Si la selección
-// vigente sigue disponible, se conserva; si era justo la que se acaba de
-// excluir, cae a la primera opción que quede. Mismo patrón que
-// splitActualizarOpciones() (js/core/split.js) para las filas de Dividir,
-// aplicado acá a los dos selects fijos de Transferir en vez de N filas.
-export function _trPodarSelect(selId, fuentes, valExcluir) {
-  const sel = document.getElementById(selId);
-  if (!sel) return;
-  const valorActual = sel.value;
-  const opts = fuentes.filter(f => f.val !== valExcluir);
-  sel.innerHTML = html`${opts.map(f => html`<option value="${f.val}">${f.label}</option>`)}`;
-  if (opts.some(f => f.val === valorActual)) sel.value = valorActual;
-  else if (opts.length) sel.selectedIndex = 0;
-}
-
-// Al cambiar el origen, el destino no puede seguir ofreciendo esa cuenta.
-export function _trOrigenCambio() {
-  _trPodarSelect('tr_destino', getFuentesSinTC(), document.getElementById('tr_origen').value);
-  actualizarTransfPreview();
-}
-// Al cambiar el destino, el origen (ya limitado a cuentas con saldo, ver
-// FuentesFiltro.PRESET.SALIDA) tampoco puede seguir ofreciendo esa cuenta.
-export function _trDestinoCambio() {
-  const fuentesOrigen = FuentesFiltro.filtrar(getFuentesSinTC(), FuentesFiltro.PRESET.SALIDA);
-  _trPodarSelect('tr_origen', fuentesOrigen, document.getElementById('tr_destino').value);
-  actualizarTransfPreview();
-}
+export function abrirTransferir(origenSugerido){ abrirMoverPlata({ modo: 'transferir', fuente: origenSugerido }); }
 
 // ── Validación de Transferir — UNA sola función, sin DOM ─────────────────────
 // Reglas: solo entre cajitas de una cuenta de ahorro se pueden mover
@@ -1576,73 +1327,228 @@ export function validarTransferencia({ origen, destino, monto, saldoOrigen, etiq
   return { ok: true };
 }
 
-export function actualizarTransfPreview() {
-  const origen = document.getElementById('tr_origen').value;
-  const destino = document.getElementById('tr_destino').value;
-  const monto = parseMoney(document.getElementById('tr_monto').value) || 0;
-  const saldoOrigen = getSaldoFuente(origen);
-  const saldoDestino = getSaldoFuente(destino);
+/* ---- MOVER PLATA: núcleo (sin DOM) ----
+   Cada función valida y aplica; devuelven { ok:true, msg, tipo } (mensaje para el toast) o { ok:false, msg, dur }.
+   El orden de las comprobaciones es parte del contrato: lo que se avisa primero es lo que se corrige primero. */
+export function moverAgregar({ fuente, monto, fecha, desc, nota, esApertura, extraordinario } = {}) {
+  if (!esApertura && !desc) return { ok: false, msg: 'Describe de dónde viene esta plata' };
+  if (!monto) return { ok: false, msg: 'Ingresa un monto válido' };
+  if (!fuente) return { ok: false, msg: 'Elige a dónde entra la plata' };
+  // Los intereses de una cajita se materializan solos al sumar (sumarFuente, js/core/cuentas-fuentes.js).
+  const descFinal = registrarEntradaConApertura(fuente, monto, fecha, desc, !!esApertura, nota, !!extraordinario);
+  return { ok: true, tipo: 'ok', msg: fmt(monto) + (esApertura ? ' registrado como saldo inicial' : ' agregado — ' + descFinal) };
+}
 
-  // Update saldo hints
-  const orEl = document.getElementById('tr_origen_saldo');
-  const dsEl = document.getElementById('tr_destino_saldo');
-  if (orEl) orEl.textContent = origen ? 'Disponible: ' + fmt(saldoOrigen) : '';
-  if (dsEl) dsEl.textContent = destino ? 'Saldo actual: ' + fmt(saldoDestino) : '';
+export function moverRetirar({ fuente, monto, fecha, desc, nota } = {}) {
+  if (!desc) return { ok: false, msg: 'Describe en qué se gastó o a dónde fue' };
+  if (!monto) return { ok: false, msg: 'Ingresa un monto válido' };
+  if (!fuente) return { ok: false, msg: 'Elige de dónde sale la plata' };
+  // Guarda de saldo: descontarFuente() recorta en 0 pero registrarSalida() guarda el monto COMPLETO; sin esta guarda el historial
+  // diría que salió más de lo que había y borrar el movimiento devolvería de más. Misma regla que Transferir (centavos).
+  const v = Plata.validarSalida(fuente, monto);
+  if (!v.ok) return { ok: false, msg: v.motivo, dur: 3500 };
+  registrarSalida(fuente, monto, fecha, desc, nota);
+  return { ok: true, tipo: 'salida', msg: '− ' + fmt(monto) + ' retirado — ' + desc };
+}
 
-  const prev = document.getElementById('tr_preview');
-  const v = validarTransferencia({ origen, destino, monto, saldoOrigen });
-  // Avisos que se muestran en ámbar. 'falta_cuenta' y 'sin_monto' no avisan nada
-  // todavía (el usuario aún no terminó de llenar el formulario). 'saldo' no corta
-  // la vista previa: se muestran los saldos y el aviso rojo va al final.
-  if (!v.ok && v.codigo !== 'saldo') {
-    const avisa = v.codigo === 'mismo' || v.codigo === 'monto';
-    prev.textContent = avisa ? v.mensaje : '';
-    prev.style.color = 'var(--amber)';
+export function moverTransferir({ origen, destino, monto, fecha, nota } = {}) {
+  const v = validarTransferencia({ origen, destino, monto, saldoOrigen: getSaldoFuente(origen), etiquetaOrigen: escHtml(fuenteLabel(origen)) });
+  if (!v.ok) return { ok: false, msg: v.mensaje, dur: v.codigo === 'monto' ? 3500 : undefined };
+  const id = uid();
+  // Plata.transferir valida ambos lados ANTES de tocar saldos (cuenta que ya no existe, archivada, de ahorro…): o se mueve todo o nada.
+  const r = Plata.transferir(origen, destino, monto, { origenLibro: _origenLibroCta(id) });
+  if (!r.ok) return { ok: false, msg: r.motivo, dur: 3500 };
+  if (!S.transferencias) S.transferencias = [];
+  S.transferencias.push({ id, fecha: fecha || hoy(), origen, destino, monto, nota: nota || '' });
+  return { ok: true, tipo: 'ok', dur: 3500, msg: `${fmt(monto)} transferido de ${fuenteLabel(origen)} a ${fuenteLabel(destino)}` };
+}
+
+export function moverPlata(modo, datos) {
+  if (modo === 'retirar') return moverRetirar(datos);
+  if (modo === 'transferir') return moverTransferir(datos);
+  return moverAgregar(datos);
+}
+
+/* ---- MOVER PLATA: ventana ---- */
+const MOVER_TEXTOS = {
+  agregar: { monto: '¿Cuánto recibiste?', desc: '¿De dónde viene esta plata?', ph: 'Ej: Mesada, regalo, venta, sueldo...', boton: 'Agregar' },
+  retirar: { monto: '¿Cuánto vas a restar?', desc: '¿En qué se gastó o a dónde fue?', ph: 'Ej: Mercado, pasajes, pago de deuda...', boton: 'Retirar' },
+  transferir: { monto: '¿Cuánto vas a mover?', desc: '', ph: '', boton: 'Transferir' },
+};
+const MOVER_MODOS = Object.keys(MOVER_TEXTOS);
+let _moverModoActual = 'agregar';
+let _moverAmbito = null; // lista de fuentes a las que se limita Agregar/Retirar (las cajitas de una cuenta de ahorro); null = todas
+
+const _moverEl = id => document.getElementById(id);
+
+// Cuentas elegibles por pestaña. Agregar: cualquiera (una cuenta vacía es un destino válido). Retirar: con saldo. Transferir: origen con saldo.
+export function _moverFuentes(modo) {
+  const todas = getFuentesSinTC(); // sin tarjetas de crédito: no son cuentas líquidas
+  const acotadas = _moverAmbito && modo !== 'transferir' ? todas.filter(f => _moverAmbito.includes(f.val)) : todas;
+  if (modo === 'retirar') return FuentesFiltro.filtrar(acotadas, { minSaldo: _MIN_RETIRO });
+  if (modo === 'transferir') return FuentesFiltro.filtrar(acotadas, FuentesFiltro.PRESET.SALIDA);
+  return acotadas;
+}
+
+// Por qué una pestaña no se puede usar ('' = se puede).
+export function _moverMotivo(modo) {
+  if (modo === 'retirar' && !_moverFuentes('retirar').length) return 'No hay saldo para retirar en esta cuenta.';
+  if (modo === 'transferir' && !_moverFuentes('transferir').length) return 'No tienes ninguna cuenta con al menos ' + fmt(FuentesFiltro.MIN.GENERAL) + ' para transferir';
+  return '';
+}
+
+function _moverPoblar(id, fuentes, preferida) {
+  const sel = _moverEl(id);
+  if (!sel) return;
+  const previa = preferida || sel.value;
+  sel.innerHTML = html`${fuentes.map(f => html`<option value="${f.val}">${f.label}</option>`)}`;
+  if (fuentes.some(f => f.val === previa)) sel.value = previa;
+  else if (fuentes.length) sel.selectedIndex = 0;
+}
+
+// Llena los dos selects para la pestaña `modo`; `preferida` se elige donde sirva (destino en Agregar; origen en Retirar y Transferir).
+function _moverArmar(modo, preferida) {
+  _moverPoblar('moverOrigen', _moverFuentes(modo === 'transferir' ? 'transferir' : 'retirar'), preferida);
+  const sinOrigen = modo === 'transferir' ? _moverEl('moverOrigen').value : '';
+  _moverPoblar('moverDestino', _moverFuentes('agregar').filter(f => f.val !== sinOrigen), modo === 'agregar' ? preferida : '');
+}
+
+export function abrirMoverPlata({ modo = 'agregar', fuente = '', ambito = null, apertura = false } = {}) {
+  _moverAmbito = ambito && ambito.length ? ambito : null;
+  const motivo = _moverMotivo(modo);
+  if (motivo) { toast(motivo, 'err', 3500); return; }
+  save();
+  _moverModoActual = modo;
+  _moverEl('moverMonto').value = '';
+  _moverEl('moverDesc').value = '';
+  _moverEl('moverNota').value = '';
+  _moverEl('moverFecha').value = hoy();
+  _moverEl('moverEsExtra').checked = false;
+  _moverEl('moverEsApertura').checked = apertura && modo === 'agregar';
+  _moverEl('moverMas').hidden = !_moverEl('moverEsApertura').checked;
+  _moverArmar(modo, fuente);
+  _moverPintar();
+  openSheet('mover-plata');
+  focusSheetField('moverMonto');
+}
+
+// Cambiar de pestaña conserva monto, fecha y nota; si la pestaña no se puede usar, avisa el porqué y se queda donde estaba.
+export function moverPlataModo(modo) {
+  if (!MOVER_MODOS.includes(modo) || modo === _moverModoActual) return;
+  const motivo = _moverMotivo(modo);
+  if (motivo) { toast(motivo, 'err', 3500); return; }
+  const previa = _moverFuenteActual();
+  _moverModoActual = modo;
+  _moverEl('moverDesc').value = '';
+  _moverArmar(modo, previa);
+  _moverPintar();
+}
+
+export function moverPlataMas() {
+  const caja = _moverEl('moverMas');
+  caja.hidden = !caja.hidden;
+  _moverPintar();
+}
+
+function _moverFuenteActual() {
+  return _moverEl(_moverModoActual === 'agregar' ? 'moverDestino' : 'moverOrigen').value;
+}
+
+function _moverLeer() {
+  const modo = _moverModoActual;
+  const monto = parseMoney(_moverEl('moverMonto').value) || 0;
+  const comun = { monto, fecha: _moverEl('moverFecha').value || hoy(), nota: _moverEl('moverNota').value.trim() };
+  if (modo === 'transferir') return { ...comun, origen: _moverEl('moverOrigen').value, destino: _moverEl('moverDestino').value };
+  const desc = _moverEl('moverDesc').value.trim();
+  if (modo === 'retirar') return { ...comun, desc, fuente: _moverEl('moverOrigen').value };
+  return { ...comun, desc, fuente: _moverEl('moverDestino').value, esApertura: _moverEl('moverEsApertura').checked, extraordinario: _moverEl('moverEsExtra').checked };
+}
+
+const _FLECHA_MOVER = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="cuenta-svg-mid"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>';
+
+// Repinta todo lo que depende de la pestaña, las cuentas elegidas y el monto: textos, campos visibles, vista previa y botón.
+export function _moverPintar() {
+  const modo = _moverModoActual, t = MOVER_TEXTOS[modo];
+  const esAgregar = modo === 'agregar', esTransf = modo === 'transferir';
+  MOVER_MODOS.forEach(m => {
+    const b = _moverEl('mover-tab-' + m);
+    if (!b) return;
+    b.classList.toggle('activo', m === modo);
+    b.setAttribute('aria-selected', m === modo ? 'true' : 'false');
+  });
+  _moverEl('moverMontoLabel').textContent = t.monto;
+  _moverEl('moverOrigenWrap').hidden = esAgregar;
+  _moverEl('moverDestinoWrap').hidden = modo === 'retirar';
+  _moverEl('moverOrigenLabel').textContent = '¿De dónde sale?';
+  _moverEl('moverDestinoLabel').textContent = esTransf ? '¿A dónde entra?' : '¿A dónde entra la plata?';
+  _moverEl('moverDescWrap').hidden = esTransf;
+  const apertura = esAgregar && _moverEl('moverEsApertura').checked;
+  _moverEl('moverDescLabel').innerHTML = apertura
+    ? 'Nota opcional <span class="cuenta-nota-opc">(ej: ahorros de varios meses)</span>'
+    : t.desc + ' <span class="c-red">*</span>';
+  _moverEl('moverDesc').placeholder = apertura ? 'Ej: Ahorros de varios meses...' : t.ph;
+  const aperturaPermitida = esAgregar && S.modulos?.corregirSaldo !== false;
+  _moverEl('moverAperturaWrap').hidden = !aperturaPermitida;
+  _moverEl('moverExtraWrap').hidden = !esAgregar;
+  // Transferir enseña la nota sin pedir «Más opciones»; en las otras dos, la caja se abre con el botón.
+  _moverEl('moverMasBtn').hidden = esTransf;
+  _moverEl('moverMas').hidden = esTransf ? false : _moverEl('moverMas').hidden;
+  _moverEl('moverMasBtn').setAttribute('aria-expanded', _moverEl('moverMas').hidden ? 'false' : 'true');
+  _moverEl('moverMasResumen').textContent = esAgregar ? 'Saldo inicial · Extraordinario · Nota' : 'Nota';
+  _moverPreview();
+}
+
+export function _moverPreview() {
+  const modo = _moverModoActual;
+  const monto = parseMoney(_moverEl('moverMonto').value) || 0;
+  const prev = _moverEl('moverPreview');
+  const boton = _moverEl('btn-confirmar-mover');
+  boton.textContent = MOVER_TEXTOS[modo].boton + (monto > 0 ? ' ' + fmt(monto) : '');
+  boton.classList.toggle('btn-red', modo === 'retirar');
+  boton.classList.toggle('btn-primary', modo !== 'retirar');
+  const origen = _moverEl('moverOrigen').value, destino = _moverEl('moverDestino').value;
+  const saldoO = _moverEl('moverOrigenSaldo'), saldoD = _moverEl('moverDestinoSaldo');
+  saldoO.textContent = origen && modo !== 'agregar' ? 'Disponible: ' + fmt(getSaldoFuente(origen)) : '';
+  saldoD.textContent = destino && modo !== 'retirar' ? 'Saldo actual: ' + fmt(getSaldoFuente(destino)) : '';
+  prev.className = 'mover-preview';
+  if (modo === 'transferir') {
+    const v = validarTransferencia({ origen, destino, monto, saldoOrigen: getSaldoFuente(origen) });
+    // 'falta_cuenta' y 'sin_monto': el formulario aún no está completo, no se avisa nada. 'saldo' no corta la vista previa.
+    if (!v.ok && v.codigo !== 'saldo') {
+      prev.textContent = v.codigo === 'mismo' || v.codigo === 'monto' ? v.mensaje : '';
+      if (prev.textContent) prev.classList.add('mover-preview-aviso');
+      return;
+    }
+    const sO = getSaldoFuente(origen), sD = getSaldoFuente(destino);
+    prev.innerHTML = html`<span class="c-red">${fuenteLabel(origen)}: ${fmt(sO)} ${raw(_FLECHA_MOVER)} ${fmt(sO - monto)}</span><br>
+      <span class="c-green">${fuenteLabel(destino)}: ${fmt(sD)} ${raw(_FLECHA_MOVER)} ${fmt(sD + monto)}</span>${v.ok ? '' : html`<br><span class="cuenta-prev-warn">Saldo insuficiente en ${fuenteLabel(origen)}</span>`}`;
     return;
   }
-  const nuevoOrigen = saldoOrigen - monto;
-  const nuevoDestino = saldoDestino + monto;
-  const colorOrigen = nuevoOrigen < 0 ? 'var(--red)' : 'var(--accent)';
-  prev.innerHTML = html`<span class="c-red">${fuenteLabel(origen)}: ${fmt(saldoOrigen)} <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="cuenta-svg-mid"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg> ${fmt(nuevoOrigen)}</span><br>
-    <span class="c-green">${fuenteLabel(destino)}: ${fmt(saldoDestino)} <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="cuenta-svg-mid"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg> ${fmt(nuevoDestino)}</span>`;
-  if (!v.ok) { // v.codigo === 'saldo' (los demás ya salieron arriba)
-    prev.innerHTML = html`${raw(prev.innerHTML)}<br><span class="cuenta-prev-warn">Saldo insuficiente en ${fuenteLabel(origen)}</span>`;
-  }
+  const fuente = modo === 'agregar' ? destino : origen;
+  if (!(monto > 0) || !fuente) { prev.textContent = ''; return; }
+  const actual = getSaldoFuente(fuente);
+  const nuevo = modo === 'agregar' ? actual + monto : actual - monto;
+  prev.innerHTML = html`${fuenteLabel(fuente)}: ${fmt(actual)} ${raw(_FLECHA_MOVER)} ${fmt(nuevo)}`;
+  if (nuevo < 0) prev.classList.add('mover-preview-malo');
 }
 
-export function confirmarTransferir() {
-  const origen = document.getElementById('tr_origen').value;
-  const destino = document.getElementById('tr_destino').value;
-  const monto = parseMoney(document.getElementById('tr_monto').value) || 0;
-  const nota = document.getElementById('tr_nota').value.trim();
-  const fecha = document.getElementById('tr_fecha')?.value || hoy();
+// Al cambiar el origen, el destino no puede seguir ofreciendo esa cuenta (y viceversa): misma exclusión mutua de las filas de Dividir.
+export function _moverOrigenCambio() {
+  if (_moverModoActual === 'transferir') _moverPoblar('moverDestino', _moverFuentes('agregar').filter(f => f.val !== _moverEl('moverOrigen').value));
+  _moverPintar();
+}
+export function _moverDestinoCambio() {
+  if (_moverModoActual === 'transferir') _moverPoblar('moverOrigen', _moverFuentes('transferir').filter(f => f.val !== _moverEl('moverDestino').value));
+  _moverPintar();
+}
 
-  const saldoOrigen = getSaldoFuente(origen);
-  const v = validarTransferencia({ origen, destino, monto, saldoOrigen, etiquetaOrigen: escHtml(fuenteLabel(origen)) });
-  if (!v.ok) { toast(v.mensaje, 'err', v.codigo === 'monto' ? 3500 : undefined); return; }
-
-  // Perform transfer
-  const _trId = uid();
-  // Plata.transferir valida ambos lados ANTES de tocar saldos (cuenta que ya no existe, archivada, de ahorro…): o se mueve todo o nada.
-  const _movimiento = Plata.transferir(origen, destino, monto, { origenLibro: _origenLibroCta(_trId) });
-  if (!_movimiento.ok) { toast(_movimiento.motivo, 'err', 3500); return; }
-
-  // Save transfer record
-  if (!S.transferencias) S.transferencias = [];
-  S.transferencias.push({
-    id: _trId,
-    fecha,
-    origen,
-    destino,
-    monto,
-    nota
-  });
-
+export function confirmarMoverPlata() {
+  const r = moverPlata(_moverModoActual, _moverLeer());
+  if (!r.ok) { toast(r.msg, 'err', r.dur); return; }
   save(); refresh();
-  closeSheet('transferir');
-  toast(`${fmt(monto)} transferido de ${fuenteLabel(origen)} a ${fuenteLabel(destino)}`, 'ok', 3500);
+  closeSheet('mover-plata');
+  toast(r.msg, r.tipo, r.dur);
 }
-
 
 /* ═══════════════════════════════════════════════════════════════
    Registro de acciones — Events.on / Events.registerAll
@@ -1666,8 +1572,11 @@ Events.registerAll('cuentas', {
   // Saldo inicial / apertura
   abrirEditarApertura,
   abrirRegistrarApertura,
-  // Transferir (usado en el HTML de screen-cuentas)
+  // Mover plata (ventana única: pestañas, «Más opciones» y confirmar) y Transferir (usado en el HTML de screen-cuentas)
   abrirTransferir,
+  moverPlataModo,
+  moverPlataMas,
+  confirmarMoverPlata,
 });
 
 /* ───────────────────────────────────────────────────────────────
@@ -1690,19 +1599,9 @@ if (_nuevaCuentaNombreInput) _nuevaCuentaNombreInput.addEventListener('input', (
 export const btnCrearCuentaCustom = document.getElementById('btn-crear-cuenta-custom');
 if (btnCrearCuentaCustom) btnCrearCuentaCustom.onclick = crearCuenta;
 
-// --- Agregar / restar dinero, editar apertura, transferir (confirmación) ---
-export const btnAgregarDineroConf = document.getElementById('btn-confirmar-agregar-dinero');
-if (btnAgregarDineroConf) btnAgregarDineroConf.addEventListener('click', confirmarAgregarDinero);
-export const btnAgregarDineroMenuConf = document.getElementById('btn-confirmar-agregar-dinero-menu');
-if (btnAgregarDineroMenuConf) btnAgregarDineroMenuConf.addEventListener('click', confirmarAgregarDineroMenu);
-export const btnRdConf = document.getElementById('btn-confirmar-restar');
-if (btnRdConf) btnRdConf.addEventListener('click', confirmarRestarDinero);
+// --- Mover plata y editar apertura (confirmación) ---
 export const btnEaConf = document.getElementById('btn-confirmar-editar-apertura');
 if (btnEaConf) btnEaConf.addEventListener('click', confirmarEditarApertura);
-export const btnTrConf = document.getElementById('btn-confirmar-transferir');
-if (btnTrConf) btnTrConf.addEventListener('click', confirmarTransferir);
-export const btnSwitchTr = document.getElementById('btn-switch-to-transferir');
-if (btnSwitchTr) btnSwitchTr.addEventListener('click', () => { closeSheet('agregar-dinero-menu'); abrirTransferir(); });
 
 // --- Selector de cuentas (tarjetas de screen-cuentas + botón "volver") ---
 // Un solo listener delegado para todas las cuentas del selector (el contenido se
@@ -1745,45 +1644,21 @@ if (_detalleSimple) _detalleSimple.addEventListener('click', e => {
   const fuente = cuentaActual;
   const d = btn && fuente ? _descriptorCuenta(fuente) : null;
   if (!d) return;
-  if (btn.id === 'btn-agregar-cuenta-det') abrirAgregarDinero(fuente, d.nombre);
-  else if (btn.id === 'btn-restar-cuenta-det') abrirRestarDinero(fuente, d.nombre);
+  if (btn.id === 'btn-agregar-cuenta-det') abrirAgregarDinero(fuente);
+  else if (btn.id === 'btn-restar-cuenta-det') abrirRestarDinero(fuente);
   else if (btn.id === 'btn-transferir-cuenta-det') abrirTransferir(fuente);
   else _accionAdministrarCuenta(btn.id);
 });
 
-// --- Agregar dinero (menú combinado, selector de cuenta destino) ---
-export const agregarDineroMenuDestino = document.getElementById('agregarDineroMenuDestino');
-if (agregarDineroMenuDestino) agregarDineroMenuDestino.addEventListener('change', actualizarAgregarDineroMenuSaldo);
-export const agregarDineroMenuMonto = document.getElementById('agregarDineroMenuMonto');
-if (agregarDineroMenuMonto) agregarDineroMenuMonto.addEventListener('input', actualizarAgregarDineroMenuPreview);
-
-// --- Transferir: selects y monto (preview en vivo + exclusión mutua origen/destino) ---
-export const trOrigen = document.getElementById('tr_origen');
-if (trOrigen) trOrigen.addEventListener('change', _trOrigenCambio);
-export const trDestino = document.getElementById('tr_destino');
-if (trDestino) trDestino.addEventListener('change', _trDestinoCambio);
-export const trMonto = document.getElementById('tr_monto');
-if (trMonto) trMonto.addEventListener('input', actualizarTransfPreview);
-
-/* ---- WIRING de controles que no son data-action simples ----
-   El wrapper de "toggle apertura" (agregarDineroAperturaWrap/nuMovimientoAperturaWrap) usa
-   el patrón label-click-delegado: clic en cualquier parte de la fila activa
-   el checkbox, y el checkbox detiene la propagación para no re-disparar el
-   clic del wrapper. Ninguno de los dos es una acción con argumentos — es
-   mecánica de UI — así que se conecta directo con addEventListener, mismo
-   criterio ya usado en configuracion.js para data-modulo/inputs de archivo,
-   en vez de pasar por el despachador de data-action.
-   El 'change' de cada checkbox (antes onchange="toggleAgregarDineroApertura()" /
-   onchange="_nuMovimientoToggleApertura()" inline en el HTML; el de Nu vive en nu.js) se agrega acá mismo. */
-[['agregarDineroAperturaWrap','agregarDineroEsApertura',toggleAgregarDineroApertura]].forEach(([wrapId,checkboxId,onChangeFn])=>{
-  const wrap=document.getElementById(wrapId);
-  const checkbox=document.getElementById(checkboxId);
-  if(wrap&&checkbox){
-    wrap.addEventListener('click', () => checkbox.click());
-    checkbox.addEventListener('click', e => e.stopPropagation());
-    checkbox.addEventListener('change', onChangeFn);
-  }
-});
+// --- Mover plata: cuentas elegidas, monto y casillas (vista previa y botón en vivo) ---
+export const moverOrigen = document.getElementById('moverOrigen');
+if (moverOrigen) moverOrigen.addEventListener('change', _moverOrigenCambio);
+export const moverDestino = document.getElementById('moverDestino');
+if (moverDestino) moverDestino.addEventListener('change', _moverDestinoCambio);
+export const moverMonto = document.getElementById('moverMonto');
+if (moverMonto) moverMonto.addEventListener('input', _moverPreview);
+export const moverEsApertura = document.getElementById('moverEsApertura');
+if (moverEsApertura) moverEsApertura.addEventListener('change', _moverPintar);
 
 // abrirDetalleMovimiento() y eliminarMovimiento() son núcleo compartido por TODA
 // la app (feed general de actividad, no solo cuentas) — quedaron en
@@ -1793,7 +1668,6 @@ if (trMonto) trMonto.addEventListener('input', actualizarTransfPreview);
 
 
 /* ── Ciclo de vida de la UI (antes ramas dentro de openSheet/showScreen, navegacion.js) ───────────────────── */
-Ui.hoja('agregar-dinero-menu', () => { save(); openSheet_agregarDineroMenu(); }, { key: 'cuentas-menu-agregar' });
 
 Ui.pantalla('cuentas', () => {
   // Reflejar cambios hechos en otras pantallas: la cuenta abierta y la lista (las cajitas de Nu las pinta nu.js).
@@ -1809,7 +1683,8 @@ Refresh.registrar('cuentas-selector', renderSelectorCuentas, { pantalla: 'cuenta
 registrarDueno('cuentas', { abrirCuenta, getMovimientosCuenta, renderDetalleCuenta, cuentaActual: () => cuentaActual }); // movimientos.js los llama al borrar y repintar
 
 Ui.en('abrir-transferir', () => abrirTransferir(), { key: 'cuentas-transferir' }); // el menú «+» (eventos-base.js) lo pide por evento
+Ui.en('abrir-agregar-dinero', () => abrirMoverPlata({ modo: 'agregar' }), { key: 'cuentas-agregar-dinero' }); // ídem
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
-exponerGlobales({ _origenLibroCta, _consultaPcCuentas, MOVIMIENTOS_PAGINA, _movimientosFilters, _MIN_RETIRO, TR_MIN_EFECTIVO, btnAgregarCuentaCustom, _nuevaCuentaNombreInput, btnCrearCuentaCustom, btnAgregarDineroConf, btnAgregarDineroMenuConf, btnRdConf, btnEaConf, btnTrConf, btnSwitchTr, _selectorCuentasLista, _archivadasLista, _volverDeArchivadas, _detalleSimple, _detalleAhorro, agregarDineroMenuDestino, agregarDineroMenuMonto, trOrigen, trDestino, trMonto });
+exponerGlobales({ _origenLibroCta, _consultaPcCuentas, MOVIMIENTOS_PAGINA, _movimientosFilters, _MIN_RETIRO, TR_MIN_EFECTIVO, btnAgregarCuentaCustom, _nuevaCuentaNombreInput, btnCrearCuentaCustom, btnEaConf, _selectorCuentasLista, _archivadasLista, _volverDeArchivadas, _detalleSimple, _detalleAhorro, moverOrigen, moverDestino, moverMonto, moverEsApertura });
 exponerVariables({ cuentaActual: [() => cuentaActual, v => { cuentaActual = v; }] });

@@ -36,6 +36,12 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-16 — Cuentas fase 3A: «Mover plata», una sola ventana
+
+Agregar, Retirar y Transferir (y los «Entró/Salió» de Nu y el menú +) pasan a UNA ventana con pestañas: monto grande, vista previa, cuenta de origen/destino con saldo, descripción, fecha y «Más opciones» (saldo inicial, extraordinario, nota). Cambiar de pestaña conserva monto, fecha y nota. En PC, dos columnas. Se borraron las 5 hojas viejas (agregar-dinero, menú agregar, restar-dinero, nu-movimiento, transferir) y su código. La lógica queda en tres funciones sin DOM (moverAgregar, moverRetirar, moverTransferir) y la ventana solo lee los campos. Desde Nu, Agregar/Retirar se limitan a las cajitas de esa cuenta.
+
+Probado: npm test 1568 (tests de agregar, retirar, transferir y Nu reescritos para la ventana nueva), lint, tipos, acoplamiento, smoke, navegador, teclado, foco, escenarios, arranque, repintado; transferencia real de punta a punta en móvil y PC con capturas. NO probado: teléfono real. Pendiente de la fase 3: Nueva/Editar cuenta, Saldo inicial, detalle del movimiento y hojas de CDT/meta.
+
 ## 2026-12-16 — Cuentas fase 2b: pantallas de Meta y CDTs de la cajita
 
 Meta con tarjeta teñida, barra y estadísticas en DM Sans, chip de aportes y caja de saldo mínimo; botones Editar/Eliminar meta en píldora. CDTs con tarjeta sin borde, tarjeta roja si venció, celdas Apertura/Vence, Cobrar/Cerrar CDT en píldora y «Agregar otro CDT» punteado. «Esperado hoy» ahora sale redondeado.

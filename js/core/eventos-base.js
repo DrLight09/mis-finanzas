@@ -131,7 +131,7 @@ export function _initEventListeners() {
   const menuGastoFijo = document.getElementById('menu-gasto-fijo');
   if (menuGastoFijo) menuGastoFijo.addEventListener('click', () => { closeSheet('menu'); abrirNuevoGastoFijo(); });
   const menuAgregarDinero = document.getElementById('menu-agregar-dinero');
-  if (menuAgregarDinero) menuAgregarDinero.addEventListener('click', () => { closeSheet('menu'); openSheet('agregar-dinero-menu'); });
+  if (menuAgregarDinero) menuAgregarDinero.addEventListener('click', () => { closeSheet('menu'); Ui.emitir('abrir-agregar-dinero'); });
 
   const menuTransferir = document.getElementById('menu-transferir');
   if (menuTransferir) menuTransferir.addEventListener('click', () => { closeSheet('menu'); Ui.emitir('abrir-transferir'); });
@@ -160,9 +160,7 @@ export function _initEventListeners() {
   // btn-confirmar-pagar-spotify: migrados a js/modules/spotify.js.
   // btn-confirmar-mesada, btn-confirmar-mesada-pend: migrados a
   // js/modules/mesada.js.
-  // btn-confirmar-agregar-dinero(-menu), btn-confirmar-restar,
-  // btn-confirmar-editar-apertura, btn-confirmar-transferir,
-  // btn-switch-to-transferir: migrados a js/modules/cuentas.js.
+  // btn-confirmar-mover (Mover plata) y btn-confirmar-editar-apertura: migrados a js/modules/cuentas.js.
 
   // --- Close sheets via data-close-sheet (delegated — cubre sheets inyectados dinámicamente) ---
   document.addEventListener('click', function(e) {
@@ -194,8 +192,7 @@ export function _initEventListeners() {
   // spPagarFuente/spPagarMonto: migrados a js/modules/spotify.js.
   // mesadaPagoDestino/mesadaPagoMonto, mesadaPagoDebeWrap/mesadaPagoQuedaDebiendo, mesadaPagoPendienteDestino/mesadaPagoPendienteMonto:
   // migrados a js/modules/mesada.js.
-  // agregarDineroMenuDestino/agregarDineroMenuMonto, nuRate, tr_origen/tr_destino/tr_monto:
-  // migrados a js/modules/cuentas.js (su propio wiring).
+  // mpOrigen/mpDestino/mpMonto (Mover plata) y nuRate: migrados a js/modules/cuentas.js (su propio wiring).
 }
 
 // Cuota de Mesada del año visible y costo de Spotify. Solo se graba una cuota explícita

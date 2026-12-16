@@ -48,7 +48,7 @@ describe('historial-cuenta', () => {
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f);
   const modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const ARCHIVOS = [core('core-state.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), modulo('nu.js'), modulo('cuentas.js')];
+  const ARCHIVOS = [core('core-state.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), modulo('nu.js'), modulo('cuentas.js')];
 
   const plano = x => JSON.parse(JSON.stringify(x)); // saca los undefined y los prototipos del vm
 
@@ -490,7 +490,7 @@ describe('cdt-campos', () => {
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f);
   const modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), modulo('nu.js'), modulo('cuentas.js')];
+  const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), modulo('nu.js'), modulo('cuentas.js')];
   const plano = x => JSON.parse(JSON.stringify(x));
 
   const AHORA = new Date('2026-10-05T12:00:00');
@@ -634,7 +634,7 @@ describe('chequeo-nu', () => {
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f);
   const modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), modulo('nu.js'), modulo('cuentas.js')];
+  const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), modulo('nu.js'), modulo('cuentas.js')];
   const plano = x => JSON.parse(JSON.stringify(x));
 
   function entornoChequeo({ cajitas, lecturas, dialogoRespuesta = true }) {
@@ -724,14 +724,13 @@ describe('chequeo-nu', () => {
     });
   });
 
-  describe('confirmarAgregarDinero', () => {
-    function entornoAgregar({ monto, desc = 'Mesada' }) {
+  describe('Mover plata · Agregar', () => {
+    const { domMover } = require('./support/dom-mover');
+    function entornoAgregar({ monto, desc = 'Mesada', apertura = false }) {
       const app = loadApp(ARCHIVOS, { permissive: true });
       aplicar(app.S, { cajitas: [], movimientos: [], gastosVar: [],
         cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 1000 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }] });
-      const el = (x = {}) => ({ value: '', textContent: '', innerHTML: '', checked: false, style: {}, focus() {}, ...x });
-      const campos = { agregarDineroTitle: el(), agregarDineroSaldoActual: el(), agregarDineroMonto: el(), agregarDineroDesc: el(), agregarDineroFecha: el(), agregarDineroNota: el(), agregarDineroPreview: el(), agregarDineroEsApertura: el(), agregarDineroDescLabel: el() };
-      app.document.getElementById = id => campos[id] || null;
+      const campos = domMover(app);
       const toasts = [], cerrados = [];
       let guardados = 0;
       app.toast = (msg, tipo) => toasts.push({ msg, tipo });
@@ -740,22 +739,23 @@ describe('chequeo-nu', () => {
       app.save = () => { guardados++; };
       app.refresh = () => {};
       app.fuenteLabel = f => ({ 'cuenta:nequi': 'Nequi' }[f] || f);
-      app.abrirAgregarDinero('cuenta:nequi', 'Nequi');
+      app.abrirAgregarDinero('cuenta:nequi');
       guardados = 0;
-      campos.agregarDineroMonto.value = monto; campos.agregarDineroDesc.value = desc; campos.agregarDineroFecha.value = '2026-10-05';
+      campos.moverDestino.value = 'cuenta:nequi';
+      campos.moverMonto.value = monto; campos.moverDesc.value = desc; campos.moverFecha.value = '2026-10-05'; campos.moverEsApertura.checked = apertura;
       return { app, toasts, cerrados, guardados: () => guardados, saldo: () => app.getSaldoFuente('cuenta:nequi') };
     }
     test('un monto válido suma, registra y cierra', () => {
       const e = entornoAgregar({ monto: '500,00' });
-      e.app.confirmarAgregarDinero();
+      e.app.confirmarMoverPlata();
       assert.equal(e.saldo(), 1500);
       assert.equal(e.app.S.movimientos.length, 1);
-      assert.deepEqual(plano(e.cerrados), ['agregar-dinero']);
+      assert.deepEqual(plano(e.cerrados), ['mover-plata']);
     });
     test('monto 0 o vacío avisa (antes: no pasaba nada y no se sabía por qué) y no mueve nada', () => {
       for (const monto of ['0,00', '']) {
         const e = entornoAgregar({ monto });
-        e.app.confirmarAgregarDinero();
+        e.app.confirmarMoverPlata();
         assert.equal(e.toasts.at(-1).msg, 'Ingresa un monto válido');
         assert.equal(e.saldo(), 1000);
         assert.equal(e.app.S.movimientos.length, 0);
@@ -764,9 +764,15 @@ describe('chequeo-nu', () => {
     });
     test('sin descripción pide la descripción', () => {
       const e = entornoAgregar({ monto: '500,00', desc: '' });
-      e.app.confirmarAgregarDinero();
+      e.app.confirmarMoverPlata();
       assert.match(e.toasts.at(-1).msg, /Describe/);
       assert.equal(e.saldo(), 1000);
+    });
+    test('como saldo inicial la descripción es opcional y queda registrado como apertura', () => {
+      const e = entornoAgregar({ monto: '500,00', desc: '', apertura: true });
+      e.app.confirmarMoverPlata();
+      assert.equal(e.saldo(), 1500);
+      assert.equal(e.app.S.movimientos[0].tipo, 'apertura');
     });
   });
 });
@@ -781,14 +787,14 @@ describe('nu-cdt', () => {
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f);
   const modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), modulo('nu.js'), modulo('cuentas.js')];
+  const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), modulo('nu.js'), modulo('cuentas.js')];
   const plano = x => JSON.parse(JSON.stringify(x));
 
   // Elemento DOM falso que se crea al pedirlo por id (los campos del sheet se llenan DESPUÉS de abrirlo,
   // porque abrirNuMovimiento/abrirCrearCDT los limpian).
   function domFalso(app) {
     const cache = {};
-    const el = () => ({ value: '', textContent: '', innerHTML: '', checked: false, style: {}, dataset: {}, focus() {}, addEventListener() {},
+    const el = () => ({ value: '', textContent: '', innerHTML: '', checked: false, hidden: false, placeholder: '', selectedIndex: 0, style: {}, dataset: {}, focus() {}, addEventListener() {}, setAttribute() {},
       querySelector: () => null, querySelectorAll: () => [], classList: { add() {}, remove() {}, toggle() {}, contains: () => false } });
     app.document.getElementById = id => (cache[id] = cache[id] || el());
     return cache;
@@ -800,9 +806,6 @@ describe('nu-cdt', () => {
       cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }],
       cajitas: [{ id: 'a', cuentaId: 'nu', nombre, saldo, fecha: app.hoy() }] });
     const campos = domFalso(app);
-    // La cajita única se auto-selecciona al abrir: se simula el click que dispara el handler real.
-    const cajitaEl = { dataset: { nuCajita: 'cajita:a' }, style: {}, handlers: {}, addEventListener(ev, fn) { this.handlers[ev] = fn; }, click() { this.handlers.click.call(this); } };
-    campos.nuMovimientoCajitasWrap = { innerHTML: '', querySelectorAll: () => [cajitaEl], querySelector: () => cajitaEl };
     const toasts = [], cerrados = [];
     let guardados = 0;
     app.toast = (msg, t, ms) => toasts.push({ msg, tipo: t, ms });
@@ -813,32 +816,33 @@ describe('nu-cdt', () => {
     abrirAhorro(app);
     app.abrirNuMovimiento(tipo);
     guardados = 0;
-    campos.nuMovimientoMonto.value = monto; campos.nuMovimientoDesc.value = desc; campos.nuMovimientoFecha.value = '2026-10-05';
+    campos.moverOrigen.value = 'cajita:a'; campos.moverDestino.value = 'cajita:a';
+    campos.moverMonto.value = monto; campos.moverDesc.value = desc; campos.moverFecha.value = '2026-10-05';
     const saldoCajita = () => app.getSaldoFuente('cajita:a');
     return { app, toasts, cerrados, guardados: () => guardados, saldoCajita, cajita: () => app.S.cajitas[0] };
   }
 
-  describe('confirmarNuMovimiento — salida', () => {
+  describe('Mover plata desde Nu — salida', () => {
     test('sacar menos que el saldo: descuenta, registra el movimiento y cierra', () => {
       const e = entornoNu({ saldo: 5000, monto: '2.000,00' });
-      e.app.confirmarNuMovimiento();
+      e.app.confirmarMoverPlata();
       assert.equal(Math.round(e.saldoCajita()), 3000);
       assert.equal(e.app.S.movimientos.length, 1);
       assert.equal(e.app.S.movimientos[0].monto, 2000);
       assert.equal(e.app.S.movimientos[0].fuente, 'cajita:a');
       assert.equal(e.guardados(), 1);
-      assert.deepEqual(plano(e.cerrados), ['nu-movimiento']);
+      assert.deepEqual(plano(e.cerrados), ['mover-plata']);
     });
     test('sacar exactamente todo el saldo funciona', () => {
       const e = entornoNu({ saldo: 5000, monto: '5.000,00' });
-      e.app.confirmarNuMovimiento();
+      e.app.confirmarMoverPlata();
       assert.equal(Math.round(e.saldoCajita()), 0);
       assert.equal(e.app.S.movimientos.length, 1);
     });
     test('sacar MÁS que el saldo: no mueve nada, no toca la cajita y avisa (antes: saldo 0 y movimiento por el monto completo)', () => {
       const e = entornoNu({ saldo: 5000, monto: '20.000,00' });
       const antes = JSON.stringify(e.cajita());
-      e.app.confirmarNuMovimiento();
+      e.app.confirmarMoverPlata();
       assert.equal(JSON.stringify(e.cajita()), antes, 'ni siquiera materializa intereses a medias');
       assert.equal(e.app.S.movimientos.length, 0);
       assert.equal(e.guardados(), 0);
@@ -848,13 +852,13 @@ describe('nu-cdt', () => {
     });
     test('una ENTRADA no se limita por el saldo', () => {
       const e = entornoNu({ tipo: 'entrada', saldo: 100, monto: '20.000,00', desc: 'Sueldo' });
-      e.app.confirmarNuMovimiento();
+      e.app.confirmarMoverPlata();
       assert.equal(Math.round(e.saldoCajita()), 20100);
       assert.equal(e.app.S.movimientos.length, 1);
     });
     test('monto 0 avisa y no mueve nada', () => {
       const e = entornoNu({ saldo: 5000, monto: '0,00' });
-      e.app.confirmarNuMovimiento();
+      e.app.confirmarMoverPlata();
       assert.equal(e.app.S.movimientos.length, 0);
       assert.equal(e.guardados(), 0);
     });
@@ -1000,9 +1004,7 @@ describe('restar-dinero', () => {
       { id: 'z', tipo: 'banco', nombre: 'Ahorro <z>', saldo: 0, movimientos: [] }] });
     app.getCuenta('nequi').saldo = fuente === 'cuenta:nequi' ? saldo : 0;
     app.getCuenta('z').saldo = fuente === 'cuenta:z' ? saldo : 0;
-    const el = (extra = {}) => ({ value: '', textContent: '', style: {}, focus() {}, ...extra });
-    const campos = { rdMonto: el(), rdDesc: el(), rdFecha: el(), rdNota: el(), rdTitle: el(), rdSaldoActual: el(), rdPreview: el() };
-    app.document.getElementById = id => campos[id] || null;
+    const campos = require('./support/dom-mover').domMover(app);
     const toasts = [], cerrados = [];
     let guardados = 0;
     app.toast = (msg, tipo, ms) => toasts.push({ msg, tipo, ms });
@@ -1011,33 +1013,34 @@ describe('restar-dinero', () => {
     app.save = () => { guardados++; };
     app.refresh = () => {};
     app.fuenteLabel = f => ({ 'cuenta:nequi': 'Nequi', 'cuenta:efectivo': 'Efectivo', 'cuenta:z': 'Ahorro <z>' }[f] || f);
-    app.abrirRestarDinero(fuente, 'Cuenta'); // abre el sheet y limpia los campos: se llenan DESPUÉS
-    guardados = 0; // abrirRestarDinero() hace un save() al abrir: no cuenta como efecto de confirmar
-    campos.rdMonto.value = monto; campos.rdDesc.value = desc; campos.rdFecha.value = '2026-10-05';
+    app.abrirRestarDinero(fuente); // abre la ventana y limpia los campos: se llenan DESPUÉS
+    guardados = 0; // abrir hace un save(): no cuenta como efecto de confirmar
+    campos.moverOrigen.value = fuente;
+    campos.moverMonto.value = monto; campos.moverDesc.value = desc; campos.moverFecha.value = '2026-10-05';
     return { app, toasts, cerrados, guardados: () => guardados, saldo: () => app.getSaldoFuente(fuente) };
   }
 
-  describe('confirmarRestarDinero', () => {
+  describe('Mover plata · Retirar', () => {
     test('restar menos que el saldo: descuenta, registra el movimiento y cierra', () => {
       const e = entorno({ saldo: 5000, monto: '2.000,00' });
-      e.app.confirmarRestarDinero();
+      e.app.confirmarMoverPlata();
       assert.equal(e.saldo(), 3000);
       assert.equal(e.app.S.movimientos.length, 1);
       assert.equal(e.app.S.movimientos[0].monto, 2000);
       assert.equal(e.app.S.movimientos[0].tipo, 'salida_manual');
       assert.equal(e.app.S.movimientos[0].clase, 'gasto', 'restar dinero es un gasto del mes');
       assert.equal(e.guardados(), 1);
-      assert.deepEqual(plano(e.cerrados), ['restar-dinero']);
+      assert.deepEqual(plano(e.cerrados), ['mover-plata']);
     });
     test('restar exactamente todo el saldo funciona', () => {
       const e = entorno({ saldo: 5000, monto: '5.000,00' });
-      e.app.confirmarRestarDinero();
+      e.app.confirmarMoverPlata();
       assert.equal(e.saldo(), 0);
       assert.equal(e.app.S.movimientos.length, 1);
     });
     test('restar MÁS que el saldo: no mueve nada y avisa (antes: saldo 0 y movimiento por el monto completo)', () => {
       const e = entorno({ saldo: 5000, monto: '20.000,00' });
-      e.app.confirmarRestarDinero();
+      e.app.confirmarMoverPlata();
       assert.equal(e.saldo(), 5000, 'el saldo no cambia');
       assert.equal(e.app.S.movimientos.length, 0, 'no se registra ningún movimiento');
       assert.equal(e.guardados(), 0);
@@ -1047,20 +1050,20 @@ describe('restar-dinero', () => {
     });
     test('un centavo de más ya es "insuficiente" (compara en centavos)', () => {
       const e = entorno({ saldo: 5000, monto: '5.000,01' });
-      e.app.confirmarRestarDinero();
+      e.app.confirmarMoverPlata();
       assert.equal(e.app.S.movimientos.length, 0);
       assert.match(e.toasts.at(-1).msg, /Saldo insuficiente/);
     });
     test('el nombre de la cuenta va tal cual en el aviso (toast() lo pinta como texto, no como HTML)', () => {
       const e = entorno({ fuente: 'cuenta:z', saldo: 100, monto: '500,00' });
-      e.app.confirmarRestarDinero();
+      e.app.confirmarMoverPlata();
       assert.match(e.toasts.at(-1).msg, /Ahorro <z>/);
       assert.ok(!e.toasts.at(-1).msg.includes('&lt;'), 'sin escapar: escapar es cosa de quien pinta');
     });
     test('monto 0 o vacío avisa (antes: no pasaba nada y no se sabía por qué) y no mueve nada', () => {
       for (const monto of ['0,00', '']) {
         const e = entorno({ saldo: 5000, monto });
-        e.app.confirmarRestarDinero();
+        e.app.confirmarMoverPlata();
         assert.equal(e.saldo(), 5000);
         assert.equal(e.app.S.movimientos.length, 0);
         assert.equal(e.toasts.at(-1).msg, 'Ingresa un monto válido');
@@ -1068,13 +1071,13 @@ describe('restar-dinero', () => {
     });
     test('sin descripción: avisa primero lo de la descripción y no mueve nada', () => {
       const e = entorno({ saldo: 5000, monto: '1.000,00', desc: '' });
-      e.app.confirmarRestarDinero();
+      e.app.confirmarMoverPlata();
       assert.equal(e.saldo(), 5000);
       assert.match(e.toasts.at(-1).msg, /Describe/);
     });
     test('restar y borrar el movimiento deja el saldo como estaba (consistencia con la reversión)', () => {
       const e = entorno({ saldo: 5000, monto: '2.000,00' });
-      e.app.confirmarRestarDinero();
+      e.app.confirmarMoverPlata();
       const m = e.app.S.movimientos[0];
       e.app.sumarFuente(m.fuente, m.monto); // lo que hace movimientos.js al borrar una salida_manual
       assert.equal(e.saldo(), 5000);
@@ -1095,7 +1098,7 @@ describe('transferir', () => {
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f);
   const modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const ARCHIVOS = [core('core-state.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), modulo('nu.js'), modulo('cuentas.js')];
+  const ARCHIVOS = [core('core-state.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), modulo('nu.js'), modulo('cuentas.js')];
   const plano = x => JSON.parse(JSON.stringify(x)); // objetos del vm → datos planos
 
   function cargar() {
@@ -1200,8 +1203,8 @@ describe('transferir', () => {
   // confirmarTransferir con las funciones reales de saldo (getSaldoFuente/descontarFuente/sumarFuente/fmt/escHtml/parseMoney/uid).
   function entorno({ origen, destino, monto, nota = '', nequi = 0, efectivo = 0 }) {
     const app = cargar();
-    const campos = { tr_origen: origen, tr_destino: destino, tr_monto: monto, tr_nota: nota, tr_fecha: '2026-10-04' };
-    app.document.getElementById = id => (id in campos ? { value: campos[id] } : null);
+    app.S.cuentas.push({ id: 'gate', tipo: 'banco', nombre: 'Gate', saldo: 1e6 }); // garantiza que la pestaña Transferir se pueda abrir aunque las cuentas del caso estén en 0
+    const campos = require('./support/dom-mover').domMover(app);
     const toasts = [], cerrados = [];
     let guardados = 0;
     app.toast = (msg, tipo, ms) => toasts.push({ msg, tipo, ms });
@@ -1212,6 +1215,10 @@ describe('transferir', () => {
     // window.S === S (core-state.js:127), así que el test lee/escribe el estado real.
     // Los saldos viven en S.cuentas[] (no en S.nequiSaldo, que es el modelo viejo).
     app.getCuenta('nequi').saldo = nequi; app.getCuenta('efectivo').saldo = efectivo; app.S.transferencias = [];
+    app.openSheet = () => {};
+    app.abrirTransferir('cuenta:gate'); // abre en la pestaña Transferir y limpia los campos: se llenan DESPUÉS
+    guardados = 0;
+    campos.moverOrigen.value = origen; campos.moverDestino.value = destino; campos.moverMonto.value = monto; campos.moverNota.value = nota; campos.moverFecha.value = '2026-10-04';
     const estado = () => plano({ n: app.getCuenta('nequi').saldo, e: app.getCuenta('efectivo').saldo, t: app.S.transferencias });
     return { app, toasts, cerrados, estado, guardados: () => guardados };
   }
@@ -1221,62 +1228,62 @@ describe('transferir', () => {
     assert.equal(e.cerrados.length, 0);
   };
 
-  describe('confirmarTransferir', () => {
+  describe('Mover plata · Transferir', () => {
     test('transferencia válida: mueve el saldo, registra, guarda y cierra', () => {
       const e = entorno({ origen: 'cuenta:nequi', destino: 'cuenta:efectivo', monto: '1.000,00', nequi: 5000, efectivo: 200, nota: 'pasé plata' });
-      e.app.confirmarTransferir();
+      e.app.confirmarMoverPlata();
       const s = e.estado();
       assert.equal(s.n, 4000);
       assert.equal(s.e, 1200);
       assert.equal(s.t.length, 1);
       assert.deepEqual({ ...s.t[0], id: 'x' }, { id: 'x', fecha: '2026-10-04', origen: 'cuenta:nequi', destino: 'cuenta:efectivo', monto: 1000, nota: 'pasé plata' });
       assert.equal(e.guardados(), 1);
-      assert.deepEqual(plano(e.cerrados), ['transferir']);
+      assert.deepEqual(plano(e.cerrados), ['mover-plata']);
       assert.equal(e.toasts.at(-1).tipo, 'ok');
     });
     test('la plata total no cambia (neto cero entre cuentas propias)', () => {
       const e = entorno({ origen: 'cuenta:efectivo', destino: 'cuenta:nequi', monto: '250,00', nequi: 100, efectivo: 1000 });
-      e.app.confirmarTransferir();
+      e.app.confirmarMoverPlata();
       const s = e.estado();
       assert.equal(s.n + s.e, 1100);
     });
     test('monto negativo no mueve nada (red de seguridad: money-input no deja escribir "-")', () => {
       const e = entorno({ origen: 'cuenta:nequi', destino: 'cuenta:efectivo', monto: '-500', nequi: 5000 });
-      e.app.confirmarTransferir();
+      e.app.confirmarMoverPlata();
       intacto(e, { n: 5000, e: 0, t: [] });
       assert.equal(e.toasts[0].msg, 'Ingresa un monto válido');
     });
     test('monto 0 o vacío no mueve nada', () => {
       for (const monto of ['0,00', '']) {
         const e = entorno({ origen: 'cuenta:nequi', destino: 'cuenta:efectivo', monto, nequi: 5000 });
-        e.app.confirmarTransferir();
+        e.app.confirmarMoverPlata();
         intacto(e, { n: 5000, e: 0, t: [] });
       }
     });
     test('origen = destino y falta de cuenta no mueven nada', () => {
       let e = entorno({ origen: 'cuenta:nequi', destino: 'cuenta:nequi', monto: '100,00', nequi: 5000 });
-      e.app.confirmarTransferir(); intacto(e, { n: 5000, e: 0, t: [] });
+      e.app.confirmarMoverPlata(); intacto(e, { n: 5000, e: 0, t: [] });
       assert.equal(e.toasts[0].msg, 'El origen y destino deben ser diferentes');
       e = entorno({ origen: '', destino: 'cuenta:nequi', monto: '100,00', nequi: 5000 });
-      e.app.confirmarTransferir(); intacto(e, { n: 5000, e: 0, t: [] });
+      e.app.confirmarMoverPlata(); intacto(e, { n: 5000, e: 0, t: [] });
       assert.equal(e.toasts[0].msg, 'Elige origen y destino');
     });
     test('mínimo con Efectivo: aviso de 3500 ms y nada se mueve', () => {
       const e = entorno({ origen: 'cuenta:efectivo', destino: 'cuenta:nequi', monto: '49,00', efectivo: 5000 });
-      e.app.confirmarTransferir(); intacto(e, { n: 0, e: 5000, t: [] });
+      e.app.confirmarMoverPlata(); intacto(e, { n: 0, e: 5000, t: [] });
       assert.equal(e.toasts[0].ms, 3500);
       assert.match(e.toasts[0].msg, /mínimo/i);
     });
     test('saldo insuficiente: nada se mueve y el nombre de cuenta va escapado', () => {
       // 'cuenta:x' no tiene saldo en el simulador → 0, monto 1.000 → insuficiente
       const e = entorno({ origen: 'cuenta:x', destino: 'cuenta:nequi', monto: '1.000,00' });
-      e.app.confirmarTransferir(); intacto(e, { n: 0, e: 0, t: [] });
+      e.app.confirmarMoverPlata(); intacto(e, { n: 0, e: 0, t: [] });
       assert.match(e.toasts[0].msg, /Saldo insuficiente en Ahorro &lt;x&gt;. Disponible: \$0/);
       assert.ok(!e.toasts[0].msg.includes('<x>'));
     });
     test('mover exactamente todo el saldo funciona', () => {
       const e = entorno({ origen: 'cuenta:nequi', destino: 'cuenta:efectivo', monto: '5.000,00', nequi: 5000 });
-      e.app.confirmarTransferir();
+      e.app.confirmarMoverPlata();
       assert.equal(e.estado().n, 0);
       assert.equal(e.estado().e, 5000);
     });
@@ -1517,9 +1524,9 @@ describe('eliminar-movimiento', () => {
   });
 
   test('transferencia: se revierte una sola vez, con UN solo diálogo', async () => {
-    const e = entorno({ tr_origen: { value: 'cuenta:nequi' }, tr_destino: { value: 'cuenta:efectivo' }, tr_monto: { value: '3.000,00' }, tr_nota: { value: '' }, tr_fecha: { value: HOY } });
+    const e = entorno();
     e.app.sumarFuente('cuenta:nequi', 10000, { origen: { modulo: 't', ref: 'base' } });
-    e.app.confirmarTransferir();
+    assert.equal(e.app.moverTransferir({ origen: 'cuenta:nequi', destino: 'cuenta:efectivo', monto: 3000, fecha: HOY, nota: '' }).ok, true);
     assert.equal(e.saldo('cuenta:nequi'), 7000); assert.equal(e.saldo('cuenta:efectivo'), 3000);
     const t = e.app.S.transferencias[0];
     await e.app.eliminarMovimiento(boton('transferencia', t.id, 'cuenta:nequi', 3000));
@@ -1602,7 +1609,7 @@ describe('cuenta-iconos-colores', () => {
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f);
   const modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const ARCHIVOS = [core('html-tag.js'), core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('color-picker.js'), core('cuenta-efectos.js'), modulo('nu.js'), modulo('cuentas.js')];
+  const ARCHIVOS = [core('html-tag.js'), core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('color-picker.js'), core('cuenta-efectos.js'), modulo('nu.js'), modulo('cuentas.js')];
   const ACENTO = '2px solid var(--accent)';
 
   // Círculos de color e íconos falsos: lo único que importa es qué borde les queda.
@@ -1867,7 +1874,7 @@ describe('nu-acciones', () => {
   });
 
   describe('la lógica de cada acción también lo comprueba', () => {
-    test('abrirNuMovimiento sin cajitas no abre el sheet y explica', () => {
+    test('abrirNuMovimiento sin cajitas no abre la ventana y explica', () => {
       const e = entorno({ cajitas: [] });
       e.app.abrirNuMovimiento('entrada'); e.app.abrirNuMovimiento('salida');
       assert.deepEqual(e.abiertos, []);
@@ -1885,7 +1892,7 @@ describe('nu-acciones', () => {
       e.app.abrirNuMovimiento('salida');
       assert.deepEqual(e.abiertos, []);
       e.app.abrirNuMovimiento('entrada');
-      assert.deepEqual(e.abiertos, ['nu-movimiento']);
+      assert.deepEqual(e.abiertos, ['mover-plata']);
     });
     test('addCajita sin tasa: no crea nada, avisa y lleva el cursor al campo de la tasa', () => {
       const e = entorno({ nuRate: null });
@@ -2064,7 +2071,8 @@ describe('retirar-sin-saldo', () => {
       { id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: fuente === 'cuenta:nequi' ? saldo : 0 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: fuente === 'cuenta:efectivo' ? saldo : 0 },
       { id: 'z', tipo: 'banco', nombre: 'Ahorro', saldo: fuente === 'cuenta:z' ? saldo : 0 }] });
     const campos = {};
-    const el = () => ({ value: '', textContent: '', style: {}, disabled: false, title: '', attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, focus() {} });
+    const el = () => ({ value: '', textContent: '', innerHTML: '', checked: false, hidden: false, placeholder: '', selectedIndex: 0, className: '', style: {}, disabled: false, title: '', attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, focus() {},
+      classList: { add() {}, remove() {}, toggle() {}, contains: () => false } });
     app.document.getElementById = id => (campos[id] = campos[id] || el());
     const toasts = [], abiertos = [];
     app.toast = (msg, tipo) => toasts.push({ msg, tipo });
@@ -2096,7 +2104,7 @@ describe('retirar-sin-saldo', () => {
     test(nombre + ': abrirRestarDinero con saldo abre el sheet', () => {
       const e = entorno(fuente, 5000);
       e.app.abrirRestarDinero(fuente, 'Cuenta');
-      assert.deepEqual(e.abiertos, ['restar-dinero']);
+      assert.deepEqual(e.abiertos, ['mover-plata']);
     });
   }
   test('un centavo de saldo ya permite retirar; menos de un centavo no', () => {
@@ -2131,9 +2139,9 @@ describe('cuentas-textos', () => {
     assert.equal(etiquetaDe('cajita-det-retirar'), 'Retirar');
   });
   test('los sheets y mensajes del retiro y del movimiento de Nu usan "retirar"/"agregar", no "restar"/"entró"/"salió"', () => {
-    assert.match(index, /id="rdTitle">Retirar dinero</);
-    assert.match(index, /id="btn-confirmar-restar">\s*Retirar\s+del saldo/);
-    assert.match(index, /id="nuMovimientoTitle">Agregar a la cuenta</);
+    assert.match(index, /id="mover-tab-retirar"[^>]*>Retirar</);
+    assert.match(index, /id="mover-tab-agregar"[^>]*>Agregar</);
+    assert.doesNotMatch(index, /id="(rdTitle|nuMovimientoTitle|btn-confirmar-restar)"/, 'las hojas sueltas de agregar/retirar ya no existen: es una sola ventana');
     for (const f of ['js/modules/cuentas.js', 'js/modules/nu.js']) assert.doesNotMatch(leer(f), /'Entró plata a |'Salió plata de |'Restar de /, f);
   });
   const etiquetaInput = id => { const i = index.indexOf('id="' + id + '"'); return index.slice(index.lastIndexOf('<', i), index.indexOf('>', i)); };
@@ -2157,15 +2165,14 @@ describe('cuentas-textos', () => {
     assert.match(gastos, /toast\('Gasto registrado', 'salida'\)/);
     assert.match(gastos, /toast\('Gasto registrado — dividido entre ' \+ splits\.length \+ ' cuentas', 'salida'\)/);
     assert.match(gastos, /toast\('Pago registrado correctamente', 'salida'\)/);
-    assert.match(leer('js/modules/cuentas.js'), /transferido de \$\{fuenteLabel\(origen\)\} a \$\{fuenteLabel\(destino\)\}`, 'ok'/);
+    assert.match(leer('js/modules/cuentas.js'), /tipo: 'ok', dur: 3500, msg: `\$\{fmt\(monto\)\} transferido de \$\{fuenteLabel\(origen\)\} a \$\{fuenteLabel\(destino\)\}`/);
   });
   test('cambiar la tasa ya no muestra el aviso "Cajitas recalculadas" (no recalculaba nada hacia atrás)', () => {
     assert.doesNotMatch(leer('js/core/firebase-sync.js'), /recalculadas/);
     assert.doesNotMatch(leer('js/core/firebase-sync.js'), /nuTasaVigenciaFecha/, 'el campo "Vigente desde" ya no existe en la página');
   });
   test('retirar dinero (cuentas y Nu) avisa con el toast de salida, no con el azul de info', () => {
-    assert.match(leer('js/modules/cuentas.js'), /retirado — '\+desc,'salida'/);
-    assert.match(leer('js/modules/nu.js'), /' — ' \+ desc, 'salida'\)/);
+    assert.match(leer('js/modules/cuentas.js'), /tipo: 'salida', msg: '− ' \+ fmt\(monto\) \+ ' retirado — ' \+ desc/);
     assert.match(index, /\.toast\.toast-salida\{/);
   });
 });
@@ -2219,9 +2226,9 @@ describe('cuentas-nu-archivos', () => {
 
   test('lo que Nu toma de cuentas.js es esta lista (si cambia, se decide a propósito y se actualiza la cabecera de nu.js)', () => {
     const usadas = usadasDe(sinComentarios(leer('js/modules/nu.js')), declaradas(leer('js/modules/cuentas.js')));
-    assert.deepEqual(usadas, ['_MIN_RETIRO', '_aperturaToggleUI', '_descriptorDeCuenta', '_pintarAdministrarCuenta', '_setBtnEstado', '_setBtnTransferir', '_showCuentasPanel',
-      '_tituloCuentaHtml', 'abrirAgregarDinero', 'abrirRestarDinero', 'abrirTransferir', 'actualizarBotonRetirar', 'actualizarBotonesTransferir',
-      'cuentaActual', 'getMovimientosCuenta', 'registrarEntradaConApertura', 'registrarSalida', 'renderMovimientosCuenta']);
+    assert.deepEqual(usadas, ['_MIN_RETIRO', '_descriptorDeCuenta', '_pintarAdministrarCuenta', '_setBtnEstado', '_setBtnTransferir', '_showCuentasPanel',
+      '_tituloCuentaHtml', 'abrirAgregarDinero', 'abrirMoverPlata', 'abrirRestarDinero', 'abrirTransferir', 'actualizarBotonRetirar', 'actualizarBotonesTransferir',
+      'cuentaActual', 'getMovimientosCuenta', 'renderMovimientosCuenta']);
   });
 
   test('todo botón data-action="cuentas:…" / "nu:…" (en index.html y en el HTML que arman los módulos) está registrado en su namespace', () => {

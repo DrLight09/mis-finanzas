@@ -7,7 +7,7 @@
    trabaja siempre sobre la que está abierta (cuentaActual) y cada cuenta lleva su propia tasa.
    Cubre:
      · Tasa EA de la cuenta (cuenta.tasaEA) con su historial por tramos (cuenta.historialTasas) y la materialización de intereses
-     · Cajitas: crear, eliminar, lista, detalle, "Agregar/Retirar dinero" (abrirNuMovimiento/confirmarNuMovimiento)
+     · Cajitas: crear, eliminar, lista, detalle, "Agregar/Retirar dinero" (abrirNuMovimiento → «Mover plata» de cuentas.js)
      · CDTs: crear, editar, cobrar, vencimientos
      · Metas de ahorro por cajita
      · Chequeo rápido de saldo real contra la app del banco (con encargos incluidos) y la sugerencia de cambio de tasa que sale de ahí
@@ -21,8 +21,7 @@
    Regla de dependencia (UN solo sentido): este módulo se apoya en cuentas.js, nunca al revés. Una cuenta de ahorro es una cuenta
    más y reutiliza lo genérico de esa capa — _descriptorCuenta, _pintarAdministrarCuenta, _tituloCuentaHtml, _showCuentasPanel, _setBtnEstado,
    _setBtnTransferir, _MIN_RETIRO, getMovimientosCuenta, renderMovimientosCuenta, abrirAgregarDinero, abrirRestarDinero,
-   abrirTransferir, actualizarBotonRetirar, actualizarBotonesTransferir, registrarEntradaConApertura, registrarSalida,
-   _aperturaToggleUI — únicamente cuando una función corre. cuentas.js no nombra nada de este archivo: la clase 'ahorro' se le
+   abrirTransferir, abrirMoverPlata, actualizarBotonRetirar, actualizarBotonesTransferir — únicamente cuando una función corre. cuentas.js no nombra nada de este archivo: la clase 'ahorro' se le
    presenta registrándose en CuentaPantallas (js/core/cuentas-fuentes.js) al cargar. La prueba 'cuentas-nu-archivos' (tests/cuentas.test.js)
    vigila las dos cosas.
 
@@ -43,11 +42,10 @@ import { SIN_DATO, emptyInline, emptyState } from '../core/utilidades-ui.js';
 import { FuentesFiltro } from '../core/fuentes-filtro.js';
 import { Fecha } from '../core/fecha.js';
 import { Ui } from '../core/ui.js';
-import { focusSheetField } from '../core/sheet-teclado.js';
-import { _MIN_RETIRO, _aperturaToggleUI, _descriptorDeCuenta, _pintarAdministrarCuenta, _setBtnEstado, _setBtnTransferir, _showCuentasPanel, _tituloCuentaHtml, abrirAgregarDinero, abrirRestarDinero, abrirTransferir, actualizarBotonRetirar, actualizarBotonesTransferir, cuentaActual, getMovimientosCuenta, registrarEntradaConApertura, registrarSalida, renderMovimientosCuenta } from './cuentas.js';
+import { _MIN_RETIRO, _descriptorDeCuenta, _pintarAdministrarCuenta, _setBtnEstado, _setBtnTransferir, _showCuentasPanel, _tituloCuentaHtml, abrirAgregarDinero, abrirMoverPlata, abrirRestarDinero, abrirTransferir, actualizarBotonRetirar, actualizarBotonesTransferir, cuentaActual, getMovimientosCuenta, renderMovimientosCuenta } from './cuentas.js';
 import { renderEncargosEnCuenta } from './encargos.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _ahorroActualId, _ahorroActual, _nombreAhorro, registrarTasaHistorial, materializarIntereses, calcularSerieTasaImplicita, verificarTasaAhorro, poblarChequeoNu, abrirChequeoNu, _interpretarLecturaChequeoNu, guardarChequeoNu, corregirChequeoNu, _abrirConfirmarTasaNu, confirmarCambioTasaNu, verificarVencimientosCDT, _procesarSiguienteCDTVencido, calcMetaProgreso, abrirMetaCajita, _renderMetaAportes, _metaAporteEliminar, _updateMetaCuotaPreview, guardarMetaCajita, toggleMetaMinWrap, quitarMetaCajita, addCajita, deleteCajita, _cdtModoSheet, confirmarSheetCDT, abrirCrearCDT, validarCamposCDT, confirmarCrearCDT, liberarCDTManual, abrirCobrarCDT, confirmarCobrarCDT, _cancelarCobrarCDT, editarCDT, guardarCDT, renderCajitas, renderDetalleAhorro, _nuActualizarBotonesTransferir, volverANu, volverADetalleCajita, abrirDetalleCajita, _renderDetalleCajita, _cajitaDetDelete, abrirSubMeta, abrirSubCDTs, _refreshCajitaDet, abrirNuMovimiento, _nuMovimientoRenderCajitas, _nuMovimientoToggleApertura, _nuMovimientoActualizarPreview, confirmarNuMovimiento, _cajitasAhorroActual, _wireTasaInput, _motivoNuSinCajitas, _motivoNuSinTasa, _motivoNuMovimiento, _motivoNuChequeo, actualizarBotonesNu });
+exponerGlobales({ _ahorroActualId, _ahorroActual, _nombreAhorro, registrarTasaHistorial, materializarIntereses, calcularSerieTasaImplicita, verificarTasaAhorro, poblarChequeoNu, abrirChequeoNu, _interpretarLecturaChequeoNu, guardarChequeoNu, corregirChequeoNu, _abrirConfirmarTasaNu, confirmarCambioTasaNu, verificarVencimientosCDT, _procesarSiguienteCDTVencido, calcMetaProgreso, abrirMetaCajita, _renderMetaAportes, _metaAporteEliminar, _updateMetaCuotaPreview, guardarMetaCajita, toggleMetaMinWrap, quitarMetaCajita, addCajita, deleteCajita, _cdtModoSheet, confirmarSheetCDT, abrirCrearCDT, validarCamposCDT, confirmarCrearCDT, liberarCDTManual, abrirCobrarCDT, confirmarCobrarCDT, _cancelarCobrarCDT, editarCDT, guardarCDT, renderCajitas, renderDetalleAhorro, _nuActualizarBotonesTransferir, volverANu, volverADetalleCajita, abrirDetalleCajita, _renderDetalleCajita, _cajitaDetDelete, abrirSubMeta, abrirSubCDTs, _refreshCajitaDet, abrirNuMovimiento, _cajitasAhorroActual, _wireTasaInput, _motivoNuSinCajitas, _motivoNuSinTasa, _motivoNuMovimiento, _motivoNuChequeo, actualizarBotonesNu });
 
 // Cuenta de ahorro abierta ahora ('' si no hay ninguna): todo lo que esta pantalla crea o chequea es de ESA cuenta.
 export function _ahorroActualId(){
@@ -1227,167 +1225,12 @@ export function _refreshCajitaDet(){
   if(subCDTs&&subCDTs.style.display!=='none') abrirSubCDTs();
 }
 
-/* ---- ENTRÓ / SALIÓ PLATA EN NU ---- */
-export let _nuMovimientoTipo = 'entrada'; // 'entrada' | 'salida'
-export let _nuMovimientoCajitaSel = null; // fuente seleccionada: 'cajita:id'
-
+/* ---- ENTRÓ / SALIÓ PLATA EN NU ----
+   Es la ventana única «Mover plata» (cuentas.js) limitada a las cajitas de esta cuenta. */
 export function abrirNuMovimiento(tipo) {
   const motivo = _motivoNuMovimiento(tipo);
   if (motivo) { toast(motivo, 'err', 4000); return; } // los botones ya salen deshabilitados; esto cubre cualquier otra vía
-  save();
-  _nuMovimientoTipo = tipo;
-  _nuMovimientoCajitaSel = null;
-  const esEntrada = tipo === 'entrada';
-
-  document.getElementById('nuMovimientoTitle').textContent = esEntrada ? 'Agregar a ' + _nombreAhorro() : 'Retirar de ' + _nombreAhorro();
-  document.getElementById('nuMovimientoSubtitle').innerHTML = esEntrada
-    ? 'El valor se <b class="nu-c-nu">sumará</b> a la cajita que elijas y contará como ingreso del mes.'
-    : 'El valor se <b class="nu-c-red">restará</b> de la cajita que elijas.';
-  document.getElementById('nuMovimientoDescLabel').innerHTML = esEntrada
-    ? '¿De dónde viene esta plata? <span class="nu-c-red">*</span>'
-    : '¿En qué se gastó o a dónde fue? <span class="nu-c-red">*</span>';
-  document.getElementById('nuMovimientoMontoLabel').textContent = esEntrada ? '¿Cuánto recibiste?' : '¿Cuánto vas a restar?';
-  const btnConf = document.getElementById('btn-confirmar-nu-mov');
-  if (btnConf) {
-    btnConf.textContent = esEntrada ? 'Registrar ingreso' : 'Registrar salida';
-    btnConf.style.background = esEntrada ? 'rgba(var(--nu-rgb),.85)' : 'var(--red)';
-    btnConf.style.boxShadow = esEntrada ? '0 2px 14px rgba(var(--nu-rgb),.3)' : '0 2px 14px rgba(var(--red-rgb),.3)';
-  }
-
-  // Ocultar toggle apertura en salida, y también si la config lo desactiva
-  const aperturaWrap = document.getElementById('nuMovimientoAperturaWrap');
-  const _mostrarApertura = esEntrada && (S.modulos?.corregirSaldo !== false);
-  if (aperturaWrap) aperturaWrap.style.display = _mostrarApertura ? 'flex' : 'none';
-  const checkbox = document.getElementById('nuMovimientoEsApertura');
-  if (checkbox) checkbox.checked = false;
-
-  // Resetear campos
-  document.getElementById('nuMovimientoDesc').value = '';
-  document.getElementById('nuMovimientoMonto').value = '';
-  document.getElementById('nuMovimientoFecha').value = hoy();
-  const nuMovimientoNotaEl = document.getElementById('nuMovimientoNota');
-  if (nuMovimientoNotaEl) nuMovimientoNotaEl.value = '';
-  document.getElementById('nuMovimientoPreview').textContent = '';
-
-  // Renderizar selector de cajitas
-  _nuMovimientoRenderCajitas();
-
-  openSheet('nu-movimiento');
-  focusSheetField('nuMovimientoDesc');
-}
-
-export function _nuMovimientoRenderCajitas() {
-  const wrap = document.getElementById('nuMovimientoCajitasWrap');
-  if (!wrap) return;
-  const cajitas = _cajitasAhorroActual();
-  if (!cajitas.length) {
-    wrap.innerHTML = emptyInline('No tienes cajitas. Crea una primero desde la pantalla de la cuenta.');
-    return;
-  }
-  wrap.innerHTML = html`${cajitas.map(c => {
-    const saldo = calcC(c).val;
-    return html`<div data-nu-cajita="cajita:${c.id}"
-      class="nu-sel-fila">
-      <div>
-        <div class="nu-sel-nombre">${c.nombre||'Cajita'}</div>
-        <div class="nu-sel-saldo">${fmt(saldo)}</div>
-      </div>
-      <div id="_nuMovimientoCheck_${c.id}" class="nu-sel-radio"></div>
-    </div>`;
-  })}`;
-
-  wrap.querySelectorAll('[data-nu-cajita]').forEach(el => {
-    el.addEventListener('click', function() {
-      _nuMovimientoCajitaSel = this.dataset.nuCajita;
-      // Resaltar selección
-      wrap.querySelectorAll('[data-nu-cajita]').forEach(e => {
-        e.style.borderColor = 'var(--border2)';
-        e.style.background = 'var(--bg3)';
-        const cid = e.dataset.nuCajita.split(':')[1];
-        const checkboxEl = document.getElementById('_nuMovimientoCheck_'+cid);
-        if (checkboxEl) checkboxEl.innerHTML = '';
-      });
-      this.style.borderColor = 'var(--nu-light)';
-      this.style.background = 'rgba(var(--nu-rgb),.08)';
-      const selId = _nuMovimientoCajitaSel.split(':')[1];
-      const checkboxEl = document.getElementById('_nuMovimientoCheck_'+selId);
-      if (checkboxEl) checkboxEl.innerHTML = '<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--nu-light)" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>';
-      _nuMovimientoActualizarPreview();
-    });
-  });
-
-  // Auto-seleccionar si solo hay una cajita
-  if (cajitas.length === 1) {
-    const único = wrap.querySelector('[data-nu-cajita]');
-    if (único) único.click();
-  }
-}
-
-export function _nuMovimientoToggleApertura() {
-  _aperturaToggleUI({checkbox:'nuMovimientoEsApertura',lbl:'nuMovimientoDescLabel',inp:'nuMovimientoDesc',descPlaceholder:'Ej: Salario, mesada, bono...'});
-}
-
-export function _nuMovimientoActualizarPreview() {
-  const prev = document.getElementById('nuMovimientoPreview');
-  if (!prev || !_nuMovimientoCajitaSel) return;
-  const v = parseMoney(document.getElementById('nuMovimientoMonto').value) || 0;
-  if (!v) { prev.textContent = ''; return; }
-  const cid = _nuMovimientoCajitaSel.split(':')[1];
-  const cajita = (S.cajitas || []).find(x => x.id === cid);
-  if (!cajita) return;
-  const saldoActual = calcC(cajita).val;
-  if (_nuMovimientoTipo === 'entrada') {
-    prev.textContent = fmt(saldoActual) + ' + ' + fmt(v) + ' = ' + fmt(saldoActual + v);
-    prev.style.color = 'var(--accent)';
-  } else {
-    const resultado = saldoActual - v;
-    prev.textContent = fmt(saldoActual) + ' − ' + fmt(v) + ' = ' + fmt(resultado);
-    prev.style.color = resultado < 0 ? 'var(--red)' : 'var(--accent)';
-  }
-}
-
-export function confirmarNuMovimiento() {
-  const v = parseMoney(document.getElementById('nuMovimientoMonto').value) || 0;
-  const desc = document.getElementById('nuMovimientoDesc').value.trim();
-  const fecha = document.getElementById('nuMovimientoFecha').value || hoy();
-  const nota = document.getElementById('nuMovimientoNota')?.value.trim() || '';
-  const esApertura = _nuMovimientoTipo === 'entrada' && (document.getElementById('nuMovimientoEsApertura')?.checked || false);
-
-  if (!_nuMovimientoCajitaSel) { toast('Selecciona una cajita', 'err'); return; }
-  if (!v) { toast('Ingresa el monto', 'err'); return; }
-  if (!esApertura && !desc) {
-    toast(_nuMovimientoTipo === 'entrada' ? 'Describe de dónde viene la plata' : 'Describe en qué se gastó', 'err');
-    return;
-  }
-
-  const cid = _nuMovimientoCajitaSel.split(':')[1];
-  const cajita = (S.cajitas || []).find(x => x.id === cid);
-  if (!cajita) { toast('Cajita no encontrada', 'err'); return; }
-
-  // Guarda de saldo: misma razón que confirmarRestarDinero(). descontarFuente() recorta el
-  // saldo en 0 pero registrarSalida() guarda el monto completo; sacar más de lo que hay dejaba el
-  // historial desfasado y borrar el movimiento devolvía de más. Se comprueba ANTES de materializar los
-  // intereses para no dejar la cajita modificada a medias si se rechaza.
-  if (_nuMovimientoTipo !== 'entrada') {
-    const val = Plata.validarSalida(_nuMovimientoCajitaSel, v);
-    if (!val.ok) { toast(val.motivo, 'err', 3500); return; }
-  }
-
-  // Materializar intereses antes de tocar el saldo
-  materializarIntereses(cajita);
-
-  if (_nuMovimientoTipo === 'entrada') {
-    registrarEntradaConApertura(_nuMovimientoCajitaSel, v, fecha, desc, esApertura, nota);
-    toast(fmt(v) + (esApertura ? ' registrado como saldo inicial en ' : ' agregado a ') + (cajita.nombre || 'cajita'), 'ok');
-  } else {
-    registrarSalida(_nuMovimientoCajitaSel, v, fecha, desc, nota);
-    toast('− ' + fmt(v) + ' de ' + (cajita.nombre || 'cajita') + ' — ' + desc, 'salida');
-  }
-
-  save();
-  closeSheet('nu-movimiento');
-  refresh();
-  _nuMovimientoCajitaSel = null;
+  abrirMoverPlata({ modo: tipo === 'entrada' ? 'agregar' : 'retirar', ambito: _cajitasAhorroActual().map(c => 'cajita:' + c.id) });
 }
 
 /* ---- Acciones de Nu que dependen de la tasa y de las cajitas ----
@@ -1473,11 +1316,6 @@ export const btnNuEntro = document.getElementById('btn-nu-entro');
 if (btnNuEntro) btnNuEntro.addEventListener('click', () => abrirNuMovimiento('entrada'));
 export const btnNuSalio = document.getElementById('btn-nu-salio');
 if (btnNuSalio) btnNuSalio.addEventListener('click', () => abrirNuMovimiento('salida'));
-export const btnNuMovimientoConf = document.getElementById('btn-confirmar-nu-mov');
-if (btnNuMovimientoConf) btnNuMovimientoConf.addEventListener('click', confirmarNuMovimiento);
-document.addEventListener('input', function(e) {
-  if (e.target.id === 'nuMovimientoMonto') _nuMovimientoActualizarPreview();
-});
 
 // --- Cajita: agregar ---
 export const btnAddCajita = document.getElementById('btnAddCajita');
@@ -1553,17 +1391,6 @@ Events.registerAll('nu', {
   confirmarCambioTasaNu,
 });
 
-// El 'change' del toggle "es saldo inicial" del sheet de Agregar/Retirar de Nu (antes onchange inline en el HTML).
-(function(){
-  const wrap=document.getElementById('nuMovimientoAperturaWrap');
-  const checkbox=document.getElementById('nuMovimientoEsApertura');
-  if(wrap&&checkbox){
-    wrap.addEventListener('click', () => checkbox.click());
-    checkbox.addEventListener('click', e => e.stopPropagation());
-    checkbox.addEventListener('change', _nuMovimientoToggleApertura);
-  }
-})();
-
 Ui.hoja('chequeo-nu', () => { poblarChequeoNu(); }, { key: 'nu-chequeo' });
 Ui.pantalla('cuentas', () => { renderCajitas(); }, { key: 'nu-cajitas-render' });
 
@@ -1577,4 +1404,4 @@ Ui.en('materializar-intereses', materializarIntereses, { key: 'nu-materializar' 
 Ui.en('vencimientos-cdt', verificarVencimientosCDT, { key: 'nu-vencimientos' });
 Ui.en('tasa-historial', registrarTasaHistorial, { key: 'nu-tasa-historial' });
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
-exponerGlobales({ _CFG_CHEQUEO, btnCDTConf, btnCobrarConf, btnGuardarMeta, btnQuitarMeta, btnAddMetaAporte, btnNuEntro, btnNuSalio, btnNuMovimientoConf, btnAddCajita });
+exponerGlobales({ _CFG_CHEQUEO, btnCDTConf, btnCobrarConf, btnGuardarMeta, btnQuitarMeta, btnAddMetaAporte, btnNuEntro, btnNuSalio, btnAddCajita });

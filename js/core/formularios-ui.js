@@ -34,12 +34,10 @@ exponerGlobales({ mostrarAlertaFuente });
     'spotify': 'sp_n',
     'nuevo-encargo': 'enc_nombre',
     'nueva-cuenta': 'nc_nombre',
-    'agregar-dinero': 'agregarDineroDesc',
-    'restar-dinero': 'rdDesc',
+    'mover-plata': 'moverMonto',
     // 'mesada-pago' y 'mesada-pend' NO se enfocan a propósito: abren con el monto ya
     // precargado (la cuota del mes / lo pendiente), que casi siempre es el correcto;
     // el teclado saltaría sin necesidad. El campo sigue editable con un toque.
-    'transferir': 'tr_monto',
   };
 
   // Foco al abrir cada hoja: un solo gancho comodín (Ui.hoja '*', fase 'despues': la hoja ya está visible).

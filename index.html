@@ -4418,187 +4418,67 @@
       </div>
     </div>
 
-    <!-- AGREGAR DINERO (desde botón de cuenta) -->
-    <div class="overlay" id="sheet-agregar-dinero"
-      data-sheet-id="agregar-dinero">
-      <div class="sheet">
+    <!-- MOVER PLATA: una sola ventana con tres pestañas (cuentas.js: abrirMoverPlata) -->
+    <div class="overlay" id="sheet-mover-plata" data-sheet-id="mover-plata">
+      <div class="sheet sheet-mover">
         <div class="sheet-handle"></div>
-        <div class="sheet-title" id="agregarDineroTitle">Agregar dinero</div>
-        <p class="ix-div-211">El
-          valor que ingreses se <b class="ix-caccent">sumará</b> al
-          saldo actual. No reemplaza, solo suma.</p>
-        <div class="ig"><div class="il">Saldo actual</div><div class="ix-adsaldoactual"
-            id="agregarDineroSaldoActual">$0</div></div>
-        <!-- Toggle apertura -->
-        <div class="ix-adaperturawrap" id="agregarDineroAperturaWrap">
-          <input class="ix-adesapertura" type="checkbox" id="agregarDineroEsApertura" aria-label="Es saldo inicial (ya lo tenía)">
-          <div class="ix-fx1-minw0">
-            <div class="ix-spextralabel">Es
-              saldo inicial (ya lo tenía)</div>
-            <div class="ix-div-310">No
-              contará como ingreso del mes ni aparecerá en estadísticas</div>
+        <button type="button" class="sheet-x sheet-x-siempre" data-close-sheet="mover-plata" aria-label="Cerrar"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg></button>
+        <div class="sheet-title">Mover plata</div>
+        <div class="mover-tabs" role="tablist" aria-label="Qué quieres hacer">
+          <button type="button" class="mover-tab" id="mover-tab-agregar" role="tab" data-action="cuentas:moverPlataModo" data-args="[&quot;agregar&quot;]">Agregar</button>
+          <button type="button" class="mover-tab" id="mover-tab-retirar" role="tab" data-action="cuentas:moverPlataModo" data-args="[&quot;retirar&quot;]">Retirar</button>
+          <button type="button" class="mover-tab" id="mover-tab-transferir" role="tab" data-action="cuentas:moverPlataModo" data-args="[&quot;transferir&quot;]">Transferir</button>
+        </div>
+        <div class="mover-columnas">
+          <div class="mover-col">
+            <label class="mover-monto" for="moverMonto">
+              <span class="mover-monto-label" id="moverMontoLabel">¿Cuánto recibiste?</span>
+              <span class="mover-monto-fila"><span class="mover-monto-signo">$</span><input type="text" inputmode="decimal" id="moverMonto" placeholder="0" class="money-input mover-monto-input" autocomplete="off"></span>
+            </label>
+            <div class="mover-preview" id="moverPreview" aria-live="polite"></div>
+            <div class="ig" id="moverOrigenWrap" hidden>
+              <label class="il" for="moverOrigen" id="moverOrigenLabel">¿De dónde sale?</label>
+              <div class="select-wrap"><select id="moverOrigen"></select></div>
+              <div class="mover-hint" id="moverOrigenSaldo"></div>
+            </div>
+            <div class="ig" id="moverDestinoWrap">
+              <label class="il" for="moverDestino" id="moverDestinoLabel">¿A dónde entra la plata?</label>
+              <div class="select-wrap"><select id="moverDestino"></select></div>
+              <div class="mover-hint" id="moverDestinoSaldo"></div>
+            </div>
+          </div>
+          <div class="mover-col">
+            <div class="ig" id="moverDescWrap">
+              <label class="il" for="moverDesc" id="moverDescLabel">¿De dónde viene esta plata? <span class="c-red">*</span></label>
+              <input type="text" id="moverDesc" maxlength="80" placeholder="Ej: Mesada, regalo, venta, sueldo...">
+            </div>
+            <div class="ig">
+              <label class="il" for="moverFecha">Fecha</label>
+              <input type="date" id="moverFecha">
+            </div>
+            <button type="button" class="mover-mas-btn" id="moverMasBtn" aria-expanded="false" aria-controls="moverMas" data-action="cuentas:moverPlataMas">
+              <span class="mover-mas-titulo">Más opciones</span>
+              <span class="mover-mas-resumen" id="moverMasResumen">Saldo inicial · Extraordinario · Nota</span>
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9" /></svg>
+            </button>
+            <div class="mover-mas" id="moverMas" hidden>
+              <label class="mover-opcion" id="moverAperturaWrap">
+                <input type="checkbox" id="moverEsApertura">
+                <span class="mover-opcion-texto"><span class="mover-opcion-titulo">Es saldo inicial (ya lo tenía)</span><span class="mover-opcion-sub">No cuenta como ingreso del mes ni aparece en estadísticas</span></span>
+              </label>
+              <label class="mover-opcion" id="moverExtraWrap">
+                <input type="checkbox" id="moverEsExtra">
+                <span class="mover-opcion-texto"><span class="mover-opcion-titulo">Es extraordinario (no se repite)</span><span class="mover-opcion-sub">Aguinaldo, venta, premio: cuenta como ingreso, pero no como tu ritmo normal</span></span>
+              </label>
+              <div class="ig">
+                <label class="il" for="moverNota">Nota <span class="ix-span-262">(opcional)</span></label>
+                <input type="text" id="moverNota" maxlength="60" placeholder="Detalle adicional">
+              </div>
+            </div>
           </div>
         </div>
-        <label class="ix-adaperturawrap" id="agregarDineroEsExtraWrap">
-          <input class="ix-adesapertura" type="checkbox" id="agregarDineroEsExtra">
-          <div class="ix-fx1-minw0">
-            <div class="ix-spextralabel">Es extraordinario (no se repite)</div>
-            <div class="ix-div-310">Aguinaldo, venta, premio: cuenta como ingreso, pero no como tu ritmo normal del mes</div>
-          </div>
-        </label>
-        <div class="ig"><label class="il" for="agregarDineroDesc" id="agregarDineroDescLabel">¿De
-            dónde viene esta plata? <span class="ix-cred">*</span></label><input
-            type="text" id="agregarDineroDesc"
-            placeholder="Ej: Mesada, regalo, venta, sueldo..."
-            maxlength="80"></div>
-        <div class="ig"><label class="il" for="agregarDineroMonto">¿Cuánto
-            recibiste?</label><input type="text" inputmode="decimal"
-            id="agregarDineroMonto" placeholder="0,00" class="money-input"></div>
-        <div class="ig"><label class="il" for="agregarDineroFecha">Fecha</label><input
-            type="date" id="agregarDineroFecha"></div>
-        <div class="ig"><label class="il" for="agregarDineroNota">Nota <span class="ix-span-262">(opcional)</span></label><input
-            type="text" id="agregarDineroNota" maxlength="60"
-            placeholder="Detalle adicional"></div>
-        <div class="ix-adpreview" id="agregarDineroPreview"></div>
-        <button type="button" class="btn btn-primary"
-          id="btn-confirmar-agregar-dinero">Agregar al saldo</button>
-        <button type="button" class="btn btn-ghost"
-          data-close-sheet="agregar-dinero">Cancelar</button>
-      </div>
-    </div>
-
-    <!-- AGREGAR DINERO (desde menú +) -->
-    <div class="overlay" id="sheet-agregar-dinero-menu"
-      data-sheet-id="agregar-dinero-menu">
-      <div class="sheet">
-        <div class="sheet-handle"></div>
-        <div class="sheet-title">¿A dónde entra la plata?</div>
-        <p class="ix-p-321">Selecciona
-          la cuenta y cuánto recibiste.</p>
-        <!-- Origen externo o transferencia -->
-        <div class="ix-div-322">
-          <div class="ix-fs11-cblue">¿La plata sale de otra
-            de tus cuentas?</div>
-          <button class="ix-btn-switch-to-transferir" type="button"
-            id="btn-switch-to-transferir">Transferir <svg aria-hidden="true" class="ix-svg-325"
-              xmlns="http://www.w3.org/2000/svg" width="12" height="12"
-              viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5"
-                y1="12" x2="19" y2="12" /><polyline
-                points="12 5 19 12 12 19" /></svg></button>
-        </div>
-        <div class="ig">
-          <label class="il" for="agregarDineroMenuDestino">Cuenta destino</label>
-          <div class="select-wrap"><select id="agregarDineroMenuDestino"></select></div>
-        </div>
-        <div class="ix-admenusaldo" id="agregarDineroMenuSaldo"></div>
-        <label class="ix-adaperturawrap" id="agregarDineroMenuEsExtraWrap">
-          <input class="ix-adesapertura" type="checkbox" id="agregarDineroMenuEsExtra">
-          <div class="ix-fx1-minw0">
-            <div class="ix-spextralabel">Es extraordinario (no se repite)</div>
-            <div class="ix-div-310">Aguinaldo, venta, premio: cuenta como ingreso, pero no como tu ritmo normal del mes</div>
-          </div>
-        </label>
-        <div class="ig"><label class="il" for="agregarDineroMenuDesc">¿De dónde viene esta
-            plata? <span class="ix-cred">*</span></label><input
-            type="text" id="agregarDineroMenuDesc"
-            placeholder="Ej: Mesada, regalo, venta, sueldo..."
-            maxlength="80"></div>
-        <div class="ig"><label class="il" for="agregarDineroMenuMonto">¿Cuánto
-            recibiste?</label><input type="text" inputmode="decimal"
-            id="agregarDineroMenuMonto" placeholder="0,00" class="money-input"></div>
-        <div class="ig"><label class="il" for="agregarDineroMenuFecha">Fecha</label><input
-            type="date" id="agregarDineroMenuFecha"></div>
-        <div class="ig"><label class="il" for="agregarDineroMenuNota">Nota <span class="ix-span-262">(opcional)</span></label><input
-            type="text" id="agregarDineroMenuNota" maxlength="60"
-            placeholder="Detalle adicional"></div>
-        <div class="ix-adpreview" id="agregarDineroMenuPreview"></div>
-        <button type="button" class="btn btn-primary"
-          id="btn-confirmar-agregar-dinero-menu">Agregar al saldo</button>
-        <button type="button" class="btn btn-ghost"
-          data-close-sheet="agregar-dinero-menu">Cancelar</button>
-      </div>
-    </div>
-
-    <!-- RETIRAR DINERO -->
-    <!-- ENTRÓ / SALIÓ PLATA EN NU -->
-    <div class="overlay" id="sheet-nu-movimiento" data-sheet-id="nu-movimiento">
-      <div class="sheet">
-        <div class="sheet-handle"></div>
-        <div class="sheet-title" id="nuMovimientoTitle">Agregar a la cuenta</div>
-        <p class="ix-div-211" id="nuMovimientoSubtitle">El valor
-          se <b class="ix-cnu-light">sumará</b> a la cajita que
-          elijas.</p>
-
-        <!-- Selector de cajita -->
-        <div class="ig">
-          <div class="il">¿A qué cajita? <span class="ix-cred">*</span></div>
-          <div class="ix-numovcajitaswrap" id="nuMovimientoCajitasWrap"></div>
-        </div>
-
-        <!-- Toggle saldo inicial -->
-        <div class="ix-numovaperturawrap" id="nuMovimientoAperturaWrap">
-          <input class="ix-adesapertura" type="checkbox" id="nuMovimientoEsApertura" aria-label="Es saldo inicial (ya lo tenía)">
-          <div class="ix-fx1-minw0">
-            <div class="ix-spextralabel">Es
-              saldo inicial (ya lo tenía)</div>
-            <div class="ix-div-310">No
-              contará como ingreso del mes ni aparecerá en estadísticas</div>
-          </div>
-        </div>
-
-        <div class="ig">
-          <label for="nuMovimientoDesc" class="il" id="nuMovimientoDescLabel">¿De dónde viene esta plata?
-            <span class="ix-cred">*</span></label>
-          <input type="text" id="nuMovimientoDesc"
-            placeholder="Ej: Salario, mesada, bono..." maxlength="80">
-        </div>
-        <div class="ig">
-          <label for="nuMovimientoMonto" class="il" id="nuMovimientoMontoLabel">¿Cuánto recibiste?</label>
-          <input type="text" inputmode="decimal" id="nuMovimientoMonto"
-            placeholder="0,00" class="money-input">
-        </div>
-        <div class="ig">
-          <label class="il" for="nuMovimientoFecha">Fecha</label>
-          <input type="date" id="nuMovimientoFecha">
-        </div>
-        <div class="ig"><label class="il" for="nuMovimientoNota">Nota <span class="ix-span-262">(opcional)</span></label><input
-            type="text" id="nuMovimientoNota" maxlength="60"
-            placeholder="Detalle adicional"></div>
-        <div class="ix-adpreview" id="nuMovimientoPreview"></div>
-        <button type="button" class="btn btn-primary ix-btn-confirmar-nu-mov" id="btn-confirmar-nu-mov">Confirmar</button>
-        <button type="button" class="btn btn-ghost"
-          data-close-sheet="nu-movimiento">Cancelar</button>
-      </div>
-    </div>
-
-    <div class="overlay" id="sheet-restar-dinero" data-sheet-id="restar-dinero">
-      <div class="sheet">
-        <div class="sheet-handle"></div>
-        <div class="sheet-title" id="rdTitle">Retirar dinero</div>
-        <p class="ix-div-211">El
-          valor se <b class="ix-cred">restará</b> del saldo
-          actual.</p>
-        <div class="ig"><div class="il">Saldo actual</div><div class="ix-adsaldoactual"
-            id="rdSaldoActual">$0</div></div>
-        <div class="ig"><label class="il" for="rdDesc">¿En qué se gastó o a
-            dónde fue? <span class="ix-cred">*</span></label><input
-            type="text" id="rdDesc"
-            placeholder="Ej: Mercado, pasajes, pago de deuda..."
-            maxlength="80"></div>
-        <div class="ig"><label class="il" for="rdMonto">¿Cuánto vas a
-            restar?</label><input type="text" inputmode="decimal" id="rdMonto"
-            placeholder="0,00" class="money-input"></div>
-        <div class="ig"><label class="il" for="rdFecha">Fecha</label><input
-            type="date" id="rdFecha"></div>
-        <div class="ig"><label class="il" for="rdNota">Nota <span class="ix-span-262">(opcional)</span></label><input
-            type="text" id="rdNota" maxlength="60"
-            placeholder="Detalle adicional"></div>
-        <div class="ix-rdpreview" id="rdPreview"></div>
-        <button type="button" class="btn btn-red" id="btn-confirmar-restar">Retirar
-          del saldo</button>
-        <button type="button" class="btn btn-ghost"
-          data-close-sheet="restar-dinero">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btn-confirmar-mover" data-action="cuentas:confirmarMoverPlata">Agregar</button>
+        <button type="button" class="btn btn-ghost" data-close-sheet="mover-plata">Cancelar</button>
       </div>
     </div>
 
@@ -4628,47 +4508,6 @@
           data-close-sheet="editar-apertura">Cancelar</button>
       </div>
     </div>
-    <!-- TRANSFERIR ENTRE CUENTAS -->
-    <div class="overlay" id="sheet-transferir" data-sheet-id="transferir">
-      <div class="sheet">
-        <div class="sheet-handle"></div>
-        <div class="sheet-title">Transferir entre cuentas</div>
-        <p class="ix-div-211">La
-          plata sale de una cuenta y entra a otra. Los saldos se actualizan
-          solos.</p>
-        <div class="ig">
-          <label class="il" for="tr_origen">¿De dónde sale?</label>
-          <div class="select-wrap"><select id="tr_origen"></select></div>
-          <div class="ix-tr-origen-saldo" id="tr_origen_saldo"></div>
-        </div>
-        <div class="ig">
-          <label class="il" for="tr_destino">¿A dónde entra?</label>
-          <div class="select-wrap"><select id="tr_destino"></select></div>
-          <div class="ix-tr-origen-saldo" id="tr_destino_saldo"></div>
-        </div>
-        <div class="ig">
-          <label class="il" for="tr_monto">¿Cuánto vas a mover?</label>
-          <input type="text" inputmode="decimal" id="tr_monto"
-            placeholder="0,00" class="money-input">
-        </div>
-        <div class="ig"><label class="il" for="tr_fecha">Fecha</label><input
-            type="date" id="tr_fecha"></div>
-        <div class="ix-tr-preview" id="tr_preview"></div>
-        <div class="ig"><label class="il" for="tr_nota">Nota
-            (opcional)</label><input type="text" id="tr_nota" maxlength="60"
-            placeholder="Ej: pasé del efectivo a Nequi"></div>
-        <button type="button" class="btn btn-primary"
-          id="btn-confirmar-transferir">Transferir <svg aria-hidden="true" class="ix-svg-325"
-            xmlns="http://www.w3.org/2000/svg" width="14" height="14"
-            viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12"
-              x2="19" y2="12" /><polyline
-              points="12 5 19 12 12 19" /></svg></button>
-        <button type="button" class="btn btn-ghost"
-          data-close-sheet="transferir">Cancelar</button>
-      </div>
-    </div>
-
     <!-- CREAR CDT dentro de una cajita -->
     <div class="overlay" id="sheet-crear-cdt" data-sheet-id="crear-cdt">
       <div class="sheet">

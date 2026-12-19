@@ -6,9 +6,9 @@ import { Events } from './events.js';
 import { Loader } from './lazy-loader.js';
 exponerGlobales({ sinDatosPropios, debeMostrarBienvenida, mostrarBienvenida });
 
-const _CLAVES = ['movimientos','gastosVar','gastosFijos','deudores','misDeudas','cajitas','tarjetasCredito','encargos','transferencias','ingresosFijos'];
+const _CLAVES = ['movimientos','gastosVar','gastosFijos','deudores','misDeudas','subcuentas','tarjetasCredito','encargos','transferencias','ingresosFijos'];
 export function sinDatosPropios(){
-  return _CLAVES.every(k => !(S[k] || []).length) && (S.cuentas || []).every(c => c.tipo === 'efectivo' && !c.saldo);
+  return _CLAVES.every(k => !(S[k] || []).length) && (S.cuentas || []).every(c => c.producto === 'efectivo' && !c.saldo);
 }
 export function debeMostrarBienvenida(){
   if(S.bienvenidaVista) return false;

@@ -9,15 +9,15 @@ const { loadApp } = require('./support/load-app');
 
 const RAIZ = path.join(__dirname, '..');
 const core = f => path.join(RAIZ, 'js', 'core', f), modulo = f => path.join(RAIZ, 'js', 'modules', f);
-const ARCHIVOS = [core('core-state.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), core('periodo.js'), core('nu-calc.js'), core('split.js'), core('diferencial.js'),
-  core('movimientos.js'), modulo('nu.js'), modulo('cuentas.js'), modulo('mesada.js'), modulo('tarjetas-credito.js'), modulo('prestado.js'), modulo('alcancia.js'), modulo('encargos.js'), path.join(RAIZ, 'tests', 'support', 'exponer-historia.js')];
+const ARCHIVOS = [core('core-state.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), core('periodo.js'), core('rendimiento.js'), core('split.js'), core('diferencial.js'),
+  core('movimientos.js'), modulo('subcuentas.js'), modulo('cuentas.js'), modulo('mesada.js'), modulo('tarjetas-credito.js'), modulo('prestado.js'), modulo('alcancia.js'), modulo('encargos.js'), path.join(RAIZ, 'tests', 'support', 'exponer-historia.js')];
 const FECHA = require('./support/fechas').hoyLocal(), A = 'cuenta:nequi', B = 'cuenta:bancolombia';
 
 function entorno() {
   const app = loadApp(ARCHIVOS, { permissive: true });
   Object.assign(app.S, {
-    modulos: {}, libro: [], movimientos: [], gastosVar: [], ingresosExtra: [], transferencias: [], cajitas: [], tcMovimientos: [], tarjetasCredito: [],
-    cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi' }, { id: 'bancolombia', tipo: 'banco', nombre: 'Bancolombia' }], personas: [], encargos: [], deudores: [], misDeudas: [],
+    modulos: {}, libro: [], movimientos: [], gastosVar: [], ingresosExtra: [], transferencias: [], subcuentas: [], tcMovimientos: [], tarjetasCredito: [],
+    cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi' }, { id: 'bancolombia', producto: 'ahorros', nombre: 'Bancolombia' }], personas: [], encargos: [], deudores: [], misDeudas: [],
   });
   app.Libro.hidratar(app.S);
   app.sumarFuente(A, 100000, { origen: { modulo: 'test' } });

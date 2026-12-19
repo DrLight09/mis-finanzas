@@ -71,8 +71,8 @@ describe('fusión — listas con id', () => {
     assert.deepEqual(r.gastosVar[0], { id: 'g', cat: 'Mercado', monto: 25 });
   });
   test('libro: el monto de una entrada que crece en el sitio (intereses) suma los dos aumentos', () => {
-    const base = { libro: [{ id: 'l1', cuenta: 'cajita:c', monto: 100, tipo: 'rendimiento' }] };
-    const r = fus(base, { libro: [{ id: 'l1', cuenta: 'cajita:c', monto: 130, tipo: 'rendimiento' }] }, { libro: [{ id: 'l1', cuenta: 'cajita:c', monto: 110, tipo: 'rendimiento' }] });
+    const base = { libro: [{ id: 'l1', cuenta: 'subcuenta:c', monto: 100, tipo: 'rendimiento' }] };
+    const r = fus(base, { libro: [{ id: 'l1', cuenta: 'subcuenta:c', monto: 130, tipo: 'rendimiento' }] }, { libro: [{ id: 'l1', cuenta: 'subcuenta:c', monto: 110, tipo: 'rendimiento' }] });
     assert.equal(r.libro[0].monto, 140);
   });
   test('lista vacía en la base y con registros en un lado', () => {
@@ -180,7 +180,7 @@ describe('reversiones del libro hechas a la vez por los dos dispositivos (elimin
 });
 
 describe('listas sin id con clave natural (una fila por fecha): patrimonioHistorial e historialTasas', () => {
-  const base = { patrimonioHistorial: [{ fecha: '2026-11-23', valor: 100 }], cuentas: [{ id: 'a', tipo: 'ahorro', historialTasas: [{ fecha: '2026-01-01', tasa: 8 }] }] };
+  const base = { patrimonioHistorial: [{ fecha: '2026-11-23', valor: 100 }], cuentas: [{ id: 'a', producto: 'ahorros', subcuentas: true, historialTasas: [{ fecha: '2026-01-01', tasa: 8 }] }] };
   const copia = () => JSON.parse(JSON.stringify(base));
   test('el mismo día registrado en los dos dispositivos deja UNA fila (antes quedaban dos)', () => {
     const A = copia(), B = copia();
@@ -210,7 +210,7 @@ describe('saldo derivado — tras fusionar, el saldo es la suma del libro unido 
   const e = (id, monto) => ({ id, cuenta: 'cuenta:ef', monto, tipo: 'movimiento', fecha: '2026-11-20', origen: { modulo: 'x' } });
   test('dos dispositivos suman a la misma cuenta: la unión del libro da la suma de las dos entradas', () => {
     const ctx = app();
-    const cuenta = { id: 'ef', tipo: 'efectivo', nombre: 'Efectivo' };
+    const cuenta = { id: 'ef', producto: 'efectivo', nombre: 'Efectivo' };
     const base = { cuentas: [cuenta], libro: [e('l0', 100)] };
     const local = { cuentas: [cuenta], libro: [e('l0', 100), e('l1', 50)] };
     const remoto = { cuentas: [cuenta], libro: [e('l0', 100), e('l2', 30)] };
@@ -222,7 +222,7 @@ describe('saldo derivado — tras fusionar, el saldo es la suma del libro unido 
   test('el orden de las entradas no cambia el saldo (centavos enteros: sin residuos binarios)', () => {
     const ctx = app();
     const montos = [0.1, 0.2, 0.3, 1234.56, -0.07, 99.99, 0.01];
-    const arma = ms => ({ cuentas: [{ id: 'ef', tipo: 'efectivo', nombre: 'Efectivo' }], libro: ms.map((m, i) => e('l' + i, m)) });
+    const arma = ms => ({ cuentas: [{ id: 'ef', producto: 'efectivo', nombre: 'Efectivo' }], libro: ms.map((m, i) => e('l' + i, m)) });
     const a = arma(montos), b = arma([...montos].reverse());
     ctx.Libro.hidratar(a); ctx.Libro.hidratar(b);
     assert.equal(a.cuentas[0].saldo, b.cuentas[0].saldo);

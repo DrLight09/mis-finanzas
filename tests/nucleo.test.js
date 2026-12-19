@@ -14,8 +14,8 @@ describe('calcPatrimonioTotal', () => {
   const path = require('node:path');
   const { loadApp } = require('./support/load-app');
 
-  // Carga core-state.js + periodo.js + nu-calc.js (núcleo de carga de entrada, mismo orden que index.html):
-  // calcPatrimonioTotal() llama a calcC/calcCDT (nu-calc.js) sin guards.
+  // Carga core-state.js + periodo.js + rendimiento.js (núcleo de carga de entrada, mismo orden que index.html):
+  // calcPatrimonioTotal() llama a calcC/calcCDT (rendimiento.js) sin guards.
   // Ajustá esta ruta si tu estructura de carpetas es distinta a js/core/.
   const CORE_DIR = process.env.MIS_FINANZAS_CORE_DIR
     || path.join(__dirname, '..', 'js', 'core');
@@ -23,13 +23,13 @@ describe('calcPatrimonioTotal', () => {
   // Saldos en el modelo actual: S.cuentas[] (Nequi y Efectivo fijos + personalizadas). Antes estos tests
   // cargaban los campos viejos de saldo y migrarCuentasLegacy() los convertía; esa migración ya no existe.
   const cuentas = ({ nequi = 0, efectivo = 0, custom = [] } = {}) => [
-    { id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: nequi },
-    { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: efectivo },
+    { id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: nequi },
+    { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: efectivo },
     ...custom,
   ];
 
   function freshApp(sOverrides = {}) {
-    const ctx = loadApp([path.join(CORE_DIR, 'core-state.js'), path.join(CORE_DIR, 'calc-helpers.js'), path.join(CORE_DIR, 'periodo.js'), path.join(CORE_DIR, 'nu-calc.js')]);
+    const ctx = loadApp([path.join(CORE_DIR, 'core-state.js'), path.join(CORE_DIR, 'calc-helpers.js'), path.join(CORE_DIR, 'periodo.js'), path.join(CORE_DIR, 'rendimiento.js')]);
     Object.assign(ctx.S, sOverrides);
     return ctx;
   }
@@ -41,7 +41,7 @@ describe('calcPatrimonioTotal', () => {
 
   test('calcPatrimonioTotal — suma Nequi + Efectivo + cuentas personalizadas', () => {
     const ctx = freshApp({
-      cuentas: cuentas({ nequi: 100000, efectivo: 50000, custom: [{ id: 'c1', tipo: 'banco', nombre: 'C1', saldo: 200000, movimientos: [] }] }),
+      cuentas: cuentas({ nequi: 100000, efectivo: 50000, custom: [{ id: 'c1', producto: 'ahorros', nombre: 'C1', saldo: 200000, movimientos: [] }] }),
     });
     assert.equal(ctx.calcPatrimonioTotal(), 350000);
   });
@@ -73,7 +73,7 @@ describe('calcPatrimonioTotal', () => {
       plataComprometida: [{
         recibido: true,
         destinos: [
-          { yaPague: false, tipo: 'gasto', gastoOrigen: 'cajita', gastoCajita: 'nu1', monto: 60000 },
+          { yaPague: false, tipo: 'gasto', gastoOrigen: 'subcuenta', gastoSubcuenta: 'nu1', monto: 60000 },
         ],
       }],
     });
@@ -86,21 +86,21 @@ describe('calcPatrimonioTotal', () => {
       plataComprometida: [{
         recibido: true,
         destinos: [
-          { yaPague: true, tipo: 'gasto', gastoOrigen: 'cajita', gastoCajita: 'nu1', monto: 60000 },
+          { yaPague: true, tipo: 'gasto', gastoOrigen: 'subcuenta', gastoSubcuenta: 'nu1', monto: 60000 },
         ],
       }],
     });
     assert.equal(ctx.calcPatrimonioTotal(), 200000);
   });
 
-  test('calcPatrimonioTotal — una cajita sin fecha (recién creada) vale su saldo; con fecha suma el interés real de calcC (nu-calc.js)', () => {
-    // calcC/calcCDT viven en js/core/nu-calc.js (núcleo): ya no hay fallback "c.saldo" porque nunca faltan.
-    const nu = (tasaEA) => ({ id: 'nu', tipo: 'ahorro', nombre: 'Nu', tasaEA });
-    const sinFecha = freshApp({ cuentas: [nu(9.3003)], cajitas: [{ id: 'nu1', cuentaId: 'nu', saldo: 300000 }] });
+  test('calcPatrimonioTotal — una cajita sin fecha (recién creada) vale su saldo; con fecha suma el interés real de calcC (rendimiento.js)', () => {
+    // calcC/calcCDT viven en js/core/rendimiento.js (núcleo): ya no hay fallback "c.saldo" porque nunca faltan.
+    const nu = (tasaEA) => ({ id: 'nu', producto: 'ahorros', subcuentas: true, nombre: 'Nu', tasaEA });
+    const sinFecha = freshApp({ cuentas: [nu(9.3003)], subcuentas: [{ id: 'nu1', cuentaId: 'nu', saldo: 300000 }] });
     assert.equal(sinFecha.calcPatrimonioTotal(), 300000);
     const d = new Date(Date.now() - 365 * 86400000);
     const fecha = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    const conInteres = freshApp({ cuentas: [nu(9.3003)], cajitas: [{ id: 'nu1', cuentaId: 'nu', saldo: 1000000, fecha }] });
+    const conInteres = freshApp({ cuentas: [nu(9.3003)], subcuentas: [{ id: 'nu1', cuentaId: 'nu', saldo: 1000000, fecha }] });
     assert.ok(conInteres.calcPatrimonioTotal() > 1050000);
   });
 
@@ -135,8 +135,8 @@ describe('calcHealthScore', () => {
   // Saldos en el modelo actual: S.cuentas[] (Nequi y Efectivo fijos + personalizadas). Antes estos tests
   // cargaban los campos viejos de saldo y migrarCuentasLegacy() los convertía; esa migración ya no existe.
   const cuentas = ({ nequi = 0, efectivo = 0, custom = [] } = {}) => [
-    { id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: nequi },
-    { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: efectivo },
+    { id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: nequi },
+    { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: efectivo },
     ...custom,
   ];
 
@@ -156,7 +156,7 @@ describe('calcHealthScore', () => {
 
   function freshApp(sOverrides = {}) {
     const ctx = loadApp([
-      path.join(CORE_DIR, 'core-state.js'), path.join(CORE_DIR, 'periodo.js'), path.join(CORE_DIR, 'nu-calc.js'),
+      path.join(CORE_DIR, 'core-state.js'), path.join(CORE_DIR, 'periodo.js'), path.join(CORE_DIR, 'rendimiento.js'),
       path.join(CORE_DIR, 'calc-helpers.js'), path.join(CORE_DIR, 'umbrales.js'), path.join(CORE_DIR, 'reglas.js'), path.join(CORE_DIR, 'salud.js'), path.join(CORE_DIR, 'plan-deudas.js'),
       path.join(MODULES_DIR, 'inicio.js'),
     ]);
@@ -164,9 +164,9 @@ describe('calcHealthScore', () => {
     return ctx;
   }
 
-  test('calcHealthScore — devuelve null si S.cajitas no existe', () => {
+  test('calcHealthScore — devuelve null si S.subcuentas no existe', () => {
     const ctx = freshApp();
-    ctx.S.cajitas = undefined;
+    ctx.S.subcuentas = undefined;
     assert.equal(ctx.calcHealthScore(), null);
   });
 
@@ -281,7 +281,7 @@ describe('calcHealthScore', () => {
   test('calcHealthScore — cada consejo trae su tipo: una sugerencia (CDT) no es un logro y lleva a donde se resuelve', () => {
     const mes = currentMonthKey();
     const ctx = freshApp({
-      cuentas: cuentas({ nequi: 9000000, custom: [{ id: 'nu', tipo: 'ahorro', nombre: 'Nu', tasaEA: 9.25 }] }), // 9 meses de reserva: el fondo de emergencia ya está cubierto
+      cuentas: cuentas({ nequi: 9000000, custom: [{ id: 'nu', producto: 'ahorros', subcuentas: true, nombre: 'Nu', tasaEA: 9.25 }] }), // 9 meses de reserva: el fondo de emergencia ya está cubierto
       ingresosFijos: [{ id: 'i1', nombre: 'Sueldo', monto: 3000000, desde: '2020-01', cobros: [{ id: 'c1', mesCubre: mes, monto: 3000000, fecha: mes + '-01' }] }],
       gastosFijos: [{ id: 'g1', monto: 1000000 }],
       pagosGastosFijos: { ['g1_' + mes]: { monto: 1000000 }, ...pagosPrevios(1000000, 3) }, // con gasto típico medido: sin él no se sabe cuánto sobra
@@ -354,7 +354,7 @@ describe('calcHealthScore', () => {
   test('calcHealthScore — CDT activo con liquidez sana suma el bonus completo (+10)', () => {
     const ctx = freshApp({
       cuentas: cuentas({ nequi: 100000 }),
-      cajitas: [{ id: 'nu1', saldo: 500000, cdts: [{ monto: 1000000, tasa: 9 }] }],
+      subcuentas: [{ id: 'nu1', saldo: 500000, cdts: [{ monto: 1000000, tasa: 9 }] }],
     });
     const r = ctx.calcHealthScore();
     // No hay forma de leer el bonus aislado desde afuera — se verifica
@@ -396,9 +396,9 @@ describe('calcHealthScore', () => {
   });
 
   test('calcHealthScore — el bono del CDT es proporcional a su peso: uno de $1.000 en $80.000 ya no regala 10 puntos', () => {
-    const sin = freshApp({ cuentas: cuentas({}), cajitas: [{ id: 'n', saldo: 80000 }] }).calcHealthScore().score;
-    const diminuto = freshApp({ cuentas: cuentas({}), cajitas: [{ id: 'n', saldo: 80000, cdts: [{ monto: 1000, tasa: 9 }] }] }).calcHealthScore().score;
-    const grande = freshApp({ cuentas: cuentas({}), cajitas: [{ id: 'n', saldo: 80000, cdts: [{ monto: 40000, tasa: 9 }] }] }).calcHealthScore().score;
+    const sin = freshApp({ cuentas: cuentas({}), subcuentas: [{ id: 'n', saldo: 80000 }] }).calcHealthScore().score;
+    const diminuto = freshApp({ cuentas: cuentas({}), subcuentas: [{ id: 'n', saldo: 80000, cdts: [{ monto: 1000, tasa: 9 }] }] }).calcHealthScore().score;
+    const grande = freshApp({ cuentas: cuentas({}), subcuentas: [{ id: 'n', saldo: 80000, cdts: [{ monto: 40000, tasa: 9 }] }] }).calcHealthScore().score;
     assert.equal(diminuto - sin, 1, 'CDT de 1,2 % del total: 1 punto');
     assert.equal(grande - sin, 10, 'CDT de 10 % o más: bono completo');
   });
@@ -480,7 +480,7 @@ describe('periodo', () => {
   function app(estado = {}) {
     const ctx = loadApp([path.join(CORE_DIR, 'core-state.js'), path.join(CORE_DIR, 'calc-helpers.js'), path.join(CORE_DIR, 'periodo.js')]);
     Object.assign(ctx.S, {
-      modulos: { mesada: true }, cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }],
+      modulos: { mesada: true }, cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 }],
       movimientos: [], gastosVar: [], gastosFijos: [], pagosGastosFijos: {}, ingresosFijos: [], mesadas: undefined,
     }, estado);
     return ctx;
@@ -654,14 +654,14 @@ describe('migraciones', () => {
   const app = () => loadApp([path.join(CORE_DIR, 'core-state.js')]);
   const plano = x => JSON.parse(JSON.stringify(x));
 
-  test('datos nuevos (sin schemaVersion) nacen en la versión actual (12)', () => {
+  test('datos nuevos (sin schemaVersion) nacen en la versión actual (14)', () => {
     const d = plano(app().aplicarMigraciones({ cuentas: [] }));
-    assert.equal(d.schemaVersion, 12);
+    assert.equal(d.schemaVersion, 14);
   });
 
-  test('sin migraciones pendientes: la base es la 12 y los datos de ese esquema pasan intactos', () => {
+  test('sin migraciones pendientes: la base es la 14 y los datos de ese esquema pasan intactos', () => {
     const ctx = app();
-    const d = { schemaVersion: 12, cuentas: [], movimientos: [{ id: 'a', _movimientoId: 'x' }] };
+    const d = { schemaVersion: 14, cuentas: [], movimientos: [{ id: 'a', _movimientoId: 'x' }] };
     assert.deepEqual(plano(ctx.aplicarMigraciones(plano(d))), d);
   });
 
@@ -679,7 +679,7 @@ describe('migraciones', () => {
       ctx.S.spotify = { costo: '12000' }; ctx._ensureSpotify();
       assert.deepEqual(plano(ctx.S.spotify), { integrantes: [], costo: 12000, fuenteId: '', historial: [] });
     });
-    test('guardia: ningún archivo de la app NI de scripts/ usa las cuatro llaves sueltas de antes (S.spotifyPersonas/Costo/CajitaId/Historial)', () => {
+    test('guardia: ningún archivo de la app NI de scripts/ usa las cuatro llaves sueltas de antes (S.spotifyPersonas/Costo/SubcuentaId/Historial)', () => {
       // scripts/notificaciones/checks.js quedaba fuera del recorrido y por eso siguió leyendo S.spotifyPersonas tras la migración (v36).
       const fs = require('fs'), dir = path.join(CORE_DIR, '..');
       const raiz = path.join(dir, '..');
@@ -688,7 +688,7 @@ describe('migraciones', () => {
       const mal = [];
       for (const f of archivos) {
         const t = fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
-        if (/\.(spotifyPersonas|spotifyCosto|spotifyCajitaId|spotifyHistorial)\b/.test(t)) mal.push(path.basename(f));
+        if (/\.(spotifyPersonas|spotifyCosto|spotifySubcuentaId|spotifyHistorial)\b/.test(t)) mal.push(path.basename(f));
       }
       assert.deepEqual(mal, [], 'usan S.spotifyX en vez de S.spotify.X');
     });
@@ -732,39 +732,39 @@ describe('backup-import', () => {
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f);
   const modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const app = () => loadApp([core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), modulo('configuracion.js')], { permissive: true });
+  const app = () => loadApp([core('core-state.js'), core('periodo.js'), core('rendimiento.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), modulo('configuracion.js')], { permissive: true });
   const plano = x => JSON.parse(JSON.stringify(x));
 
-  const nuCta = (tasaEA) => ({ id: 'nu', tipo: 'ahorro', nombre: 'Nu', tasaEA });
+  const nuCta = (tasaEA) => ({ id: 'nu', producto: 'ahorros', subcuentas: true, nombre: 'Nu', tasaEA });
   test('un backup exportado con una cuenta de ahorro sin tasa (tasaEA: null) se puede importar', () => {
     const ctx = app();
-    assert.deepEqual(plano(ctx._validarEstructuraJSON({ schemaVersion: 12, cuentas: [nuCta(null)], cajitas: [] })), []);
+    assert.deepEqual(plano(ctx._validarEstructuraJSON({ schemaVersion: 14, cuentas: [nuCta(null)], subcuentas: [] })), []);
   });
   test('tasaEA numérica sigue siendo válida; texto u otro tipo se rechaza', () => {
     const ctx = app();
-    assert.deepEqual(plano(ctx._validarEstructuraJSON({ schemaVersion: 12, cuentas: [nuCta(9.3)], cajitas: [] })), []);
+    assert.deepEqual(plano(ctx._validarEstructuraJSON({ schemaVersion: 14, cuentas: [nuCta(9.3)], subcuentas: [] })), []);
     for (const malo of ['9,3', true, {}, []]) {
-      assert.equal(ctx._validarEstructuraJSON({ schemaVersion: 12, cuentas: [nuCta(malo)], cajitas: [] }).length, 1, JSON.stringify(malo));
+      assert.equal(ctx._validarEstructuraJSON({ schemaVersion: 14, cuentas: [nuCta(malo)], subcuentas: [] }).length, 1, JSON.stringify(malo));
     }
   });
   test('una cuenta sin tipo válido, o una cajita sin cuenta, se rechazan', () => {
     const ctx = app();
-    assert.equal(ctx._validarEstructuraJSON({ schemaVersion: 12, cuentas: [{ id: 'x', nombre: 'X', tipo: 'nequi' }] }).length, 1);
-    assert.equal(ctx._validarEstructuraJSON({ schemaVersion: 12, cuentas: [nuCta(9)], cajitas: [{ id: 'a', cuentaId: 'otra' }] }).length, 1);
+    assert.equal(ctx._validarEstructuraJSON({ schemaVersion: 14, cuentas: [{ id: 'x', nombre: 'X', tipo: 'nequi' }] }).length, 1);
+    assert.equal(ctx._validarEstructuraJSON({ schemaVersion: 14, cuentas: [nuCta(9)], subcuentas: [{ id: 'a', cuentaId: 'otra' }] }).length, 1);
   });
   test('un backup de un esquema anterior al actual se rechaza (la app nació limpia: no migra datos viejos)', () => {
     const ctx = app();
-    for (const v of [7, 8, 9, 10, 11]) assert.match(ctx._validarEstructuraJSON({ schemaVersion: v, cajitas: [] })[0], /versión anterior/, 'esquema ' + v);
+    for (const v of [7, 8, 9, 10, 11]) assert.match(ctx._validarEstructuraJSON({ schemaVersion: v, subcuentas: [] })[0], /versión anterior/, 'esquema ' + v);
   });
   test('un backup exportado por esta versión se valida y no cambia al pasar por aplicarMigraciones', () => {
     const ctx = app();
-    const actual = { schemaVersion: 12, cuentas: [nuCta(11)], cajitas: [{ id: 'a', cuentaId: 'nu', saldo: 5 }], spotify: { integrantes: [], costo: 0, fuenteId: '', historial: [] } };
+    const actual = { schemaVersion: 14, cuentas: [nuCta(11)], subcuentas: [{ id: 'a', cuentaId: 'nu', saldo: 5 }], spotify: { integrantes: [], costo: 0, fuenteId: '', historial: [] } };
     assert.deepEqual(plano(ctx._validarEstructuraJSON(actual)), []);
     assert.deepEqual(plano(ctx.aplicarMigraciones(plano(actual))), actual);
   });
   test('un backup de una versión más nueva que la app se rechaza', () => {
     const ctx = app();
-    assert.match(ctx._validarEstructuraJSON({ schemaVersion: 99, cajitas: [] })[0], /más nueva/);
+    assert.match(ctx._validarEstructuraJSON({ schemaVersion: 99, subcuentas: [] })[0], /más nueva/);
   });
 });
 
@@ -865,19 +865,19 @@ describe('ingreso-real', () => {
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f);
   const modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const BASE = [core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('cuenta-efectos.js')];
-  const TODO = [...BASE, core('umbrales.js'), core('reglas.js'), core('salud.js'), core('plan-deudas.js'), modulo('nu.js'), modulo('cuentas.js'), modulo('inicio.js'), modulo('analisis.js'), core('wrapped-gate.js'), modulo('wrapped.js')];
+  const BASE = [core('core-state.js'), core('periodo.js'), core('rendimiento.js'), core('calc-helpers.js'), core('cuenta-efectos.js')];
+  const TODO = [...BASE, core('umbrales.js'), core('reglas.js'), core('salud.js'), core('plan-deudas.js'), modulo('subcuentas.js'), modulo('cuentas.js'), modulo('inicio.js'), modulo('analisis.js'), core('wrapped-gate.js'), modulo('wrapped.js')];
   const MES = '2026-10';
 
   const cuentas = (custom = []) => [
-    { id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }, ...custom,
+    { id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 }, ...custom,
   ];
   const movimiento = (id, monto, extra = {}) => ({ id, tipo: 'entrada', clase: 'ingreso', monto, fecha: '2026-10-05', fuente: 'cuenta:nequi', desc: 'x', ...extra });
   const neutro = (id, monto, extra = {}) => movimiento(id, monto, { clase: 'neutro', ...extra });
 
   function app(archivos = BASE, estado = {}) {
     const a = loadApp(archivos, { permissive: true });
-    Object.assign(a.S, { cajitas: [], deudores: [], misDeudas: [], ingresosFijos: [], gastosVar: [], gastosFijos: [], cuentas: cuentas(), movimientos: [] }, estado);
+    Object.assign(a.S, { subcuentas: [], deudores: [], misDeudas: [], ingresosFijos: [], gastosVar: [], gastosFijos: [], cuentas: cuentas(), movimientos: [] }, estado);
     return a;
   }
   // Los arrays nacidos dentro del vm tienen otro prototipo: se devuelven como array normal.
@@ -885,7 +885,7 @@ describe('ingreso-real', () => {
 
   describe('qué cuenta como ingreso real (S.movimientos)', () => {
     test('sueldo, regalo y entradas a cuenta o cajita cuentan', () => {
-      const a = app(BASE, { movimientos: [movimiento('a', 1), movimiento('b', 2, { fuente: 'cuenta:efectivo' }), movimiento('c', 3, { fuente: 'cajita:k' }), movimiento('d', 4, { fuente: 'cuenta:z' })] });
+      const a = app(BASE, { movimientos: [movimiento('a', 1), movimiento('b', 2, { fuente: 'cuenta:efectivo' }), movimiento('c', 3, { fuente: 'subcuenta:k' }), movimiento('d', 4, { fuente: 'cuenta:z' })] });
       assert.deepEqual(ids(a), ['a', 'b', 'c', 'd']);
     });
     test('SIN cuenta ni bandera cuenta (regla única: no depende de la cuenta)', () => {
@@ -926,7 +926,7 @@ describe('ingreso-real', () => {
 });
 
   describe('cuentas personalizadas (su historial vive en S.movimientos, con fuente "custom:<id>")', () => {
-    const custom = () => cuentas([{ id: 'z', tipo: 'banco', saldo: 0 }]);
+    const custom = () => cuentas([{ id: 'z', producto: 'ahorros', saldo: 0 }]);
     test('un ingreso a una cuenta personalizada cuenta', () => {
       const a = app(BASE, { cuentas: custom(), movimientos: [movimiento('c1', 5, { fuente: 'cuenta:z', fecha: '2026-10-03' })] });
       assert.deepEqual(ids(a), ['c1']);
@@ -943,7 +943,7 @@ describe('ingreso-real', () => {
       assert.deepEqual(ids(a), ['n']);
     });
     test('una cuenta ya no tiene lista propia: lo que quede en cuenta.movimientos (datos de un esquema anterior) no se lee', () => {
-      const a = app(BASE, { cuentas: cuentas([{ id: 'z', tipo: 'banco', saldo: 0, movimientos: [{ id: 'viejo', tipo: 'ingreso', monto: 5, fecha: '2026-10-03' }] }]) });
+      const a = app(BASE, { cuentas: cuentas([{ id: 'z', producto: 'ahorros', saldo: 0, movimientos: [{ id: 'viejo', tipo: 'ingreso', monto: 5, fecha: '2026-10-03' }] }]) });
       assert.deepEqual(ids(a), []);
     });
   });
@@ -980,7 +980,7 @@ describe('ingreso-real', () => {
   describe('las tres pantallas dan la misma cifra', () => {
     function escenario() {
       const a = app(TODO, {
-        cuentas: cuentas([{ id: 'ahorro', tipo: 'banco', saldo: 0 }]),
+        cuentas: cuentas([{ id: 'ahorro', producto: 'ahorros', saldo: 0 }]),
         movimientos: [
           movimiento('m1', 100000, { fecha: '2026-10-01' }),
           movimiento('m2', 20000, { fuente: 'cuenta:efectivo', fecha: '2026-10-01' }),
@@ -1024,10 +1024,10 @@ describe('clase-movimientos', () => {
   const CORE = process.env.MIS_FINANZAS_CORE_DIR || path.join(__dirname, '..', 'js', 'core');
 
   function app(estado = {}) {
-    const ctx = loadApp(['core-state.js', 'periodo.js', 'cuenta-efectos.js', 'nu-calc.js'].map(f => path.join(CORE, f)), { permissive: true });
+    const ctx = loadApp(['core-state.js', 'periodo.js', 'cuenta-efectos.js', 'rendimiento.js'].map(f => path.join(CORE, f)), { permissive: true });
     Object.assign(ctx.S, {
-      modulos: {}, cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }],
-      movimientos: [], gastosVar: [], gastosFijos: [], pagosGastosFijos: {}, ingresosFijos: [], cajitas: [],
+      modulos: {}, cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 }],
+      movimientos: [], gastosVar: [], gastosFijos: [], pagosGastosFijos: {}, ingresosFijos: [], subcuentas: [],
     }, estado);
     return ctx;
   }
@@ -1061,8 +1061,8 @@ describe('clase-movimientos', () => {
   });
 
   test('cajitas — un espejo con clase "ingreso" (extra de Spotify, extra de un pago) SÍ cuenta como ingreso del mes; uno neutro o sin clase no', () => {
-    const e = (id, monto, extra) => ({ id, tipo: 'entrada', fuente: 'cajita:c1', monto, fecha: '2026-10-0' + (1 + extra.d), _secundario: true, ...extra.m });
-    const ctx = app({ cajitas: [{ id: 'c1', nombre: 'Sobra', saldo: 0 }], movimientos: [
+    const e = (id, monto, extra) => ({ id, tipo: 'entrada', fuente: 'subcuenta:c1', monto, fecha: '2026-10-0' + (1 + extra.d), _secundario: true, ...extra.m });
+    const ctx = app({ subcuentas: [{ id: 'c1', nombre: 'Sobra', saldo: 0 }], movimientos: [
       e('a', 400, { d: 5, m: { desc: 'Extra de Spotify', _esExtraIngreso: true, clase: 'ingreso' } }),
       e('b', 5000, { d: 6, m: { desc: 'Abono de deuda', _esEspejo: true, clase: 'neutro' } }),
       e('c', 2000, { d: 7, m: { desc: 'Extra de pago', _esExtraIngreso: true, clase: 'ingreso' } }),
@@ -1096,7 +1096,7 @@ describe('clase-movimientos', () => {
     const ctx = app({
       movimientos: [{ id: 'i1', tipo: 'entrada', fuente: 'cuenta:nequi', monto: 1000, fecha: '2026-09-10', desc: 'Sueldo', clase: 'ingreso' }],
       gastosVar: [{ id: 'g1', fecha: '2026-09-11', monto: 400, clase: 'gasto' }],
-      cajitas: [{ id: 'c1', nombre: 'Ahorros', saldo: 0, rendimientos: { '2026-09': 100 } }] });
+      subcuentas: [{ id: 'c1', nombre: 'Ahorros', saldo: 0, rendimientos: { '2026-09': 100 } }] });
     const sin = ctx.Periodo.balanceDelMes('2026-09');
     const con = ctx.Periodo.balanceDelMes('2026-09', undefined, { conRendimientos: true });
     assert.equal(sin.ingresos.total, 1000);
@@ -1358,7 +1358,7 @@ describe('requisitos-y-filtros-de-sheets', () => {
   const { loadApp } = require('./support/load-app');
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f), modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const BASE = ['core-state.js', 'calc-helpers.js', 'cuenta-efectos.js', 'periodo.js', 'nu-calc.js', 'fuentes-filtro.js', 'split.js', 'html-tag.js'].map(core);
+  const BASE = ['core-state.js', 'calc-helpers.js', 'cuenta-efectos.js', 'periodo.js', 'rendimiento.js', 'fuentes-filtro.js', 'split.js', 'html-tag.js'].map(core);
   // FuentesFiltro es un `const` de script (no cuelga del global): un archivo previo lo expone para poder consultarlo.
   const EXPONER = path.join(require('node:fs').mkdtempSync(path.join(require('node:os').tmpdir(), 'ff-')), 'exponer.js');
   require('node:fs').writeFileSync(EXPONER, 'window.FuentesFiltro = FuentesFiltro;');
@@ -1378,8 +1378,8 @@ describe('requisitos-y-filtros-de-sheets', () => {
   function entorno(extra = [], { cuentas, tc = true, encargos = [], htmlBase = '' } = {}) {
     const app = loadApp([...BASE, ...extra], { permissive: true });
     Object.assign(app.S, {
-      cuentas: cuentas || [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 50000 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }],
-      cajitas: [], movimientos: [], gastosVar: [], encargos,
+      cuentas: cuentas || [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 50000 }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 }],
+      subcuentas: [], movimientos: [], gastosVar: [], encargos,
       tarjetasCredito: tc ? [{ id: 't1', nombre: 'Visa', cupo: 1000000, deuda: 0, estado: 'activa' }] : [],
     });
     app.document = docRico(htmlBase);
@@ -1395,7 +1395,7 @@ describe('requisitos-y-filtros-de-sheets', () => {
     const F = app.FuentesFiltro;
     assert.equal(F.puedeRecibir('tc:t1'), false);
     assert.equal(F.puedeRecibir('cuenta:nequi'), true);
-    assert.equal(F.puedeRecibir('cajita:c1') && F.puedeRecibir('cuenta:x'), true);
+    assert.equal(F.puedeRecibir('subcuenta:c1') && F.puedeRecibir('cuenta:x'), true);
     assert.deepEqual(Array.from(F.receptoras(app.getFuentes()).map(f => f.val)), ['cuenta:nequi', 'cuenta:efectivo']);
     assert.equal(F.hayUtilizable(app.getFuentes(), F.PRESET.SALIDA), true);
     app.S.cuentas[0].saldo = 0;
@@ -1438,7 +1438,7 @@ describe('requisitos-y-filtros-de-sheets', () => {
   });
 
   test('«Registrar gasto» no abre sin ninguna cuenta con saldo; con saldo, o con una TC con cupo, abre como antes', () => {
-    const app = entorno([modulo('tarjetas-credito.js'), modulo('gastos.js')], { cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }], tc: false });
+    const app = entorno([modulo('tarjetas-credito.js'), modulo('gastos.js')], { cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 }], tc: false });
     app.abrirNuevoGastoVar();
     assert.deepEqual(app.abiertos, []);
     assert.deepEqual(app.toasts, [['No tienes cuentas con saldo disponible', 'err']]);
@@ -1592,8 +1592,8 @@ describe('historial-patrimonio', () => {
   const { createFakeDom } = require('./support/fake-dom');
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f), modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('cuenta-efectos.js'),
-    modulo('tarjetas-credito.js'), modulo('nu.js'), modulo('cuentas.js'), core('split.js'), modulo('gastos.js'), core('movimientos.js'), core('html-tag.js'), core('umbrales.js'), core('salud.js'), core('fuentes-filtro.js'), modulo('analisis.js')];
+  const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('rendimiento.js'), core('calc-helpers.js'), core('cuenta-efectos.js'),
+    modulo('tarjetas-credito.js'), modulo('subcuentas.js'), modulo('cuentas.js'), core('split.js'), modulo('gastos.js'), core('movimientos.js'), core('html-tag.js'), core('umbrales.js'), core('salud.js'), core('fuentes-filtro.js'), modulo('analisis.js')];
   const plano = x => JSON.parse(JSON.stringify(x));
   const dia = off => { const d = new Date(Date.now() + off * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const ts = off => { const d = new Date(Date.now() + off * 864e5); d.setHours(12, 0, 0, 0); return d.getTime(); };
@@ -1609,9 +1609,9 @@ describe('historial-patrimonio', () => {
 
   function entorno(historial, campos = {}) {
     const app = loadApp(ARCHIVOS, { permissive: true });
-    Object.assign(app.S, { modulos: {}, libro: [], movimientos: [], gastosVar: [], cajitas: [], transferencias: [], pagosGastosFijos: {}, tarjetasCredito: [], ingresosFijos: [], presupuestos: {},
+    Object.assign(app.S, { modulos: {}, libro: [], movimientos: [], gastosVar: [], subcuentas: [], transferencias: [], pagosGastosFijos: {}, tarjetasCredito: [], ingresosFijos: [], presupuestos: {},
       patrimonioHistorial: historial,
-      cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }] });
+      cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 }] });
     const dom = createFakeDom({ gv_desc: { value: 'Almuerzo' }, gv_monto: { value: '2.000,00' }, gv_fecha: { value: '' }, gv_cat: { value: 'Comida' }, gv_nota: { value: '' }, gv_fuente: { value: 'cuenta:nequi' },
       tr_origen: { value: 'cuenta:nequi' }, tr_destino: { value: 'cuenta:efectivo' }, tr_monto: { value: '3.000,00' }, tr_nota: { value: '' }, tr_fecha: { value: '' }, ...campos });
     app.document = dom.document;
@@ -2032,14 +2032,14 @@ describe('patrimonio — fuente única (hero, historial, Proyección y Salud lee
   const MODULES_DIR = process.env.MIS_FINANZAS_MODULES_DIR || path.join(__dirname, '..', 'js', 'modules');
 
   const cuentas = ({ nequi = 0, efectivo = 0 } = {}) => [
-    { id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: nequi },
-    { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: efectivo },
+    { id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: nequi },
+    { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: efectivo },
   ];
   const meDeben = (monto) => [{ id: 'd1', nombre: 'Amigo', movimientos: [{ tipo: 'prestamo', monto }] }];
   const yoDebo = (monto) => [{ id: 'm1', nombre: 'Otro amigo', movimientos: [{ tipo: 'recibido', monto }] }];
 
   function freshApp(sOverrides = {}, { conInicio = false } = {}) {
-    const files = [path.join(CORE_DIR, 'html-tag.js'), path.join(CORE_DIR, 'core-state.js'), path.join(CORE_DIR, 'periodo.js'), path.join(CORE_DIR, 'nu-calc.js'), path.join(CORE_DIR, 'calc-helpers.js')];
+    const files = [path.join(CORE_DIR, 'html-tag.js'), path.join(CORE_DIR, 'core-state.js'), path.join(CORE_DIR, 'periodo.js'), path.join(CORE_DIR, 'rendimiento.js'), path.join(CORE_DIR, 'calc-helpers.js')];
     if (conInicio) files.push(path.join(CORE_DIR, 'umbrales.js'), path.join(CORE_DIR, 'reglas.js'), path.join(CORE_DIR, 'salud.js'), path.join(CORE_DIR, 'plan-deudas.js'), path.join(MODULES_DIR, 'inicio.js'));
     const ctx = loadApp(files);
     Object.assign(ctx.S, sOverrides);
@@ -2123,8 +2123,8 @@ describe('patrimonio — fuente única (hero, historial, Proyección y Salud lee
       cuentas: cuentas({ nequi: 1000000, efectivo: 200000 }),
       deudores: meDeben(900000), misDeudas: yoDebo(300000),
       alcancia: { saldoRegistrado: 500000 },
-      cajitas: [{ id: 'nu1', saldo: 0, cdts: [{ id: 'c1', monto: 400000, fecha: '2099-01-01', plazo: 90, tasa: 10 }] }],
-      plataComprometida: [{ recibido: true, destinos: [{ yaPague: false, tipo: 'gasto', gastoOrigen: 'cajita', gastoCajita: 'nu1', monto: 100000 }] }],
+      subcuentas: [{ id: 'nu1', saldo: 0, cdts: [{ id: 'c1', monto: 400000, fecha: '2099-01-01', plazo: 90, tasa: 10 }] }],
+      plataComprometida: [{ recibido: true, destinos: [{ yaPague: false, tipo: 'gasto', gastoOrigen: 'subcuenta', gastoSubcuenta: 'nu1', monto: 100000 }] }],
     });
     const l = ctx.calcLiquidez();
     assert.equal(l.libre, 1200000);

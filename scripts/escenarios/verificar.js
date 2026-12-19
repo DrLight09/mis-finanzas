@@ -43,7 +43,7 @@ async function cargar(h, S) {
     await new Promise(r => setTimeout(r, 150));
     refresh();
     // Lo que hace la app al guardar: intereses de cajitas materializados y luego el invariante del libro (saldo guardado == suma del libro).
-    (S.cajitas || []).forEach(c => { if (typeof materializarIntereses === 'function') materializarIntereses(c); });
+    (S.subcuentas || []).forEach(c => { if (typeof materializarIntereses === 'function') materializarIntereses(c); });
     const lv = Libro.verificar(); window.__libro = lv.ok ? [] : lv.descuadres.map(d => d.nombre + ' (guardado ' + Math.round(d.guardado) + ', libro ' + Math.round(d.libro) + ')');
     // Personas: todo registro de un módulo debe apuntar a una persona de S.personas (lo que garantizan los selectores de la app).
     // Personas: la verificación del propio núcleo (I1 huérfanos, I2 copias guardadas, I3 nombres, I4 relaciones únicas).

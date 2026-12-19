@@ -10,7 +10,7 @@ const MES_ACTUAL = HOY.slice(0, 7);
 const CORTE = '2024-09'; // Cierre.corteMasReciente(HOY): el mes completo con ≥ 24 meses de antigüedad
 const opciones = (extra) => Object.assign({ hoy: HOY, mesActual: MES_ACTUAL, guardar: () => {}, aceptarWrappedSinGuardar: true }, extra || {});
 const clon = x => JSON.parse(JSON.stringify(x));
-const saldos = ctx => JSON.stringify([ctx.S.cuentas.filter(c => c.tipo !== 'ahorro').map(c => [c.id, c.saldo]), ctx.S.cajitas.map(c => [c.id, c.saldo])]);
+const saldos = ctx => JSON.stringify([ctx.S.cuentas.filter(c => !c.subcuentas).map(c => [c.id, c.saldo]), ctx.S.subcuentas.map(c => [c.id, c.saldo])]);
 function preparar(dias = 1000) { const ctx = cargarApp(); generar(ctx, { dias }); return ctx; }
 
 test('el corte de política es el mes 2024-09 con la fecha de los datos sintéticos', () => {

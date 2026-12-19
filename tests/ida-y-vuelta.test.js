@@ -18,8 +18,8 @@ function freshApp() {
     path.join(CORE, 'split.js'), path.join(CORE, 'diferencial.js'), path.join(MODULES, 'prestado.js'), path.join(MODULES, 'tarjetas-credito.js'),
   ], { permissive: true });
   Object.assign(ctx.S, {
-    cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 200000 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 100000 }],
-    movimientos: [], gastosVar: [], ingresosExtra: [], cajitas: [], tcMovimientos: [], tarjetasCredito: [],
+    cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 200000 }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 100000 }],
+    movimientos: [], gastosVar: [], ingresosExtra: [], subcuentas: [], tcMovimientos: [], tarjetasCredito: [],
     encargos: [{ id: 'e1', nombre: 'Enc', saldoInicial: 80000, cuentaInicial: 'cuenta:efectivo', movimientos: [] }],
     misDeudas: [],
     deudores: [{

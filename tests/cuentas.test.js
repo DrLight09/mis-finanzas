@@ -21,13 +21,13 @@ function abrirAhorro(app, id = 'nu') {
 function aplicar(S, over = {}) {
   const o = { ...over };
   const cuentas = (o.cuentas || S.cuentas || []).slice();
-  const hayNu = 'nuRate' in o || 'historialTasasNu' in o || (o.cajitas || []).some(c => !c.cuentaId);
-  if (hayNu && !cuentas.some(c => c.id === 'nu')) cuentas.push({ id: 'nu', tipo: 'ahorro', nombre: 'Nu', tasaEA: null });
+  const hayNu = 'nuRate' in o || 'historialTasasNu' in o || (o.subcuentas || []).some(c => !c.cuentaId);
+  if (hayNu && !cuentas.some(c => c.id === 'nu')) cuentas.push({ id: 'nu', producto: 'ahorros', subcuentas: true, nombre: 'Nu', tasaEA: null });
   const nu = cuentas.find(c => c.id === 'nu');
   if (nu && 'nuRate' in o) nu.tasaEA = o.nuRate;
   if (nu && o.historialTasasNu) nu.historialTasas = o.historialTasasNu;
   if ('chequeosNu' in o) o.chequeosAhorro = o.chequeosNu;
-  if (o.cajitas) o.cajitas = o.cajitas.map(c => (c.cuentaId ? c : { ...c, cuentaId: 'nu' }));
+  if (o.subcuentas) o.subcuentas = o.subcuentas.map(c => (c.cuentaId ? c : { ...c, cuentaId: 'nu' }));
   delete o.nuRate; delete o.historialTasasNu; delete o.chequeosNu;
   if (cuentas.length || 'cuentas' in o) o.cuentas = cuentas;
   Object.assign(S, o);
@@ -48,7 +48,7 @@ describe('historial-cuenta', () => {
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f);
   const modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const ARCHIVOS = [core('core-state.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), modulo('nu.js'), modulo('cuentas.js')];
+  const ARCHIVOS = [core('core-state.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), modulo('subcuentas.js'), modulo('cuentas.js')];
 
   const plano = x => JSON.parse(JSON.stringify(x)); // saca los undefined y los prototipos del vm
 
@@ -56,11 +56,11 @@ describe('historial-cuenta', () => {
   function fixture(S) {
     const D = (n) => '2026-10-0' + n;
     S.cuentas = [
-      { id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 },
-      { id: 'z', tipo: 'banco', nombre: 'Ahorro', saldo: 0 }, { id: 'y', tipo: 'banco', nombre: 'Otra', saldo: 0 },
-      { id: 'nu', tipo: 'ahorro', nombre: 'Nu', tasaEA: 9.25 },
+      { id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 },
+      { id: 'z', producto: 'ahorros', nombre: 'Ahorro', saldo: 0 }, { id: 'y', producto: 'ahorros', nombre: 'Otra', saldo: 0 },
+      { id: 'nu', producto: 'ahorros', subcuentas: true, nombre: 'Nu', tasaEA: 9.25 },
     ];
-    S.cajitas = [{ id: 'k1', cuentaId: 'nu', nombre: 'K1', saldo: 0 }, { id: 'k2', cuentaId: 'nu', nombre: 'K2', saldo: 0 }];
+    S.subcuentas = [{ id: 'k1', cuentaId: 'nu', nombre: 'K1', saldo: 0 }, { id: 'k2', cuentaId: 'nu', nombre: 'K2', saldo: 0 }];
     S.libro = [];
     S.movimientos = [
       { id: 'm01', tipo: 'entrada', fuente: 'cuenta:nequi', monto: 100000, fecha: D(1), desc: 'Sueldo' },
@@ -75,8 +75,8 @@ describe('historial-cuenta', () => {
       { id: 'm10', tipo: 'entrada', fuente: 'cuenta:nequi', monto: 60, fecha: D(2), desc: 'Margen de encargo' },
       { id: 'm11', tipo: 'entrada', fuente: 'cuenta:nequi', monto: 8000, fecha: D(3), desc: 'Mesada papá', _secundario: true, _origenSeccion: 'Mesada' },
       { id: 'm12', tipo: 'entrada', fuente: 'cuenta:nequi', monto: 99, fecha: D(3), _esAlcanciaIngreso: true, desc: 'alc' },
-      { id: 'm13', tipo: 'entrada', fuente: 'cajita:k1', monto: 400, fecha: D(3), desc: 'Sueldo cajita' },
-      { id: 'm14', tipo: 'salida_manual', fuente: 'cajita:k2', monto: 40, fecha: D(3) },
+      { id: 'm13', tipo: 'entrada', fuente: 'subcuenta:k1', monto: 400, fecha: D(3), desc: 'Sueldo cajita' },
+      { id: 'm14', tipo: 'salida_manual', fuente: 'subcuenta:k2', monto: 40, fecha: D(3) },
       { id: 'm15', tipo: 'entrada', fuente: 'cuenta:z', monto: 70, fecha: D(3), desc: 'Propina' },
       { id: 'm16', tipo: 'salida_manual', fuente: 'cuenta:z', monto: 80, fecha: D(3), desc: 'Retiro S' },
       { id: 'm17', tipo: 'transferencia', fuente: 'cuenta:z', monto: 25, fecha: D(4), _esIntercambioEncargo: true, _encargoMovimientoId: 'em2', _intercambioSalida: true, _fuenteDestino: 'cuenta:nequi' },
@@ -85,7 +85,7 @@ describe('historial-cuenta', () => {
       { id: 'm20', tipo: 'entrada', fuente: 'cuenta:z', monto: 99, fecha: D(4), _esAlcanciaIngreso: true },
       { id: 'm21', tipo: 'entrada', fuente: 'cuenta:z', monto: 45, fecha: D(4), desc: 'Encargo X' },
       { id: 'm22', tipo: 'entrada', fuente: 'cuenta:y', monto: 11, fecha: D(4), desc: 'otra cuenta' },
-      // lo que antes vivía en cuenta.movimientos / cajita.historial, ya en la lista única
+      // lo que antes vivía en cuenta.movimientos / subcuenta.historial, ya en la lista única
       { id: 'zc1', tipo: 'entrada', fuente: 'cuenta:z', monto: 1000, fecha: D(2), desc: 'ingreso de la cuenta' },
       { id: 'zc2', tipo: 'salida', fuente: 'cuenta:z', monto: 200, fecha: D(3), desc: 'retiro propio' },
       { id: 'zc3', tipo: 'apertura', fuente: 'cuenta:z', monto: 5000, fecha: '2026-09-01' },
@@ -93,9 +93,9 @@ describe('historial-cuenta', () => {
       { id: 'zc7', tipo: 'salida', fuente: 'cuenta:z', monto: 15, fecha: D(5) },
       { id: 'zc8', tipo: 'entrada', fuente: 'cuenta:z', monto: 9, fecha: D(5) },
       { id: 'yc1', tipo: 'entrada', fuente: 'cuenta:y', monto: 7, fecha: D(5), desc: 'y' },
-      { id: 'h1', tipo: 'entrada', fuente: 'cajita:k1', monto: 100, fecha: D(2), desc: 'espejo', _secundario: true, _origenSeccion: 'Prestado · Me deben' },
-      { id: 'h2', tipo: 'salida', fuente: 'cajita:k1', monto: 50, fecha: D(3), desc: 'x', _secundario: true },
-      { id: 'h4', tipo: 'salida', fuente: 'cajita:k2', monto: 4, fecha: D(1), _secundario: true },
+      { id: 'h1', tipo: 'entrada', fuente: 'subcuenta:k1', monto: 100, fecha: D(2), desc: 'espejo', _secundario: true, _origenSeccion: 'Prestado · Me deben' },
+      { id: 'h2', tipo: 'salida', fuente: 'subcuenta:k1', monto: 50, fecha: D(3), desc: 'x', _secundario: true },
+      { id: 'h4', tipo: 'salida', fuente: 'subcuenta:k2', monto: 4, fecha: D(1), _secundario: true },
       { tipo: 'entrada', fuente: 'cuenta:nequi', monto: 1, fecha: D(5), desc: 'sin id A' },     // legado sin id: el orden depende de _idx
       { tipo: 'salida_manual', fuente: 'cuenta:nequi', monto: 2, fecha: D(5), desc: 'sin id B' },
     ];
@@ -106,7 +106,7 @@ describe('historial-cuenta', () => {
       { id: 'g04', fuente: 'cuenta:nequi', desc: 'Extra', _esExtraPrestamo: true, monto: 300, fecha: D(2) },
       { id: 'g05', fuente: 'cuenta:nequi', desc: 'Con nota', nota: 'pagado por encargo', monto: 400, fecha: D(2) },
       { id: 'g07', fuente: 'cuenta:nequi', desc: 'Espejo', _secundario: true, _origenSeccion: 'Prestado · Me deben', monto: 600, fecha: D(3) },
-      { id: 'g08', fuente: 'cajita:k1', desc: 'Gasto cajita', cat: 'Otro', monto: 77, fecha: D(3) },
+      { id: 'g08', fuente: 'subcuenta:k1', desc: 'Gasto cajita', cat: 'Otro', monto: 77, fecha: D(3) },
       { id: 'g09', fuente: 'cuenta:z', desc: 'Cine', cat: 'Ocio', nota: 'zn', monto: 88, fecha: D(3) },
       { id: 'g10', fuente: 'cuenta:z', desc: 'Mandado', nota: 'encargo foo', monto: 89, fecha: D(3) },
       { id: 'g12', fuente: 'cuenta:z', desc: 'Fijo z', esPagoGastoFijo: true, monto: 91, fecha: D(3) },
@@ -117,22 +117,22 @@ describe('historial-cuenta', () => {
       { id: 'p1', tipo: 'prestamo', fuente: 'cuenta:nequi', monto: 30000, fecha: D(2), nota: 'a' },
       { id: 'p2', tipo: 'prestamo', fuente: '', monto: 30000, fecha: D(2), fuentes: [{ fuente: 'cuenta:efectivo', monto: 20000 }, { fuente: 'cuenta:nequi', monto: 10000 }] },
       { id: 'p3', tipo: 'prestamo', fuente: 'cuenta:z', monto: 5000, fecha: D(2) },
-      { id: 'p4', tipo: 'prestamo', fuente: '', monto: 300, fecha: D(3), fuentes: [{ fuente: 'cuenta:z', monto: 100 }, { fuente: 'cajita:k1', monto: 200 }] },
+      { id: 'p4', tipo: 'prestamo', fuente: '', monto: 300, fecha: D(3), fuentes: [{ fuente: 'cuenta:z', monto: 100 }, { fuente: 'subcuenta:k1', monto: 200 }] },
       { id: 'p5', tipo: 'prestamo', fuente: 'cuenta:nequi', monto: 50, fecha: D(3), fuentes: [{ fuente: 'cuenta:efectivo', monto: 5 }] },
       { id: 'p6', tipo: 'abono', fuente: 'cuenta:nequi', monto: 10, fecha: D(3) },
-      { id: 'p7', tipo: 'prestamo', fuente: 'cajita:k2', monto: 9, fecha: D(3) },
+      { id: 'p7', tipo: 'prestamo', fuente: 'subcuenta:k2', monto: 9, fecha: D(3) },
     ] }];
     S.spotify.historial = [
       { id: 'sp1', tipo: 'cobro', nombre: 'Ana', fuente: 'cuenta:nequi', fecha: D(2), monto: 15000, pendienteHistorial: [
-        { id: 'ab1', fecha: D(3), monto: 5000, destino: 'cuenta:efectivo' }, { id: 'ab2', fecha: D(3), monto: 2000, destino: 'cuenta:z' }, { id: 'ab3', fecha: D(3), monto: 1000, destino: 'cajita:k1' }] },
+        { id: 'ab1', fecha: D(3), monto: 5000, destino: 'cuenta:efectivo' }, { id: 'ab2', fecha: D(3), monto: 2000, destino: 'cuenta:z' }, { id: 'ab3', fecha: D(3), monto: 1000, destino: 'subcuenta:k1' }] },
       { id: 'sp9', tipo: 'cobro', nombre: 'Ana', fuente: 'cuenta:z', fecha: D(3), monto: 700 },
       { id: 'sp3', tipo: 'pago', nombre: 'Plan', fuente: 'cuenta:nequi', fecha: D(3), monto: 1 },
-      { id: 'sp4', tipo: 'cobro', nombre: 'Beto', fuente: 'cajita:k1', fecha: D(4), monto: 600 },
+      { id: 'sp4', tipo: 'cobro', nombre: 'Beto', fuente: 'subcuenta:k1', fecha: D(4), monto: 600 },
     ];
     S.transferencias = [
       { id: 't01', origen: 'cuenta:nequi', destino: 'cuenta:efectivo', monto: 1000, fecha: D(2), nota: 'nt' },
-      { id: 't02', origen: 'cuenta:efectivo', destino: 'cajita:k1', monto: 200, fecha: D(2) },
-      { id: 't03', origen: 'cajita:k1', destino: 'cajita:k2', monto: 33, fecha: D(3) },
+      { id: 't02', origen: 'cuenta:efectivo', destino: 'subcuenta:k1', monto: 200, fecha: D(2) },
+      { id: 't03', origen: 'subcuenta:k1', destino: 'subcuenta:k2', monto: 33, fecha: D(3) },
       { id: 't04', origen: 'cuenta:nequi', destino: 'alcancia', monto: 44, fecha: D(3), desc: 'Depósito' },
       { id: 't05', origen: 'cuenta:z', destino: 'cuenta:nequi', monto: 55, fecha: D(3) },
       { id: 't06', origen: 'cuenta:nequi', destino: 'cuenta:z', monto: 66, fecha: D(3), _secundario: true },
@@ -156,7 +156,7 @@ describe('historial-cuenta', () => {
       'cuenta:nequi': '?,?,?,?,m18,t06,t05,t04,p5,m11,g07,t01,sp1,p2,p1,m10,m09,m08,m06,g05,g04,g03,g01,m04,m01,m05',
       'cuenta:efectivo': '?,p5,ab1,t02,t01,p2,m07,g02,m03,m02',
       'cuenta:nu': 'sp4,t03,t03,p7,p4,m14,m13,h2,g08,ab3,t02,h1,h4',
-      'cajita:k1': 'sp4,t03,p4,m13,h2,g08,ab3,t02,h1',
+      'subcuenta:k1': 'sp4,t03,p4,m13,h2,g08,ab3,t02,h1',
       'cuenta:z': 'zc8,zc7,zc4,m21,m19,m17,zc2,t09,t07,t06,t05,sp9,p4,m16,m15,g12,g10,g09,ab2,zc1,p3,zc3',
       'cuenta:y': 'yc1,m22,t07,g13',
     };
@@ -165,8 +165,8 @@ describe('historial-cuenta', () => {
     }
     test('una cuenta cuyo historial está todo en S.movimientos no necesita ninguna lista propia', () => {
       const app = cargar();
-      assert.ok(app.S.cuentas.every(c => !('movimientos' in c)) && app.S.cajitas.every(c => !('historial' in c)));
-      assert.ok(filas(app, 'cuenta:z').length > 0 && filas(app, 'cajita:k1').length > 0);
+      assert.ok(app.S.cuentas.every(c => !('movimientos' in c)) && app.S.subcuentas.every(c => !('historial' in c)));
+      assert.ok(filas(app, 'cuenta:z').length > 0 && filas(app, 'subcuenta:k1').length > 0);
     });
   });
 
@@ -177,7 +177,7 @@ describe('historial-cuenta', () => {
       assert.equal(fila(app, 'cuenta:z', 'zc2').tipo, 'salida_manual');
       assert.ok(!filas(app, 'cuenta:z').some(m => m.tipo === 'egreso'));
     });
-    test('Nequi, Efectivo y cajitas: "salida_manual"', () => {
+    test('Nequi, Efectivo y subcuentas: "salida_manual"', () => {
       const app = cargar();
       for (const [tipo, id] of [['cuenta:nequi', 'm04'], ['cuenta:efectivo', 'm02'], ['cuenta:nu', 'm14']]) assert.equal(fila(app, tipo, id).tipo, 'salida_manual', tipo);
     });
@@ -194,13 +194,13 @@ describe('historial-cuenta', () => {
       assert.equal(fila(app, 'cuenta:nequi', 'g05')._origen, 'Encargos');
     });
     test('un préstamo dividido muestra las otras cuentas', () => {
-      assert.deepEqual(fila(cargar(), 'cuenta:z', 'p4')._otrasCuentas, [{ fuente: 'cajita:k1', monto: -200 }]);
+      assert.deepEqual(fila(cargar(), 'cuenta:z', 'p4')._otrasCuentas, [{ fuente: 'subcuenta:k1', monto: -200 }]);
     });
     test('un movimiento automático lleva la sección que lo originó (Mesada, Préstamos…) y candado', () => {
       const app = cargar();
       assert.equal(fila(app, 'cuenta:z', 'm19')._origen, 'Mesada');
       assert.equal(fila(app, 'cuenta:z', 'm19')._secundario, true);
-      assert.equal(fila(app, 'cajita:k1', 'h1')._origen, 'Prestado · Me deben');
+      assert.equal(fila(app, 'subcuenta:k1', 'h1')._origen, 'Prestado · Me deben');
     });
   });
 
@@ -223,14 +223,14 @@ describe('historial-cuenta', () => {
     });
     test('la pantalla de Nu ("nu") junta las filas de TODAS las cajitas, y solo de cajitas', () => {
       const fuentes = new Set(filas(cargar(), 'cuenta:nu').map(m => m.fuente));
-      assert.ok(fuentes.has('cajita:k1') && fuentes.has('cajita:k2'));
-      assert.ok([...fuentes].every(f => f.startsWith('cajita:')));
+      assert.ok(fuentes.has('subcuenta:k1') && fuentes.has('subcuenta:k2'));
+      assert.ok([...fuentes].every(f => f.startsWith('subcuenta:')));
     });
     test('los espejos de una cajita salen en su cajita y en "nu", no en otras cuentas', () => {
       const app = cargar();
       const nu = ids(app, 'cuenta:nu');
       assert.ok(nu.includes('h1') && nu.includes('h2') && nu.includes('h4'));
-      assert.ok(ids(app, 'cajita:k1').includes('h2') && !ids(app, 'cajita:k1').includes('h4'));
+      assert.ok(ids(app, 'subcuenta:k1').includes('h2') && !ids(app, 'subcuenta:k1').includes('h4'));
       assert.ok(!ids(app, 'cuenta:nequi').includes('h1'));
     });
     test('una cuenta personalizada que ya no existe no revienta y aún muestra lo que apuntaba a ella', () => {
@@ -253,8 +253,8 @@ describe('historial-cuenta', () => {
     const conLibro = () => {
       const app = cargar();
       app.S.libro = [
-        { id: 'l1', fecha: '2026-10-05', cuenta: 'cajita:k1', monto: 12.5, tipo: 'rendimiento', desc: 'Intereses de Nu', origen: { modulo: 'cuentas' } },
-        { id: 'l2', fecha: '2026-10-06', cuenta: 'cajita:k2', monto: -2000, tipo: 'cdt', desc: 'Capital invertido en CDT', origen: { modulo: 'cuentas' } },
+        { id: 'l1', fecha: '2026-10-05', cuenta: 'subcuenta:k1', monto: 12.5, tipo: 'rendimiento', desc: 'Intereses de Nu', origen: { modulo: 'cuentas' } },
+        { id: 'l2', fecha: '2026-10-06', cuenta: 'subcuenta:k2', monto: -2000, tipo: 'cdt', desc: 'Capital invertido en CDT', origen: { modulo: 'cuentas' } },
         { id: 'l3', fecha: '2026-10-07', cuenta: 'cuenta:efectivo', monto: -30, tipo: 'ajuste', desc: 'Diferencia sin explicar', origen: { modulo: 'cuentas' } },
         { id: 'l4', fecha: '2026-10-07', cuenta: 'cuenta:efectivo', monto: 99, tipo: 'movimiento', origen: { modulo: 'prestado', ref: 'x' } },
       ];
@@ -262,7 +262,7 @@ describe('historial-cuenta', () => {
     };
     test('aparecen en la cuenta que cambiaron, en "nu" para las cajitas, con candado y origen "Libro"', () => {
       const app = conLibro();
-      const r = fila(app, 'cajita:k1', 'l1');
+      const r = fila(app, 'subcuenta:k1', 'l1');
       assert.deepEqual([r.tipo, r.monto, r._secundario, r._origen], ['ingreso', 12.5, true, 'Libro · Intereses']);
       assert.ok(ids(app, 'cuenta:nu').includes('l1') && ids(app, 'cuenta:nu').includes('l2'));
       const c = fila(app, 'cuenta:nu', 'l2');
@@ -289,7 +289,7 @@ describe('calcC-calcCDT', () => {
   const MODULES_DIR = process.env.MIS_FINANZAS_MODULES_DIR
     || path.join(__dirname, '..', 'js', 'modules');
 
-  // calcC/calcCDT viven en js/core/nu-calc.js (núcleo, carga de entrada); cuentas.js sigue cargándose
+  // calcC/calcCDT viven en js/core/rendimiento.js (núcleo, carga de entrada); cuentas.js sigue cargándose
   // por sus funciones de UI/mutación (materializarIntereses, etc.). cuentas.js referencia funciones de UI de otros archivos core que no
   // están en este harness (openSheet/toast/dialogo — navegacion.js /
   // events.js) a nivel de módulo. permissive:true las deja caer a no-op.
@@ -305,9 +305,9 @@ describe('calcC-calcCDT', () => {
   // Orden igual que index.html: core-state.js → calc-helpers.js → módulos.
   function freshApp(sOverrides = {}) {
     const ctx = loadApp([
-      path.join(CORE_DIR, 'core-state.js'), path.join(CORE_DIR, 'periodo.js'), path.join(CORE_DIR, 'nu-calc.js'),
+      path.join(CORE_DIR, 'core-state.js'), path.join(CORE_DIR, 'periodo.js'), path.join(CORE_DIR, 'rendimiento.js'),
       path.join(CORE_DIR, 'calc-helpers.js'),
-      path.join(MODULES_DIR, 'nu.js'),
+      path.join(MODULES_DIR, 'subcuentas.js'),
       path.join(MODULES_DIR, 'cuentas.js'),
       path.join(CORE_DIR, 'split.js'), path.join(CORE_DIR, 'diferencial.js'), path.join(MODULES_DIR, 'prestado.js'),
     ], { permissive: true });
@@ -329,7 +329,7 @@ describe('calcC-calcCDT', () => {
   });
 
   test('calcC — 365 días exactos a 9.3003% EA gana aprox el 9.3003% del saldo (la tasa ES la EA por definición)', () => {
-    // Este es justo el número que laboratorio-cajitas-nu.html validó contra
+    // Este es justo el número que laboratorio-subcuentas-nu.html validó contra
     // la app real de Nu (ver memoria del proyecto): 9.3003% EA, diario
     // compuesto, base 365. Un año exacto de interés compuesto diario a la
     // tasa EA X% debe dar como resultado EXACTAMENTE X% de crecimiento —
@@ -379,17 +379,17 @@ describe('calcC-calcCDT', () => {
   test('calcC — incluye el saldo de encargos guardados en esa cajita como base del interés (gana intereses también)', () => {
     const ctx = freshApp({
       nuRate: 9.3,
-      cajitas: [{ id: 'nu1', cuentaId: 'nu', saldo: 500000, fecha: daysAgo(30) }],
-      encargos: [{ saldoInicial: 200000, cuentaInicial: 'cajita:nu1', movimientos: [] }],
+      subcuentas: [{ id: 'nu1', cuentaId: 'nu', saldo: 500000, fecha: daysAgo(30) }],
+      encargos: [{ saldoInicial: 200000, cuentaInicial: 'subcuenta:nu1', movimientos: [] }],
     });
-    const c = ctx.S.cajitas[0];
+    const c = ctx.S.subcuentas[0];
     const conEncargo = ctx.calcC(c).val;
 
     const ctxSinEncargo = freshApp({
       nuRate: 9.3,
-      cajitas: [{ id: 'nu1', cuentaId: 'nu', saldo: 500000, fecha: daysAgo(30) }],
+      subcuentas: [{ id: 'nu1', cuentaId: 'nu', saldo: 500000, fecha: daysAgo(30) }],
     });
-    const sinEncargo = ctxSinEncargo.calcC(ctxSinEncargo.S.cajitas[0]).val;
+    const sinEncargo = ctxSinEncargo.calcC(ctxSinEncargo.S.subcuentas[0]).val;
 
     // Con más base (500k + 200k de encargo) el saldo PROPIO calculado
     // (val, que ya excluye el encargo) debe ser mayor que sin encargo,
@@ -429,10 +429,10 @@ describe('calcC-calcCDT', () => {
     assert.equal(ctx.calcCDT({ monto: 100000 }).val, 100000); // sin `inicio`
   });
 
-  test('calcPatrimonioTotal — usa calcC (interés real de nu-calc.js), no el saldo crudo', () => {
+  test('calcPatrimonioTotal — usa calcC (interés real de rendimiento.js), no el saldo crudo', () => {
     const ctx = freshApp({
       nuRate: 9.3003,
-      cajitas: [{ id: 'nu1', cuentaId: 'nu', saldo: 1000000, fecha: daysAgo(365) }],
+      subcuentas: [{ id: 'nu1', cuentaId: 'nu', saldo: 1000000, fecha: daysAgo(365) }],
     });
     const patrimonio = ctx.calcPatrimonioTotal();
     // Sin interés daría exactamente 1000000; con calcC debe ser ~1093003 (ver test de 365 días arriba).
@@ -443,10 +443,10 @@ describe('calcC-calcCDT', () => {
   // ── Rendimientos por mes (Periodo.rendimientosDelMes): el interés se reparte por mes y se anota al materializar ──
   const mesDe = f => f.slice(0, 7);
 
-  test('rendimientoCajitaPorMes — repartido por mes suma exactamente calcC(c).ganado y cada mes cae en su mes', () => {
-    const ctx = freshApp({ nuRate: 9.3, cajitas: [] });
+  test('rendimientoSubcuentaPorMes — repartido por mes suma exactamente calcC(c).ganado y cada mes cae en su mes', () => {
+    const ctx = freshApp({ nuRate: 9.3, subcuentas: [] });
     const c = { id: 'nu1', cuentaId: 'nu', nombre: 'Ahorros', saldo: 1000000, fecha: daysAgo(75) };
-    const porMes = ctx.rendimientoCajitaPorMes(c);
+    const porMes = ctx.rendimientoSubcuentaPorMes(c);
     const suma = Object.values(porMes).reduce((a, b) => a + b, 0);
     assert.ok(Math.abs(suma - ctx.calcC(c).ganado) < 0.01, `suma ${suma} vs ${ctx.calcC(c).ganado}`);
     assert.ok(Object.keys(porMes).length >= 3, 'más de 75 días cruzan al menos 3 meses');
@@ -464,14 +464,14 @@ describe('calcC-calcCDT', () => {
 
   test('materializarIntereses — anota lo ganado por mes en c.rendimientos y Periodo.rendimientosDelMes lo reporta sin tocar el ingreso', () => {
     const c = { id: 'nu1', cuentaId: 'nu', nombre: 'Ahorros', saldo: 1000000, fecha: daysAgo(75) };
-    const ctx = freshApp({ nuRate: 9.3, cajitas: [c], movimientos: [], gastosVar: [], modulos: {}, ingresosFijos: [], pagosGastosFijos: {} });
+    const ctx = freshApp({ nuRate: 9.3, subcuentas: [c], movimientos: [], gastosVar: [], modulos: {}, ingresosFijos: [], pagosGastosFijos: {} });
     const ganado = ctx.calcC(c).ganado;
     ctx.materializarIntereses(c);
     const anotado = Object.values(c.rendimientos).reduce((a, b) => a + b, 0);
     assert.ok(Math.abs(anotado - ganado) < 0.05, `anotado ${anotado} vs ganado ${ganado}`);
     assert.equal(c.fecha, daysAgo(0), 'el saldo ya incluye el interés y el conteo reinicia');
     const mes = mesDe(daysAgo(0));
-    assert.ok(Math.abs(ctx.Periodo.rendimientosDelMes(mes).cajitas - c.rendimientos[mes]) < 0.05, 'materializado + pendiente (≈0)');
+    assert.ok(Math.abs(ctx.Periodo.rendimientosDelMes(mes).subcuentas - c.rendimientos[mes]) < 0.05, 'materializado + pendiente (≈0)');
     assert.equal(ctx.Periodo.ingresosDelMes(mes).total, 0, 'los rendimientos NO entran al ingreso operativo');
     assert.ok(ctx.Periodo.balanceDelMes(mes).rendimientos.total > 0);
   });
@@ -490,7 +490,7 @@ describe('cdt-campos', () => {
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f);
   const modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), modulo('nu.js'), modulo('cuentas.js')];
+  const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('rendimiento.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), modulo('subcuentas.js'), modulo('cuentas.js')];
   const plano = x => JSON.parse(JSON.stringify(x));
 
   const AHORA = new Date('2026-10-05T12:00:00');
@@ -554,8 +554,8 @@ describe('cdt-campos', () => {
     function entorno({ saldo }) {
       const app = loadApp(ARCHIVOS, { permissive: true });
       aplicar(app.S, { movimientos: [], gastosVar: [], encargos: [], historialTasasNu: [],
-        cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }],
-        cajitas: [{ id: 'a', cuentaId: 'nu', nombre: 'A', saldo, fecha: app.hoy(),
+        cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 }],
+        subcuentas: [{ id: 'a', cuentaId: 'nu', nombre: 'A', saldo, fecha: app.hoy(),
           cdts: [{ id: 'd1', monto: 1000000, tasa: 9.25, tasaRetencion: 4, inicio: '2026-01-01', vence: '2027-01-01' }] }] });
       const campos = domFalso(app);
       const toasts = [], cerrados = [];
@@ -566,7 +566,7 @@ describe('cdt-campos', () => {
       app.openSheet = () => {};
       app.save = () => { guardados++; };
       app.refresh = () => {};
-      return { app, campos, toasts, cerrados, guardados: () => guardados, cajita: () => app.S.cajitas[0], cdt: () => app.S.cajitas[0].cdts[0] };
+      return { app, campos, toasts, cerrados, guardados: () => guardados, subcuenta: () => app.S.subcuentas[0], cdt: () => app.S.subcuentas[0].cdts[0] };
     }
     async function abrirEdicion(e) {
       await e.app.editarCDT('a', 'd1');
@@ -581,8 +581,8 @@ describe('cdt-campos', () => {
         e.campos.cdt_tasa.value = '10,5'; e.campos.cdt_vence.value = '2027-06-01';
         e.app.confirmarSheetCDT();
         assert.deepEqual(plano(e.toasts), [{ msg: 'CDT actualizado', tipo: 'ok' }]);
-        assert.equal(e.cajita().cdts.length, 1);
-        assert.equal(e.cajita().saldo, saldo);
+        assert.equal(e.subcuenta().cdts.length, 1);
+        assert.equal(e.subcuenta().saldo, saldo);
         assert.equal(e.cdt().tasa, 10.5);
         assert.equal(e.cdt().vence, '2027-06-01');
         assert.equal(e.cdt().monto, 1000000, 'el capital no cambia');
@@ -615,9 +615,9 @@ describe('cdt-campos', () => {
       e.campos.cdt_monto.value = '200.000,00'; e.campos.cdt_tasa.value = '8';
       e.campos.cdt_inicio.value = '2026-10-01'; e.campos.cdt_vence.value = '2027-06-01'; e.campos.cdt_rte.value = '4';
       e.app.confirmarSheetCDT();
-      assert.equal(e.cajita().cdts.length, 2);
-      assert.equal(Math.round(e.cajita().saldo), 4800000);
-      assert.equal(e.cajita().cdts[0].tasa, 9.25, 'el CDT existente no se toca');
+      assert.equal(e.subcuenta().cdts.length, 2);
+      assert.equal(Math.round(e.subcuenta().saldo), 4800000);
+      assert.equal(e.subcuenta().cdts[0].tasa, 9.25, 'el CDT existente no se toca');
     });
   });
 });
@@ -634,10 +634,10 @@ describe('chequeo-nu', () => {
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f);
   const modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), modulo('nu.js'), modulo('cuentas.js')];
+  const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('rendimiento.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), modulo('subcuentas.js'), modulo('cuentas.js')];
   const plano = x => JSON.parse(JSON.stringify(x));
 
-  function entornoChequeo({ cajitas, lecturas, dialogoRespuesta = true }) {
+  function entornoChequeo({ subcuentas, lecturas, dialogoRespuesta = true }) {
     const app = loadApp(ARCHIVOS, { permissive: true });
     const hoyStr = app.hoy();
     // El chequeo solo existe con la tasa configurada y con cajitas que ya llevan un día completo de intereses
@@ -646,11 +646,11 @@ describe('chequeo-nu', () => {
     const hace3 = new Date(Date.now() - 3 * 86400000);
     const fechaApta = hace3.getFullYear() + '-' + String(hace3.getMonth() + 1).padStart(2, '0') + '-' + String(hace3.getDate()).padStart(2, '0');
     aplicar(app.S, { movimientos: [], gastosVar: [], encargos: [], chequeosNu: [], historialTasasNu: [], nuRate: 9.3,
-      cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }],
-      cajitas: cajitas.map(c => ({ nombre: c.id.toUpperCase(), fecha: fechaApta, ...c })) });
+      cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 }],
+      subcuentas: subcuentas.map(c => ({ nombre: c.id.toUpperCase(), fecha: fechaApta, ...c })) });
     abrirAhorro(app);
-    const inputs = Object.entries(lecturas).map(([id, value]) => ({ value, dataset: { chqCajita: id } }));
-    app.document.querySelectorAll = sel => (String(sel).includes('data-chq-cajita') ? inputs : []);
+    const inputs = Object.entries(lecturas).map(([id, value]) => ({ value, dataset: { chqSubcuenta: id } }));
+    app.document.querySelectorAll = sel => (String(sel).includes('data-chq-subcuenta') ? inputs : []);
     const toasts = [], dialogos = [], cerrados = [];
     let guardados = 0;
     app.toast = (msg, tipo) => toasts.push({ msg, tipo });
@@ -659,65 +659,65 @@ describe('chequeo-nu', () => {
     app.save = () => { guardados++; };
     app.refresh = () => {};
     return { app, hoyStr, toasts, dialogos, cerrados, guardados: () => guardados,
-      cajita: id => app.S.cajitas.find(c => c.id === id) };
+      subcuenta: id => app.S.subcuentas.find(c => c.id === id) };
   }
 
   describe('guardarChequeoNu — campos sin anotar', () => {
     test('una cajita real + otra que se tocó y quedó en 0,00: solo se guarda la real', async () => {
-      const e = entornoChequeo({ cajitas: [{ id: 'a', cuentaId: 'nu', saldo: 100000 }, { id: 'b', cuentaId: 'nu', saldo: 500000 }], lecturas: { a: '100.500,00', b: '0,00' } });
+      const e = entornoChequeo({ subcuentas: [{ id: 'a', cuentaId: 'nu', saldo: 100000 }, { id: 'b', cuentaId: 'nu', saldo: 500000 }], lecturas: { a: '100.500,00', b: '0,00' } });
       await e.app.guardarChequeoNu();
-      assert.equal(e.cajita('a').saldo, 100500);
-      assert.equal(e.cajita('b').saldo, 500000, 'la cajita sin anotar no se toca (antes quedaba en 0)');
-      assert.deepEqual(plano(e.app.S.chequeosAhorro), [{ fecha: e.hoyStr, cajitaId: 'a', saldoReal: 100500 }]);
+      assert.equal(e.subcuenta('a').saldo, 100500);
+      assert.equal(e.subcuenta('b').saldo, 500000, 'la cajita sin anotar no se toca (antes quedaba en 0)');
+      assert.deepEqual(plano(e.app.S.chequeosAhorro), [{ fecha: e.hoyStr, subcuentaId: 'a', saldoReal: 100500 }]);
       assert.equal(e.guardados(), 1);
     });
     test('una cajita con saldo chico (< $1.000) tampoco se pone en 0 por tocarla', async () => {
       // Con el código anterior el aviso de "se aleja mucho" no saltaba por debajo de $1.000: se ponía en 0 en silencio.
-      const e = entornoChequeo({ cajitas: [{ id: 'a', cuentaId: 'nu', saldo: 100000 }, { id: 'b', cuentaId: 'nu', saldo: 800 }], lecturas: { a: '100.000,00', b: '0,00' } });
+      const e = entornoChequeo({ subcuentas: [{ id: 'a', cuentaId: 'nu', saldo: 100000 }, { id: 'b', cuentaId: 'nu', saldo: 800 }], lecturas: { a: '100.000,00', b: '0,00' } });
       await e.app.guardarChequeoNu();
-      assert.equal(e.cajita('b').saldo, 800);
-      assert.equal(e.app.S.chequeosAhorro.some(c => c.cajitaId === 'b'), false);
+      assert.equal(e.subcuenta('b').saldo, 800);
+      assert.equal(e.app.S.chequeosAhorro.some(c => c.subcuentaId === 'b'), false);
     });
     test('todo en 0,00 o vacío: avisa y no guarda nada', async () => {
       for (const lecturas of [{ a: '0,00', b: '0,00' }, { a: '', b: '' }]) {
-        const e = entornoChequeo({ cajitas: [{ id: 'a', cuentaId: 'nu', saldo: 1000 }, { id: 'b', cuentaId: 'nu', saldo: 2000 }], lecturas });
+        const e = entornoChequeo({ subcuentas: [{ id: 'a', cuentaId: 'nu', saldo: 1000 }, { id: 'b', cuentaId: 'nu', saldo: 2000 }], lecturas });
         await e.app.guardarChequeoNu();
         assert.match(e.toasts.at(-1).msg, /No pusiste ningún saldo/);
         assert.equal(e.guardados(), 0);
         assert.equal(e.cerrados.length, 0);
         assert.equal(e.app.S.chequeosAhorro.length, 0);
-        assert.equal(e.cajita('a').saldo, 1000);
+        assert.equal(e.subcuenta('a').saldo, 1000);
       }
     });
   });
 
   describe('guardarChequeoNu — comportamiento que no debe cambiar', () => {
     test('una lectura normal corrige el saldo, la fecha y guarda el chequeo', async () => {
-      const e = entornoChequeo({ cajitas: [{ id: 'a', cuentaId: 'nu', saldo: 100000, fecha: '2026-01-01' }], lecturas: { a: '100.300,00' } });
+      const e = entornoChequeo({ subcuentas: [{ id: 'a', cuentaId: 'nu', saldo: 100000, fecha: '2026-01-01' }], lecturas: { a: '100.300,00' } });
       // fecha vieja → el calculado ya incluye intereses de meses: se acepta lo anotado de todos modos
       await e.app.guardarChequeoNu();
-      assert.equal(e.cajita('a').saldo, 100300);
-      assert.equal(e.cajita('a').fecha, e.hoyStr);
+      assert.equal(e.subcuenta('a').saldo, 100300);
+      assert.equal(e.subcuenta('a').fecha, e.hoyStr);
       assert.equal(e.app.S.chequeosAhorro.length, 1);
     });
     test('un valor muy lejano al calculado pide confirmación; si se cancela no se guarda nada', async () => {
-      const e = entornoChequeo({ cajitas: [{ id: 'a', cuentaId: 'nu', saldo: 100000 }], lecturas: { a: '900.000,00' }, dialogoRespuesta: false });
+      const e = entornoChequeo({ subcuentas: [{ id: 'a', cuentaId: 'nu', saldo: 100000 }], lecturas: { a: '900.000,00' }, dialogoRespuesta: false });
       await e.app.guardarChequeoNu();
       assert.equal(e.dialogos.length, 1);
-      assert.equal(e.cajita('a').saldo, 100000);
+      assert.equal(e.subcuenta('a').saldo, 100000);
       assert.equal(e.app.S.chequeosAhorro.length, 0);
       assert.equal(e.guardados(), 0);
     });
     test('si se confirma el aviso, se guarda', async () => {
-      const e = entornoChequeo({ cajitas: [{ id: 'a', cuentaId: 'nu', saldo: 100000 }], lecturas: { a: '900.000,00' }, dialogoRespuesta: true });
+      const e = entornoChequeo({ subcuentas: [{ id: 'a', cuentaId: 'nu', saldo: 100000 }], lecturas: { a: '900.000,00' }, dialogoRespuesta: true });
       await e.app.guardarChequeoNu();
-      assert.equal(e.cajita('a').saldo, 900000);
+      assert.equal(e.subcuenta('a').saldo, 900000);
       assert.equal(e.app.S.chequeosAhorro.length, 1);
     });
     test('un segundo chequeo el mismo día reemplaza al primero (no duplica)', async () => {
-      const e = entornoChequeo({ cajitas: [{ id: 'a', cuentaId: 'nu', saldo: 100000 }], lecturas: { a: '100.100,00' } });
+      const e = entornoChequeo({ subcuentas: [{ id: 'a', cuentaId: 'nu', saldo: 100000 }], lecturas: { a: '100.100,00' } });
       await e.app.guardarChequeoNu();
-      e.app.document.querySelectorAll = () => [{ value: '100.200,00', dataset: { chqCajita: 'a' } }];
+      e.app.document.querySelectorAll = () => [{ value: '100.200,00', dataset: { chqSubcuenta: 'a' } }];
       await e.app.guardarChequeoNu();
       assert.equal(e.app.S.chequeosAhorro.length, 1);
       assert.equal(e.app.S.chequeosAhorro[0].saldoReal, 100200);
@@ -728,8 +728,8 @@ describe('chequeo-nu', () => {
     const { domMover } = require('./support/dom-mover');
     function entornoAgregar({ monto, desc = 'Mesada', apertura = false }) {
       const app = loadApp(ARCHIVOS, { permissive: true });
-      aplicar(app.S, { cajitas: [], movimientos: [], gastosVar: [],
-        cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 1000 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }] });
+      aplicar(app.S, { subcuentas: [], movimientos: [], gastosVar: [],
+        cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 1000 }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 }] });
       const campos = domMover(app);
       const toasts = [], cerrados = [];
       let guardados = 0;
@@ -787,7 +787,7 @@ describe('nu-cdt', () => {
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f);
   const modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), modulo('nu.js'), modulo('cuentas.js')];
+  const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('rendimiento.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), modulo('subcuentas.js'), modulo('cuentas.js')];
   const plano = x => JSON.parse(JSON.stringify(x));
 
   // Elemento DOM falso que se crea al pedirlo por id (los campos del sheet se llenan DESPUÉS de abrirlo,
@@ -803,8 +803,8 @@ describe('nu-cdt', () => {
   function entornoNu({ tipo = 'salida', saldo = 5000, monto, desc = 'Pago', nombre = 'Cajita <A>' }) {
     const app = loadApp(ARCHIVOS, { permissive: true });
     aplicar(app.S, { movimientos: [], gastosVar: [], encargos: [], historialTasasNu: [], nuRate: 9.3,
-      cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }],
-      cajitas: [{ id: 'a', cuentaId: 'nu', nombre, saldo, fecha: app.hoy() }] });
+      cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 }],
+      subcuentas: [{ id: 'a', cuentaId: 'nu', nombre, saldo, fecha: app.hoy() }] });
     const campos = domFalso(app);
     const toasts = [], cerrados = [];
     let guardados = 0;
@@ -816,34 +816,34 @@ describe('nu-cdt', () => {
     abrirAhorro(app);
     app.abrirNuMovimiento(tipo);
     guardados = 0;
-    campos.moverOrigen.value = 'cajita:a'; campos.moverDestino.value = 'cajita:a';
+    campos.moverOrigen.value = 'subcuenta:a'; campos.moverDestino.value = 'subcuenta:a';
     campos.moverMonto.value = monto; campos.moverDesc.value = desc; campos.moverFecha.value = '2026-10-05';
-    const saldoCajita = () => app.getSaldoFuente('cajita:a');
-    return { app, toasts, cerrados, guardados: () => guardados, saldoCajita, cajita: () => app.S.cajitas[0] };
+    const saldoSubcuenta = () => app.getSaldoFuente('subcuenta:a');
+    return { app, toasts, cerrados, guardados: () => guardados, saldoSubcuenta, subcuenta: () => app.S.subcuentas[0] };
   }
 
   describe('Mover plata desde Nu — salida', () => {
     test('sacar menos que el saldo: descuenta, registra el movimiento y cierra', () => {
       const e = entornoNu({ saldo: 5000, monto: '2.000,00' });
       e.app.confirmarMoverPlata();
-      assert.equal(Math.round(e.saldoCajita()), 3000);
+      assert.equal(Math.round(e.saldoSubcuenta()), 3000);
       assert.equal(e.app.S.movimientos.length, 1);
       assert.equal(e.app.S.movimientos[0].monto, 2000);
-      assert.equal(e.app.S.movimientos[0].fuente, 'cajita:a');
+      assert.equal(e.app.S.movimientos[0].fuente, 'subcuenta:a');
       assert.equal(e.guardados(), 1);
       assert.deepEqual(plano(e.cerrados), ['mover-plata']);
     });
     test('sacar exactamente todo el saldo funciona', () => {
       const e = entornoNu({ saldo: 5000, monto: '5.000,00' });
       e.app.confirmarMoverPlata();
-      assert.equal(Math.round(e.saldoCajita()), 0);
+      assert.equal(Math.round(e.saldoSubcuenta()), 0);
       assert.equal(e.app.S.movimientos.length, 1);
     });
     test('sacar MÁS que el saldo: no mueve nada, no toca la cajita y avisa (antes: saldo 0 y movimiento por el monto completo)', () => {
       const e = entornoNu({ saldo: 5000, monto: '20.000,00' });
-      const antes = JSON.stringify(e.cajita());
+      const antes = JSON.stringify(e.subcuenta());
       e.app.confirmarMoverPlata();
-      assert.equal(JSON.stringify(e.cajita()), antes, 'ni siquiera materializa intereses a medias');
+      assert.equal(JSON.stringify(e.subcuenta()), antes, 'ni siquiera materializa intereses a medias');
       assert.equal(e.app.S.movimientos.length, 0);
       assert.equal(e.guardados(), 0);
       assert.equal(e.cerrados.length, 0);
@@ -853,7 +853,7 @@ describe('nu-cdt', () => {
     test('una ENTRADA no se limita por el saldo', () => {
       const e = entornoNu({ tipo: 'entrada', saldo: 100, monto: '20.000,00', desc: 'Sueldo' });
       e.app.confirmarMoverPlata();
-      assert.equal(Math.round(e.saldoCajita()), 20100);
+      assert.equal(Math.round(e.saldoSubcuenta()), 20100);
       assert.equal(e.app.S.movimientos.length, 1);
     });
     test('monto 0 avisa y no mueve nada', () => {
@@ -868,14 +868,14 @@ describe('nu-cdt', () => {
     function entornoCierre({ vence, anticipado }) {
       const app = loadApp(ARCHIVOS, { permissive: true });
       aplicar(app.S, { movimientos: [], gastosVar: [], encargos: [], historialTasasNu: [],
-        cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 }],
-        cajitas: [{ id: 'a', cuentaId: 'nu', nombre: 'A', saldo: 50000, fecha: app.hoy(),
+        cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 0 }],
+        subcuentas: [{ id: 'a', cuentaId: 'nu', nombre: 'A', saldo: 50000, fecha: app.hoy(),
           cdts: [{ id: 'd1', monto: 1000000, tasa: 9.25, tasaRetencion: 4, inicio: '2026-01-01', vence }] }] });
       const campos = domFalso(app), dialogos = [], toasts = [];
       app.dialogo = async (titulo, texto, boton, peligro) => { dialogos.push({ titulo, texto, boton, peligro }); return app._responde !== false; };
       app.toast = (msg, t) => toasts.push({ msg, tipo: t }); app.openSheet = () => {}; app.closeSheet = () => {}; app.save = () => {}; app.refresh = () => {};
       app.abrirCobrarCDT('a', 'd1', false, anticipado);
-      return { app, campos, dialogos, toasts, cajita: () => app.S.cajitas[0] };
+      return { app, campos, dialogos, toasts, subcuenta: () => app.S.subcuentas[0] };
     }
     const venceFuturo = String(new Date().getFullYear() + 1) + '-06-15';
     test('antes de vencer: se acredita lo que de verdad depositó el banco (menos que el estimado por penalización), no el rendimiento teórico', async () => {
@@ -883,8 +883,8 @@ describe('nu-cdt', () => {
       assert.equal(e.campos.cobrar_intro.textContent.includes('aún no vence'), true);
       e.campos.cobrar_valor.value = '1.020.000,00';
       await e.app.confirmarCobrarCDT();
-      assert.equal(Math.round(e.cajita().saldo), 1070000, 'saldo previo 50.000 + 1.020.000 reales');
-      assert.equal((e.cajita().cdts || []).length, 0);
+      assert.equal(Math.round(e.subcuenta().saldo), 1070000, 'saldo previo 50.000 + 1.020.000 reales');
+      assert.equal((e.subcuenta().cdts || []).length, 0);
       assert.match(e.dialogos[0].titulo, /antes de vencer/); assert.match(e.dialogos[0].texto, /menos que el estimado/);
       assert.equal(e.dialogos[0].peligro, false);
     });
@@ -893,27 +893,27 @@ describe('nu-cdt', () => {
       e.campos.cobrar_valor.value = '950.000,00';
       await e.app.confirmarCobrarCDT();
       assert.match(e.dialogos[0].texto, /perderías \$50\.000/); assert.equal(e.dialogos[0].peligro, true);
-      assert.equal(Math.round(e.cajita().saldo), 1000000);
-      assert.equal((e.cajita().cdts || []).length, 0);
+      assert.equal(Math.round(e.subcuenta().saldo), 1000000);
+      assert.equal((e.subcuenta().cdts || []).length, 0);
     });
     test('antes de vencer, si no confirmas el aviso no se toca nada', async () => {
       const e = entornoCierre({ vence: venceFuturo, anticipado: true }); e.app._responde = false;
       e.campos.cobrar_valor.value = '950.000,00';
       await e.app.confirmarCobrarCDT();
-      assert.equal(Math.round(e.cajita().saldo), 50000); assert.equal(e.cajita().cdts.length, 1);
+      assert.equal(Math.round(e.subcuenta().saldo), 50000); assert.equal(e.subcuenta().cdts.length, 1);
     });
     test('un CDT vencido sigue sin aceptar menos que el capital', async () => {
       const e = entornoCierre({ vence: '2026-02-01', anticipado: false });
       e.campos.cobrar_valor.value = '950.000,00';
       await e.app.confirmarCobrarCDT();
       assert.equal(e.dialogos.length, 0); assert.equal(e.toasts.at(-1).tipo, 'err');
-      assert.equal(Math.round(e.cajita().saldo), 50000); assert.equal(e.cajita().cdts.length, 1);
+      assert.equal(Math.round(e.subcuenta().saldo), 50000); assert.equal(e.subcuenta().cdts.length, 1);
     });
     test('liberarCDTManual (el botón «Cerrar CDT») abre el flujo con valor real en modo anticipado', async () => {
       const e = entornoCierre({ vence: venceFuturo, anticipado: false });
       await e.app.liberarCDTManual('a', 'd1');
       assert.equal(e.campos.cobrar_intro.textContent.includes('aún no vence'), true);
-      assert.equal(e.cajita().cdts.length, 1, 'abrir el flujo no cierra nada por sí solo');
+      assert.equal(e.subcuenta().cdts.length, 1, 'abrir el flujo no cierra nada por sí solo');
     });
   });
 
@@ -921,8 +921,8 @@ describe('nu-cdt', () => {
     function entornoCDT({ tasaRetencion: tasaRetencion, monto = '100.000,00', saldo = 1000000 }) {
       const app = loadApp(ARCHIVOS, { permissive: true });
       aplicar(app.S, { movimientos: [], gastosVar: [], encargos: [], historialTasasNu: [],
-        cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }],
-        cajitas: [{ id: 'a', cuentaId: 'nu', nombre: 'A', saldo, fecha: app.hoy() }] });
+        cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 }],
+        subcuentas: [{ id: 'a', cuentaId: 'nu', nombre: 'A', saldo, fecha: app.hoy() }] });
       const campos = domFalso(app);
       const toasts = [], cerrados = [];
       let guardados = 0;
@@ -937,7 +937,7 @@ describe('nu-cdt', () => {
       Object.assign(campos.cdt_monto, { value: monto }); Object.assign(campos.cdt_tasa, { value: '9,25' });
       Object.assign(campos.cdt_rte, { value: tasaRetencion }); Object.assign(campos.cdt_inicio, { value: app.hoy() });
       Object.assign(campos.cdt_vence, { value: venceAnio });
-      return { app, toasts, cerrados, guardados: () => guardados, cdts: () => app.S.cajitas[0].cdts || [] };
+      return { app, toasts, cerrados, guardados: () => guardados, cdts: () => app.S.subcuentas[0].cdts || [] };
     }
     test('RTE "4,00" (el valor por defecto del formulario) → 4', () => {
       const e = entornoCDT({ tasaRetencion: '4,00' }); e.app.confirmarCrearCDT();
@@ -964,13 +964,13 @@ describe('nu-cdt', () => {
         const e = entornoCDT({ tasaRetencion: tasaRetencion }); e.app.confirmarCrearCDT();
         assert.equal(e.cdts().length, 0, `tasaRetencion ${tasaRetencion}`);
         assert.equal(e.guardados(), 0, `tasaRetencion ${tasaRetencion}`);
-        assert.equal(Math.round(e.app.S.cajitas[0].saldo), 1000000, `tasaRetencion ${tasaRetencion}`);
+        assert.equal(Math.round(e.app.S.subcuentas[0].saldo), 1000000, `tasaRetencion ${tasaRetencion}`);
         assert.equal(e.toasts.at(-1).tipo, 'err', `tasaRetencion ${tasaRetencion}`);
       }
     });
     test('un CDT válido descuenta el monto de la cajita', () => {
       const e = entornoCDT({ tasaRetencion: '4,00', monto: '100.000,00' }); e.app.confirmarCrearCDT();
-      assert.equal(Math.round(e.app.S.cajitas[0].saldo), 900000);
+      assert.equal(Math.round(e.app.S.subcuentas[0].saldo), 900000);
       assert.equal(e.cdts()[0].monto, 100000);
     });
     test('monto mayor al saldo de la cajita se rechaza', () => {
@@ -994,14 +994,14 @@ describe('restar-dinero', () => {
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f);
   const modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const ARCHIVOS = [core('core-state.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), modulo('nu.js'), modulo('cuentas.js')];
+  const ARCHIVOS = [core('core-state.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), modulo('subcuentas.js'), modulo('cuentas.js')];
   const plano = x => JSON.parse(JSON.stringify(x));
 
   function entorno({ fuente = 'cuenta:nequi', saldo = 5000, monto, desc = 'Retiro de prueba' }) {
     const app = loadApp(ARCHIVOS, { permissive: true });
-    aplicar(app.S, { cajitas: [], movimientos: [], gastosVar: [], cuentas: [
-      { id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 },
-      { id: 'z', tipo: 'banco', nombre: 'Ahorro <z>', saldo: 0, movimientos: [] }] });
+    aplicar(app.S, { subcuentas: [], movimientos: [], gastosVar: [], cuentas: [
+      { id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 },
+      { id: 'z', producto: 'ahorros', nombre: 'Ahorro <z>', saldo: 0, movimientos: [] }] });
     app.getCuenta('nequi').saldo = fuente === 'cuenta:nequi' ? saldo : 0;
     app.getCuenta('z').saldo = fuente === 'cuenta:z' ? saldo : 0;
     const campos = require('./support/dom-mover').domMover(app);
@@ -1098,14 +1098,14 @@ describe('transferir', () => {
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f);
   const modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const ARCHIVOS = [core('core-state.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), modulo('nu.js'), modulo('cuentas.js')];
+  const ARCHIVOS = [core('core-state.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), modulo('subcuentas.js'), modulo('cuentas.js')];
   const plano = x => JSON.parse(JSON.stringify(x)); // objetos del vm → datos planos
 
   function cargar() {
     const app = loadApp(ARCHIVOS, { permissive: true });
     app.S.cuentas = [
-      { id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 },
-      { id: 'x', tipo: 'banco', nombre: 'Ahorro <x>', saldo: 0 },
+      { id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 },
+      { id: 'x', producto: 'ahorros', nombre: 'Ahorro <x>', saldo: 0 },
     ];
     return app;
   }
@@ -1124,31 +1124,31 @@ describe('transferir', () => {
     });
     test('monto 0, negativo, NaN, Infinity, texto o ausente → sin_monto', () => {
       for (const monto of [0, -100, -0.01, NaN, Infinity, -Infinity, '100', null, undefined]) {
-        const r = T({ origen: 'cajita:a', destino: 'cajita:b', monto });
+        const r = T({ origen: 'subcuenta:a', destino: 'subcuenta:b', monto });
         assert.equal(r.ok, false, `monto ${String(monto)} debía fallar`);
         assert.equal(r.codigo, 'sin_monto', `monto ${String(monto)}`);
       }
     });
     test('monto menor a medio centavo (redondea a 0) → sin_monto', () => {
-      assert.equal(T({ origen: 'cajita:a', destino: 'cajita:b', monto: 0.004 }).codigo, 'sin_monto');
+      assert.equal(T({ origen: 'subcuenta:a', destino: 'subcuenta:b', monto: 0.004 }).codigo, 'sin_monto');
     });
   });
 
   describe('validarTransferencia — centavos', () => {
     test('entre cajitas de Nu SÍ se aceptan centavos', () => {
-      assert.deepEqual(plano(T({ origen: 'cajita:a', destino: 'cajita:b', monto: 9.9 })), { ok: true });
-      assert.deepEqual(plano(T({ origen: 'cajita:a', destino: 'cajita:b', monto: 0.01 })), { ok: true });
+      assert.deepEqual(plano(T({ origen: 'subcuenta:a', destino: 'subcuenta:b', monto: 9.9 })), { ok: true });
+      assert.deepEqual(plano(T({ origen: 'subcuenta:a', destino: 'subcuenta:b', monto: 0.01 })), { ok: true });
     });
     test('cajita → Nequi exige entero (9 y 10 sí, 9,90 no)', () => {
-      assert.equal(T({ origen: 'cajita:a', destino: 'cuenta:nequi', monto: 9 }).ok, true);
-      assert.equal(T({ origen: 'cajita:a', destino: 'cuenta:nequi', monto: 10 }).ok, true);
-      const r = T({ origen: 'cajita:a', destino: 'cuenta:nequi', monto: 9.9 });
+      assert.equal(T({ origen: 'subcuenta:a', destino: 'cuenta:nequi', monto: 9 }).ok, true);
+      assert.equal(T({ origen: 'subcuenta:a', destino: 'cuenta:nequi', monto: 10 }).ok, true);
+      const r = T({ origen: 'subcuenta:a', destino: 'cuenta:nequi', monto: 9.9 });
       assert.equal(r.codigo, 'monto');
       assert.match(r.mensaje, /Solo entre cajitas de una cuenta de ahorro/);
     });
     test('con cuenta personalizada exige entero, en cualquier dirección', () => {
-      assert.equal(T({ origen: 'cuenta:x', destino: 'cajita:a', monto: 100.5 }).codigo, 'monto');
-      assert.equal(T({ origen: 'cajita:a', destino: 'cuenta:x', monto: 100.5 }).codigo, 'monto');
+      assert.equal(T({ origen: 'cuenta:x', destino: 'subcuenta:a', monto: 100.5 }).codigo, 'monto');
+      assert.equal(T({ origen: 'subcuenta:a', destino: 'cuenta:x', monto: 100.5 }).codigo, 'monto');
       assert.equal(T({ origen: 'cuenta:x', destino: 'cuenta:nequi', monto: 100.5 }).codigo, 'monto');
       assert.equal(T({ origen: 'cuenta:x', destino: 'cuenta:nequi', monto: 100 }).ok, true);
     });
@@ -1164,16 +1164,16 @@ describe('transferir', () => {
 
   describe('validarTransferencia — mínimo con Efectivo', () => {
     test('$49 falla, $50 pasa (desde y hacia Efectivo)', () => {
-      for (const [origen, destino] of [['cuenta:efectivo', 'cuenta:nequi'], ['cuenta:nequi', 'cuenta:efectivo'], ['cajita:a', 'cuenta:efectivo'], ['cuenta:efectivo', 'cuenta:x']]) {
+      for (const [origen, destino] of [['cuenta:efectivo', 'cuenta:nequi'], ['cuenta:nequi', 'cuenta:efectivo'], ['subcuenta:a', 'cuenta:efectivo'], ['cuenta:efectivo', 'cuenta:x']]) {
         const bajo = T({ origen, destino, monto: 49 });
         assert.equal(bajo.codigo, 'monto', `${origen}→${destino}`);
         assert.match(bajo.mensaje, /mínimo.*Efectivo/i);
         assert.equal(T({ origen, destino, monto: 50 }).ok, true, `${origen}→${destino}`);
       }
     });
-    test('sin Efectivo no hay mínimo ($1 entre Nequi y personalizada, o entre cajitas)', () => {
+    test('sin Efectivo no hay mínimo ($1 entre Nequi y personalizada, o entre subcuentas)', () => {
       assert.equal(T({ origen: 'cuenta:nequi', destino: 'cuenta:x', monto: 1 }).ok, true);
-      assert.equal(T({ origen: 'cajita:a', destino: 'cajita:b', monto: 1 }).ok, true);
+      assert.equal(T({ origen: 'subcuenta:a', destino: 'subcuenta:b', monto: 1 }).ok, true);
     });
   });
 
@@ -1187,8 +1187,8 @@ describe('transferir', () => {
       assert.equal(validar({ origen: 'cuenta:nequi', destino: 'cuenta:efectivo', monto: 500, saldoOrigen: 500 }).ok, true);
     });
     test('compara en centavos: 100,10 contra 100,10 pasa; contra 100,09 no', () => {
-      assert.equal(validar({ origen: 'cajita:a', destino: 'cajita:b', monto: 100.1, saldoOrigen: 100.1 }).ok, true);
-      assert.equal(validar({ origen: 'cajita:a', destino: 'cajita:b', monto: 100.1, saldoOrigen: 100.09 }).codigo, 'saldo');
+      assert.equal(validar({ origen: 'subcuenta:a', destino: 'subcuenta:b', monto: 100.1, saldoOrigen: 100.1 }).ok, true);
+      assert.equal(validar({ origen: 'subcuenta:a', destino: 'subcuenta:b', monto: 100.1, saldoOrigen: 100.09 }).codigo, 'saldo');
     });
     test('sin saldoOrigen numérico no se valida saldo (uso de la vista previa)', () => {
       assert.equal(validar({ origen: 'cuenta:nequi', destino: 'cuenta:efectivo', monto: 500 }).ok, true);
@@ -1203,7 +1203,7 @@ describe('transferir', () => {
   // confirmarTransferir con las funciones reales de saldo (getSaldoFuente/descontarFuente/sumarFuente/fmt/escHtml/parseMoney/uid).
   function entorno({ origen, destino, monto, nota = '', nequi = 0, efectivo = 0 }) {
     const app = cargar();
-    app.S.cuentas.push({ id: 'gate', tipo: 'banco', nombre: 'Gate', saldo: 1e6 }); // garantiza que la pestaña Transferir se pueda abrir aunque las cuentas del caso estén en 0
+    app.S.cuentas.push({ id: 'gate', producto: 'ahorros', nombre: 'Gate', saldo: 1e6 }); // garantiza que la pestaña Transferir se pueda abrir aunque las cuentas del caso estén en 0
     const campos = require('./support/dom-mover').domMover(app);
     const toasts = [], cerrados = [];
     let guardados = 0;
@@ -1290,9 +1290,9 @@ describe('transferir', () => {
   });
 });
 
-describe('spotify-cajita', () => {
+describe('spotify-subcuenta', () => {
   // REGRESIÓN: spotify.js llamaba a _calcCSafe() (eliminada del núcleo el 2026-10-08 al mover calcC a
-  // js/core/nu-calc.js) y getSpCajitaSaldo() lanzaba ReferenceError al abrir Spotify. Ningún test lo cubría.
+  // js/core/rendimiento.js) y getSpSubcuentaSaldo() lanzaba ReferenceError al abrir Spotify. Ningún test lo cubría.
   const test = require('node:test');
   const assert = require('node:assert/strict');
   const path = require('node:path');
@@ -1303,7 +1303,7 @@ describe('spotify-cajita', () => {
 
   function freshApp(S = {}) {
     const ctx = loadApp([
-      path.join(CORE_DIR, 'core-state.js'), path.join(CORE_DIR, 'periodo.js'), path.join(CORE_DIR, 'nu-calc.js'),
+      path.join(CORE_DIR, 'core-state.js'), path.join(CORE_DIR, 'periodo.js'), path.join(CORE_DIR, 'rendimiento.js'),
       path.join(CORE_DIR, 'calc-helpers.js'), path.join(CORE_DIR, 'split.js'), path.join(MODULES_DIR, 'spotify.js'),
     ], { permissive: true });
     aplicar(ctx.S, S);
@@ -1311,32 +1311,32 @@ describe('spotify-cajita', () => {
   }
   const hace = n => { const d = new Date(Date.now() - n * 86400000); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
-  const NU = { id: 'nu', tipo: 'ahorro', nombre: 'Nu', saldo: 0 };
-  const NEQUI = { id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 };
+  const NU = { id: 'nu', producto: 'ahorros', subcuentas: true, nombre: 'Nu', saldo: 0 };
+  const NEQUI = { id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 0 };
   const spotify = fuenteId => ({ integrantes: [], costo: 0, fuenteId, historial: [] });
 
   test('getSpotifyFuenteSaldo — sin cuenta elegida da 0', () => {
-    assert.equal(freshApp({ cajitas: [] }).getSpotifyFuenteSaldo(), 0);
+    assert.equal(freshApp({ subcuentas: [] }).getSpotifyFuenteSaldo(), 0);
   });
 
   test('getSpotifyFuenteSaldo — cajita recién creada (sin fecha) vale su saldo', () => {
-    const ctx = freshApp({ cuentas: [NU], cajitas: [{ id: 's1', cuentaId: 'nu', nombre: 'Para la música', saldo: 12000 }], spotify: spotify('cajita:s1') });
+    const ctx = freshApp({ cuentas: [NU], subcuentas: [{ id: 's1', cuentaId: 'nu', nombre: 'Para la música', saldo: 12000 }], spotify: spotify('subcuenta:s1') });
     assert.equal(ctx.getSpotifyFuenteSaldo(), 12000);
   });
 
   test('getSpotifyFuenteSaldo — suma el interés real de calcC cuando la cajita tiene fecha', () => {
-    const ctx = freshApp({ nuRate: 9.3003, cuentas: [NU], cajitas: [{ id: 's1', cuentaId: 'nu', nombre: 'Spotify', saldo: 1000000, fecha: hace(365) }], spotify: spotify('cajita:s1') });
+    const ctx = freshApp({ nuRate: 9.3003, cuentas: [NU], subcuentas: [{ id: 's1', cuentaId: 'nu', nombre: 'Spotify', saldo: 1000000, fecha: hace(365) }], spotify: spotify('subcuenta:s1') });
     assert.ok(ctx.getSpotifyFuenteSaldo() > 1050000);
   });
 
-  test('sirve CUALQUIER cuenta (no solo cajitas): Nequi como cuenta de Spotify', () => {
+  test('sirve CUALQUIER cuenta (no solo subcuentas): Nequi como cuenta de Spotify', () => {
     const ctx = freshApp({ cuentas: [NEQUI], spotify: spotify('cuenta:nequi') });
     ctx.getSaldoFuente = () => 33000;
     assert.equal(ctx.getSpotifyFuente(), 'cuenta:nequi');
   });
 
   test('llamarse «Spotify» NO vincula la cajita; tampoco se auto-asigna', () => {
-    const ctx = freshApp({ cuentas: [NU], cajitas: [{ id: 's1', cuentaId: 'nu', nombre: 'Spotify', saldo: 5000 }] });
+    const ctx = freshApp({ cuentas: [NU], subcuentas: [{ id: 's1', cuentaId: 'nu', nombre: 'Spotify', saldo: 5000 }] });
     assert.equal(ctx.getSpotifyFuente(), null);
     assert.equal(ctx.getSpotifyFuenteSaldo(), 0);
     assert.equal(ctx.S.spotify.fuenteId, '');
@@ -1345,17 +1345,17 @@ describe('spotify-cajita', () => {
   test('renombrar la cajita vinculada no la pierde; dos cajitas «spotify» no se confunden', () => {
     const ctx = freshApp({
       cuentas: [NU],
-      cajitas: [{ id: 'a', cuentaId: 'nu', nombre: 'Spotify viejo', saldo: 1000 }, { id: 'b', cuentaId: 'nu', nombre: 'Spotify', saldo: 7000 }],
-      spotify: spotify('cajita:a'),
+      subcuentas: [{ id: 'a', cuentaId: 'nu', nombre: 'Spotify viejo', saldo: 1000 }, { id: 'b', cuentaId: 'nu', nombre: 'Spotify', saldo: 7000 }],
+      spotify: spotify('subcuenta:a'),
     });
-    assert.equal(ctx.getSpotifyFuente(), 'cajita:a');
-    ctx.S.cajitas[0].nombre = 'Música';
-    assert.equal(ctx.getSpotifyFuente(), 'cajita:a');
+    assert.equal(ctx.getSpotifyFuente(), 'subcuenta:a');
+    ctx.S.subcuentas[0].nombre = 'Música';
+    assert.equal(ctx.getSpotifyFuente(), 'subcuenta:a');
     assert.equal(ctx.getSpotifyFuenteSaldo(), 1000);
   });
 
   test('una referencia rota (cajita inexistente, cuenta archivada) cuenta como «sin elegir»', () => {
-    assert.equal(freshApp({ cajitas: [], spotify: spotify('cajita:fantasma') }).getSpotifyFuente(), null);
+    assert.equal(freshApp({ subcuentas: [], spotify: spotify('subcuenta:fantasma') }).getSpotifyFuente(), null);
     assert.equal(freshApp({ cuentas: [{ ...NEQUI, archivada: true }], spotify: spotify('cuenta:nequi') }).getSpotifyFuente(), null);
   });
 
@@ -1387,14 +1387,14 @@ describe('gastos-ida-y-vuelta', () => {
   const { createFakeDom } = require('./support/fake-dom');
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f), modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), core('movimientos.js'), modulo('tarjetas-credito.js'), core('split.js'), modulo('gastos.js')];
+  const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('rendimiento.js'), core('gmf.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), core('movimientos.js'), modulo('tarjetas-credito.js'), core('split.js'), modulo('gastos.js')];
   const plano = x => JSON.parse(JSON.stringify(x));
 
   function entorno(campos) {
     const app = loadApp(ARCHIVOS, { permissive: true });
-    aplicar(app.S, { modulos: {}, libro: [], movimientos: [], gastosVar: [], cajitas: [], pagosGastosFijos: {}, tcMovimientos: [],
+    aplicar(app.S, { modulos: {}, libro: [], movimientos: [], gastosVar: [], subcuentas: [], pagosGastosFijos: {}, tcMovimientos: [],
       tarjetasCredito: [{ id: 'tc1', nombre: 'Visa', cupo: 1e6, deuda: 0, estado: 'activa', compras: [], pagos: [], saldoInicial: null }],
-      cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }] });
+      cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 }] });
     app.sumarFuente('cuenta:nequi', 100000, { origen: { modulo: 't', ref: 'base' } });
     const dom = createFakeDom({ gv_desc: { value: 'Almuerzo' }, gv_monto: { value: '25.000,00' }, gv_fecha: { value: '' }, gv_cat: { value: 'Comida' }, gv_nota: { value: '' }, ...campos });
     app.document = dom.document;
@@ -1414,6 +1414,29 @@ describe('gastos-ida-y-vuelta', () => {
     assert.deepEqual(sinLibro(app.S), antes);
     assert.deepEqual(netoLibroDesde(app.S, n), [], 'el libro suma cero');
     assert.equal(app.Libro.verificar().ok, true);
+  });
+
+  test('4x1000 en un gasto: cobra, no deja gastar sin plata para el cobro, y eliminar devuelve gasto y cobro', async () => {
+    const app = entorno({ gv_fuente: { value: 'cuenta:nequi' } });
+    app.S.gmf.activo = true;
+    app.S.cuentas.find(c => c.id === 'nequi').producto = 'ahorros'; // sin cuenta marcada: paga todo
+    const antes = sinLibro(app.S);
+    app.addGastoVar();
+    assert.equal(app.getSaldoFuente('cuenta:nequi'), 100000 - 25000 - 100, '25.000 × 0,4 % = 100');
+    assert.equal(app.S.gastosVar[0].gmf[0].cobro, 100);
+    await app.deleteGastoVar(app.S.gastosVar[0].id);
+    assert.deepEqual(sinLibro(app.S), antes);
+    assert.equal(app.getSaldoFuente('cuenta:nequi'), 100000);
+    assert.equal(app.Libro.verificar().ok, true);
+  });
+
+  test('4x1000 en un gasto: si el monto cabe pero monto + cobro no, no se registra', () => {
+    const app = entorno({ gv_fuente: { value: 'cuenta:nequi' }, gv_monto: { value: '100.000,00' } });
+    app.S.gmf.activo = true;
+    app.S.cuentas.find(c => c.id === 'nequi').producto = 'ahorros';
+    app.addGastoVar();
+    assert.equal(app.S.gastosVar.length, 0);
+    assert.equal(app.getSaldoFuente('cuenta:nequi'), 100000);
   });
 
   test('gasto con tarjeta: registrar y eliminar deja la deuda y las compras como estaban', async () => {
@@ -1459,15 +1482,15 @@ describe('eliminar-movimiento', () => {
   const { createFakeDom } = require('./support/fake-dom');
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f), modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('cuenta-efectos.js'),
-    modulo('tarjetas-credito.js'), modulo('nu.js'), modulo('cuentas.js'), core('split.js'), modulo('gastos.js'), core('movimientos.js')];
+  const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('rendimiento.js'), core('gmf.js'), core('calc-helpers.js'), core('cuenta-efectos.js'),
+    modulo('tarjetas-credito.js'), modulo('subcuentas.js'), modulo('cuentas.js'), core('split.js'), modulo('gastos.js'), core('movimientos.js')];
   const plano = x => JSON.parse(JSON.stringify(x));
   const HOY = require('./support/fechas').hoyLocal(); // dinámica: con una fecha fija, el movimiento deja de ser «reciente» y la protección por antigüedad cambia el resultado
 
   function entorno(campos = {}) {
     const app = loadApp(ARCHIVOS, { permissive: true });
-    aplicar(app.S, { modulos: {}, libro: [], movimientos: [], gastosVar: [], cajitas: [], transferencias: [], pagosGastosFijos: {}, tcMovimientos: [], tarjetasCredito: [],
-      cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }, { id: 'z', tipo: 'banco', nombre: 'Z', saldo: 0 }] });
+    aplicar(app.S, { modulos: {}, libro: [], movimientos: [], gastosVar: [], subcuentas: [], transferencias: [], pagosGastosFijos: {}, tcMovimientos: [], tarjetasCredito: [],
+      cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 }, { id: 'z', producto: 'ahorros', nombre: 'Z', saldo: 0 }] });
     const dom = createFakeDom({ gv_desc: { value: 'Almuerzo' }, gv_monto: { value: '2.000,00' }, gv_fecha: { value: '' }, gv_cat: { value: 'Comida' }, gv_nota: { value: '' }, ...campos });
     app.document = dom.document;
     let dialogos = 0;
@@ -1488,6 +1511,22 @@ describe('eliminar-movimiento', () => {
     assert.equal(e.saldo('cuenta:efectivo'), 0);
     assert.equal(e.dialogos(), 1, 'una sola confirmación');
     assert.equal(e.app.S.movimientos.length, 0);
+    assert.equal(e.app.Libro.verificar().ok, true);
+  });
+
+  test('4x1000 en Retirar: cobra, avisa, y al ELIMINAR el retiro vuelve el retiro y su cobro', async () => {
+    const e = entorno({ rdMonto: { value: '2.000,00' } });
+    e.app.sumarFuente('cuenta:nequi', 10000, { origen: { modulo: 't', ref: 'base' } });
+    e.app.S.gmf.activo = true;
+    e.app.S.cuentas.find(c => c.id === 'nequi').producto = 'ahorros'; // sin cuenta marcada: paga todo
+    assert.equal(e.app.Plata.vistaGmfSalida('cuenta:nequi', 2000, HOY, 'tercero').cobro, 8);
+    assert.equal(e.app.moverRetirar({ fuente: 'cuenta:nequi', monto: 2000, fecha: HOY, desc: 'Mercado' }).ok, true);
+    assert.equal(e.saldo('cuenta:nequi'), 7992);
+    const m = e.app.S.movimientos.find(x => x.tipo === 'salida_manual');
+    assert.equal(m.gmf.cobro, 8);
+    assert.equal(e.app.moverRetirar({ fuente: 'cuenta:nequi', monto: 7992, fecha: HOY, desc: 'Todo' }).ok, false, 'no alcanza para monto + cobro');
+    await e.app.eliminarMovimiento(boton('salida_manual', m.id, 'cuenta:nequi', 2000));
+    assert.equal(e.saldo('cuenta:nequi'), 10000);
     assert.equal(e.app.Libro.verificar().ok, true);
   });
 
@@ -1609,7 +1648,7 @@ describe('cuenta-iconos-colores', () => {
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f);
   const modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const ARCHIVOS = [core('html-tag.js'), core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('color-picker.js'), core('cuenta-efectos.js'), modulo('nu.js'), modulo('cuentas.js')];
+  const ARCHIVOS = [core('html-tag.js'), core('core-state.js'), core('periodo.js'), core('rendimiento.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('color-picker.js'), core('cuenta-efectos.js'), modulo('subcuentas.js'), modulo('cuentas.js')];
   const ACENTO = '2px solid var(--accent)';
 
   // Círculos de color e íconos falsos: lo único que importa es qué borde les queda.
@@ -1650,7 +1689,7 @@ describe('cuenta-iconos-colores', () => {
 
   test('editar una cuenta vuelve a dibujar el grid de íconos (marca SU ícono, no el último que se dibujó)', () => {
     const app = loadApp(ARCHIVOS, { permissive: true });
-    app.S.cuentas = [{ id: 'c1', tipo: 'banco', nombre: 'Mi banco', icono: 'bbva', color: '#60b0f0', saldo: 0 }];
+    app.S.cuentas = [{ id: 'c1', producto: 'ahorros', nombre: 'Mi banco', icono: 'bbva', color: '#60b0f0', saldo: 0 }];
     const el = () => ({ value: '', style: {}, closest: () => ({ style: {} }), dataset: {} });
     app.document.getElementById = () => el();
     app.document.querySelector = () => el();
@@ -1674,7 +1713,7 @@ describe('nu-tasa-global', () => {
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f);
   const modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), modulo('nu.js'), modulo('cuentas.js')];
+  const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('rendimiento.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), modulo('subcuentas.js'), modulo('cuentas.js')];
   const hace = n => { const d = new Date(Date.now() - n * 86400000); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const app = (S = {}) => { const a = loadApp(ARCHIVOS, { permissive: true }); aplicar(a.S, S); return a; };
 
@@ -1686,7 +1725,7 @@ describe('nu-tasa-global', () => {
       assert.equal('nuTasaGlobal' in a.S, false);
       assert.equal(a.ahorroTasaConfigurada('nu'), false);
       assert.equal(a.getTasaCuenta('nu'), 0);
-      const b = app({ cuentas: [{ id: 'nu', tipo: 'ahorro', nombre: 'Nu' }] });
+      const b = app({ cuentas: [{ id: 'nu', producto: 'ahorros', subcuentas: true, nombre: 'Nu' }] });
       assert.equal(b.getCuenta('nu').tasaEA == null, true, 'una cuenta de ahorro nueva no inventa tasa');
       assert.equal(b.ahorroTasaConfigurada('nu'), false);
     });
@@ -1776,13 +1815,13 @@ describe('nu-tasa-global', () => {
 
   describe('guardar y precargar', () => {
     test('save() no copia la tasa a cada cajita', () => {
-      const a = app({ nuRate: 9.3, cajitas: [{ id: 'a', cuentaId: 'nu', nombre: 'A', saldo: 0, cdts: [] }] });
+      const a = app({ nuRate: 9.3, subcuentas: [{ id: 'a', cuentaId: 'nu', nombre: 'A', saldo: 0, cdts: [] }] });
       a.save();
-      assert.equal('tasa' in a.S.cajitas[0], false);
+      assert.equal('tasa' in a.S.subcuentas[0], false);
     });
     test('el CDT nuevo se precarga con la tasa de su cuenta (se puede cambiar) y vacío si no hay tasa', () => {
       for (const [nuRate, esperado] of [[11.5, '11,5'], [null, '']]) {
-        const a = app({ nuRate, cajitas: [{ id: 'a', cuentaId: 'nu', nombre: 'A', saldo: 5000, fecha: hace(2), cdts: [] }] });
+        const a = app({ nuRate, subcuentas: [{ id: 'a', cuentaId: 'nu', nombre: 'A', saldo: 5000, fecha: hace(2), cdts: [] }] });
         const cache = {};
         const el = () => ({ value: 'x', textContent: '', innerHTML: '', style: {}, dataset: {}, focus() {}, readOnly: false });
         a.document.getElementById = id => (cache[id] = cache[id] || el());
@@ -1806,14 +1845,14 @@ describe('nu-acciones', () => {
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f);
   const modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), modulo('nu.js'), modulo('cuentas.js')];
+  const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('rendimiento.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), modulo('subcuentas.js'), modulo('cuentas.js')];
   const hace = n => { const d = new Date(Date.now() - n * 86400000); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const caja = (id, saldo, fecha) => ({ id, cuentaId: 'nu', nombre: 'Cajita ' + id, saldo, fecha, cdts: [] });
 
-  function entorno({ nuRate = 9.3, cajitas = [], chequeosNu = [] } = {}) {
+  function entorno({ nuRate = 9.3, subcuentas = [], chequeosNu = [] } = {}) {
     const app = loadApp(ARCHIVOS, { permissive: true });
-    aplicar(app.S, { nuRate, cajitas, chequeosNu, movimientos: [], gastosVar: [], encargos: [], historialTasasNu: [], libro: [],
-      cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }] });
+    aplicar(app.S, { nuRate, subcuentas, chequeosNu, movimientos: [], gastosVar: [], encargos: [], historialTasasNu: [], libro: [],
+      cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 }] });
     abrirAhorro(app);
     const cache = {};
     const el = () => ({ value: '', textContent: '', innerHTML: '', disabled: false, title: '', style: {}, dataset: {}, attrs: {}, enfocado: false,
@@ -1830,8 +1869,8 @@ describe('nu-acciones', () => {
   }
 
   describe('botones de Nu', () => {
-    test('sin cajitas: Entró, Salió y Chequeo salen deshabilitados', () => {
-      const e = entorno({ cajitas: [] });
+    test('sin subcuentas: Entró, Salió y Chequeo salen deshabilitados', () => {
+      const e = entorno({ subcuentas: [] });
       e.app.actualizarBotonesNu();
       for (const id of ['btn-nu-entro', 'btn-nu-salio', 'btn-nu-chequeo']) {
         assert.equal(e.btn(id).disabled, true, id);
@@ -1839,119 +1878,119 @@ describe('nu-acciones', () => {
       }
     });
     test('sin tasa: no se puede crear cajita, el aviso de tasa se ve y las acciones siguen cerradas', () => {
-      const e = entorno({ nuRate: null, cajitas: [] });
+      const e = entorno({ nuRate: null, subcuentas: [] });
       e.app.actualizarBotonesNu();
-      assert.equal(e.btn('btnAddCajita').disabled, true);
+      assert.equal(e.btn('btnAddSubcuenta').disabled, true);
       assert.notEqual(e.btn('nuTasaAviso').style.display, 'none');
       e.app.getCuenta('nu').tasaEA = 9.3; e.app.actualizarBotonesNu();
-      assert.equal(e.btn('btnAddCajita').disabled, false);
+      assert.equal(e.btn('btnAddSubcuenta').disabled, false);
       assert.equal(e.btn('nuTasaAviso').style.display, 'none');
     });
     test('cajita sin saldo: Entró sí; Salió y Chequeo no', () => {
-      const e = entorno({ cajitas: [caja('a', 0, hace(0))] });
+      const e = entorno({ subcuentas: [caja('a', 0, hace(0))] });
       e.app.actualizarBotonesNu();
       assert.equal(e.btn('btn-nu-entro').disabled, false);
       assert.equal(e.btn('btn-nu-salio').disabled, true);
       assert.equal(e.btn('btn-nu-chequeo').disabled, true);
     });
     test('cajita con saldo y un día de intereses: los tres se habilitan', () => {
-      const e = entorno({ cajitas: [caja('a', 50000, hace(1))] });
+      const e = entorno({ subcuentas: [caja('a', 50000, hace(1))] });
       e.app.actualizarBotonesNu();
       for (const id of ['btn-nu-entro', 'btn-nu-salio', 'btn-nu-chequeo']) assert.equal(e.btn(id).disabled, false, id);
     });
-    test('se actualizan solos cuando cambia el estado (renderCajitas los reevalúa)', () => {
-      const e = entorno({ cajitas: [] });
-      e.app.renderCajitas();
+    test('se actualizan solos cuando cambia el estado (renderSubcuentas los reevalúa)', () => {
+      const e = entorno({ subcuentas: [] });
+      e.app.renderSubcuentas();
       assert.equal(e.btn('btn-nu-entro').disabled, true);
-      e.app.S.cajitas.push(caja('a', 50000, hace(0)));
-      e.app.renderCajitas();
+      e.app.S.subcuentas.push(caja('a', 50000, hace(0)));
+      e.app.renderSubcuentas();
       assert.equal(e.btn('btn-nu-entro').disabled, false);
       assert.equal(e.btn('btn-nu-chequeo').disabled, true, 'la cajita es de hoy: aún no cumple su primer día');
-      e.app.S.cajitas[0].fecha = hace(1);
-      e.app.renderCajitas();
+      e.app.S.subcuentas[0].fecha = hace(1);
+      e.app.renderSubcuentas();
       assert.equal(e.btn('btn-nu-chequeo').disabled, false);
     });
   });
 
   describe('la lógica de cada acción también lo comprueba', () => {
     test('abrirNuMovimiento sin cajitas no abre la ventana y explica', () => {
-      const e = entorno({ cajitas: [] });
+      const e = entorno({ subcuentas: [] });
       e.app.abrirNuMovimiento('entrada'); e.app.abrirNuMovimiento('salida');
       assert.deepEqual(e.abiertos, []);
       assert.equal(e.toasts.length, 2);
       assert.match(e.toasts[0].msg, /cajita/i);
     });
     test('abrirNuMovimiento sin tasa no abre el sheet', () => {
-      const e = entorno({ nuRate: null, cajitas: [caja('a', 1000, hace(1))] });
+      const e = entorno({ nuRate: null, subcuentas: [caja('a', 1000, hace(1))] });
       e.app.abrirNuMovimiento('entrada');
       assert.deepEqual(e.abiertos, []);
       assert.match(e.toasts.at(-1).msg, /tasa/i);
     });
     test('"Salió plata" exige alguna cajita con saldo; "Entró plata" no', () => {
-      const e = entorno({ cajitas: [caja('a', 0, hace(0))] });
+      const e = entorno({ subcuentas: [caja('a', 0, hace(0))] });
       e.app.abrirNuMovimiento('salida');
       assert.deepEqual(e.abiertos, []);
       e.app.abrirNuMovimiento('entrada');
       assert.deepEqual(e.abiertos, ['mover-plata']);
     });
-    test('addCajita sin tasa: no crea nada, avisa y lleva el cursor al campo de la tasa', () => {
+    test('addSubcuenta sin tasa: no crea nada, avisa y lleva el cursor al campo de la tasa', () => {
       const e = entorno({ nuRate: null });
-      e.app.addCajita();
-      assert.equal(e.app.S.cajitas.length, 0);
+      e.app.addSubcuenta();
+      assert.equal(e.app.S.subcuentas.length, 0);
       assert.match(e.toasts.at(-1).msg, /tasa/i);
       assert.equal(e.btn('nuTasaGlobal').enfocado, true);
       e.app.getCuenta('nu').tasaEA = 9.3;
-      e.app.addCajita();
-      assert.equal(e.app.S.cajitas.length, 1);
-      assert.equal('tasa' in e.app.S.cajitas[0], false, 'la cajita no guarda tasa propia');
+      e.app.addSubcuenta();
+      assert.equal(e.app.S.subcuentas.length, 1);
+      assert.equal('tasa' in e.app.S.subcuentas[0], false, 'la cajita no guarda tasa propia');
     });
   });
 
   describe('qué cajitas entran al Chequeo rápido (una por una)', () => {
-    test('cajitaGeneraIntereses mide el reloj de los intereses: con saldo y al menos un día', () => {
-      const e = entorno({ cajitas: [caja('a', 100000, hace(3)), caja('b', 100000, hace(0)), caja('c', 0, hace(9))] });
-      const [a, b, c] = e.app.S.cajitas;
-      assert.equal(e.app.cajitaGeneraIntereses(a), true);
-      assert.equal(e.app.cajitaGeneraIntereses(b), false, 'de hoy: aún no cumple un día');
-      assert.equal(e.app.cajitaGeneraIntereses(c), false, 'vacía: no genera nada aunque lleve días creada');
+    test('subcuentaGeneraIntereses mide el reloj de los intereses: con saldo y al menos un día', () => {
+      const e = entorno({ subcuentas: [caja('a', 100000, hace(3)), caja('b', 100000, hace(0)), caja('c', 0, hace(9))] });
+      const [a, b, c] = e.app.S.subcuentas;
+      assert.equal(e.app.subcuentaGeneraIntereses(a), true);
+      assert.equal(e.app.subcuentaGeneraIntereses(b), false, 'de hoy: aún no cumple un día');
+      assert.equal(e.app.subcuentaGeneraIntereses(c), false, 'vacía: no genera nada aunque lleve días creada');
     });
     test('sin tasa ninguna cajita cuenta', () => {
-      const e = entorno({ nuRate: null, cajitas: [caja('a', 100000, hace(3))] });
-      assert.equal(e.app.cajitaGeneraIntereses(e.app.S.cajitas[0]), false);
+      const e = entorno({ nuRate: null, subcuentas: [caja('a', 100000, hace(3))] });
+      assert.equal(e.app.subcuentaGeneraIntereses(e.app.S.subcuentas[0]), false);
     });
     test('una cajita nueva no sale en el chequeo mientras las que ya cumplen siguen', () => {
-      const e = entorno({ cajitas: [caja('a', 100000, hace(3)), caja('b', 100000, hace(0))] });
-      assert.deepEqual(e.app.cajitasChequeables().map(c => c.id), ['a']);
-      e.app.S.cajitas[1].fecha = hace(1); // pasó su primer día
-      assert.deepEqual(e.app.cajitasChequeables().map(c => c.id), ['a', 'b']);
+      const e = entorno({ subcuentas: [caja('a', 100000, hace(3)), caja('b', 100000, hace(0))] });
+      assert.deepEqual(e.app.subcuentasChequeables().map(c => c.id), ['a']);
+      e.app.S.subcuentas[1].fecha = hace(1); // pasó su primer día
+      assert.deepEqual(e.app.subcuentasChequeables().map(c => c.id), ['a', 'b']);
     });
     test('una cajita ya chequeada HOY sigue disponible hoy (para corregir la lectura)', () => {
-      const e = entorno({ cajitas: [caja('a', 100000, hace(0))], chequeosNu: [{ fecha: hace(0), cajitaId: 'a', saldoReal: 100000 }] });
-      assert.deepEqual(e.app.cajitasChequeables().map(c => c.id), ['a']);
+      const e = entorno({ subcuentas: [caja('a', 100000, hace(0))], chequeosNu: [{ fecha: hace(0), subcuentaId: 'a', saldoReal: 100000 }] });
+      assert.deepEqual(e.app.subcuentasChequeables().map(c => c.id), ['a']);
       e.app.S.chequeosAhorro[0].fecha = hace(1);
-      assert.deepEqual(e.app.cajitasChequeables(), [], 'un chequeo de ayer no la mantiene');
+      assert.deepEqual(e.app.subcuentasChequeables(), [], 'un chequeo de ayer no la mantiene');
     });
     test('abrirChequeoNu: no abre si ninguna cumple y explica; abre si alguna cumple', () => {
-      const e = entorno({ cajitas: [caja('b', 100000, hace(0))] });
+      const e = entorno({ subcuentas: [caja('b', 100000, hace(0))] });
       e.app.abrirChequeoNu();
       assert.deepEqual(e.abiertos, []);
       assert.match(e.toasts.at(-1).msg, /día completo/);
-      e.app.S.cajitas.push(caja('a', 100000, hace(2)));
+      e.app.S.subcuentas.push(caja('a', 100000, hace(2)));
       e.app.abrirChequeoNu();
       assert.deepEqual(e.abiertos, ['chequeo-nu']);
     });
     test('guardarChequeoNu ignora la cajita que aún no cumple aunque llegue su campo', async () => {
-      const e = entorno({ cajitas: [caja('a', 100000, hace(3)), caja('b', 100000, hace(0))] });
+      const e = entorno({ subcuentas: [caja('a', 100000, hace(3)), caja('b', 100000, hace(0))] });
       e.app.dialogo = async () => true;
-      e.app.document.querySelectorAll = sel => (String(sel).includes('data-chq-cajita')
-        ? [{ value: '100.500,00', dataset: { chqCajita: 'a' } }, { value: '999.999,00', dataset: { chqCajita: 'b' } }] : []);
+      e.app.document.querySelectorAll = sel => (String(sel).includes('data-chq-subcuenta')
+        ? [{ value: '100.500,00', dataset: { chqSubcuenta: 'a' } }, { value: '999.999,00', dataset: { chqSubcuenta: 'b' } }] : []);
       await e.app.guardarChequeoNu();
-      assert.equal(e.app.S.cajitas[1].saldo, 100000, 'b no se toca');
-      assert.deepEqual(e.app.S.chequeosAhorro.map(c => c.cajitaId), ['a']);
+      assert.equal(e.app.S.subcuentas[1].saldo, 100000, 'b no se toca');
+      assert.deepEqual(e.app.S.chequeosAhorro.map(c => c.subcuentaId), ['a']);
     });
     test('guardarChequeoNu sin ninguna cajita que cumpla: avisa y no guarda', async () => {
-      const e = entorno({ cajitas: [caja('b', 100000, hace(0))] });
-      e.app.document.querySelectorAll = () => [{ value: '100.000,00', dataset: { chqCajita: 'b' } }];
+      const e = entorno({ subcuentas: [caja('b', 100000, hace(0))] });
+      e.app.document.querySelectorAll = () => [{ value: '100.000,00', dataset: { chqSubcuenta: 'b' } }];
       await e.app.guardarChequeoNu();
       assert.deepEqual(e.app.S.chequeosAhorro, []);
       assert.match(e.toasts.at(-1).msg, /día completo/);
@@ -1962,40 +2001,40 @@ describe('nu-acciones', () => {
     // Una cajita con plata propia y plata de encargos (física en la misma cajita). Nu muestra la suma; antes el chequeo mostraba
     // solo lo propio y obligaba a restar los encargos a mano (y adivinaba qué número había anotado el usuario).
     const conEncargos = (propio = 100000, encargo = 200000) => {
-      const e = entorno({ cajitas: [caja('a', propio, hace(3))] });
-      e.app.S.encargos = [{ id: 'e1', nombre: 'Papá', saldoInicial: encargo, cuentaInicial: 'cajita:a', movimientos: [] }];
+      const e = entorno({ subcuentas: [caja('a', propio, hace(3))] });
+      e.app.S.encargos = [{ id: 'e1', nombre: 'Papá', saldoInicial: encargo, cuentaInicial: 'subcuenta:a', movimientos: [] }];
       e.app.dialogo = async () => true;
       return e;
     };
     const texto = n => n.toFixed(2).replace('.', ',');
-    const lectura = (e, valor) => { e.app.document.querySelectorAll = sel => (String(sel).includes('data-chq-cajita') ? [{ value: valor, dataset: { chqCajita: 'a' } }] : []); };
+    const lectura = (e, valor) => { e.app.document.querySelectorAll = sel => (String(sel).includes('data-chq-subcuenta') ? [{ value: valor, dataset: { chqSubcuenta: 'a' } }] : []); };
 
-    test('ahorroValorEsperadoCajita: total = propio con intereses + encargos guardados en la cajita', () => {
+    test('ahorroValorEsperadoSubcuenta: total = propio con intereses + encargos guardados en la cajita', () => {
       const e = conEncargos();
-      const v = e.app.ahorroValorEsperadoCajita(e.app.S.cajitas[0]);
+      const v = e.app.ahorroValorEsperadoSubcuenta(e.app.S.subcuentas[0]);
       assert.equal(v.encargos, 200000);
       assert.ok(v.propio > 100000, 'el propio ya trae sus intereses');
       assert.ok(Math.abs(v.total - (v.propio + 200000)) < 0.001);
     });
-    test('sin encargos el total es el propio (nada cambia para el resto de cajitas)', () => {
-      const e = entorno({ cajitas: [caja('a', 100000, hace(3))] });
-      const v = e.app.ahorroValorEsperadoCajita(e.app.S.cajitas[0]);
+    test('sin encargos el total es el propio (nada cambia para el resto de subcuentas)', () => {
+      const e = entorno({ subcuentas: [caja('a', 100000, hace(3))] });
+      const v = e.app.ahorroValorEsperadoSubcuenta(e.app.S.subcuentas[0]);
       assert.equal(v.encargos, 0);
       assert.equal(v.total, v.propio);
     });
     test('la lectura se interpreta siempre como total: saldo propio = lectura − encargos; la referencia es el total esperado', () => {
       const e = conEncargos();
-      const c = e.app.S.cajitas[0];
-      const t = e.app.ahorroValorEsperadoCajita(c).total;
+      const c = e.app.S.subcuentas[0];
+      const t = e.app.ahorroValorEsperadoSubcuenta(c).total;
       const r = e.app._interpretarLecturaChequeoNu(c, t);
-      assert.ok(Math.abs(r.saldoPropio - e.app.ahorroValorEsperadoCajita(c).propio) < 0.001);
+      assert.ok(Math.abs(r.saldoPropio - e.app.ahorroValorEsperadoSubcuenta(c).propio) < 0.001);
       assert.equal(r.referencia, t);
       assert.equal(r.encargos, 200000);
     });
     test('anotar el total de Nu corrige el saldo propio SIN contar los encargos, y no pide confirmar', async () => {
       const e = conEncargos();
-      const c = e.app.S.cajitas[0];
-      const total = Math.round(e.app.ahorroValorEsperadoCajita(c).total * 100) / 100;
+      const c = e.app.S.subcuentas[0];
+      const total = Math.round(e.app.ahorroValorEsperadoSubcuenta(c).total * 100) / 100;
       let preguntas = 0;
       e.app.dialogo = async () => { preguntas++; return true; };
       lectura(e, texto(total));
@@ -2006,9 +2045,9 @@ describe('nu-acciones', () => {
     });
     test('anotar solo lo propio (como antes) ya no se acepta en silencio: avisa que es menor que los encargos y no guarda nada', async () => {
       const e = conEncargos();
-      const c = e.app.S.cajitas[0];
+      const c = e.app.S.subcuentas[0];
       const antes = c.saldo;
-      lectura(e, texto(e.app.ahorroValorEsperadoCajita(c).propio));
+      lectura(e, texto(e.app.ahorroValorEsperadoSubcuenta(c).propio));
       await e.app.guardarChequeoNu();
       assert.equal(c.saldo, antes);
       assert.deepEqual(e.app.S.chequeosAhorro, []);
@@ -2017,8 +2056,8 @@ describe('nu-acciones', () => {
     });
     test('un total que se aleja mucho de lo esperado sí pide confirmar (se compara contra el total, no contra lo propio)', async () => {
       const e = conEncargos();
-      const c = e.app.S.cajitas[0];
-      const total = e.app.ahorroValorEsperadoCajita(c).total;
+      const c = e.app.S.subcuentas[0];
+      const total = e.app.ahorroValorEsperadoSubcuenta(c).total;
       let mensaje = '';
       e.app.dialogo = async (t, m) => { mensaje = m; return false; };
       lectura(e, texto(total + 50000));
@@ -2032,20 +2071,20 @@ describe('nu-acciones', () => {
     // materializarIntereses() solo avanzaba c.fecha si había intereses que sellar. Con la cajita en $0 se quedaba en el día
     // de creación y el primer depósito (días después) ganaba intereses retroactivos de los días que la cajita estuvo vacía.
     test('depósito en una cajita vacía creada hace 5 días: no hay intereses retroactivos', () => {
-      const e = entorno({ cajitas: [caja('a', 0, hace(5))] });
-      e.app.sumarFuente('cajita:a', 100000, { origen: { modulo: 'test', ref: 'r1' } });
-      const c = e.app.S.cajitas[0];
+      const e = entorno({ subcuentas: [caja('a', 0, hace(5))] });
+      e.app.sumarFuente('subcuenta:a', 100000, { origen: { modulo: 'test', ref: 'r1' } });
+      const c = e.app.S.subcuentas[0];
       assert.equal(c.fecha, hace(0));
       assert.equal(e.app.calcC(c).dias, 0);
       assert.equal(e.app.calcC(c).ganado, 0);
-      assert.equal(e.app.cajitaGeneraIntereses(c), false, 'recién depositada: aún no cumple su primer día');
+      assert.equal(e.app.subcuentaGeneraIntereses(c), false, 'recién depositada: aún no cumple su primer día');
     });
     test('con saldo ya existente no cambia nada: los intereses se sellan como siempre', () => {
-      const e = entorno({ cajitas: [caja('a', 100000, hace(30))] });
-      const antes = e.app.calcC(e.app.S.cajitas[0]).ganado;
-      e.app.materializarIntereses(e.app.S.cajitas[0]);
+      const e = entorno({ subcuentas: [caja('a', 100000, hace(30))] });
+      const antes = e.app.calcC(e.app.S.subcuentas[0]).ganado;
+      e.app.materializarIntereses(e.app.S.subcuentas[0]);
       assert.ok(antes > 0);
-      assert.ok(Math.abs(e.app.S.cajitas[0].saldo - (100000 + antes)) < 0.01);
+      assert.ok(Math.abs(e.app.S.subcuentas[0].saldo - (100000 + antes)) < 0.01);
     });
   });
 });
@@ -2061,15 +2100,15 @@ describe('retirar-sin-saldo', () => {
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f);
   const modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const ARCHIVOS = [core('core-state.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), modulo('nu.js'), modulo('cuentas.js')];
+  const ARCHIVOS = [core('core-state.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), modulo('subcuentas.js'), modulo('cuentas.js')];
 
   const FUENTES = [['cuenta:efectivo', 'cuenta:efectivo'], ['Nequi', 'cuenta:nequi'], ['cuenta personalizada', 'cuenta:z']];
 
   function entorno(fuente, saldo) {
     const app = loadApp(ARCHIVOS, { permissive: true });
-    aplicar(app.S, { cajitas: [], movimientos: [], gastosVar: [], cuentas: [
-      { id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: fuente === 'cuenta:nequi' ? saldo : 0 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: fuente === 'cuenta:efectivo' ? saldo : 0 },
-      { id: 'z', tipo: 'banco', nombre: 'Ahorro', saldo: fuente === 'cuenta:z' ? saldo : 0 }] });
+    aplicar(app.S, { subcuentas: [], movimientos: [], gastosVar: [], cuentas: [
+      { id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: fuente === 'cuenta:nequi' ? saldo : 0 }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: fuente === 'cuenta:efectivo' ? saldo : 0 },
+      { id: 'z', producto: 'ahorros', nombre: 'Ahorro', saldo: fuente === 'cuenta:z' ? saldo : 0 }] });
     const campos = {};
     const el = () => ({ value: '', textContent: '', innerHTML: '', checked: false, hidden: false, placeholder: '', selectedIndex: 0, className: '', style: {}, disabled: false, title: '', attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, focus() {},
       classList: { add() {}, remove() {}, toggle() {}, contains: () => false } });
@@ -2135,14 +2174,14 @@ describe('cuentas-textos', () => {
     assert.equal(etiquetaDe('btn-nu-salio'), 'Retirar');
   });
   test('el detalle de una cajita también', () => {
-    assert.equal(etiquetaDe('cajita-det-agregar'), 'Agregar');
-    assert.equal(etiquetaDe('cajita-det-retirar'), 'Retirar');
+    assert.equal(etiquetaDe('subcuenta-det-agregar'), 'Agregar');
+    assert.equal(etiquetaDe('subcuenta-det-retirar'), 'Retirar');
   });
   test('los sheets y mensajes del retiro y del movimiento de Nu usan "retirar"/"agregar", no "restar"/"entró"/"salió"', () => {
     assert.match(index, /id="mover-tab-retirar"[^>]*>Retirar</);
     assert.match(index, /id="mover-tab-agregar"[^>]*>Agregar</);
     assert.doesNotMatch(index, /id="(rdTitle|nuMovimientoTitle|btn-confirmar-restar)"/, 'las hojas sueltas de agregar/retirar ya no existen: es una sola ventana');
-    for (const f of ['js/modules/cuentas.js', 'js/modules/nu.js']) assert.doesNotMatch(leer(f), /'Entró plata a |'Salió plata de |'Restar de /, f);
+    for (const f of ['js/modules/cuentas.js', 'js/modules/subcuentas.js']) assert.doesNotMatch(leer(f), /'Entró plata a |'Salió plata de |'Restar de /, f);
   });
   const etiquetaInput = id => { const i = index.indexOf('id="' + id + '"'); return index.slice(index.lastIndexOf('<', i), index.indexOf('>', i)); };
   test('los campos de tasa son de solo números: maxlength, sin autocompletar y (CDT y sugerida) con el saneo delegado', () => {
@@ -2158,7 +2197,7 @@ describe('cuentas-textos', () => {
   test('todas las formas de meter plata a una cuenta dicen "Agregar" (el menú +, sus sheets y los avisos), no "Sumar"', () => {
     assert.doesNotMatch(index, /Sumar dinero|Sumar al saldo/);
     assert.match(index, /action-card-label">Agregar dinero</);
-    for (const f of ['js/modules/cuentas.js', 'js/modules/nu.js']) assert.doesNotMatch(leer(f), /'Sumaste dinero en |' sumado — |' sumado a /, f);
+    for (const f of ['js/modules/cuentas.js', 'js/modules/subcuentas.js']) assert.doesNotMatch(leer(f), /'Sumaste dinero en |' sumado — |' sumado a /, f);
   });
   test('convención de toast: la plata que sale (retirar, gasto, pago de gasto fijo) es "salida"; transferir entre cuentas es éxito neutro ("ok")', () => {
     const gastos = leer('js/modules/gastos.js');
@@ -2178,9 +2217,9 @@ describe('cuentas-textos', () => {
 });
 
 describe('cuentas-nu-archivos', () => {
-  // Cuentas se reparte en dos archivos del mismo grupo lazy: nu.js (todo lo de Nu) y cuentas.js (el resto). Estas pruebas
+  // Cuentas se reparte en dos archivos del mismo grupo lazy: subcuentas.js (todo lo de Nu) y cuentas.js (el resto). Estas pruebas
   // protegen esa estructura: dependencia en un solo sentido (Nu → Cuentas), orden de carga, botones registrados, y que ningún
-  // test se olvide de cargar nu.js.
+  // test se olvide de cargar subcuentas.js.
   const { test } = require('node:test');
   const assert = require('node:assert/strict');
   const fs = require('node:fs');
@@ -2190,24 +2229,24 @@ describe('cuentas-nu-archivos', () => {
   const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8');
   const core = f => path.join(RAIZ, 'js', 'core', f);
   const modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const BASE = [core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), core('movimientos.js')];
+  const BASE = [core('core-state.js'), core('periodo.js'), core('rendimiento.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), core('movimientos.js')];
 
-  test('el grupo lazy "cuentas" carga los dos archivos (nu.js y cuentas.js)', () => {
+  test('el grupo lazy "cuentas" carga los dos archivos (subcuentas.js y cuentas.js)', () => {
     const m = /cuentas:\s*\[([^\]]*)\]/.exec(leer('js/core/lazy-loader.js'));
     assert.ok(m, 'no se encontró el grupo cuentas en lazy-loader.js');
     const archivos = [...m[1].matchAll(/'([^']+)'/g)].map(x => x[1]);
-    assert.deepEqual([...archivos].sort(), ['js/modules/cuentas.js', 'js/modules/nu.js']);
+    assert.deepEqual([...archivos].sort(), ['js/modules/cuentas.js', 'js/modules/subcuentas.js']);
   });
 
   test('cada archivo carga SOLO: ninguno necesita al otro al cargar (el orden no importa)', () => {
-    assert.doesNotThrow(() => loadApp([...BASE, modulo('nu.js')]), 'nu.js solo');
+    assert.doesNotThrow(() => loadApp([...BASE, modulo('subcuentas.js')]), 'subcuentas.js solo');
     assert.doesNotThrow(() => loadApp([...BASE, modulo('cuentas.js')]), 'cuentas.js solo');
-    assert.doesNotThrow(() => loadApp([...BASE, modulo('cuentas.js'), modulo('nu.js')]), 'en el orden contrario');
+    assert.doesNotThrow(() => loadApp([...BASE, modulo('cuentas.js'), modulo('subcuentas.js')]), 'en el orden contrario');
   });
 
   test('cada función vive en UN solo archivo: nada declarado a nivel superior en los dos', () => {
     const nombres = f => [...leer(f).matchAll(/^(?:export )?(?:async function |function |let |const |var )([A-Za-z_$][\w$]*)/gm)].map(m => m[1]);
-    const enNu = new Set(nombres('js/modules/nu.js'));
+    const enNu = new Set(nombres('js/modules/subcuentas.js'));
     const repetidas = nombres('js/modules/cuentas.js').filter(n => enNu.has(n));
     assert.deepEqual(repetidas, []);
   });
@@ -2217,25 +2256,25 @@ describe('cuentas-nu-archivos', () => {
   const declaradas = t => new Set([...t.matchAll(/^(?:export )?(?:async function |function |let |const |var )([A-Za-z_$][\w$]*)/gm)].map(m => m[1]));
   const usadasDe = (codigo, nombres) => [...nombres].filter(n => new RegExp('(?<![\\w$.])' + n.replace(/\$/g, '\\$') + '(?![\\w$])').test(codigo)).sort();
 
-  test('la dependencia va en UN solo sentido: cuentas.js no usa nada de nu.js (Nu se le presenta registrándose en CuentaPantallas)', () => {
-    const usadas = usadasDe(sinComentarios(leer('js/modules/cuentas.js')), declaradas(leer('js/modules/nu.js')));
-    assert.deepEqual(usadas, [], 'cuentas.js nombra cosas de nu.js: muévelas a nu.js o pásalas por CuentaPantallas');
-    assert.match(leer('js/modules/nu.js'), /CuentaPantallas\.ahorro\s*=/);
+  test('la dependencia va en UN solo sentido: cuentas.js no usa nada de subcuentas.js (Nu se le presenta registrándose en CuentaPantallas)', () => {
+    const usadas = usadasDe(sinComentarios(leer('js/modules/cuentas.js')), declaradas(leer('js/modules/subcuentas.js')));
+    assert.deepEqual(usadas, [], 'cuentas.js nombra cosas de subcuentas.js: muévelas a subcuentas.js o pásalas por CuentaPantallas');
+    assert.match(leer('js/modules/subcuentas.js'), /CuentaPantallas\.subcuentas\s*=/);
     assert.match(leerEstado(), /const CuentaPantallas\s*=\s*\{\s*\}/);
   });
 
-  test('lo que Nu toma de cuentas.js es esta lista (si cambia, se decide a propósito y se actualiza la cabecera de nu.js)', () => {
-    const usadas = usadasDe(sinComentarios(leer('js/modules/nu.js')), declaradas(leer('js/modules/cuentas.js')));
+  test('lo que Nu toma de cuentas.js es esta lista (si cambia, se decide a propósito y se actualiza la cabecera de subcuentas.js)', () => {
+    const usadas = usadasDe(sinComentarios(leer('js/modules/subcuentas.js')), declaradas(leer('js/modules/cuentas.js')));
     assert.deepEqual(usadas, ['_MIN_RETIRO', '_descriptorDeCuenta', '_pintarAdministrarCuenta', '_setBtnEstado', '_setBtnTransferir', '_showCuentasPanel',
       '_tituloCuentaHtml', 'abrirAgregarDinero', 'abrirMoverPlata', 'abrirRestarDinero', 'abrirTransferir', 'actualizarBotonRetirar', 'actualizarBotonesTransferir',
       'cuentaActual', 'getMovimientosCuenta', 'renderMovimientosCuenta']);
   });
 
   test('todo botón data-action="cuentas:…" / "nu:…" (en index.html y en el HTML que arman los módulos) está registrado en su namespace', () => {
-    const fuentes = ['index.html', 'js/modules/cuentas.js', 'js/modules/nu.js'];
+    const fuentes = ['index.html', 'js/modules/cuentas.js', 'js/modules/subcuentas.js'];
     const registrado = ns => {
       const claves = new Set();
-      for (const f of ['js/modules/cuentas.js', 'js/modules/nu.js']) {
+      for (const f of ['js/modules/cuentas.js', 'js/modules/subcuentas.js']) {
         const t = leer(f);
         const i = t.indexOf("Events.registerAll('" + ns + "', {");
         if (i < 0) continue;
@@ -2256,11 +2295,11 @@ describe('cuentas-nu-archivos', () => {
     assert.deepEqual([...new Set(rotas)], []);
   });
 
-  test('ningún test carga cuentas.js sin cargar también nu.js (permissive lo taparía en silencio)', () => {
+  test('ningún test carga cuentas.js sin cargar también subcuentas.js (permissive lo taparía en silencio)', () => {
     const tests = fs.readdirSync(__dirname).filter(f => f.endsWith('.test.js'));
     const sinNu = tests.filter(f => {
       const t = fs.readFileSync(path.join(__dirname, f), 'utf8').split('\n').filter(l => !l.trim().startsWith('//')).join('\n');
-      return /['"]cuentas\.js['"]/.test(t) && !/['"]nu\.js['"]/.test(t);
+      return /['"]cuentas\.js['"]/.test(t) && !/['"]subcuentas\.js['"]/.test(t);
     });
     assert.deepEqual(sinNu, []);
   });
@@ -2274,8 +2313,8 @@ describe('cuentas-abono-con-extra', () => {
   const path = require('node:path');
   const { loadApp } = require('./support/load-app');
   const RAIZ = path.join(__dirname, '..');
-  const ARCH = ['core-state.js', 'periodo.js', 'nu-calc.js', 'calc-helpers.js', 'cuenta-efectos.js'].map(f => path.join(RAIZ, 'js', 'core', f))
-    .concat(['nu.js', 'cuentas.js'].map(f => path.join(RAIZ, 'js', 'modules', f)));
+  const ARCH = ['core-state.js', 'periodo.js', 'rendimiento.js', 'calc-helpers.js', 'cuenta-efectos.js'].map(f => path.join(RAIZ, 'js', 'core', f))
+    .concat(['subcuentas.js', 'cuentas.js'].map(f => path.join(RAIZ, 'js', 'modules', f)));
   // M-11: ya no hay espejos. Cada parte es una pata del libro con la misma ref (el id del abono); el historial las suma por cuenta.
   const parte = (app, cuenta, monto, desc, clase) => {
     app.moverEnCuenta({ cuenta, flujo: 'entrada', monto, fecha: '2026-10-20', desc, origen: 'Prestado · Me deben', origenLibro: app._origenLibroTest, ref: 'a1' });
@@ -2285,7 +2324,7 @@ describe('cuentas-abono-con-extra', () => {
     const app = loadApp(ARCH, { permissive: true });
     app._origenLibroTest = app.Libro.origen('prestado');
     app.S.movimientos = [];
-    ['nequi', 'efectivo'].forEach(id => { if (!app.S.cuentas.some(c => c.id === id)) app.S.cuentas.push({ id, tipo: 'banco', nombre: id, saldo: 0 }); });
+    ['nequi', 'efectivo'].forEach(id => { if (!app.S.cuentas.some(c => c.id === id)) app.S.cuentas.push({ id, producto: 'ahorros', nombre: id, saldo: 0 }); });
     partes.forEach(([cuenta, monto, desc, clase]) => parte(app, cuenta, monto, desc, clase));
     return app;
   };
@@ -2330,17 +2369,17 @@ describe('nu-cambio-de-tasa', () => {
   const path = require('node:path');
   const { loadApp } = require('./support/load-app');
   const RAIZ = path.join(__dirname, '..');
-  const ARCH = ['core-state.js', 'periodo.js', 'nu-calc.js', 'calc-helpers.js', 'cuenta-efectos.js'].map(f => path.join(RAIZ, 'js', 'core', f))
-    .concat([path.join(RAIZ, 'js', 'modules', 'nu.js')]);
+  const ARCH = ['core-state.js', 'periodo.js', 'rendimiento.js', 'calc-helpers.js', 'cuenta-efectos.js'].map(f => path.join(RAIZ, 'js', 'core', f))
+    .concat([path.join(RAIZ, 'js', 'modules', 'subcuentas.js')]);
   function cargar() {
     const app = loadApp(ARCH, { permissive: true });
     const hoy = app.hoy();
     const hace = n => { const d = new Date(hoy + 'T00:00:00'); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
-    app.S.cuentas = [{ id: 'nu', tipo: 'ahorro', nombre: 'Nu', tasaEA: 9.25, historialTasas: [{ fecha: hace(30), tasa: 9.25 }] }];
-    app.S.cajitas = [{ id: 'k1', cuentaId: 'nu', nombre: 'Ahorros', saldo: 1000000, fecha: hace(20), cdts: [{ id: 'c1', monto: 500000, tasa: 11, fechaInicio: hace(10), dias: 90, tasaRetencion: 7 }] }];
+    app.S.cuentas = [{ id: 'nu', producto: 'ahorros', subcuentas: true, nombre: 'Nu', tasaEA: 9.25, historialTasas: [{ fecha: hace(30), tasa: 9.25 }] }];
+    app.S.subcuentas = [{ id: 'k1', cuentaId: 'nu', nombre: 'Ahorros', saldo: 1000000, fecha: hace(20), cdts: [{ id: 'c1', monto: 500000, tasa: 11, fechaInicio: hace(10), dias: 90, tasaRetencion: 7 }] }];
     return { app, hoy, hace };
   }
-  const foto = app => JSON.stringify({ val: app.calcC(app.S.cajitas[0]).val, cdt: app.calcCDT(app.S.cajitas[0].cdts[0]).val, saldo: app.S.cajitas[0].saldo, movimientos: (app.S.movimientos || []).length });
+  const foto = app => JSON.stringify({ val: app.calcC(app.S.subcuentas[0]).val, cdt: app.calcCDT(app.S.subcuentas[0].cdts[0]).val, saldo: app.S.subcuentas[0].saldo, movimientos: (app.S.movimientos || []).length });
 
   test('una tasa nueva se anota desde hoy y no cambia saldos, intereses ya ganados ni el CDT', () => {
     const { app, hoy } = cargar(); const antes = foto(app);
@@ -2374,7 +2413,7 @@ describe('nu-cambio-de-tasa', () => {
   test('el mensaje del historial de tasas ya no existe en la pantalla ni en el código', () => {
     const fs = require('node:fs');
     assert.ok(!htmlClasico(fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8')).includes('nuTasaHistorialTag'));
-    assert.ok(!fs.readFileSync(path.join(RAIZ, 'js', 'modules', 'nu.js'), 'utf8').includes('_renderTasaHistorialTag'));
+    assert.ok(!fs.readFileSync(path.join(RAIZ, 'js', 'modules', 'subcuentas.js'), 'utf8').includes('_renderTasaHistorialTag'));
   });
 });
 
@@ -2389,14 +2428,14 @@ describe('cuentas-modelo-unico', () => {
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f);
   const modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const ARCHIVOS = [core('html-tag.js'), core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('fuentes-filtro.js'),
-    core('cuenta-efectos.js'), modulo('nu.js'), modulo('cuentas.js')];
+  const ARCHIVOS = [core('html-tag.js'), core('core-state.js'), core('periodo.js'), core('rendimiento.js'), core('calc-helpers.js'), core('fuentes-filtro.js'),
+    core('cuenta-efectos.js'), modulo('subcuentas.js'), modulo('cuentas.js')];
   const plano = x => JSON.parse(JSON.stringify(x));
   const hace = n => { const d = new Date(Date.now() - n * 86400000); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
   function entorno(S = {}) {
     const app = loadApp(ARCHIVOS, { permissive: true });
-    Object.assign(app.S, { libro: [], movimientos: [], encargos: [], cuentas: [], cajitas: [] }, S);
+    Object.assign(app.S, { libro: [], movimientos: [], encargos: [], cuentas: [], subcuentas: [] }, S);
     const toasts = [], dialogos = [];
     let guardados = 0;
     app.toast = (msg, tipo) => toasts.push({ msg, tipo });
@@ -2405,7 +2444,7 @@ describe('cuentas-modelo-unico', () => {
     app.refresh = () => {}; app.volverSelector = () => {}; app.renderSelectorCuentas = () => {}; app.renderDetalleCuenta = () => {};
     return { app, toasts, dialogos, guardados: () => guardados };
   }
-  const banco = (id, extra = {}) => ({ id, tipo: 'banco', nombre: id.toUpperCase(), saldo: 0, ...extra });
+  const banco = (id, extra = {}) => ({ id, producto: 'ahorros', nombre: id.toUpperCase(), saldo: 0, ...extra });
 
   describe('estado sin cuentas', () => {
     test('el estado vacío no inventa ninguna cuenta y todo responde en cero', () => {
@@ -2418,7 +2457,7 @@ describe('cuentas-modelo-unico', () => {
       assert.deepEqual(plano(app.getMovimientosCuenta('cuenta:nequi')), []);
     });
     test('las fuentes disponibles son solo las cuentas que la persona creó', () => {
-      const { app } = entorno({ cuentas: [banco('cs'), { id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 }] });
+      const { app } = entorno({ cuentas: [banco('cs'), { id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 0 }] });
       const fuentes = plano(app.getFuentes()).map(f => f.val);
       assert.ok(fuentes.includes('cuenta:cs') && fuentes.includes('cuenta:nequi'));
       assert.ok(!fuentes.includes('cuenta:efectivo') && !fuentes.includes('cuenta:nu'));
@@ -2427,7 +2466,7 @@ describe('cuentas-modelo-unico', () => {
 
   describe('dos cuentas, sin las de la autora', () => {
     test('quien usa solo Banco Caja Social + Nequi opera con ellas: sumar, descontar y saldo total', () => {
-      const { app } = entorno({ cuentas: [banco('cs', { saldo: 100000 }), { id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 50000 }] });
+      const { app } = entorno({ cuentas: [banco('cs', { saldo: 100000 }), { id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 50000 }] });
       app.sumarFuente('cuenta:cs', 20000, { origen: { modulo: 't', ref: 'x' } });
       app.descontarFuente('cuenta:nequi', 10000, { origen: { modulo: 't', ref: 'y' } });
       assert.equal(app.getCuenta('cs').saldo, 120000);
@@ -2490,11 +2529,11 @@ describe('cuentas-modelo-unico', () => {
         const ic = app.getIconoData(id);
         assert.equal(ic.id, id);
         assert.match(ic.color, /^#[0-9a-f]{6}$/i, id);
-        assert.ok(['banco', 'billetera', 'efectivo', 'ahorro'].includes(ic.tipo || 'banco'), id + ' tiene un tipo conocido');
-        assert.ok(ic.svg, id);
+      assert.ok(['ahorros', 'deposito', 'corriente', 'efectivo'].includes(ic.producto), id + ' tiene un producto conocido');
+        assert.ok(ic.svg || ic.logo, id);
       }
-      const tipo = id => app.getIconoData(id).tipo;
-      assert.deepEqual([tipo('cajasocial'), tipo('nequi'), tipo('efectivo'), tipo('nu')], ['banco', 'billetera', 'efectivo', 'ahorro']);
+      const tipo = id => { const i = app.getIconoData(id); return i.subcuentas ? 'subcuentas' : i.producto; };
+      assert.deepEqual([tipo('cajasocial'), tipo('nequi'), tipo('efectivo'), tipo('nu')], ['ahorros', 'deposito', 'efectivo', 'subcuentas']);
     });
     test('elegir "Caja Social" fija nombre, color y clase de cuenta', () => {
       const { app } = entorno();
@@ -2517,7 +2556,7 @@ describe('cuentas-modelo-unico', () => {
       assert.equal(e.app.cuentasTodas().length, 1);
       const c = e.app.cuentasTodas()[0];
       assert.equal(c.nombre, 'Banco Caja Social');
-      assert.equal(c.tipo, 'banco');
+      assert.equal(c.producto, 'ahorros');
       assert.equal(c.saldo, 1000);
       assert.equal(e.guardados() >= 1, true);
       await e.app.crearCuenta();
@@ -2529,13 +2568,13 @@ describe('cuentas-modelo-unico', () => {
   describe('dos cuentas de ahorro con tasas distintas', () => {
     function dosAhorros() {
       return entorno({
-        cuentas: [{ id: 'nu', tipo: 'ahorro', nombre: 'Nu', tasaEA: 9 }, { id: 'lulo', tipo: 'ahorro', nombre: 'Lulo', tasaEA: 12 }],
-        cajitas: [{ id: 'k1', cuentaId: 'nu', nombre: 'Viaje', saldo: 1000000, fecha: hace(365) }, { id: 'k2', cuentaId: 'lulo', nombre: 'Moto', saldo: 1000000, fecha: hace(365) }],
+        cuentas: [{ id: 'nu', producto: 'ahorros', subcuentas: true, nombre: 'Nu', tasaEA: 9 }, { id: 'lulo', producto: 'ahorros', subcuentas: true, nombre: 'Lulo', tasaEA: 12 }],
+        subcuentas: [{ id: 'k1', cuentaId: 'nu', nombre: 'Viaje', saldo: 1000000, fecha: hace(365) }, { id: 'k2', cuentaId: 'lulo', nombre: 'Moto', saldo: 1000000, fecha: hace(365) }],
       });
     }
     test('cada cajita gana con la tasa de SU cuenta', () => {
       const { app } = dosAhorros();
-      const a = app.calcC(app.S.cajitas[0]), b = app.calcC(app.S.cajitas[1]);
+      const a = app.calcC(app.S.subcuentas[0]), b = app.calcC(app.S.subcuentas[1]);
       assert.equal(a.tasa, 9); assert.equal(b.tasa, 12);
       assert.ok(Math.abs(a.val - 1090000) < 1, String(a.val));
       assert.ok(Math.abs(b.val - 1120000) < 1, String(b.val));
@@ -2547,12 +2586,12 @@ describe('cuentas-modelo-unico', () => {
       assert.equal(app.getCuenta('nu').tasaEA, 9);
       assert.equal(app.getCuenta('nu').historialTasas, undefined, 'la otra cuenta no anota nada');
       assert.equal(app.getCuenta('lulo').historialTasas.at(-1).tasa, 13.5);
-      assert.equal(app.calcC(app.S.cajitas[0]).tasa, 9);
+      assert.equal(app.calcC(app.S.subcuentas[0]).tasa, 9);
     });
     test('el total de cada cuenta suma solo sus cajitas', () => {
       const { app } = dosAhorros();
-      assert.deepEqual(plano(app.cajitasDeCuenta('nu')).map(c => c.id), ['k1']);
-      assert.deepEqual(plano(app.cajitasDeCuenta('lulo')).map(c => c.id), ['k2']);
+      assert.deepEqual(plano(app.subcuentasDeCuenta('nu')).map(c => c.id), ['k1']);
+      assert.deepEqual(plano(app.subcuentasDeCuenta('lulo')).map(c => c.id), ['k2']);
       assert.ok(app.ahorroTotal('lulo') > app.ahorroTotal('nu'));
       assert.ok(Math.abs(app.ahorroTotalGeneral() - (app.ahorroTotal('nu') + app.ahorroTotal('lulo'))) < 0.01);
     });
@@ -2564,14 +2603,14 @@ describe('cuentas-modelo-unico', () => {
     });
     test('el chequeo rápido y los botones miran solo las cajitas de la cuenta abierta', () => {
       const { app } = dosAhorros();
-      app.S.cajitas[0].fecha = hace(3); app.S.cajitas[1].fecha = hace(0);
-      assert.deepEqual(plano(app.cajitasChequeables('nu')).map(c => c.id), ['k1']);
-      assert.deepEqual(plano(app.cajitasChequeables('lulo')).map(c => c.id), []);
+      app.S.subcuentas[0].fecha = hace(3); app.S.subcuentas[1].fecha = hace(0);
+      assert.deepEqual(plano(app.subcuentasChequeables('nu')).map(c => c.id), ['k1']);
+      assert.deepEqual(plano(app.subcuentasChequeables('lulo')).map(c => c.id), []);
     });
     test('un cambio de tasa archivado no afecta a una cuenta archivada: sigue calculando con su tasa', async () => {
       const { app } = dosAhorros();
       app.getCuenta('lulo').archivada = true;
-      assert.equal(app.calcC(app.S.cajitas[1]).tasa, 12);
+      assert.equal(app.calcC(app.S.subcuentas[1]).tasa, 12);
       assert.deepEqual(plano(app.cuentasAhorro({ soloActivas: true })).map(c => c.id), ['nu']);
     });
   });
@@ -2586,11 +2625,11 @@ describe('cuentas-efectivo-permanente-y-administracion', () => {
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f);
   const modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const ARCHIVOS = [core('html-tag.js'), core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('fuentes-filtro.js'),
-    core('cuenta-efectos.js'), modulo('nu.js'), modulo('cuentas.js')];
+  const ARCHIVOS = [core('html-tag.js'), core('core-state.js'), core('periodo.js'), core('rendimiento.js'), core('calc-helpers.js'), core('fuentes-filtro.js'),
+    core('cuenta-efectos.js'), modulo('subcuentas.js'), modulo('cuentas.js')];
   const entorno = (S = {}) => {
     const app = loadApp(ARCHIVOS, { permissive: true });
-    Object.assign(app.S, { libro: [], movimientos: [], encargos: [], cuentas: [], cajitas: [] }, S);
+    Object.assign(app.S, { libro: [], movimientos: [], encargos: [], cuentas: [], subcuentas: [] }, S);
     app.toast = () => {}; app.dialogo = async () => true; app.save = () => {}; app.refresh = () => {};
     app.volverSelector = () => {}; app.renderSelectorCuentas = () => {}; app.renderDetalleCuenta = () => {};
     return app;
@@ -2599,7 +2638,7 @@ describe('cuentas-efectivo-permanente-y-administracion', () => {
   test('Efectivo se crea solo, una única vez, y reaparece si faltara o estuviera archivado', () => {
     const app = entorno();
     assert.equal(app.asegurarEfectivo(), true);
-    assert.equal(app.S.cuentas.filter(c => c.tipo === 'efectivo').length, 1);
+    assert.equal(app.S.cuentas.filter(c => c.producto === 'efectivo').length, 1);
     assert.equal(app.asegurarEfectivo(), false);
     app.S.cuentas[0].archivada = true;
     assert.equal(app.asegurarEfectivo(), true);
@@ -2607,7 +2646,7 @@ describe('cuentas-efectivo-permanente-y-administracion', () => {
   });
 
   test('Efectivo no se archiva ni se elimina; las demás cuentas sí', async () => {
-    const app = entorno({ cuentas: [{ id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }, { id: 'cs', tipo: 'banco', nombre: 'Caja Social', saldo: 0 }] });
+    const app = entorno({ cuentas: [{ id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 }, { id: 'cs', producto: 'ahorros', nombre: 'Caja Social', saldo: 0 }] });
     assert.equal(app.cuentaSePuedeEliminar('efectivo'), false);
     assert.notEqual(app._motivoNoArchivar(app.getCuenta('efectivo')), '');
     await app.archivarCuenta('efectivo');
@@ -2619,7 +2658,7 @@ describe('cuentas-efectivo-permanente-y-administracion', () => {
   });
 
   test('una cuenta de ahorro también se puede archivar y el detalle de ahorro tiene sus botones', async () => {
-    const app = entorno({ cuentas: [{ id: 'nu', tipo: 'ahorro', nombre: 'Nu', tasaEA: 9 }], cajitas: [{ id: 'c1', cuentaId: 'nu', nombre: 'Viajes', saldo: 0, cdts: [] }] });
+    const app = entorno({ cuentas: [{ id: 'nu', producto: 'ahorros', subcuentas: true, nombre: 'Nu', tasaEA: 9 }], subcuentas: [{ id: 'c1', cuentaId: 'nu', nombre: 'Viajes', saldo: 0, cdts: [] }] });
     assert.equal(app._motivoNoArchivar(app.getCuenta('nu')), '');
     await app.archivarCuenta('nu');
     assert.equal(app.getCuenta('nu').archivada, true);
@@ -2632,23 +2671,44 @@ describe('cuentas-efectivo-permanente-y-administracion', () => {
   test('al crear no se ofrece "Efectivo" como preset (y el tipo es un solo interruptor de ahorro); Caja Social usa el rojo y el azul de la marca', () => {
     const app = entorno();
     const src = fs.readFileSync(path.join(RAIZ, 'js/modules/cuentas.js'), 'utf8');
-    assert.ok(/filter\(ic=>_nuevaCuentaModoEdicion\|\|ic\.tipo!=='efectivo'\)/.test(src) && !/>Efectivo<\/button>/.test(src));
+    assert.ok(/filter\(ic=>_nuevaCuentaModoEdicion\|\|ic\.producto!=='efectivo'\)/.test(src) && !/>Efectivo<\/button>/.test(src));
     const cs = app.getIconoData('cajasocial');
     assert.equal(cs.color, '#E2222E');
-    assert.ok(cs.svg.includes('#008FD1') && cs.svg.includes('#E2222E'));
+    assert.equal(cs.logo, 'caja-social/cuadro');
+    const svg = fs.readFileSync(path.join(RAIZ, 'recursos/logos-fuente/caja-social/isotipo.svg'), 'utf8');
+    assert.ok(svg.includes('#008FD1') && svg.includes('#E2222E'));
+  });
+
+  test('todo preset se dibuja en el selector (logo o icono: nunca un recuadro vacío) y la cuenta creada guarda su logo y su emisor', () => {
+    const app = entorno();
+    const ids = [...fs.readFileSync(path.join(RAIZ, 'js/core/catalogo-entidades.js'), 'utf8').matchAll(/"id": "([\w-]+)"/g)].map(m => m[1]).concat(['efectivo', 'ahorro', 'otro']);
+    assert.ok(ids.length >= 11);
+    for (const ic of ids.map(id => app.getIconoData(id))) {
+      assert.ok(ids.includes(ic.id), 'preset desconocido');
+      const h = app.iconoPresetHtml(ic);
+      assert.ok(h && /<svg/.test(h), ic.id + ': el selector no dibuja nada');
+      if (ic.logo) assert.match(h, /img\/entidades\/_selector\.svg#[\w-]+/, ic.id + ': el selector usa el archivo único');
+    }
+    const nu = app.aparienciaDePreset('nu');
+    assert.deepEqual(JSON.parse(JSON.stringify(nu)), { icono: 'nu', logo: 'nu/cuadro', emisor: 'nu' });
+    assert.deepEqual(JSON.parse(JSON.stringify(app.aparienciaDePreset('efectivo'))), { icono: 'efectivo' });
+    // Una cuenta con su propio logo se pinta sin consultar el catálogo, y pide el archivo de SU marca (no el del selector).
+    const h = String(app.renderIconoCustom({ icono: 'desconocido', logo: 'lulo/cuadro', color: '#7d8a11', nombre: 'X' }, 40));
+    assert.match(h, /img\/entidades\/lulo\.svg#cuadro/);
+    assert.match(String(app.renderIconoCustom({ icono: 'nu', color: '#c060f0', nombre: 'Nu' }, 26, { catalogo: true })), /_selector\.svg#nu/);
   });
 
   test('el selector pinta todas las cuentas en una sola grilla (sin pastillas aparte)', () => {
     const src = fs.readFileSync(path.join(RAIZ, 'js/modules/cuentas.js'), 'utf8');
     assert.ok(!src.includes('cuenta-pill'));
-    const app = entorno({ cuentas: [{ id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }] });
+    const app = entorno({ cuentas: [{ id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 }] });
     assert.equal(app._descriptorCuenta('cuenta:efectivo').estilo, 'tarjeta');
   });
   test('Inicio: una fila por cuenta, con tope de 4; si solo sobra una se muestran todas', () => {
     const casos = [[1, 1, 0], [4, 4, 0], [5, 5, 0], [6, 4, 2], [9, 4, 5]]; // [cuentas, filas, escondidas]
     for (const [n, filas, resto] of casos) {
       const app = entorno();
-      app.S.cuentas = Array.from({ length: n }, (_, i) => ({ id: 'b' + i, tipo: 'banco', nombre: 'B' + i, saldo: 0, color: '#112233' }));
+      app.S.cuentas = Array.from({ length: n }, (_, i) => ({ id: 'b' + i, producto: 'ahorros', nombre: 'B' + i, saldo: 0, color: '#112233' }));
       const el = { innerHTML: '' };
       app.document.getElementById = () => el;
       app.renderCuentasInicio();
@@ -2692,9 +2752,9 @@ describe('cuentas-colores-legibles', () => {
     assert.equal(c.color, '#000000');
   });
   test('las archivadas no se ven en el selector (solo un botón con la cantidad); su pantalla aparte las lista como tarjetas abribles', () => {
-    const app = loadApp([core('html-tag.js'), core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), (f => path.join(__dirname, '..', 'js', 'modules', f))('nu.js'), (f => path.join(__dirname, '..', 'js', 'modules', f))('cuentas.js')], { permissive: true });
-    Object.assign(app.S, { libro: [], movimientos: [{ id: 'm', tipo: 'entrada', fuente: 'cuenta:b', monto: 5, fecha: '2026-10-01' }], encargos: [], cajitas: [],
-      cuentas: [{ id: 'a', tipo: 'banco', nombre: 'A', saldo: 0 }, { id: 'b', tipo: 'banco', nombre: 'B', saldo: 0, archivada: true }] });
+    const app = loadApp([core('html-tag.js'), core('core-state.js'), core('periodo.js'), core('rendimiento.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), (f => path.join(__dirname, '..', 'js', 'modules', f))('subcuentas.js'), (f => path.join(__dirname, '..', 'js', 'modules', f))('cuentas.js')], { permissive: true });
+    Object.assign(app.S, { libro: [], movimientos: [{ id: 'm', tipo: 'entrada', fuente: 'cuenta:b', monto: 5, fecha: '2026-10-01' }], encargos: [], subcuentas: [],
+      cuentas: [{ id: 'a', producto: 'ahorros', nombre: 'A', saldo: 0 }, { id: 'b', producto: 'ahorros', nombre: 'B', saldo: 0, archivada: true }] });
     const sel = { innerHTML: '' }, lista = { innerHTML: '' };
     app.document.getElementById = id => (id === 'selector-cuentas-lista' ? sel : id === 'archivadas-lista' ? lista : { style: {}, setAttribute() {}, querySelector: () => null });
     app.renderSelectorCuentas();
@@ -2709,23 +2769,23 @@ describe('cuentas-colores-legibles', () => {
   test('la fórmula del hero solo nombra lo que existe, y con solo Efectivo se ofrece agregar otra cuenta', () => {
     const app = loadApp([core('html-tag.js'), core('core-state.js')], { permissive: true });
     assert.equal(app.patrimonioFormulaTexto({ cdts: 0, meDeben: 0 }), 'Efectivo');
-    app.S.cuentas = [{ id: 'b', tipo: 'banco', nombre: 'Mi banco', saldo: 0 }];
+    app.S.cuentas = [{ id: 'b', producto: 'ahorros', nombre: 'Mi banco', saldo: 0 }];
     assert.equal(app.patrimonioFormulaTexto({ cdts: 0, meDeben: 0 }), 'Cuentas');
     assert.equal(app.patrimonioFormulaTexto({ cdts: 5, meDeben: 0 }), 'Cuentas + CDTs');
     assert.equal(app.patrimonioFormulaTexto({ cdts: 5, meDeben: 9, yoDebo: 1 }), 'Cuentas + CDTs + Prestado − Yo debo');
-    app.S.cuentas = [{ id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }];
+    app.S.cuentas = [{ id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 }];
     const el = { innerHTML: '' };
     app.document.getElementById = () => el;
     app.renderCuentasInicio();
     assert.ok(String(el.innerHTML).includes('Efectivo') && String(el.innerHTML).includes('Agregar cuenta'));
-    app.S.cuentas.push({ id: 'b', tipo: 'banco', nombre: 'Mi banco', saldo: 0 });
+    app.S.cuentas.push({ id: 'b', producto: 'ahorros', nombre: 'Mi banco', saldo: 0 });
     app.renderCuentasInicio();
     assert.ok(!String(el.innerHTML).includes('Agregar cuenta'), 'con otra cuenta ya no se ofrece');
   });
   test('una cuenta mencionada en cualquier registro (p. ej. plata comprometida) no se puede eliminar aunque nunca haya movido plata', () => {
     const m = f => path.join(__dirname, '..', 'js', 'modules', f);
-    const app = loadApp([core('html-tag.js'), core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), m('nu.js'), m('cuentas.js')], { permissive: true });
-    Object.assign(app.S, { libro: [], movimientos: [], encargos: [], cajitas: [], cuentas: [{ id: 'cs', tipo: 'banco', nombre: 'Caja Social', saldo: 0 }] });
+    const app = loadApp([core('html-tag.js'), core('core-state.js'), core('periodo.js'), core('rendimiento.js'), core('calc-helpers.js'), core('fuentes-filtro.js'), core('cuenta-efectos.js'), m('subcuentas.js'), m('cuentas.js')], { permissive: true });
+    Object.assign(app.S, { libro: [], movimientos: [], encargos: [], subcuentas: [], cuentas: [{ id: 'cs', producto: 'ahorros', nombre: 'Caja Social', saldo: 0 }] });
     assert.equal(app.cuentaSePuedeEliminar('cs'), true);
     app.S.plataComprometida = [{ id: 'p1', cuentaDestino: 'cuenta:cs', monto: 5 }];
     assert.equal(app.cuentaSePuedeEliminar('cs'), false);
@@ -2739,11 +2799,11 @@ describe('plata-reglas-unicas', () => {
   const { loadApp } = require('./support/load-app');
   const core = f => path.join(__dirname, '..', 'js', 'core', f);
   const nuevo = () => {
-    const app = loadApp([core('html-tag.js'), core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js')], { permissive: true });
+    const app = loadApp([core('html-tag.js'), core('core-state.js'), core('periodo.js'), core('rendimiento.js'), core('gmf.js'), core('calc-helpers.js')], { permissive: true });
     Object.assign(app.S, { libro: [], movimientos: [], transferencias: [], encargos: [], tarjetasCredito: [],
-      cuentas: [{ id: 'a', tipo: 'banco', nombre: 'A', saldo: 0 }, { id: 'b', tipo: 'banco', nombre: 'B', saldo: 0 },
-        { id: 'old', tipo: 'banco', nombre: 'Vieja', saldo: 0, archivada: true }, { id: 'nu', tipo: 'ahorro', nombre: 'Nu', tasaEA: 9 }],
-      cajitas: [{ id: 'c1', cuentaId: 'nu', nombre: 'Viaje', saldo: 0, cdts: [] }] });
+      cuentas: [{ id: 'a', producto: 'ahorros', nombre: 'A', saldo: 0 }, { id: 'b', producto: 'ahorros', nombre: 'B', saldo: 0 },
+        { id: 'old', producto: 'ahorros', nombre: 'Vieja', saldo: 0, archivada: true }, { id: 'nu', producto: 'ahorros', subcuentas: true, nombre: 'Nu', tasaEA: 9 }],
+      subcuentas: [{ id: 'c1', cuentaId: 'nu', nombre: 'Viaje', saldo: 0, cdts: [] }] });
     app.sumarFuente('cuenta:a', 10000);
     return app;
   };
@@ -2804,11 +2864,141 @@ describe('plata-reglas-unicas', () => {
     assert.equal(app.Libro.verificar().ok, true);
   });
 
+  const hace = dias => { const d = new Date(); d.setDate(d.getDate() - dias); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const vale = (real, esperado) => assert.ok(Math.abs(real - esperado) < 0.011, real + ' ≠ ' + esperado);
+
+  test('disponible apagado: no se ofrece ni recibe transferencias', () => {
+    const app = nuevo();
+    assert.equal(app.getFuentes().some(f => f.val === 'cuenta:nu'), false);
+    assert.equal(app.Plata.transferir('cuenta:a', 'cuenta:nu', 100).ok, false);
+  });
+
+  test('disponible: mover plata de ida y vuelta conserva el total, y como origen solo vale el disponible (no las cajitas)', () => {
+    const app = nuevo(), nu = () => app.S.cuentas.find(c => c.id === 'nu');
+    app.configurarDisponible('nu', { usar: true });
+    app.sumarFuente('subcuenta:c1', 5000);
+    assert.equal(app.Plata.transferir('cuenta:a', 'cuenta:nu', 1000).ok, true);
+    vale(nu().saldo, 1000);
+    vale(app.ahorroTotal('nu'), 6000);
+    assert.equal(app.Plata.validarSalida('cuenta:nu', 1001).ok, false, 'las cajitas no cuentan como disponible');
+    assert.equal(app.configurarDisponible('nu', { usar: false }), false, 'con plata adentro no se oculta');
+    assert.equal(app.Plata.transferir('cuenta:nu', 'cuenta:a', 1000).ok, true);
+    vale(nu().saldo, 0);
+    assert.equal(app.configurarDisponible('nu', { usar: false }), true);
+  });
+
+  test('disponible: rinde con su propia tasa, se sella al mover y suma en los rendimientos del mes', () => {
+    const app = nuevo(), nu = () => app.S.cuentas.find(c => c.id === 'nu');
+    app.configurarDisponible('nu', { usar: true, tasa: 10 });
+    app.sumarFuente('cuenta:nu', 1000000);
+    nu().fechaDisponible = hace(365);
+    vale(app.ahorroTotal('nu'), 1100000);
+    app.descontarFuente('cuenta:nu', 100000);
+    vale(nu().saldo, 1000000);
+    const sellado = Object.values(nu().rendimientos).reduce((a, b) => a + b, 0);
+    assert.ok(Math.abs(sellado - 100000) < 1, 'rendimientos anotados: ' + sellado);
+    app.configurarDisponible('nu', { tasa: 0 });
+    nu().fechaDisponible = hace(30);
+    vale(app.ahorroTotal('nu'), 1000000);
+  });
+
+  test('rendimiento mensual: saldo de cierre de cada día, se paga al terminar el mes y una sola vez', () => {
+    const app = nuevo(), a = () => app.S.cuentas.find(c => c.id === 'a');
+    const base = a().saldo;
+    app.configurarRendimiento('a', { tasa: 10, pago: 'mensual' }, '2030-01-01');
+    app.Libro.registrar('cuenta:a', 1000000, { fecha: '2030-01-17', origen: { modulo: 'prueba' } });
+    assert.equal(app.liquidarRendimientos('2030-01-31'), 0, 'mes sin terminar');
+    const dia = Math.pow(1.1, 1 / 365) - 1;
+    vale(app.liquidarRendimientos('2030-02-01'), Math.floor((base * 31 + 1000000 * 15) * dia * 100) / 100);
+    assert.equal(app.liquidarRendimientos('2030-02-01'), 0);
+    assert.equal(app.S.libro.filter(l => l.tipo === 'rendimiento' && l.fecha === '2030-01-31').length, 1);
+  });
+
+  test('rendimiento: dos dispositivos que liquidan lo mismo no pagan doble al unir sus datos', async () => {
+    const fuente = require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/core/fusion.js'), 'utf8').replace(/^import .*$/gm, '');
+    const { fusionarEstados } = await import('data:text/javascript,' + encodeURIComponent(fuente));
+    const A = nuevo(), B = nuevo();
+    for (const app of [A, B]) app.configurarRendimiento('a', { tasa: 10, pago: 'mensual' }, '2030-01-01');
+    const base = JSON.parse(JSON.stringify({ libro: A.S.libro }));
+    const pagoA = A.liquidarRendimientos('2030-02-01'), pagoB = B.liquidarRendimientos('2030-02-01');
+    assert.ok(pagoA > 0); vale(pagoA, pagoB);
+    const unido = fusionarEstados(base, { libro: A.S.libro }, { libro: B.S.libro }).libro.filter(l => l.tipo === 'rendimiento');
+    assert.equal(unido.length, 1);
+    vale(unido[0].monto, pagoA);
+  });
+
+  test('rendimiento diario: un abono por día, y volver a liquidar no repite', () => {
+    const app = nuevo();
+    app.configurarRendimiento('a', { tasa: 10, pago: 'diario' }, '2030-01-01');
+    app.liquidarRendimientos('2030-01-04');
+    assert.equal(app.S.libro.filter(l => l.tipo === 'rendimiento').length, 3);
+    assert.equal(app.liquidarRendimientos('2030-01-04'), 0);
+  });
+
+  test('4x1000: apagado no cobra; encendido cobra al pasar a OTRA entidad, no a la misma', () => {
+    const app = nuevo(), a = () => app.S.cuentas.find(c => c.id === 'a');
+    app.sumarFuente('cuenta:a', 1000000);
+    const antes = a().saldo;
+    assert.equal(app.Plata.transferir('cuenta:a', 'cuenta:b', 100000).gmf, undefined);
+    app.S.gmf.activo = true;
+    const r = app.Plata.transferir('cuenta:a', 'cuenta:b', 100000, { origenLibro: { modulo: 'prueba', ref: 'p1' } });
+    assert.equal(r.ok, true);
+    vale(r.gmf.cobro, 400);
+    vale(a().saldo, antes - 100000 - 100000 - 400);
+    assert.equal(app.Plata.validarSalida('cuenta:a', a().saldo + 1).ok, false);
+  });
+
+  test('4x1000: exenta consume el tope del mes; sin plata para monto + cobro no se transfiere', () => {
+    const app = nuevo(), a = () => app.S.cuentas.find(c => c.id === 'a');
+    Object.assign(app.S.gmf, { activo: true, cuentaMarcada: 'a' });
+    app.sumarFuente('cuenta:a', 30000000);
+    const r = app.Plata.transferir('cuenta:a', 'cuenta:b', 500000);
+    assert.equal(r.gmf.cobro, 0, 'dentro del tope: sin cobro');
+    assert.ok(app.S.libro.some(l => l.gmf && l.gmf.exento === 500000));
+    const todo = a().saldo;
+    assert.equal(app.Plata.transferir('cuenta:a', 'cuenta:b', todo).ok, false, 'todo el saldo no deja plata para el cobro');
+    const r2 = app.Plata.transferir('cuenta:a', 'cuenta:b', todo - 50000);
+    assert.equal(r2.ok, true);
+    assert.ok(r2.gmf.cobro > 0 && r2.gmf.cobro < 50000, 'cobra solo sobre lo que pasa del tope');
+  });
+
+  test('4x1000: deshacer la transferencia devuelve el cobro y libera lo exento, sin cobrar otra vez', () => {
+    const app = nuevo(), a = () => app.S.cuentas.find(c => c.id === 'a');
+    Object.assign(app.S.gmf, { activo: true, cuentaMarcada: 'a' });
+    app.sumarFuente('cuenta:a', 30000000);
+    const antes = a().saldo, tope = 19485550; // 350 UVT con el último valor conocido (2027)
+    const r = app.Plata.transferir('cuenta:a', 'cuenta:b', 20000000, { origenLibro: { modulo: 'prueba', ref: 'x' }, fecha: '2030-03-10' });
+    vale(r.gmf.cobro, (20000000 - tope) * 0.004);
+    const rev = app.Plata.transferir('cuenta:b', 'cuenta:a', 20000000, { sinSaldo: true, sinGmf: true, fecha: '2030-03-10' });
+    assert.equal(rev.gmf, undefined, 'revertir no cobra');
+    app.Plata.devolverGmf(r.gmf, 'cuenta:a', { modulo: 'prueba', ref: 'x', rev: true });
+    vale(a().saldo, antes);
+    const usado = app.S.libro.filter(l => l.gmf && String(l.fecha).startsWith('2030-03')).reduce((x, l) => x + l.gmf.exento, 0);
+    vale(usado, 0);
+  });
+
+  test('4x1000: vistaGmf avisa el cobro antes de confirmar, y es null si está apagado o no hay monto', () => {
+    const app = nuevo();
+    assert.equal(app.Plata.vistaGmf('cuenta:a', 'cuenta:b', 100000), null);
+    app.S.gmf.activo = true;
+    assert.equal(app.Plata.vistaGmf('cuenta:a', 'cuenta:b', 0), null);
+    vale(app.Plata.vistaGmf('cuenta:a', 'cuenta:b', 100000).cobro, 400);
+    assert.equal(app.S.libro.filter(l => l.gmf).length, 0, 'solo mira: no anota nada');
+  });
+
+  test('rendimiento: cambiar la tasa a mitad de mes no es retroactivo; efectivo no rinde', () => {
+    const app = nuevo(), base = app.S.cuentas.find(c => c.id === 'a').saldo;
+    app.configurarRendimiento('a', { tasa: 10 }, '2030-01-01');
+    app.configurarRendimiento('a', { tasa: 0 }, '2030-01-11');
+    vale(app.liquidarRendimientos('2030-02-01'), Math.floor(base * 10 * (Math.pow(1.1, 1 / 365) - 1) * 100) / 100);
+    assert.equal(app.configurarRendimiento('efectivo', { tasa: 10 }), false);
+  });
+
   test('transferir NO toca nada si un lado no puede operar (antes quedaba a medias)', () => {
     const app = nuevo();
     const snap = () => JSON.stringify([app.S.cuentas, app.S.libro]);
     const antes = snap();
-    for (const [o, d] of [['cuenta:a', 'cuenta:fantasma'], ['cuenta:a', 'cuenta:old'], ['cuenta:a', 'cuenta:nu'], ['cuenta:a', 'cuenta:a']]) {
+    for (const [o, d] of [['cuenta:a', 'cuenta:fantasma'], ['cuenta:a', 'cuenta:old'], ['cuenta:a', 'cuenta:a']]) {
       const r = app.Plata.transferir(o, d, 100);
       assert.equal(r.ok, false, o + ' → ' + d);
       assert.equal(snap(), antes, 'sin cambios: ' + d);
@@ -2826,16 +3016,16 @@ describe('plata-reglas-unicas', () => {
 
   test('las cajitas de una cuenta de ahorro también se pueden mover entre sí y con cuentas', () => {
     const app = nuevo();
-    assert.equal(app.Plata.transferir('cuenta:a', 'cajita:c1', 3000).ok, true);
-    assert.equal(app.getSaldoFuente('cajita:c1'), 3000);
-    assert.equal(app.Plata.transferir('cajita:c1', 'cuenta:b', 1000).ok, true);
+    assert.equal(app.Plata.transferir('cuenta:a', 'subcuenta:c1', 3000).ok, true);
+    assert.equal(app.getSaldoFuente('subcuenta:c1'), 3000);
+    assert.equal(app.Plata.transferir('subcuenta:c1', 'cuenta:b', 1000).ok, true);
     assert.equal(app.Libro.verificar().ok, true);
   });
 
   test('descontar/sumar avisan con false cuando la fuente no existe en vez de callar', () => {
     const app = nuevo();
     assert.equal(app.sumarFuente('cuenta:fantasma', 10), false);
-    assert.equal(app.descontarFuente('cajita:zzz', 10), false);
+    assert.equal(app.descontarFuente('subcuenta:zzz', 10), false);
     assert.equal(app.sumarFuente('cuenta:a', 10), true);
   });
 });
@@ -2849,14 +3039,14 @@ describe('cuentas-orden-personalizable', () => {
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f);
   const modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const ARCHIVOS = [core('html-tag.js'), core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('fuentes-filtro.js'),
-    core('cuenta-efectos.js'), modulo('nu.js'), modulo('cuentas.js')];
-  const ef = { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 };
-  const nq = { id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 };
-  const cs = { id: 'cs', tipo: 'banco', nombre: 'Caja Social', saldo: 0 };
+  const ARCHIVOS = [core('html-tag.js'), core('core-state.js'), core('periodo.js'), core('rendimiento.js'), core('calc-helpers.js'), core('fuentes-filtro.js'),
+    core('cuenta-efectos.js'), modulo('subcuentas.js'), modulo('cuentas.js')];
+  const ef = { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 };
+  const nq = { id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 0 };
+  const cs = { id: 'cs', producto: 'ahorros', nombre: 'Caja Social', saldo: 0 };
   const entorno = cuentas => {
     const app = loadApp(ARCHIVOS, { permissive: true });
-    Object.assign(app.S, { libro: [], movimientos: [], encargos: [], cajitas: [], cuentas: cuentas.map(c => ({ ...c })) });
+    Object.assign(app.S, { libro: [], movimientos: [], encargos: [], subcuentas: [], cuentas: cuentas.map(c => ({ ...c })) });
     app.save = () => { app._guardados = (app._guardados || 0) + 1; };
     return app;
   };
@@ -2891,7 +3081,7 @@ describe('cuentas-orden-personalizable', () => {
     const app = entorno([nq, cs, ef]);
     assert.equal(app.asegurarEfectivo(), false);
     assert.deepEqual(ids(app), ['nequi', 'cs', 'efectivo']);
-    app.S.cuentas.push({ id: 'nueva', tipo: 'banco', nombre: 'Nueva', saldo: 0 });
+    app.S.cuentas.push({ id: 'nueva', producto: 'ahorros', nombre: 'Nueva', saldo: 0 });
     assert.deepEqual(ids(app), ['nequi', 'cs', 'efectivo', 'nueva']);
   });
 
@@ -2915,12 +3105,118 @@ describe('cuentas-orden-personalizable', () => {
   });
 
   test('ordenarCuentas aplica un orden completo: las archivadas no se mueven, ids raros se ignoran, lo que falta queda al final', () => {
-    const app = entorno([ef, { ...nq, archivada: true }, cs, { id: 'nu', tipo: 'ahorro', nombre: 'Nu' }]);
+    const app = entorno([ef, { ...nq, archivada: true }, cs, { id: 'nu', producto: 'ahorros', subcuentas: true, nombre: 'Nu' }]);
     assert.equal(app.ordenarCuentas(['nu', 'cs', 'efectivo']), true);
     assert.deepEqual(app.S.cuentas.map(c => c.id), ['nu', 'nequi', 'cs', 'efectivo'], 'nequi (archivada) sigue en su sitio');
     assert.equal(app.ordenarCuentas(['nu', 'cs', 'efectivo']), false, 'mismo orden: no hay cambio ni guardado');
     assert.equal(app.ordenarCuentas(['fantasma', 'efectivo', 'efectivo']), true);
     assert.deepEqual(ids(app), ['efectivo', 'nu', 'cs'], 'repetidos ignorados; nu y cs (omitidas) conservan su orden relativo');
     assert.equal(app._guardados, 2);
+  });
+});
+
+require('node:test')('emisor: Daviplata y Davivienda son la misma entidad legal (cuenta para el 4x1000)', () => {
+  const fuente = require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/core/catalogo-entidades.js'), 'utf8');
+  require('node:assert/strict').equal((fuente.match(/"emisor": "davivienda"/g) || []).length, 2);
+});
+
+
+require('node:test')('logos: cada marca es un archivo con símbolos, el catálogo coincide y todo preset con logo apunta a un símbolo que existe', () => {
+  const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
+  const dir = path.join(__dirname, '../img/entidades');
+  const catalogo = JSON.parse(fs.readFileSync(path.join(dir, 'catalogo.json'), 'utf8'));
+  const archivos = fs.readdirSync(dir).filter(f => f.endsWith('.svg') && !f.startsWith('_')).map(f => f.slice(0, -4)).sort(); // `_selector.svg` no es una marca
+  assert.deepEqual(Object.keys(catalogo).sort(), archivos, 'cada marca del catálogo tiene su archivo y al revés');
+  for (const [marca, datos] of Object.entries(catalogo)) {
+    const svg = fs.readFileSync(path.join(dir, marca + '.svg'), 'utf8');
+    assert.ok(Buffer.byteLength(svg) <= 16 * 1024, marca + ' pesa más de 16 KB');
+    assert.ok(!/<(image|script|style|foreignObject)\b/i.test(svg), marca + ': solo formas vectoriales');
+    const ids = [...svg.matchAll(/<symbol id="([\w-]+)"/g)].map(m => m[1]);
+    assert.deepEqual(ids, datos.simbolos, marca + ': los símbolos del archivo y del catálogo coinciden');
+    assert.ok(ids.includes('cuadro'), marca + ': falta el símbolo `cuadro` (el logo con su fondo, el predeterminado)');
+    ['nombre', 'color', 'producto', 'emisor'].forEach(c => assert.ok(datos[c], marca + ' sin ' + c));
+  }
+  const fuente = fs.readFileSync(path.join(__dirname, '../js/core/catalogo-entidades.js'), 'utf8');
+  for (const [, marca, simbolo] of fuente.matchAll(/"logo": "([\w-]+)\/([\w-]+)"/g))
+    assert.ok(catalogo[marca] && catalogo[marca].simbolos.includes(simbolo), `preset con logo ${marca}/${simbolo} sin símbolo`);
+});
+
+/* ═══ Apariencia de la cuenta: logo (con fondo o solo símbolo) · icono de la biblioteca · iniciales ═══ */
+describe('apariencia de la cuenta', () => {
+  const { test } = require('node:test');
+  const assert = require('node:assert/strict');
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const { loadApp } = require('./support/load-app');
+  const RAIZ = path.join(__dirname, '..');
+  const core = f => path.join(RAIZ, 'js', 'core', f);
+  const modulo = f => path.join(RAIZ, 'js', 'modules', f);
+  const ARCHIVOS = [core('html-tag.js'), core('core-state.js'), core('periodo.js'), core('rendimiento.js'), core('calc-helpers.js'), core('fuentes-filtro.js'),
+    core('cuenta-efectos.js'), modulo('subcuentas.js'), modulo('cuentas.js')];
+  const entorno = () => {
+    const app = loadApp(ARCHIVOS, { permissive: true });
+    Object.assign(app.S, { libro: [], movimientos: [], encargos: [], cuentas: [], subcuentas: [] });
+    app.toast = () => {}; app.dialogo = async () => true; app.save = () => {}; app.refresh = () => {};
+    app.volverSelector = () => {}; app.renderSelectorCuentas = () => {}; app.renderDetalleCuenta = () => {};
+    return { app };
+  };
+  const crear = async (cfg) => {
+    const e = entorno();
+    const campos = { nc_nombre: { value: cfg.nombre, dataset: {} }, nc_saldo: { value: '0,00', closest: () => null, style: {} } };
+    e.app.document.getElementById = id => campos[id] || { value: '', style: {}, dataset: {}, closest: () => null, innerHTML: '' };
+    e.app.document.querySelectorAll = () => [];
+    e.app.closeSheet = () => {};
+    e.app.selIconoNuevaCuenta(cfg.preset);
+    campos.nc_nombre.value = cfg.nombre;
+    cfg.antes && cfg.antes(e.app, campos);
+    await e.app.crearCuenta();
+    return { e, cuenta: JSON.parse(JSON.stringify(e.app.cuentasTodas().find(c => c.nombre === cfg.nombre))) };
+  };
+  test('por defecto una marca se guarda con su logo con fondo (cuadro) y su emisor', async () => {
+    const { cuenta } = await crear({ preset: 'nu', nombre: 'Nu mía' });
+    assert.equal(cuenta.logo, 'nu/cuadro'); assert.equal(cuenta.emisor, 'nu'); assert.equal(cuenta.glifo, undefined);
+  });
+  test('«Solo símbolo» guarda el isotipo', async () => {
+    const { cuenta } = await crear({ preset: 'nu', nombre: 'Nu símbolo', antes: app => app.selVarianteNuevaCuenta('isotipo') });
+    assert.equal(cuenta.logo, 'nu/isotipo');
+  });
+  test('un icono de la biblioteca reemplaza al logo pero la cuenta sigue siendo del mismo banco', async () => {
+    const { cuenta } = await crear({ preset: 'nu', nombre: 'Nu casa', antes: app => app.selGlifoNuevaCuenta('casa') });
+    assert.equal(cuenta.glifo, 'casa'); assert.equal(cuenta.logo, undefined); assert.equal(cuenta.emisor, 'nu');
+    const h = String(entorno().app.renderIconoCustom(cuenta, 40));
+    assert.match(h, /img\/iconos\.svg#casa/); assert.doesNotMatch(h, /entidades/);
+  });
+  test('un icono inexistente se ignora', async () => {
+    const { cuenta } = await crear({ preset: 'otro', nombre: 'Sin icono', antes: app => app.selGlifoNuevaCuenta('no-existe') });
+    assert.equal(cuenta.glifo, undefined);
+  });
+  test('iniciales: las que escribe la persona, o las del nombre si las deja vacías; nunca el logo del preset', async () => {
+    const a = await crear({ preset: 'nu', nombre: 'Nu viajes', antes: app => app.selModoApariencia('iniciales') });
+    assert.equal(a.cuenta.iniciales, 'NV'); assert.equal(a.cuenta.logo, undefined);
+    const h = String(entorno().app.renderIconoCustom(a.cuenta, 40));
+    assert.match(h, /NV/); assert.doesNotMatch(h, /entidades/);
+  });
+  test('el panel dibuja las tres pestañas y el contenido de cada una', () => {
+    const app = entorno().app; const campos = {};
+    app.document.getElementById = id => (campos[id] = campos[id] || { value: '', style: {}, dataset: {}, closest: () => null, innerHTML: '' });
+    app.document.querySelectorAll = () => [];
+    app.selIconoNuevaCuenta('nu');
+    app.renderIconGrid();
+    let h = String(campos['nc-icon-grid'].innerHTML);
+    for (const t of ['Logos', 'Iconos', 'Iniciales']) assert.match(h, new RegExp('>' + t + '<'));
+    assert.match(h, /Con fondo/); assert.match(h, /Solo símbolo/); assert.match(h, /_selector\.svg#nu/);
+    app.selModoApariencia('icono'); h = String(campos['nc-icon-grid'].innerHTML);
+    assert.match(h, /data-glifo="casa"/); assert.match(h, /img\/iconos\.svg#casa/);
+    app.selModoApariencia('iniciales'); h = String(campos['nc-icon-grid'].innerHTML);
+    assert.match(h, /id="nc_iniciales"/);
+  });
+  test('la biblioteca: cada icono del catálogo existe en el sprite, con id estable y sin contenido activo', () => {
+    const sprite = fs.readFileSync(path.join(RAIZ, 'img/iconos.svg'), 'utf8');
+    const ids = [...fs.readFileSync(path.join(RAIZ, 'js/core/catalogo-iconos.js'), 'utf8').matchAll(/"id": "([\w-]+)"/g)].map(m => m[1]);
+    assert.ok(ids.length >= 30);
+    assert.equal(new Set(ids).size, ids.length, 'ids repetidos');
+    for (const id of ids) assert.ok(sprite.includes(`<symbol id="${id}"`), id + ': falta en img/iconos.svg');
+    assert.doesNotMatch(sprite, /<script|<image|<style|onload|href="http/i);
+    assert.ok(Buffer.byteLength(sprite) < 24 * 1024, 'la sprite de iconos pesa más de 24 KB');
   });
 });

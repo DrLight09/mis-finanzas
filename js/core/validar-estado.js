@@ -7,7 +7,7 @@
 // tests/validar-estado.test.js. No es un esquema completo: mira solo lo que rompe dinero y listas.
 
 // Listas del estado cuyos elementos son objetos con `id`.
-export const LISTAS_CON_ID = ['cuentas', 'cajitas', 'libro', 'movimientos', 'gastosVar', 'gastosFijos', 'tcMovimientos', 'tarjetasCredito',
+export const LISTAS_CON_ID = ['cuentas', 'subcuentas', 'libro', 'movimientos', 'gastosVar', 'gastosFijos', 'tcMovimientos', 'tarjetasCredito',
   'encargos', 'transferencias', 'ingresosFijos', 'ingresosExtra', 'plataComprometida', 'bienes', 'personas', 'misDeudas'];
 // Campos de dinero que, si existen, deben ser números finitos.
 export const CAMPOS_DINERO = ['monto', 'saldo', 'deuda'];

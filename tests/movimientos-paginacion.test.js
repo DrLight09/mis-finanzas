@@ -8,7 +8,7 @@ const RAIZ = path.join(__dirname, '..');
 const core = f => path.join(RAIZ, 'js', 'core', f), modulo = f => path.join(RAIZ, 'js', 'modules', f);
 
 function entorno(n) {
-  const app = loadApp([core('core-state.js'), core('html-tag.js'), core('events.js'), modulo('cuentas.js'), modulo('nu.js')], { permissive: true });
+  const app = loadApp([core('core-state.js'), core('html-tag.js'), core('events.js'), modulo('cuentas.js'), modulo('subcuentas.js')], { permissive: true });
   const dom = createFakeDom({ 'det-cuenta-movs': {} });
   app.document = dom.document;
   const el = dom.document.getElementById('det-cuenta-movs');
@@ -50,8 +50,8 @@ describe('lista de movimientos de una cuenta — paginación', () => {
   });
   test('las vistas que no son una cuenta (cajitas de Nu) pintan todo, sin botón que no repintaría', () => {
     const { app, el } = entorno(250);
-    const movs = Array.from({ length: 250 }, (_, i) => ({ tipo: 'gasto', fecha: '2026-01-01', desc: 'x' + i, monto: -1, fuente: 'cajita:c1', _movimientoId: 'm' + i }));
-    app.renderMovimientosCuenta('det-cuenta-movs', movs, '#0af', 'cajita:c1', 'movs-filtros-nu');
+    const movs = Array.from({ length: 250 }, (_, i) => ({ tipo: 'gasto', fecha: '2026-01-01', desc: 'x' + i, monto: -1, fuente: 'subcuenta:c1', _movimientoId: 'm' + i }));
+    app.renderMovimientosCuenta('det-cuenta-movs', movs, '#0af', 'subcuenta:c1', 'movs-filtros-nu');
     assert.equal((el.innerHTML.match(/data-movimiento-id=/g) || []).length, 250);
     assert.doesNotMatch(el.innerHTML, /Mostrar más/);
   });

@@ -17,7 +17,7 @@ const { abrir } = require('./lib/navegador.js');
       const tc = S.tarjetasCredito[0], f = hoy();
       const compra = tcCrearCompra(tc, { desc: 'Prueba', cat: 'Ropa', fecha: f, monto: 45000 });
       S.gastosVar.push({ id: 'gx', desc: 'Prueba', monto: 45000, fecha: f, cat: 'Ropa', fuente: 'tc:tcx', clase: 'gasto', _esCompraTC: true, _tcId: 'tcx', _tcCompraId: compra.id });
-      S.cuentas = [{ id: 'nequix', tipo: 'billetera', nombre: 'Nequi X' }]; Libro.hidratar(S);
+      S.cuentas = [{ id: 'nequix', producto:'deposito', nombre: 'Nequi X' }]; Libro.hidratar(S);
       const fuente = 'cuenta:nequix';
       sumarFuente(fuente, 200000, Libro.origen('test')('semilla'));
       const pago = tcCrearPago(tc, { monto: 15000, fecha: f, fuente });

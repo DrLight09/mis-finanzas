@@ -13,15 +13,15 @@ const { pathToFileURL } = require('node:url');
 const { loadApp } = require('./support/load-app');
 const RAIZ = path.join(__dirname, '..');
 
-const FUENTES = ['cuenta:nequi', 'cuenta:efectivo', 'cajita:c1'];
+const FUENTES = ['cuenta:nequi', 'cuenta:efectivo', 'subcuenta:c1'];
 const clon = x => JSON.parse(JSON.stringify(x));
 
 function crearBase(ctx) {
   const base = {
     nombre: 'Base', moneda: 'COP',
-    cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi' }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo' }, { id: 'ahorro', tipo: 'ahorro', nombre: 'Nu', historialTasas: [{ fecha: '2026-01-01', tasa: 8 }] }],
+    cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi' }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo' }, { id: 'ahorro', producto: 'ahorros', subcuentas: true, nombre: 'Nu', historialTasas: [{ fecha: '2026-01-01', tasa: 8 }] }],
     patrimonioHistorial: [{ fecha: '2026-11-01', valor: 1000 }],
-    cajitas: [{ id: 'c1', nombre: 'Sobra', cuentaId: 'nequi' }],
+    subcuentas: [{ id: 'c1', nombre: 'Sobra', cuentaId: 'nequi' }],
     libro: [], movimientos: [], etiquetas: ['uno', 'dos'],
   };
   for (const f of FUENTES) {
@@ -88,7 +88,7 @@ test('fusión: propiedades sobre secuencias aleatorias de dos dispositivos', asy
       assert.equal(new Set(fechas).size, fechas.length, `${contexto}: dos filas para una misma fecha en ${nombre}`);
       assert.deepEqual(fechas, [...fechas].sort(), `${contexto}: ${nombre} debe quedar ordenada por fecha`);
     }
-    for (const lista of ['libro', 'movimientos', 'cuentas', 'cajitas']) {
+    for (const lista of ['libro', 'movimientos', 'cuentas', 'subcuentas']) {
       const ids = ab[lista].map(x => x.id);
       assert.equal(new Set(ids).size, ids.length, `${contexto}: ids duplicados en ${lista}`);
     }

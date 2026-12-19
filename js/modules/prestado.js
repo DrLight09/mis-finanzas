@@ -37,7 +37,7 @@ import { parseMoney, save } from '../core/persistencia.js';
 import { html, raw } from '../core/html-tag.js';
 import { S, TIPO_PAGO_COMPLETO, esAbonoDeDeuda, escHtml, fmt, fmtInput, hoy, uid } from '../core/estado.js';
 import { Fuente, Libro, Plata, descontarFuente, fuenteHtml, fuenteLabel, getFuentes, getFuentesSinTC, getSaldoFuente, opcionesCuenta, poblarFuente, sumarFuente } from '../core/cuentas-fuentes.js';
-import { calcC } from '../core/nu-calc.js';
+import { calcC } from '../core/rendimiento.js';
 import { Deudas, encargoLibre, getDeudorSaldo, getMiDeudaSaldo, tcCupoDisponible } from '../core/calc-helpers.js';
 import { Personas } from '../core/personas-core.js';
 import { avisarMovimientoBloqueado, avisarNoSePuede, confirmarBorrarMovimientoViejo, confirmarEliminar, nivelAntiguedadMovimiento, toast } from '../core/dialogos.js';
@@ -144,9 +144,9 @@ export function _updatePrestSplitResumen(){
     </div>`);
   }
   splitData.forEach(r=>{
-    if(!r.fuente || !Fuente.esCajita(r.fuente) || !r.monto) return;
-    const cajitaId = r.fuente.split(':')[1];
-    const c = (S.cajitas||[]).find(x=>x.id===cajitaId);
+    if(!r.fuente || !Fuente.esSubcuenta(r.fuente) || !r.monto) return;
+    const subcuentaId = r.fuente.split(':')[1];
+    const c = (S.subcuentas||[]).find(x=>x.id===subcuentaId);
     if(!c || !c.meta || typeof calcC!=='function') return;
     const saldoActual = calcC(c).val;
     const saldoTras = saldoActual - r.monto;
@@ -822,7 +822,7 @@ const _SENTIDO_ELIMINAR = {
     revertir: (d, m) => _revertirMovimientoDeudor(d, m), abrir: id => abrirDeudor(id),
     avisosExtra: (m, aumenta) => {
       const tieneExtra = !aumenta && m._extPartes && m._extPartes.length > 0;
-      const extra = tieneExtra ? (m._viaEncargo && m._encargoExtraMovimientoId ? ' El extra (que también salió del encargo) y sus destinos se revertirán.' : ' El extra (cajitas, gastos, etc.) también se revertirá.') : '';
+      const extra = tieneExtra ? (m._viaEncargo && m._encargoExtraMovimientoId ? ' El extra (que también salió del encargo) y sus destinos se revertirán.' : ' El extra (subcuentas, gastos, etc.) también se revertirá.') : '';
       return extra + (aumenta && m._viaTC ? ' La deuda en la TC también se revertirá automáticamente.' : '');
     }
   },

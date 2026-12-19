@@ -11,16 +11,16 @@ const { hoyLocal, haceDias } = require('./support/fechas');
 
 const RAIZ = path.join(__dirname, '..');
 const core = f => path.join(RAIZ, 'js', 'core', f), modulo = f => path.join(RAIZ, 'js', 'modules', f);
-const ARCHIVOS = [core('core-state.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), core('periodo.js'), core('nu-calc.js'), core('split.js'), core('diferencial.js'),
-  core('movimientos.js'), modulo('nu.js'), modulo('cuentas.js'), modulo('mesada.js'), modulo('tarjetas-credito.js'), modulo('prestado.js'), modulo('alcancia.js'), modulo('encargos.js')];
+const ARCHIVOS = [core('core-state.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), core('periodo.js'), core('rendimiento.js'), core('split.js'), core('diferencial.js'),
+  core('movimientos.js'), modulo('subcuentas.js'), modulo('cuentas.js'), modulo('mesada.js'), modulo('tarjetas-credito.js'), modulo('prestado.js'), modulo('alcancia.js'), modulo('encargos.js')];
 const FECHA = hoyLocal();
 const clon = x => JSON.parse(JSON.stringify(x));
 
 function entorno() {
   const app = loadApp(ARCHIVOS, { permissive: true });
   Object.assign(app.S, {
-    modulos: {}, libro: [], movimientos: [], gastosVar: [], ingresosExtra: [], transferencias: [], cajitas: [], tcMovimientos: [], tarjetasCredito: [], encargos: [],
-    cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi' }], personas: [{ id: 'p1', nombre: 'Ana' }],
+    modulos: {}, libro: [], movimientos: [], gastosVar: [], ingresosExtra: [], transferencias: [], subcuentas: [], tcMovimientos: [], tarjetasCredito: [], encargos: [],
+    cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi' }], personas: [{ id: 'p1', nombre: 'Ana' }],
     misDeudas: [{ id: 'md1', personaId: 'p1', movimientos: [{ id: 'm0', tipo: 'recibido', monto: 100000, fecha: '2026-09-01', grupoId: 'g0' }], grupos: [{ id: 'g0', nombre: 'Préstamo', fechaInicio: '2026-09-01', estado: 'abierto' }] }],
     deudores: [{ id: 'd1', personaId: 'p1', nombre: 'Ana', movimientos: [{ id: 'f0', tipo: 'prestamo', monto: 100000, fecha: '2026-09-01', fuente: 'cuenta:nequi', grupoId: 'g1' }], grupos: [{ id: 'g1', nombre: 'Préstamo', fechaInicio: '2026-09-01', estado: 'abierto' }] }],
   });

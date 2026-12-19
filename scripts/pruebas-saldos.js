@@ -16,7 +16,7 @@ const { abrir } = require('./lib/navegador.js');
       const nuevaPersona = n => Personas.crear({ nombre: n }).persona.id;
       const aceptar = () => setTimeout(() => _closeDialog(true), 30);
       const preparar = () => {
-        S.cuentas = [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 200000 }];
+        S.cuentas = [{ id: 'nequi', producto:'deposito', nombre: 'Nequi', saldo: 200000 }];
         S.libro.push({ id: 'l' + Math.random(), fecha: '2026-11-01', cuenta: 'cuenta:nequi', monto: 200000, tipo: 'apertura', origen: { modulo: 'prueba' } });
         S.deudores = []; S.encargos = [];
       };
@@ -87,7 +87,7 @@ const { abrir } = require('./lib/navegador.js');
       S.encargos[0].movimientos.push({ id: 'x1', tipo: 'entrada', monto: 10000, fecha: '2026-11-03', cuenta: 'cuenta:nequi' });
       abrirEncargoDetalle('eb'); o.btnEncargoConSaldo = normal('enc-reubicar-link') && normal('enc-btn-salio');
       // ── Importar JSON: saldos negativos se rechazan; un archivo bueno pasa ──
-      const base = () => ({ cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 }], personas: [{ id: 'pp', nombre: 'Dani' }] });
+      const base = () => ({ cuentas: [{ id: 'nequi', producto:'deposito', nombre: 'Nequi', saldo: 0 }], personas: [{ id: 'pp', nombre: 'Dani' }] });
       const bueno = Object.assign(base(), { deudores: [{ id: 'a', personaId: 'pp', movimientos: [{ id: '1', tipo: 'prestamo', monto: 100 }, { id: '2', tipo: 'abono', monto: 100 }] }] });
       o.importBueno = _validarEstructuraJSON(bueno).length === 0;
       const negDeuda = Object.assign(base(), { deudores: [{ id: 'a', personaId: 'pp', movimientos: [{ id: '1', tipo: 'prestamo', monto: 100000 }, { id: '2', tipo: 'abono', monto: 500000 }] }] });

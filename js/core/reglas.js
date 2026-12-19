@@ -220,7 +220,7 @@ export const Reglas = (() => {
   } });
   registrar({ id: 'cdt', canales: AP, evaluar(ctx) {
     const S = ctx.S || {}, U = _U(ctx), out = [];
-    (S.cajitas || []).forEach(c => (c.cdts || []).filter(cdt => cdt.vence).forEach(cdt => {
+    (S.subcuentas || []).forEach(c => (c.cdts || []).filter(cdt => cdt.vence).forEach(cdt => {
       const d = dias(ctx.hoy, cdt.vence);
       if (d >= 0 && d <= U.atencion.cdtAvisoDias) out.push({ tipo: 'amber', texto: 'CDT "' + c.nombre + '" vence en ' + d + 'd', ir: 'cuentas' });
       if (d < 0) out.push({ tipo: 'red', texto: 'CDT "' + c.nombre + '" venció — ¡libera tu plata!', ir: 'cuentas' });

@@ -225,8 +225,8 @@ describe('huella', () => {
 
   test('datos incompletos o antiguos: un estado casi vacío o con nulos no revienta (las sondas son tolerantes)', () => {
     const v = cargarApp();
-    ['libro', 'movimientos', 'gastosVar', 'tarjetasCredito', 'encargos', 'deudores', 'misDeudas', 'cajitas'].forEach(k => { v.S[k] = []; });
-    v.S.cuentas = [{ id: 'nequi', tipo: 'nequi', saldo: 0 }, { id: 'efectivo', tipo: 'efectivo', saldo: 0 }];
+    ['libro', 'movimientos', 'gastosVar', 'tarjetasCredito', 'encargos', 'deudores', 'misDeudas', 'subcuentas'].forEach(k => { v.S[k] = []; });
+    v.S.cuentas = [{ id: 'nequi', tipo: 'nequi', saldo: 0 }, { id: 'efectivo', producto: 'efectivo', saldo: 0 }];
     v.S.alcancia = null;
     let h = v.Huella.calcular(v.S, { requeridas: BASE });
     assert.deepEqual(plano(h.errores), {}, JSON.stringify(h.errores));
@@ -247,7 +247,7 @@ describe('huella', () => {
     const { loadApp } = require('./support/load-app');
     const path = require('node:path');
     const R = f => path.join(__dirname, '..', 'js', f);
-    const base = ['core/core-state.js', 'core/cuenta-efectos.js', 'core/periodo.js', 'core/nu-calc.js', 'core/calc-helpers.js'];
+    const base = ['core/core-state.js', 'core/cuenta-efectos.js', 'core/periodo.js', 'core/rendimiento.js', 'core/calc-helpers.js'];
     const modulos = ['core/split.js', 'core/diferencial.js', 'modules/tarjetas-credito.js', 'modules/encargos.js', 'modules/alcancia.js', 'modules/wrapped.js'];
     // 1) los módulos primero (como en la página: se precargan al arrancar), huella.js y cierre.js al final (grupo 'cierre')
     const v = loadApp(base.concat(modulos, ['core/huella.js', 'core/cierre.js']).map(R), { permissive: true });
@@ -280,7 +280,7 @@ describe('huella', () => {
     const { loadApp } = require('./support/load-app');
     const path = require('node:path');
     const R = f => path.join(__dirname, '..', 'js', 'core', f);
-    const solo = loadApp(['core-state.js', 'cuenta-efectos.js', 'periodo.js', 'nu-calc.js', 'calc-helpers.js', 'huella.js'].map(R), { permissive: true });
+    const solo = loadApp(['core-state.js', 'cuenta-efectos.js', 'periodo.js', 'rendimiento.js', 'calc-helpers.js', 'huella.js'].map(R), { permissive: true });
     const h = await solo.Huella.completa(solo.S);
     ['tarjetas', 'encargos', 'alcancia', 'wrapped'].forEach(n => assert.match(h.errores[n], /no registrada/));
     assert.equal(solo.Huella.comparar(h, h).ok, false);
@@ -433,7 +433,7 @@ describe('cierre — vista previa (analizar)', () => {
 
   test('datos antiguos o incompletos: estado casi vacío, listas ausentes y registros raros no rompen el análisis', () => {
     const v = cargarApp();
-    v.S.cuentas = [{ id: 'nequi', tipo: 'nequi', saldo: 0 }, { id: 'efectivo', tipo: 'efectivo', saldo: 0 }];
+    v.S.cuentas = [{ id: 'nequi', tipo: 'nequi', saldo: 0 }, { id: 'efectivo', producto: 'efectivo', saldo: 0 }];
     const vacio = v.Cierre.analizar('2024-01', v.S, { mesActual: MES_ACTUAL, huella: { sondas: {}, errores: {} } });
     assert.equal(vacio.total.registros, 0);
     v.S.gastosVar = [{ id: 'g00001', monto: 5, fecha: '2023-01-05' }];
@@ -641,7 +641,7 @@ describe('cierre — medidor en Configuración (renderTamanoDatos)', () => {
   const { loadApp } = require('./support/load-app');
   const R = f => path.join(RAIZ, 'js', f);
   function pantalla() {
-    const ctx = loadApp(['core/core-state.js', 'core/cuenta-efectos.js', 'core/periodo.js', 'core/nu-calc.js', 'core/calc-helpers.js', 'core/html-tag.js', 'core/huella.js', 'core/cierre.js', 'modules/tarjetas-credito.js', 'modules/configuracion.js'].map(R), { permissive: true });
+    const ctx = loadApp(['core/core-state.js', 'core/cuenta-efectos.js', 'core/periodo.js', 'core/rendimiento.js', 'core/calc-helpers.js', 'core/html-tag.js', 'core/huella.js', 'core/cierre.js', 'modules/tarjetas-credito.js', 'modules/configuracion.js'].map(R), { permissive: true });
     let n = 0; ctx.uid = () => 'y' + String(++n).padStart(5, '0');
     const el = { innerHTML: '' }, otros = ctx.document.getElementById;
     ctx.document.getElementById = id => (id === 'cfg-tamano' ? el : otros(id));
@@ -702,7 +702,7 @@ const dia = (anio, mes, d) => `${anio}-${String(mes).padStart(2, '0')}-${String(
 describe('wrapped — ¿hay datos suficientes? (wrapped-gate.js)', () => {
   test('sin ningún registro del año → «nada»; las transferencias y los movimientos neutros NO cuentan como actividad', () => {
     const c = nueva();
-    c.S.cuentas = [{ id: 'nequi', tipo: 'nequi', saldo: 0 }, { id: 'efectivo', tipo: 'efectivo', saldo: 0 }];
+    c.S.cuentas = [{ id: 'nequi', tipo: 'nequi', saldo: 0 }, { id: 'efectivo', producto: 'efectivo', saldo: 0 }];
     assert.equal(c.window._wrappedDatosAnio('2025', c.S).tier, 'nada');
     for (let i = 0; i < 100; i++) c.S.movimientos.push({ id: 'm' + String(i).padStart(5, '0'), tipo: 'salida', fuente: 'nequi', monto: 5, fecha: dia(2025, 1 + (i % 12), 1 + (i % 28)), clase: 'neutro', desc: 'Transferencia' });
     const d = c.window._wrappedDatosAnio('2025', c.S);
@@ -753,7 +753,7 @@ describe('wrapped — «no alcanzó el tiempo»: banco de frases y diapositivas'
   let c, I;
   before(() => { c = nueva(); I = c.window._wrappedInternals; });
   const B = () => I.WRAPPED_BANCO_INSUFICIENTE;
-  const vacia = () => { const v = nueva(); v.S.cuentas = [{ id: 'nequi', tipo: 'nequi', saldo: 0 }, { id: 'efectivo', tipo: 'efectivo', saldo: 0 }]; return v; };
+  const vacia = () => { const v = nueva(); v.S.cuentas = [{ id: 'nequi', tipo: 'nequi', saldo: 0 }, { id: 'efectivo', producto: 'efectivo', saldo: 0 }]; return v; };
 
   test('el banco tiene variedad suficiente y ninguna frase repetida', () => {
     const listas = { 'nada.titular': B().nada.titular, 'nada.explica': B().nada.explica, 'poco.titular': B().poco.titular, 'poco.explica': B().poco.explica, promesa: B().promesa };

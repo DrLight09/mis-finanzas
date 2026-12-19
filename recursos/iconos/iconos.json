@@ -1,0 +1,207 @@
+{
+ "dinero": {
+  "nombre": "Dinero",
+  "categoria": "Dinero",
+  "palabras": "billetes efectivo plata"
+ },
+ "moneda": {
+  "nombre": "Moneda",
+  "categoria": "Dinero",
+  "palabras": "peso centavos"
+ },
+ "ahorros": {
+  "nombre": "Ahorros",
+  "categoria": "Dinero",
+  "palabras": "frasco alcancia guardar"
+ },
+ "cartera": {
+  "nombre": "Cartera",
+  "categoria": "Dinero",
+  "palabras": "billetera wallet"
+ },
+ "tarjeta": {
+  "nombre": "Tarjeta",
+  "categoria": "Dinero",
+  "palabras": "credito debito"
+ },
+ "banco": {
+  "nombre": "Banco",
+  "categoria": "Dinero",
+  "palabras": "entidad cuenta"
+ },
+ "inversion": {
+  "nombre": "Inversión",
+  "categoria": "Dinero",
+  "palabras": "grafica crecer cdt acciones"
+ },
+ "meta": {
+  "nombre": "Meta",
+  "categoria": "Dinero",
+  "palabras": "objetivo sueño propósito"
+ },
+ "plazo": {
+  "nombre": "Plazo",
+  "categoria": "Dinero",
+  "palabras": "cdt reloj tiempo"
+ },
+ "nomina": {
+  "nombre": "Nómina",
+  "categoria": "Trabajo",
+  "palabras": "sobre sueldo pago"
+ },
+ "recibo": {
+  "nombre": "Recibo",
+  "categoria": "Dinero",
+  "palabras": "factura impuestos cuenta"
+ },
+ "casa": {
+  "nombre": "Casa",
+  "categoria": "Hogar",
+  "palabras": "hogar vivienda"
+ },
+ "arriendo": {
+  "nombre": "Arriendo",
+  "categoria": "Hogar",
+  "palabras": "llave alquiler"
+ },
+ "servicios": {
+  "nombre": "Servicios",
+  "categoria": "Hogar",
+  "palabras": "luz bombillo energia"
+ },
+ "herramientas": {
+  "nombre": "Herramientas",
+  "categoria": "Hogar",
+  "palabras": "arreglos reparaciones llave"
+ },
+ "carro": {
+  "nombre": "Carro",
+  "categoria": "Transporte",
+  "palabras": "auto vehiculo"
+ },
+ "moto": {
+  "nombre": "Moto",
+  "categoria": "Transporte",
+  "palabras": "motocicleta"
+ },
+ "bus": {
+  "nombre": "Bus",
+  "categoria": "Transporte",
+  "palabras": "transporte publico"
+ },
+ "viaje": {
+  "nombre": "Viaje",
+  "categoria": "Transporte",
+  "palabras": "vacaciones paseo avion"
+ },
+ "mercado": {
+  "nombre": "Mercado",
+  "categoria": "Vida diaria",
+  "palabras": "supermercado compras carrito"
+ },
+ "comida": {
+  "nombre": "Comida",
+  "categoria": "Vida diaria",
+  "palabras": "restaurante almuerzo"
+ },
+ "cafe": {
+  "nombre": "Café",
+  "categoria": "Vida diaria",
+  "palabras": "bebida tinto"
+ },
+ "ropa": {
+  "nombre": "Ropa",
+  "categoria": "Vida diaria",
+  "palabras": "camiseta vestir"
+ },
+ "celular": {
+  "nombre": "Celular",
+  "categoria": "Vida diaria",
+  "palabras": "telefono datos plan"
+ },
+ "regalo": {
+  "nombre": "Regalo",
+  "categoria": "Vida diaria",
+  "palabras": "cumpleaños detalle"
+ },
+ "mascota": {
+  "nombre": "Mascota",
+  "categoria": "Vida diaria",
+  "palabras": "perro gato huella"
+ },
+ "familia": {
+  "nombre": "Familia",
+  "categoria": "Vida diaria",
+  "palabras": "personas hijos papás"
+ },
+ "salud": {
+  "nombre": "Salud",
+  "categoria": "Salud y estudio",
+  "palabras": "corazon bienestar"
+ },
+ "medico": {
+  "nombre": "Médico",
+  "categoria": "Salud y estudio",
+  "palabras": "cruz eps medicina"
+ },
+ "gimnasio": {
+  "nombre": "Gimnasio",
+  "categoria": "Salud y estudio",
+  "palabras": "pesas deporte"
+ },
+ "estudio": {
+  "nombre": "Estudio",
+  "categoria": "Salud y estudio",
+  "palabras": "universidad colegio birrete"
+ },
+ "trabajo": {
+  "nombre": "Trabajo",
+  "categoria": "Trabajo",
+  "palabras": "maletin empleo oficina"
+ },
+ "negocio": {
+  "nombre": "Negocio",
+  "categoria": "Trabajo",
+  "palabras": "tienda emprendimiento"
+ },
+ "emergencia": {
+  "nombre": "Emergencia",
+  "categoria": "Seguridad",
+  "palabras": "escudo imprevistos respaldo"
+ },
+ "candado": {
+  "nombre": "Candado",
+  "categoria": "Seguridad",
+  "palabras": "seguro bloqueado"
+ },
+ "estrella": {
+  "nombre": "Estrella",
+  "categoria": "Ocio",
+  "palabras": "favorito especial"
+ },
+ "sol": {
+  "nombre": "Sol",
+  "categoria": "Ocio",
+  "palabras": "playa vacaciones"
+ },
+ "musica": {
+  "nombre": "Música",
+  "categoria": "Ocio",
+  "palabras": "spotify entretenimiento"
+ },
+ "juegos": {
+  "nombre": "Juegos",
+  "categoria": "Ocio",
+  "palabras": "videojuegos consola"
+ },
+ "lujo": {
+  "nombre": "Lujo",
+  "categoria": "Ocio",
+  "palabras": "diamante capricho"
+ },
+ "calendario": {
+  "nombre": "Calendario",
+  "categoria": "Ocio",
+  "palabras": "fecha cuota programado"
+ }
+}

@@ -5,16 +5,16 @@ const path = require('node:path');
 const { loadApp } = require('./load-app');
 const RAIZ = path.join(__dirname, '..', '..');
 const core = f => path.join(RAIZ, 'js', 'core', f), modulo = f => path.join(RAIZ, 'js', 'modules', f);
-const ARCHIVOS = [core('core-state.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), core('periodo.js'), core('nu-calc.js'), modulo('nu.js'), modulo('cuentas.js'), modulo('mesada.js'), core('split.js'), core('diferencial.js'), core('movimientos.js'), modulo('encargos.js')];
+const ARCHIVOS = [core('core-state.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), core('periodo.js'), core('rendimiento.js'), modulo('subcuentas.js'), modulo('cuentas.js'), modulo('mesada.js'), core('split.js'), core('diferencial.js'), core('movimientos.js'), modulo('encargos.js')];
 const clon = x => JSON.parse(JSON.stringify(x));
 const FECHA = require('./fechas').hoyLocal();
 
 function cargar() {
   const app = loadApp(ARCHIVOS, { permissive: true });
   Object.assign(app.S, {
-    modulos: {}, libro: [], movimientos: [], gastosVar: [], cajitas: [], tcMovimientos: [], deudores: [], misDeudas: [],
+    modulos: {}, libro: [], movimientos: [], gastosVar: [], subcuentas: [], tcMovimientos: [], deudores: [], misDeudas: [],
     tarjetasCredito: [{ id: 'tc1', nombre: 'Visa', cupo: 5000000, deuda: 100000, estado: 'activa', compras: [], pagos: [] }],
-    cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi' }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo' }],
+    cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi' }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo' }],
     encargos: [{ id: 'e1', nombre: 'Encargo', saldoInicial: 0, cuentaInicial: '', movimientos: [] }, { id: 'e2', nombre: 'Otro encargo', saldoInicial: 0, cuentaInicial: '', movimientos: [] }],
   });
   app.Libro.hidratar(app.S);

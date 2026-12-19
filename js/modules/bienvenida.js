@@ -10,8 +10,8 @@ import { Loader } from '../core/lazy-loader.js';
 import { applyModulos } from '../core/modulos-activos.js';
 import { toast } from '../core/dialogos.js';
 import { ICONOS_CUENTA, renderIconoCustom } from '../core/iconos-cuenta.js';
-import { Libro, cuentasActivas, esCuentaAhorro, fuenteDeCuenta, getSaldoFuente, cajitasDeCuenta } from '../core/cuentas-fuentes.js';
-import { ahorroAplicarTasaEscrita, ahorroTasaConfigurada } from '../core/nu-calc.js';
+import { Libro, cuentasActivas, esCuentaAhorro, fuenteDeCuenta, getSaldoFuente, subcuentasDeCuenta } from '../core/cuentas-fuentes.js';
+import { ahorroAplicarTasaEscrita, ahorroTasaConfigurada } from '../core/rendimiento.js';
 import { SECCIONES, seccionActiva, seccionConDatos } from '../core/secciones.js';
 import { htmlApariencia } from '../core/apariencia.js';
 import { leerPin } from '../core/pin-seguridad.js';
@@ -113,11 +113,11 @@ const _deCatalogo = id => cuentasActivas().filter(c => c.icono === id);
 function _pasoCuentas(){
   // Arriba, las que faltan por sumar; abajo, las que ya están con su saldo (y una equis para quitar las del catálogo).
   const fichas = ICONOS_CUENTA.filter(i => i.id !== 'otro' && !_deCatalogo(i.id).length).map(i =>
-    html`<button type="button" class="bv-banco" ${raw(Events.attr('bienvenida:banco', i.id))}>${renderIconoCustom({ icono: i.id, color: i.color, tipo: i.tipo, nombre: i.label }, 26)}<span>${i.label}</span><span class="bv-banco-mas" aria-hidden="true">${_svg('mas', 14, 2.2)}</span></button>`);
+    html`<button type="button" class="bv-banco" ${raw(Events.attr('bienvenida:banco', i.id))}>${renderIconoCustom({ icono: i.id, color: i.color, nombre: i.label }, 26, { catalogo: true })}<span>${i.label}</span><span class="bv-banco-mas" aria-hidden="true">${_svg('mas', 14, 2.2)}</span></button>`);
   const saldos = cuentasActivas().map(c => {
     const ahorro = esCuentaAhorro(c);
     const fuente = fuenteDeCuenta(c.id);
-    const tieneSaldo = ahorro ? cajitasDeCuenta(c.id).length > 0 : getSaldoFuente(fuente) !== 0;
+    const tieneSaldo = ahorro ? subcuentasDeCuenta(c.id).length > 0 : getSaldoFuente(fuente) !== 0;
     const quitar = ICONOS_CUENTA.some(i => i.id === c.icono && i.id !== 'otro' && i.id !== 'efectivo')
       ? html`<button type="button" class="bv-quitar" aria-label="Quitar ${c.nombre}" ${raw(Events.attr('bienvenida:banco', c.icono))}>${_svg('equis', 16, 2)}</button>` : '';
     const cab = html`<div class="bv-cuenta-cab">${renderIconoCustom(c, 34)}<span class="bv-cuenta-nombre">${c.nombre}</span>${tieneSaldo ? html`<span class="bv-cuenta-nota">Ya tiene saldo</span>` : quitar}</div>`;
@@ -234,10 +234,10 @@ function _aplicarCuentas(){
     if(saldo <= 0) continue;
     let fuente = fuenteDeCuenta(c.id);
     if(esCuentaAhorro(c)){
-      const cajita = { id: uid(), cuentaId: c.id, nombre: 'Cajita 1', cdts: [] };
-      (S.cajitas || (S.cajitas = [])).push(cajita);
+      const subcuenta = { id: uid(), cuentaId: c.id, nombre: 'Cajita 1', cdts: [] };
+      (S.subcuentas || (S.subcuentas = [])).push(subcuenta);
       Libro.hidratar(S);
-      fuente = 'cajita:' + cajita.id;
+      fuente = 'subcuenta:' + subcuenta.id;
     }
     window.registrarEntradaConApertura(fuente, saldo, hoy(), 'Saldo inicial', true);
     delete _borrador['bv-saldo-' + c.id];

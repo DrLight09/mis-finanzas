@@ -9,7 +9,7 @@ import { S, TIPO_PAGO_COMPLETO, hoy } from './estado.js';
 import { cuentasActivas, esCuentaFija, saldoCuentas } from './cuentas-fuentes.js';
 import { Fecha } from './fecha.js';
 import { _fechaSafe } from './dialogos.js';
-import { calcC, calcCDT, cdtVencido } from './nu-calc.js';
+import { calcC, calcCDT, cdtVencido } from './rendimiento.js';
 import { Deudas } from './calc-helpers.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
 exponerGlobales({ _saldoPlataComprometidaAjeno, calcSaldoInicialPendiente, calcDeudaAjenaDeTarjeta, calcDeudaTcPropiaDeTarjeta, calcDeudaTcPropia, calcPatrimonioDesglose, calcPatrimonioTotal, calcPatrimonioVisible, calcValorBien, calcBienes, calcPatrimonioConBienes, patrimonioFormulaTexto, calcLiquidez, _patrimonioDependenciasListas, _ajusteAlcanciaPorFecha, recalcularMontoBaseHistorial, _movimientosDeudaSinCuenta, _ajusteDeudasSinCuentaPorFecha, _actualizarCierresPatrimonio, snapshotPatrimonio, medirPatrimonioParaHistorial, diaCreacionMovimiento, quitarDeHistorial, purgarEfectoEnHistorial, purgarAperturaDelHistorial, });
@@ -25,10 +25,10 @@ export function _saldoPlataComprometidaAjeno(){
     if(!item.recibido) return; // aún no llegó → no está en ninguna cuenta
     (item.destinos||[]).forEach(d => {
       if(d.yaPague) return; // ya se pagó → salió de la cuenta
-      if(d.tipo === 'gasto' && d.gastoOrigen === 'cajita' && d.gastoCajita){
+      if(d.tipo === 'gasto' && d.gastoOrigen === 'subcuenta' && d.gastoSubcuenta){
         // Plata de otra persona guardada en cajita esperando el pago
         total += (d.monto||0);
-      } else if(d.tipo === 'gasto' && d.gastoOrigen === 'tc' && d.gastoTcCajita){
+      } else if(d.tipo === 'gasto' && d.gastoOrigen === 'tc' && d.gastoTcSubcuenta){
         // Plata para pagar TC guardada en cajita intermediaria
         total += (d.monto||0);
       }
@@ -127,16 +127,16 @@ export function calcDeudaTcPropia() {
      suma  : cajitas y el saldo de las demás cuentas.
      resta : deuda de tarjeta PROPIA, «Yo debo» y plata ajena (esas tres salen de tu bolsillo o ya tienen dueño).
      no suma: CDTs sin vencer (bloqueados), «Me deben» (sin fecha cierta no es plata disponible) ni Alcancía (oculta).
-     sí suma: un CDT ya VENCIDO (cdtVencido, nu-calc.js): la plata se puede retirar aunque sigas sin «liberarla» en la cajita.
+     sí suma: un CDT ya VENCIDO (cdtVencido, rendimiento.js): la plata se puede retirar aunque sigas sin «liberarla» en la subcuenta.
    Es a propósito asimétrica y prudente: lo que te deben no cuenta hasta que llega, lo que debes cuenta completo. */
 export function calcPatrimonioDesglose(){
-  const cajitas=(S.cajitas||[]).reduce((a,c)=>a+calcC(c).val,0);
-  const cdts=(S.cajitas||[]).reduce((a,c)=>a+(c.cdts||[]).reduce((b,cdt)=>b+calcCDT(cdt).val,0),0);
+  const subcuentas=(S.subcuentas||[]).reduce((a,c)=>a+calcC(c).val,0);
+  const cdts=(S.subcuentas||[]).reduce((a,c)=>a+(c.cdts||[]).reduce((b,cdt)=>b+calcCDT(cdt).val,0),0);
   // NOTA: ya NO se resta plata de encargos guardada en las cuentas con saldo.
   // Registrar una entrada de encargo con esa cuenta es solo
   // metadata de dónde está físicamente esa plata — nunca suma nada al saldo
   // real de la cuenta (a diferencia de una cajita de ahorro, donde sí forma parte
-  // de la base que gana interés en calcC()/_saldoEncargosEnCajita()). Restarla
+  // de la base que gana interés en calcC()/_saldoEncargosEnSubcuenta()). Restarla
   // acá contaba de menos un patrimonio que en realidad nunca se sumó. Ver
   // changelog/encargos.md.
   const cuentas=saldoCuentas(); // todas las cuentas con saldo propio (las de ahorro cuentan por sus cajitas, arriba)
@@ -155,11 +155,11 @@ export function calcPatrimonioDesglose(){
   // Restar plata comprometida ajena que está físicamente en cuentas propias
   // (igual que se restan encargos) — es plata de otras personas que administras
   const ajeno=_saldoPlataComprometidaAjeno();
-  const activos=cajitas+cdts+cuentas+meDeben+alcancia;
+  const activos=subcuentas+cdts+cuentas+meDeben+alcancia;
   const pasivos=deudaTC+yoDebo+ajeno;
-  const total=cajitas+cdts+cuentas+meDeben+alcancia-deudaTC-yoDebo-ajeno;
+  const total=subcuentas+cdts+cuentas+meDeben+alcancia-deudaTC-yoDebo-ajeno;
   return {
-    cajitas, cdts, cuentas, meDeben, alcancia,                      // activos
+    subcuentas, cdts, cuentas, meDeben, alcancia,                      // activos
     deudaTC, yoDebo, ajeno,                                         // pasivos
     activos, pasivos,
     total,                    // patrimonio neto real (con Alcancía)
@@ -218,11 +218,11 @@ export function patrimonioFormulaTexto(d){
 // tarjeta que es de un préstamo o un encargo se cubre con lo que te deben, que tampoco entra aquí.
 export function calcLiquidez(){
   const d=calcPatrimonioDesglose();
-  const libre=d.cajitas+d.cuentas;
+  const libre=d.subcuentas+d.cuentas;
   // CDT ya vencidos: dejaron de estar bloqueados. Antes seguían fuera de la liquidez hasta «liberarlos», y con 20 M vencidos y nada en
   // cuentas la Salud decía «tus ahorros están en CDTs» aunque ya se podían cobrar (Inicio sí avisa «venció — ¡libera tu plata!»).
   const ahora=new Date();
-  const cdtsVencidos=(S.cajitas||[]).reduce((a,c)=>a+(c.cdts||[]).reduce((b,cdt)=>b+(cdtVencido(cdt,ahora)?calcCDT(cdt).val:0),0),0);
+  const cdtsVencidos=(S.subcuentas||[]).reduce((a,c)=>a+(c.cdts||[]).reduce((b,cdt)=>b+(cdtVencido(cdt,ahora)?calcCDT(cdt).val:0),0),0);
   const tcPropia=calcDeudaTcPropia();
   const obligaciones=tcPropia+d.yoDebo+d.ajeno;
   const neta=libre+cdtsVencidos-obligaciones;
@@ -245,7 +245,7 @@ export function calcLiquidez(){
   };
 }
 
-// calcC/calcCDT (nu-calc.js) y Deudas (calc-helpers.js) son núcleo de carga de
+// calcC/calcCDT (rendimiento.js) y Deudas (calc-helpers.js) son núcleo de carga de
 // entrada, así que el patrimonio ya no depende de ningún módulo lazy: el snapshot
 // siempre se puede tomar. Se conserva la función como guard mínimo por si el
 // orden de <script> se rompiera (un snapshot sin estas piezas grabaría un valor
@@ -483,9 +483,9 @@ export function purgarAperturaDelHistorial(m){
 }
 
 // Caso específico de cajitas de Nu — Nu genera interés sobre TODO el dinero de
-// la cajita (propio + encargos), y esos intereses son del dueño de la cajita.
+// la cajita (propio + encargos), y esos intereses son del dueño de la subcuenta.
 // Se mantiene esta función con nombre propio porque calcC() ya la usa así.
-// Nu: tasa EA (historial por tramos) y cálculo de CDTs migrados a js/modules/nu.js (el cálculo puro, a nu-calc.js).
+// Nu: tasa EA (historial por tramos) y cálculo de CDTs migrados a js/modules/subcuentas.js (el cálculo puro, a rendimiento.js).
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
 exponerGlobales({ ME_DEBEN_ABRE, YO_DEBO_ABRE });

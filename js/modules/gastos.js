@@ -521,12 +521,12 @@ export function addGastoVar() {
       }
       return;
     }
-    const vs = Plata.validarSalidas(splits); // suma por fuente: dos filas de la misma cuenta cuentan juntas
+    const vs = Plata.validarSalidasConGmf(splits, document.getElementById('gv_fecha').value || hoy(), 'tercero'); // suma por fuente (dos filas de la misma cuenta cuentan juntas) y cuenta el 4x1000
     if (!vs.ok) { toast(vs.motivo, 'err'); return; }
   } else {
     fuente = document.getElementById('gv_fuente').value;
     if (!fuente) { toast('Selecciona de dónde salió la plata', 'err'); return; }
-    const v = Plata.validarSalida(fuente, monto);
+    const v = Plata.validarSalidasConGmf([{ fuente, monto }], document.getElementById('gv_fecha').value || hoy(), 'tercero');
     if (!v.ok) { toast(v.motivo, 'err'); return; }
   }
 
@@ -562,10 +562,12 @@ export function addGastoVar() {
   } else if (splits) {
     S.gastosVar.push(gastoObj);
     splits.forEach(s => descontarFuente(s.fuente, s.monto, _origenLibroGastoVariable(gastoObj.id)));
+    gastoObj.gmf = Plata.cobrarSalidas(splits, fechaGasto, 'tercero', _origenLibroGastoVariable(gastoObj.id)) || undefined; // 4x1000
     toast('Gasto registrado — dividido entre ' + splits.length + ' cuentas', 'salida');
   } else {
     S.gastosVar.push(gastoObj);
     descontarFuente(fuente, monto, _origenLibroGastoVariable(gastoObj.id));
+    gastoObj.gmf = Plata.cobrarSalidas([{ fuente, monto }], fechaGasto, 'tercero', _origenLibroGastoVariable(gastoObj.id)) || undefined; // 4x1000
     toast('Gasto registrado', 'salida');
   }
   document.getElementById('gv_desc').value = '';
@@ -770,9 +772,10 @@ export function confirmarPagarGastoFijo() {
     gastoObj._tcCompraId = compra.id;
     S.gastosVar.push(gastoObj);
   } else {
-    const vSal = Plata.validarSalida(fuente, monto);
+    const vSal = Plata.validarSalidasConGmf([{ fuente, monto }], fecha, 'tercero');
     if (!vSal.ok) { errEl.textContent = vSal.motivo; errEl.style.display = 'block'; return; }
     descontarFuente(fuente, monto, _origenLibroGastoVariable(gastoObj.id));
+    gastoObj.gmf = Plata.cobrarSalidas([{ fuente, monto }], fecha, 'tercero', _origenLibroGastoVariable(gastoObj.id)) || undefined; // 4x1000
     S.gastosVar.push(gastoObj);
   }
   // Registrar pago del mes

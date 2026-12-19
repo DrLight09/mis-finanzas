@@ -119,9 +119,9 @@ export const Cierre = (() => {
     _lst(estadoActual.ingresosFijos).forEach(ingreso => _lst(ingreso && ingreso.cobros).forEach((c, i) => out.push(_R(c, c && c.fecha, 'cf:' + ingreso.id + i, 'ingreso:' + ingreso.id))));
     return out;
   } });
-  registrarFuente({ clave: 'cdts', etiqueta: 'CDTs de las cajitas', raiz: ['cajitas'], registros: estadoActual => {
+  registrarFuente({ clave: 'cdts', etiqueta: 'CDTs de las cajitas', raiz: ['subcuentas'], registros: estadoActual => {
     const out = [];
-    _lst(estadoActual.cajitas).forEach(c => _lst(c && c.cdts).forEach((x, i) => out.push(_R(x, x && (x.inicio || x.fecha), 'cdt:' + c.id + i, 'cajita:' + c.id))));
+    _lst(estadoActual.subcuentas).forEach(c => _lst(c && c.cdts).forEach((x, i) => out.push(_R(x, x && (x.inicio || x.fecha), 'cdt:' + c.id + i, 'subcuenta:' + c.id))));
     return out;
   } });
 
@@ -131,13 +131,13 @@ export const Cierre = (() => {
     libro: 'historica', movimientos: 'historica', gastosVar: 'historica', transferencias: 'historica', ingresosExtra: 'historica',
     chequeosAhorro: 'historica', patrimonioHistorial: 'historica', patrimonioCierres: 'historica', pagosGastosFijos: 'historica', tcMovimientos: 'historica',
     tarjetasCredito: 'entidad-con-historia', deudores: 'entidad-con-historia', misDeudas: 'entidad-con-historia', encargos: 'entidad-con-historia',
-    alcancia: 'entidad-con-historia', spotify: 'entidad-con-historia', mesadas: 'entidad-con-historia', ingresosFijos: 'entidad-con-historia', cajitas: 'entidad-con-historia',
+    alcancia: 'entidad-con-historia', spotify: 'entidad-con-historia', mesadas: 'entidad-con-historia', ingresosFijos: 'entidad-con-historia', subcuentas: 'entidad-con-historia',
     alcanciaSaldoOfuscado: 'derivada',
     // Resultado ya calculado que NO se puede recalcular tras podar el detalle (Wrapped que el usuario guardó, HTML congelado): un cierre no lo
     // toca; si falta el de un año con datos suficientes, analizar() lo avisa (no lo bloquea).
     wrappedAnios: 'congelada', resumenMeses: 'congelada', cierre: 'meta',
     cuentas: 'estado-actual', personas: 'estado-actual', gastosFijos: 'estado-actual', bienes: 'estado-actual', plataComprometida: 'estado-actual',
-    catsVar: 'configuracion', catsFijo: 'configuracion', presupuestos: 'configuracion', modulos: 'configuracion', apariencia: 'configuracion', bienvenidaVista: 'configuracion', bienvenidaPendiente: 'configuracion', config: 'configuracion',
+    gmf: 'configuracion', catsVar: 'configuracion', catsFijo: 'configuracion', presupuestos: 'configuracion', modulos: 'configuracion', apariencia: 'configuracion', bienvenidaVista: 'configuracion', bienvenidaPendiente: 'configuracion', config: 'configuracion',
     schemaVersion: 'meta', _esquemaAnterior: 'meta', _ultimoMesVisto: 'meta', _ajustesBaseLog: 'meta', cdts: 'meta', mesadaAnio: 'meta' /* obsoleta: el año visible de Mesada ya no se guarda; se borra al cargar (mesadaAnioVista) */, nequiSaldo: 'meta', efectivoSaldo: 'meta', cuentasPersonalizadas: 'meta',
   };
 

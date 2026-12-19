@@ -116,8 +116,8 @@ test('`simular` con confirmado:true no repite la confirmación normal', async ()
 function tarjetas() {
   const app = loadApp([core('core-state.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), modulo('tarjetas-credito.js')], { permissive: true });
   Object.assign(app.S, {
-    modulos: {}, libro: [], movimientos: [], gastosVar: [], cajitas: [], transferencias: [], deudores: [], misDeudas: [], encargos: [], tcMovimientos: [],
-    cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi' }],
+    modulos: {}, libro: [], movimientos: [], gastosVar: [], subcuentas: [], transferencias: [], deudores: [], misDeudas: [], encargos: [], tcMovimientos: [],
+    cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi' }],
     tarjetasCredito: [{ id: 'tc1', nombre: 'Visa', cupo: 5000000, deuda: 0, estado: 'activa', compras: [], pagos: [] }],
   });
   app.Libro.hidratar(app.S);
@@ -190,10 +190,10 @@ test('Tarjetas — una compra con 5 operaciones posteriores en la misma tarjeta 
 
 // ── 2b. La regla de oro con Spotify (funciones reales: cobro, pago y abono de lo pendiente) ──
 function spotify() {
-  const app = loadApp([core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), core('split.js'), modulo('tarjetas-credito.js'), modulo('spotify.js')], { permissive: true });
+  const app = loadApp([core('core-state.js'), core('periodo.js'), core('rendimiento.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), core('split.js'), modulo('tarjetas-credito.js'), modulo('spotify.js')], { permissive: true });
   Object.assign(app.S, {
-    modulos: {}, libro: [], movimientos: [], gastosVar: [], cajitas: [], transferencias: [], deudores: [], misDeudas: [], encargos: [], tcMovimientos: [], tarjetasCredito: [],
-    cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi' }],
+    modulos: {}, libro: [], movimientos: [], gastosVar: [], subcuentas: [], transferencias: [], deudores: [], misDeudas: [], encargos: [], tcMovimientos: [], tarjetasCredito: [],
+    cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi' }],
     spotify: { integrantes: [{ id: 'i1', personaId: 'p1', monto: 10000, pagado: true, proximoPago: FECHA }], costo: 30000, fuenteId: 'cuenta:nequi', historial: [] },
   });
   app.Libro.hidratar(app.S);

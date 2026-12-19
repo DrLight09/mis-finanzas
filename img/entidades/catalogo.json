@@ -1,0 +1,233 @@
+{
+ "av-villas": {
+  "nombre": "AV Villas",
+  "color": "#ec1b30",
+  "producto": "ahorros",
+  "emisor": "av-villas",
+  "categoria": "banco",
+  "simbolos": [
+   "isotipo",
+   "claro",
+   "oscuro",
+   "cuadro"
+  ]
+ },
+ "banco-agrario": {
+  "nombre": "Banco Agrario",
+  "color": "#5bc500",
+  "producto": "ahorros",
+  "emisor": "banco-agrario",
+  "categoria": "banco",
+  "simbolos": [
+   "isotipo",
+   "claro",
+   "cuadro"
+  ]
+ },
+ "banco-bogota": {
+  "nombre": "Banco de Bogotá",
+  "color": "#276497",
+  "producto": "ahorros",
+  "emisor": "banco-bogota",
+  "categoria": "banco",
+  "fondo": "#ffffff",
+  "simbolos": [
+   "isotipo",
+   "cuadro"
+  ]
+ },
+ "banco-occidente": {
+  "nombre": "Banco de Occidente",
+  "color": "#3079af",
+  "producto": "ahorros",
+  "emisor": "banco-occidente",
+  "categoria": "banco",
+  "simbolos": [
+   "isotipo",
+   "claro",
+   "oscuro",
+   "cuadro"
+  ]
+ },
+ "bancolombia": {
+  "id": "bancolombia",
+  "nombre": "Bancolombia",
+  "color": "#FDDA24",
+  "producto": "ahorros",
+  "emisor": "bancolombia",
+  "categoria": "banco",
+  "fondo": "#fdda24",
+  "simbolos": [
+   "isotipo",
+   "cuadro"
+  ]
+ },
+ "bbva": {
+  "id": "bbva",
+  "nombre": "BBVA",
+  "color": "#3d9be9",
+  "producto": "ahorros",
+  "emisor": "bbva",
+  "categoria": "banco",
+  "simbolos": [
+   "isotipo",
+   "claro",
+   "oscuro",
+   "cuadro"
+  ]
+ },
+ "caja-social": {
+  "id": "cajasocial",
+  "nombre": "Caja Social",
+  "nombreCuenta": "Banco Caja Social",
+  "color": "#E2222E",
+  "producto": "ahorros",
+  "emisor": "caja-social",
+  "categoria": "banco",
+  "fondo": "#ffffff",
+  "simbolos": [
+   "isotipo",
+   "cuadro"
+  ]
+ },
+ "dale": {
+  "nombre": "Dale!",
+  "color": "#00d3d8",
+  "producto": "deposito",
+  "emisor": "dale",
+  "categoria": "billetera",
+  "simbolos": [
+   "isotipo",
+   "claro",
+   "oscuro",
+   "cuadro"
+  ]
+ },
+ "daviplata": {
+  "id": "daviplata",
+  "nombre": "Daviplata",
+  "color": "#dd141d",
+  "producto": "deposito",
+  "emisor": "davivienda",
+  "categoria": "billetera",
+  "fondo": "#dd141d",
+  "simbolos": [
+   "isotipo",
+   "cuadro"
+  ]
+ },
+ "davivienda": {
+  "id": "davivienda",
+  "nombre": "Davivienda",
+  "color": "#DB343D",
+  "producto": "ahorros",
+  "emisor": "davivienda",
+  "categoria": "banco",
+  "fondo": "#ffffff",
+  "simbolos": [
+   "isotipo",
+   "cuadro"
+  ]
+ },
+ "itau": {
+  "nombre": "Itaú",
+  "color": "#ff6200",
+  "producto": "ahorros",
+  "emisor": "itau",
+  "categoria": "banco",
+  "simbolos": [
+   "isotipo",
+   "claro",
+   "cuadro"
+  ]
+ },
+ "lulo": {
+  "nombre": "Lulo Bank",
+  "color": "#7d8a11",
+  "producto": "deposito",
+  "emisor": "lulo",
+  "categoria": "banco",
+  "cuadro": "claro",
+  "simbolos": [
+   "isotipo",
+   "claro",
+   "oscuro",
+   "cuadro"
+  ]
+ },
+ "mercado-pago": {
+  "nombre": "Mercado Pago",
+  "color": "#2abcff",
+  "producto": "deposito",
+  "emisor": "mercado-pago",
+  "categoria": "billetera",
+  "simbolos": [
+   "isotipo",
+   "claro",
+   "cuadro"
+  ]
+ },
+ "nequi": {
+  "id": "nequi",
+  "nombre": "Nequi",
+  "color": "#ff4da6",
+  "producto": "deposito",
+  "emisor": "nequi",
+  "categoria": "billetera",
+  "simbolos": [
+   "isotipo",
+   "claro",
+   "cuadro"
+  ]
+ },
+ "nu": {
+  "nombre": "Nu",
+  "color": "#c060f0",
+  "producto": "ahorros",
+  "emisor": "nu",
+  "categoria": "banco",
+  "subcuentas": true,
+  "simbolos": [
+   "isotipo",
+   "claro",
+   "oscuro",
+   "cuadro"
+  ]
+ },
+ "plata": {
+  "nombre": "Plata",
+  "color": "#f5591c",
+  "producto": "ahorros",
+  "emisor": "plata",
+  "categoria": "banco",
+  "simbolos": [
+   "isotipo",
+   "oscuro",
+   "cuadro"
+  ]
+ },
+ "rappipay": {
+  "nombre": "RappiPay",
+  "color": "#ff441f",
+  "producto": "deposito",
+  "emisor": "rappipay",
+  "categoria": "billetera",
+  "simbolos": [
+   "oscuro",
+   "cuadro"
+  ]
+ },
+ "uala": {
+  "nombre": "Ualá",
+  "color": "#ff5874",
+  "producto": "deposito",
+  "emisor": "uala",
+  "categoria": "billetera",
+  "simbolos": [
+   "isotipo",
+   "claro",
+   "oscuro",
+   "cuadro"
+  ]
+ }
+}

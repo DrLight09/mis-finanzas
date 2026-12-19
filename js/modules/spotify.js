@@ -112,7 +112,7 @@ export const _spotify_spp = crearSplitWidget('spp', {
 
 // DÓNDE guardas la plata de Spotify: una cuenta o una cajita CUALQUIERA, la que el usuario elija (S.spotify.fuenteId, p. ej.
 // 'cajita:abc' o 'cuenta:nequi'). Nunca se adivina por el nombre. Una referencia que ya no es válida (cajita eliminada, cuenta
-// archivada o de ahorro) cuenta como «sin elegir»; eliminarCajita la limpia.
+// archivada o de ahorro) cuenta como «sin elegir»; eliminarSubcuenta la limpia.
 export function getSpotifyFuente(){
   const f=S.spotify.fuenteId;
   if(!f)return null;
@@ -120,11 +120,11 @@ export function getSpotifyFuente(){
 }
 export function getSpotifyFuenteSaldo(){
   const f=getSpotifyFuente();
-  // getSaldoFuente() ya incluye el interés real de una cajita (calcC, js/core/nu-calc.js).
+  // getSaldoFuente() ya incluye el interés real de una cajita (calcC, js/core/rendimiento.js).
   return f?getSaldoFuente(f):0;
 }
 
-// Elegir (o quitar) esa cuenta/cajita. Siempre hay dónde elegir: Efectivo no se puede eliminar. Si todavía no hay una elegida y existe
+// Elegir (o quitar) esa cuenta/subcuenta. Siempre hay dónde elegir: Efectivo no se puede eliminar. Si todavía no hay una elegida y existe
 // UNA sola cajita con «spotify» en el nombre, se deja preseleccionada como sugerencia (el usuario aún tiene que Guardar).
 export function abrirElegirFuenteSpotify(){
   const sel=document.getElementById('spFuenteSel');
@@ -132,7 +132,7 @@ export function abrirElegirFuenteSpotify(){
   const actual=getSpotifyFuente();
   let sugerida='';
   if(!actual){
-    const cand=getFuentesSinTC().filter(x=>Fuente.esCajita(x.val)&&/spotify/i.test(x.label));
+    const cand=getFuentesSinTC().filter(x=>Fuente.esSubcuenta(x.val)&&/spotify/i.test(x.label));
     if(cand.length===1)sugerida=cand[0].val;
   }
   sel.innerHTML=opcionesCuenta({selectedVal:actual||sugerida,placeholder:'Ninguna (no mostrar saldo)'});
@@ -343,7 +343,7 @@ export function renderSpotify(){
     if(spotifyPersonaPagadaVigente(x))return a;
     return a+spotifyPeriodosVencidos(x,hoy())*(x.monto||0);
   },0)+cicloCobros.reduce((a,h)=>a+(h.pendiente>0?h.pendiente:0),0);
-  const cajitaSaldo=getSpotifyFuenteSaldo();
+  const subcuentaSaldo=getSpotifyFuenteSaldo();
   
   document.getElementById('spCob').textContent=fmt(cob);
   document.getElementById('spPend').textContent=fmt(cobPend);
@@ -370,15 +370,15 @@ export function renderSpotify(){
   // (Esto es solo un chequeo de liquidez de la cajita puntual, no la ganancia real:
   // la ganancia real ya se calcula en renderSpotifyStats a partir de todo el historial,
   // sin importar a qué cuenta llegó cada cobro.)
-  const cajitaEl=document.getElementById('spCajitaSaldo');
-  cajitaEl.textContent=fmt(cajitaSaldo);
-  const statusEl=document.getElementById('spCajitaStatus');
+  const subcuentaEl=document.getElementById('spSubcuentaSaldo');
+  subcuentaEl.textContent=fmt(subcuentaSaldo);
+  const statusEl=document.getElementById('spSubcuentaStatus');
   if(costo>0){
-    const diferencia=cajitaSaldo-costo;
+    const diferencia=subcuentaSaldo-costo;
     if(diferencia>0){
       statusEl.textContent='Te sobra '+fmt(diferencia);
       statusEl.style.color='var(--accent)';
-    } else if(cajitaSaldo>0){
+    } else if(subcuentaSaldo>0){
       statusEl.textContent='Faltan '+fmt(-diferencia)+' para pagar';
       statusEl.style.color='var(--amber)';
     } else {
@@ -388,8 +388,8 @@ export function renderSpotify(){
   } else {
     statusEl.textContent=getSpotifyFuente()?'':'Toca «Elegir» para vincular una cuenta';
   }
-  const btnCajita=document.getElementById('btn-sp-elegir-cajita');
-  if(btnCajita)btnCajita.textContent=getSpotifyFuente()?'Cambiar':'Elegir';
+  const btnSubcuenta=document.getElementById('btn-sp-elegir-subcuenta');
+  if(btnSubcuenta)btnSubcuenta.textContent=getSpotifyFuente()?'Cambiar':'Elegir';
   
   // El estado vacío ya trae «Agregar persona»: el botón de pie solo aparece con personas.
   mostrarSi(document.getElementById('btn-add-spotify-persona'),p.length>0);
@@ -1343,7 +1343,7 @@ export async function confirmarPagarSpotify(){
     fuente=document.getElementById('spPagarFuente').value;
     if(fuente&&Fuente.esTC(fuente)){
       // Pagar con tarjeta de crédito es un CARGO: sube la deuda de la tarjeta, no
-      // descuenta el saldo de una cuenta/cajita. Mismo patrón que Encargos/Préstamos
+      // descuenta el saldo de una cuenta/subcuenta. Mismo patrón que Encargos/Préstamos
       // (ver tcRecalcular en tarjetas-credito.js, que suma S.tcMovimientos con
       // tipo 'cargo_*'), en vez de descontarFuente().
       const tc=getTCById(fuente.slice(3));

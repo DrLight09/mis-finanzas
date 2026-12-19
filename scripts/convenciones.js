@@ -12,7 +12,7 @@ const BASE = path.join(RAIZ, 'tests', 'fixtures', 'convenciones-base.json');
 // Abreviaturas del dominio que deben escribirse completas (glosario §3). Se amplía a medida que se limpian otras.
 const ABREVIATURAS = {
   enc: 'encargo', mov: 'movimiento', movs: 'movimientos', sp: 'spotify', gv: 'gastoVariable', gf: 'gastoFijo',
-  cp: 'plataComprometida', alc: 'alcancia', caj: 'cajita', ctc: 'compraConTc', prtc: 'prestamoConTc',
+  cp: 'plataComprometida', alc: 'alcancia', caj: 'subcuenta', ctc: 'compraConTc', prtc: 'prestamoConTc',
   movenc: 'movimientoEncargo', mpp: 'mesadaPagoPendiente', rte: 'retencion', ing: 'ingreso', dif: 'diferencial',
   inst: 'instancia', hist: 'historial', st: 'estadoActual', fb: 'firebase', og: 'origenLibro', ops: 'operaciones', chk: 'checkbox',
   dest: 'destino', cont: 'contenedor', tt: 'tooltip', ab: 'abono', liq: 'liquidez', nc: 'nuevaCuenta', ad: 'agregarDinero', mp: 'mesadaPago',

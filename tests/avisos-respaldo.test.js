@@ -10,7 +10,7 @@ const { hoyLocal, haceDias } = require('./support/fechas');
 const RAIZ = path.join(__dirname, '..');
 const core = f => path.join(RAIZ, 'js', 'core', f);
 const modulo = f => path.join(RAIZ, 'js', 'modules', f);
-const app = () => loadApp([core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), core('umbrales.js'), core('resumen-datos.js'), modulo('configuracion.js')], { permissive: true });
+const app = () => loadApp([core('core-state.js'), core('periodo.js'), core('rendimiento.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), core('umbrales.js'), core('resumen-datos.js'), modulo('configuracion.js')], { permissive: true });
 const foto = (fecha, valor) => ({ fecha, valor, valorVisible: valor });
 const sumarDias = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
 
@@ -43,5 +43,5 @@ test('el resumen del impacto incluye los avisos, y un archivo raro no rompe el r
 });
 test('los avisos no bloquean: la validación de estructura sigue sin errores', () => {
   const ctx = app();
-  assert.deepEqual(JSON.parse(JSON.stringify(ctx._validarEstructuraJSON({ schemaVersion: 12, cuentas: [], cajitas: [], patrimonioHistorial: [foto(sumarDias(30), 1)] }))), []);
+  assert.deepEqual(JSON.parse(JSON.stringify(ctx._validarEstructuraJSON({ schemaVersion: 14, cuentas: [], subcuentas: [], patrimonioHistorial: [foto(sumarDias(30), 1)] }))), []);
 });

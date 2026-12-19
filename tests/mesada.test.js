@@ -35,7 +35,7 @@ describe('mesada-reglas', () => {
 
   function fresh({ nequi = 0, efectivo = 0, encargos = [], extra = {} } = {}) {
     const ctx = loadApp([
-      path.join(CORE, 'core-state.js'), path.join(CORE, 'periodo.js'), path.join(CORE, 'nu-calc.js'),
+      path.join(CORE, 'core-state.js'), path.join(CORE, 'periodo.js'), path.join(CORE, 'rendimiento.js'),
       path.join(CORE, 'calc-helpers.js'),
       path.join(CORE, 'cuenta-efectos.js'),
       path.join(CORE, 'split.js'),          // mesada.js registra su widget de split al cargar
@@ -43,7 +43,7 @@ describe('mesada-reglas', () => {
       path.join(MODS, 'mesada.js'),         // reglas (Parte 1) + pantalla (Parte 2); solo se ejercitan las reglas
     ]);
     Object.assign(ctx.S, {
-      cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: nequi }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: efectivo }],
+      cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: nequi }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: efectivo }],
       movimientos: [],
       encargos,
       personas: Object.entries(PERS).map(([id, nombre]) => ({ id, nombre })),
@@ -230,7 +230,7 @@ describe('mesada-reglas', () => {
   // exactamente igual SALVO el libro, y que lo que el libro sumó después de `antes` neto a cero por cuenta.
   // El saldo de cuentas y cajitas es derivado del libro (no se serializa): `sinLibro` compara la forma guardada y `saldosDe` los saldos derivados.
   const sinLibro = S => { const c = clone(S); delete c.libro; return c; };
-  const saldosDe = S => JSON.stringify([(S.cuentas || []).map(x => [x.id, x.saldo]), (S.cajitas || []).map(x => [x.id, x.saldo])]);
+  const saldosDe = S => JSON.stringify([(S.cuentas || []).map(x => [x.id, x.saldo]), (S.subcuentas || []).map(x => [x.id, x.saldo])]);
   function netoLibroDesde(S, n) {
     const neto = {};
     (S.libro || []).slice(n).forEach(e => { neto[e.cuenta] = (neto[e.cuenta] || 0) + e.monto; });
@@ -241,7 +241,7 @@ describe('mesada-reglas', () => {
   function idaYVuelta(nombre, preparar) {
     test('ida y vuelta — ' + nombre, () => {
       const ctx = fresh({ nequi: 5000, efectivo: 700, encargos: [encargo('e1', 'Mamá', [entrada(300000, 'cuenta:nequi'), entrada(50000)])] });
-      ctx.S.cuentas.push({ id: 'c1', tipo: 'banco', nombre: 'C1', saldo: 100, movimientos: [] });
+      ctx.S.cuentas.push({ id: 'c1', producto: 'ahorros', nombre: 'C1', saldo: 100, movimientos: [] });
       ctx._ensureMesadas(); ctx.S.mesadas.papa.cuotas = { '2026': 80000 };
       ctx.Libro.hidratar(ctx.S); // los saldos de las cuentas sembradas pasan a derivarse del libro antes de tomar la foto
       const antes = clone(ctx.S), saldosAntes = saldosDe(ctx.S);
@@ -420,11 +420,11 @@ describe('mesada-ui', () => {
   // Modo permissive: las funciones de UI de otros archivos (openSheet, closeSheet, refresh...) son no-op.
   function ui({ dom = {}, encargos = [] } = {}) {
     const ctx = loadApp([
-      path.join(CORE, 'core-state.js'), path.join(CORE, 'periodo.js'), path.join(CORE, 'nu-calc.js'), path.join(CORE, 'calc-helpers.js'), path.join(CORE, 'cuenta-efectos.js'),
+      path.join(CORE, 'core-state.js'), path.join(CORE, 'periodo.js'), path.join(CORE, 'rendimiento.js'), path.join(CORE, 'calc-helpers.js'), path.join(CORE, 'cuenta-efectos.js'),
       path.join(CORE, 'split.js'), path.join(CORE, 'movimientos.js'), path.join(MODS, 'mesada.js'),
     ], { permissive: true });
     Object.assign(ctx.S, {
-      cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 1000 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }],
+      cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 1000 }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 }],
       movimientos: [], encargos,
       personas: Object.entries(PERS).map(([id, nombre]) => ({ id, nombre })),
     });

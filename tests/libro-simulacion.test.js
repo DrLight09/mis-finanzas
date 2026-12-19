@@ -7,9 +7,9 @@ const { loadApp } = require('./support/load-app');
 const CORE = process.env.MIS_FINANZAS_CORE_DIR || path.join(__dirname, '..', 'js', 'core');
 
 function app() {
-  const ctx = loadApp(['core-state.js', 'cuenta-efectos.js', 'periodo.js', 'nu-calc.js'].map(f => path.join(CORE, f)), { permissive: true });
+  const ctx = loadApp(['core-state.js', 'cuenta-efectos.js', 'periodo.js', 'rendimiento.js'].map(f => path.join(CORE, f)), { permissive: true });
   Object.assign(ctx.S, { modulos: {}, libro: [], movimientos: [], gastosVar: [], tarjetasCredito: [],
-    cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }], cajitas: [] });
+    cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 }], subcuentas: [] });
   ctx.Libro.hidratar();
   return ctx;
 }

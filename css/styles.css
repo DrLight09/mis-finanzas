@@ -159,8 +159,8 @@ textarea{resize:none;height:60px;}
 /* Reemplaza el onmouseenter/onmouseleave inline de la fila de cajita en
    Cuentas (cambio de color de borde al pasar el mouse). Ver
    auditoria-tecnica.md #1 y CHANGELOG.md#infraestructura--seguridad. */
-.cajita-row-hover{border:1px solid var(--border2);}
-.cajita-row-hover:hover{border-color:rgba(var(--nu-rgb),.4);}
+.subcuenta-row-hover{border:1px solid var(--border2);}
+.subcuenta-row-hover:hover{border-color:rgba(var(--nu-rgb),.4);}
 /* ═══ Sheets y teclado ═══ (motor: js/core/sheet-teclado.js; reglas y pruebas: docs/sheets-teclado.md)
    Regla de oro: el teclado SOLO mueve el sheet con `translate` (compositor, sin relayout). Nada de transicionar max-height/height/padding/
    margin/top/bottom: la caja del sheet no cambia de tamaño al subir el teclado. El teclado se dibuja ENCIMA (virtualKeyboard.overlaysContent
@@ -240,25 +240,25 @@ html.vk-svh .app{height:var(--apph,100svh);}
 .action-card svg{width:20px;height:20px;color:var(--accent);}
 .action-card-label{font-size:14px;font-weight:600;}
 .action-card-sub{font-size:11px;color:var(--text2);}
-/* CAJITAS */
-.cajita-val{font-size:17px;font-weight:500;font-family:'DM Mono',monospace;color:var(--nu-light);}
-.cajita-limit-msg{font-size:10px;color:var(--text3);text-align:center;padding:8px 0 4px;font-family:'DM Mono',monospace;}
+/* SUBCUENTAS */
+.subcuenta-val{font-size:17px;font-weight:500;font-family:'DM Mono',monospace;color:var(--nu-light);}
+.subcuenta-limit-msg{font-size:10px;color:var(--text3);text-align:center;padding:8px 0 4px;font-family:'DM Mono',monospace;}
 
 /* META DE AHORRO inline dentro de cajita */
-.cajita-meta-box{margin-top:10px;background:rgba(var(--accent-rgb),.06);border:1px solid rgba(var(--accent-rgb),.22);border-radius:9px;padding:11px 12px;}
-.cajita-meta-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
-.cajita-meta-title{font-size:10px;color:var(--accent);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.6px;font-weight:600;}
-.cajita-meta-progress{height:5px;background:var(--bg4);border-radius:3px;overflow:hidden;margin:6px 0 5px;}
-.cajita-meta-fill{height:100%;border-radius:3px;background:var(--accent);transition:width .5s;}
-.cajita-meta-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px;}
-.cajita-meta-stat{background:rgba(0,0,0,.25);border-radius:7px;padding:7px 8px;}
-.cajita-meta-stat-label{font-size:9px;color:var(--text3);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px;}
-.cajita-meta-stat-val{font-size:12px;font-weight:600;font-family:'DM Mono',monospace;color:var(--accent);}
-.cajita-meta-stat-val.warn{color:var(--amber);}
-.cajita-meta-stat-val.ok{color:var(--accent);}
-.cajita-meta-stat-val.late{color:var(--red);}
-.cajita-meta-aporte-row{display:flex;align-items:center;gap:6px;margin-top:7px;flex-wrap:wrap;}
-.cajita-meta-aporte-chip{font-size:10px;font-family:'DM Mono',monospace;padding:3px 8px;border-radius:20px;background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.3);color:var(--accent);}
+.subcuenta-meta-box{margin-top:10px;background:rgba(var(--accent-rgb),.06);border:1px solid rgba(var(--accent-rgb),.22);border-radius:9px;padding:11px 12px;}
+.subcuenta-meta-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.subcuenta-meta-title{font-size:10px;color:var(--accent);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.6px;font-weight:600;}
+.subcuenta-meta-progress{height:5px;background:var(--bg4);border-radius:3px;overflow:hidden;margin:6px 0 5px;}
+.subcuenta-meta-fill{height:100%;border-radius:3px;background:var(--accent);transition:width .5s;}
+.subcuenta-meta-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px;}
+.subcuenta-meta-stat{background:rgba(0,0,0,.25);border-radius:7px;padding:7px 8px;}
+.subcuenta-meta-stat-label{font-size:9px;color:var(--text3);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px;}
+.subcuenta-meta-stat-val{font-size:12px;font-weight:600;font-family:'DM Mono',monospace;color:var(--accent);}
+.subcuenta-meta-stat-val.warn{color:var(--amber);}
+.subcuenta-meta-stat-val.ok{color:var(--accent);}
+.subcuenta-meta-stat-val.late{color:var(--red);}
+.subcuenta-meta-aporte-row{display:flex;align-items:center;gap:6px;margin-top:7px;flex-wrap:wrap;}
+.subcuenta-meta-aporte-chip{font-size:10px;font-family:'DM Mono',monospace;padding:3px 8px;border-radius:20px;background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.3);color:var(--accent);}
 /* PRÉSTAMO origen múltiple */
 .prest-split-row{display:flex;align-items:center;gap:7px;margin-bottom:7px;}
 .prest-split-row select{flex:1;}
@@ -642,9 +642,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 /* Select focus glow igual que inputs */
 .select-wrap:focus-within::after{opacity:.7;}
 
-/* Tarjetas Meta/CDTs del detalle de cajita: hover vía CSS en vez de onmouseenter/onmouseleave inline (docs/auditoria-tecnica.md #1) */
-#cajita-det-meta-card:hover{border-color:rgba(var(--accent-rgb),.5);}
-#cajita-det-cdt-card:hover{border-color:rgba(var(--purple-rgb),.5);}
+/* Tarjetas Meta/CDTs del detalle de subcuenta: hover vía CSS en vez de onmouseenter/onmouseleave inline (docs/auditoria-tecnica.md #1) */
+#subcuenta-det-meta-card:hover{border-color:rgba(var(--accent-rgb),.5);}
+#subcuenta-det-cdt-card:hover{border-color:rgba(var(--purple-rgb),.5);}
 
 /* Botón eliminar categoría (config): hover vía CSS en vez de onmouseenter/onmouseleave inline (docs/auditoria-tecnica.md #1) */
 .cat-chip-del:hover{color:var(--red);}
@@ -1001,7 +1001,9 @@ button.inicio-pilar-accion{cursor:pointer;}
 .nc-icon-opt.cuenta-ico-op{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 4px;border-radius:10px;cursor:pointer;border:2px solid var(--border2);background:var(--bg3);transition:all .15s;}
 .nc-icon-opt.cuenta-ico-op.cuenta-ico-op-sel{border:2px solid var(--accent);}
 .cuenta-ico-op-svg{display:flex;align-items:center;justify-content:center;width:24px;height:24px;}
-.cuenta-ico-op-label{font-size:9px;font-family:'DM Mono',monospace;color:var(--text3);text-align:center;line-height:1.2;}
+.cuenta-ico-op-svg .logo-svg{width:100%;height:100%;display:block;border-radius:7px;}
+.cuenta-previa-icono .logo-svg,.cuenta-selector-mini .logo-svg{width:100%;height:100%;border-radius:inherit;}
+.cuenta-ico-op-label{overflow-wrap:anywhere;font-size:9px;font-family:'DM Mono',monospace;color:var(--text3);text-align:center;line-height:1.2;}
 .cuenta-movs-limpiar{background:none;border:none;color:var(--text3);cursor:pointer;font-size:11px;font-family:'DM Mono',monospace;white-space:nowrap;padding:0 2px;}
 /* Detalle de cuenta: título + filtros + lista de movimientos. Sin movimientos solo se ve el estado vacío (misma separación que un título de sección). */
 .cuenta-movs-bloque-vacio > .sec-title, .cuenta-movs-bloque-vacio > .movs-filtros-wrap{display:none;}
@@ -1261,7 +1263,7 @@ button.inicio-pilar-accion{cursor:pointer;}
 .mdet-c-red{color:var(--red);}
 .mdet-c-blue{color:var(--blue);}
 
-/* ── Nu: cajitas, metas, CDTs, chequeo (js/modules/nu.js, Paso 5 tanda 12): nu-* ── */
+/* ── Nu: cajitas, metas, CDTs, chequeo (js/modules/subcuentas.js, Paso 5 tanda 12): nu-* ── */
 .nu-chq-campo, .ig.nu-chq-campo{margin-bottom:10px;}
 .nu-chq-debe{font-size:10px;color:var(--text3);font-weight:400;}
 .nu-chq-nota{font-size:10px;color:var(--text3);margin-top:3px;line-height:1.4;font-family:'DM Mono',monospace;}
@@ -1279,14 +1281,14 @@ button.inicio-pilar-accion{cursor:pointer;}
 .nu-ico-r4{margin-right:4px;}
 .nu-badge-cdt{display:inline-flex;align-items:center;gap:3px;padding:3px 8px 3px 6px;border-radius:20px;background:rgba(var(--purple-rgb),.15);border:1px solid rgba(var(--purple-rgb),.4);color:var(--purple);font-size:10px;font-weight:600;font-family:'DM Mono',monospace;white-space:nowrap;flex-shrink:0;}
 .nu-badge-meta{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:20px;background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.3);color:var(--accent);font-size:10px;font-weight:600;font-family:'DM Mono',monospace;white-space:nowrap;flex-shrink:0;}
-.nu-cajita-fila{background:var(--bg3);border-radius:var(--radius-sm);padding:14px 13px;margin-bottom:7px;cursor:pointer;transition:border-color .15s,background .15s;display:flex;align-items:center;gap:10px;}
+.nu-subcuenta-fila{background:var(--bg3);border-radius:var(--radius-sm);padding:14px 13px;margin-bottom:7px;cursor:pointer;transition:border-color .15s,background .15s;display:flex;align-items:center;gap:10px;}
 .nu-no-shrink{flex-shrink:0;}
-.nu-cajita-cuerpo{flex:1;min-width:0;}
-.nu-cajita-nombre{font-size:13px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.nu-cajita-dia{font-size:10px;color:var(--accent);font-family:'DM Mono',monospace;margin-top:2px;}
-.nu-cajita-badges{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;flex-shrink:0;}
-.nu-cajita-der{text-align:right;flex-shrink:0;}
-.nu-cajita-saldo{font-size:15px;font-weight:500;font-family:'DM Mono',monospace;color:var(--nu-light);}
+.nu-subcuenta-cuerpo{flex:1;min-width:0;}
+.nu-subcuenta-nombre{font-size:13px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.nu-subcuenta-dia{font-size:10px;color:var(--accent);font-family:'DM Mono',monospace;margin-top:2px;}
+.nu-subcuenta-badges{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;flex-shrink:0;}
+.nu-subcuenta-der{text-align:right;flex-shrink:0;}
+.nu-subcuenta-saldo{font-size:15px;font-weight:500;font-family:'DM Mono',monospace;color:var(--nu-light);}
 .nu-meta-vacia, .card.nu-meta-vacia{text-align:center;padding:24px 20px;}
 .nu-mb12{margin-bottom:12px;}
 .nu-min-caja-lg{margin-top:10px;padding:10px 12px;background:rgba(var(--red-rgb),.08);border:1px solid rgba(var(--red-rgb),.2);border-radius:9px;}
@@ -1326,9 +1328,9 @@ button.inicio-pilar-accion{cursor:pointer;}
 .nu-estado-ok{background:rgba(var(--accent-rgb),.12);color:var(--accent);border:1px solid;}
 .nu-estado-warn{background:rgba(var(--amber-rgb),.12);color:var(--amber);border:1px solid;}
 .nu-estado-late{background:rgba(var(--red-rgb),.12);color:var(--red);border:1px solid;}
-.cajita-meta-fill.nu-fill-ok,.nu-meta-fill.nu-fill-ok{background:var(--accent);}
-.cajita-meta-fill.nu-fill-warn,.nu-meta-fill.nu-fill-warn{background:var(--amber);}
-.cajita-meta-fill.nu-fill-late,.nu-meta-fill.nu-fill-late{background:var(--red);}
+.subcuenta-meta-fill.nu-fill-ok,.nu-meta-fill.nu-fill-ok{background:var(--accent);}
+.subcuenta-meta-fill.nu-fill-warn,.nu-meta-fill.nu-fill-warn{background:var(--amber);}
+.subcuenta-meta-fill.nu-fill-late,.nu-meta-fill.nu-fill-late{background:var(--red);}
 
 /* ── Alcancía (js/modules/alcancia.js, Paso 5 tanda 13): alc-* ── */
 .alc-svg-block{display:block}
@@ -1758,7 +1760,7 @@ button.inicio-pilar-accion{cursor:pointer;}
 .cp-origen-btn-a{flex:1;padding:9px 0;border-radius:var(--radius-sm);font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;border:1.5px solid rgba(var(--purple-rgb),.4);color:var(--purple);background:rgba(var(--purple-rgb),.1);transition:all .15s;}
 .cp-ico-r5, .fa-regular.cp-ico-r5, .fa-solid.cp-ico-r5{margin-right:5px;}
 .cp-origen-btn-b{flex:1;padding:9px 0;border-radius:var(--radius-sm);font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;border:1.5px solid var(--border2);color:var(--text2);background:transparent;transition:all .15s;}
-.cp-origen-btns .is-origen-cajita{background:rgba(var(--purple-rgb),.15);border-color:var(--purple);color:var(--purple);}
+.cp-origen-btns .is-origen-subcuenta{background:rgba(var(--purple-rgb),.15);border-color:var(--purple);color:var(--purple);}
 .cp-origen-btns .is-origen-tarjeta{background:rgba(var(--red-rgb),.12);border-color:rgba(var(--red-rgb),.5);color:var(--red);}
 .cp-origen-btns .is-origen-inactivo{background:transparent;border-color:var(--border2);color:var(--text2);}
 .cp-lbl11, .il.cp-lbl11{font-size:11px;margin-bottom:4px;}
@@ -2006,18 +2008,18 @@ button.inicio-pilar-accion{cursor:pointer;}
 .ix-ccuenta, .detail-header-title.ix-ccuenta{color:var(--cuenta);}
 .ix-ctext3, .btn-icon.ix-ctext3{color:var(--text3);}
 .ix-mb4, .btn-add-cuenta.ix-mb4, .cuenta-hero-saldo.ix-mb4, input.ix-mb4{margin-bottom:4px;}
-.ix-cajita-det-interes{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;}
+.ix-subcuenta-det-interes{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;}
 .ix-div-086{margin-top:14px;padding-top:12px;border-top:1px solid rgba(var(--cuenta-rgb),.2);}
 .ix-div-087{font-size:10px;color:var(--cuenta);text-transform:uppercase;letter-spacing:.8px;font-family:'DM Mono',monospace;margin-bottom:6px;}
-.ix-cajita-det-name-input, input.ix-cajita-det-name-input{width:100%;padding:9px 12px;background:rgba(0,0,0,.3);border:1px solid rgba(var(--cuenta-rgb),.35);border-radius:8px;color:var(--cuenta);font-size:14px;font-weight:500;font-family:'DM Sans',sans-serif;outline:none;}
-.ix-cajita-det-agregar, .cuenta-action-btn.ix-cajita-det-agregar{background:rgba(var(--accent-rgb),.12);border-color:rgba(var(--accent-rgb),.35);color:var(--accent);}
+.ix-subcuenta-det-name-input, input.ix-subcuenta-det-name-input{width:100%;padding:9px 12px;background:rgba(0,0,0,.3);border:1px solid rgba(var(--cuenta-rgb),.35);border-radius:8px;color:var(--cuenta);font-size:14px;font-weight:500;font-family:'DM Sans',sans-serif;outline:none;}
+.ix-subcuenta-det-agregar, .cuenta-action-btn.ix-subcuenta-det-agregar{background:rgba(var(--accent-rgb),.12);border-color:rgba(var(--accent-rgb),.35);color:var(--accent);}
 .ix-div-090{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:14px;}
-.ix-cajita-det-meta-card, #cajita-det-cdt-card.ix-cajita-det-meta-card, #cajita-det-meta-card.ix-cajita-det-meta-card{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:14px;cursor:pointer;transition:border-color .2s;}
+.ix-subcuenta-det-meta-card, #subcuenta-det-cdt-card.ix-subcuenta-det-meta-card, #subcuenta-det-meta-card.ix-subcuenta-det-meta-card{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:14px;cursor:pointer;transition:border-color .2s;}
 .ix-span-092{font-size:11px;font-weight:600;color:var(--accent);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.5px;}
 .ix-fs12-ctext3{font-size:12px;color:var(--text3);}
 .ix-mt7, .btn.ix-mt7{margin-top:7px;}
 .ix-div-095{height:4px;background:var(--bg4);border-radius:2px;overflow:hidden;}
-.ix-cajita-det-meta-bar{height:100%;background:var(--accent);border-radius:2px;transition:width .4s;width:0%;}
+.ix-subcuenta-det-meta-bar{height:100%;background:var(--accent);border-radius:2px;transition:width .4s;width:0%;}
 .ix-span-097{font-size:11px;font-weight:600;color:var(--purple);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.5px;}
 .ix-caccent, .detail-header-title.ix-caccent, .stat-value.ix-caccent{color:var(--accent);}
 .ix-cpurple, .detail-header-title.ix-cpurple{color:var(--purple);}
@@ -2084,8 +2086,8 @@ button.inicio-pilar-accion{cursor:pointer;}
 .ix-m8-0, .divider.ix-m8-0{margin:8px 0;}
 .ix-fs11-ctext2{font-size:11px;color:var(--text2);}
 .ix-div-122{font-size:9px;color:var(--text3);margin-top:1px;font-family:'DM Mono',monospace;}
-.sp-cajita-btn{margin-left:8px;padding:1px 9px;min-height:0;font-size:10.5px;line-height:1.5;vertical-align:middle;}
-.ix-spcajitastatus{font-size:9px;margin-top:2px;font-family:'DM Mono',monospace;color:var(--text3);}
+.sp-subcuenta-btn{margin-left:8px;padding:1px 9px;min-height:0;font-size:10.5px;line-height:1.5;vertical-align:middle;}
+.ix-spsubcuentastatus{font-size:9px;margin-top:2px;font-family:'DM Mono',monospace;color:var(--text3);}
 .ix-mb8, .btn-add-cuenta.ix-mb8, .field-header.ix-mb8, .ig.ix-mb8, .row.ix-mb8{margin-bottom:8px;}
 .ix-w0pct, .progress-fill.ix-w0pct{width:0%;}
 .ix-mt5{margin-top:5px;}
@@ -2153,7 +2155,7 @@ button.inicio-pilar-accion{cursor:pointer;}
 .ix-div-191, .mas-item-icon.ix-div-191{background:rgba(var(--accent-rgb),.1);border-color:rgba(var(--accent-rgb),.25);}
 .ix-div-192, .mas-item-icon.ix-div-192{background:rgba(var(--red-rgb),.1);border-color:rgba(var(--red-rgb),.25);}
 .ix-div-193, .mas-item-icon.ix-div-193{background:rgba(var(--amber-rgb),.1);border-color:rgba(var(--amber-rgb),.25);}
-.ix-nc-icon-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
+.ix-nc-icon-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;}
 .ix-nc-color-picker{display:flex;gap:8px;flex-wrap:wrap;padding:2px 0;}
 .ix-div-196, .nc-color-opt.ix-div-196{width:28px;height:28px;border-radius:50%;background:var(--blue);cursor:pointer;border:2px solid var(--accent);}
 .ix-div-197, .nc-color-opt.ix-div-197, .tc-color-opt.ix-div-197{width:28px;height:28px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid transparent;}
@@ -2300,7 +2302,7 @@ button.inicio-pilar-accion{cursor:pointer;}
 .ix-admenusaldo{font-size:12px;color:var(--text3);font-family:'DM Mono',monospace;margin-bottom:12px;min-height:16px;}
 .ix-admenusaldo:empty{min-height:0 !important;}
 .ix-cnu-light{color:var(--nu-light);}
-.ix-numovcajitaswrap{display:flex;flex-direction:column;gap:7px;margin-top:4px;}
+.ix-numovsubcuentaswrap{display:flex;flex-direction:column;gap:7px;margin-top:4px;}
 .ix-numovaperturawrap{background:rgba(var(--blue-rgb),.07);border:1px solid rgba(var(--blue-rgb),.2);border-radius:9px;padding:11px 13px;margin-bottom:14px;align-items:center;gap:10px;cursor:pointer;display:flex;}
 .ix-btn-confirmar-nu-mov, .btn.ix-btn-confirmar-nu-mov{background:rgba(var(--nu-rgb),.85);border-color:transparent;box-shadow:0 2px 14px rgba(var(--nu-rgb),.3);}
 .ix-rdpreview{font-size:12px;font-family:'DM Mono',monospace;min-height:18px;margin-bottom:14px;}
@@ -2312,7 +2314,7 @@ button.inicio-pilar-accion{cursor:pointer;}
 .ix-tr-preview{font-size:12px;font-family:'DM Mono',monospace;margin-bottom:8px;line-height:1.7;}
 .ix-cdtdisponiblebox{background:rgba(var(--purple-rgb),.08);border:1px solid rgba(var(--purple-rgb),.3);border-radius:9px;padding:11px 13px;margin-bottom:14px;}
 .ix-div-339{font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;margin-bottom:3px;}
-.ix-cdtcajitasaldo{font-size:20px;font-weight:500;font-family:'DM Mono',monospace;color:var(--nu-light);}
+.ix-cdtsubcuentasaldo{font-size:20px;font-weight:500;font-family:'DM Mono',monospace;color:var(--nu-light);}
 .ix-btn-cdt-invertir-todo{font-size:10px;font-family:'DM Mono',monospace;padding:3px 9px;border-radius:20px;background:rgba(var(--purple-rgb),.15);border:1px solid rgba(var(--purple-rgb),.4);color:var(--purple);cursor:pointer;white-space:nowrap;font-weight:600;line-height:1.4;}
 .ix-cdt-preview{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;margin-bottom:14px;min-height:32px;line-height:1.6;}
 .ix-cdt-preview:empty{min-height:0 !important;}
@@ -2894,7 +2896,7 @@ button.bv-tarjeta{width:100%;border:none;color:var(--text);font-family:'DM Sans'
   .inicio-pc-card-monto{font-size:13.5px;}
   .inicio-pc-card-libre,.inicio-pc-mas{font-size:11px;color:var(--text2);}
   .inicio-pc-mas{text-align:center;}
-  .inicio-pc-cajita{display:flex;flex-direction:column;gap:3px;padding:8px 11px;border-radius:12px;background:rgba(var(--amber-rgb),.12);font-size:11.5px;}
+  .inicio-pc-subcuenta{display:flex;flex-direction:column;gap:3px;padding:8px 11px;border-radius:12px;background:rgba(var(--amber-rgb),.12);font-size:11.5px;}
   .inicio-pc-cubre{font-size:11.5px;color:var(--text2);}
   /* Medidas compactas de patrimonio, cuentas y avisos. */
   #screen-inicio .inicio-tarjeta{padding:12px 14px;}
@@ -2981,10 +2983,10 @@ img,svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;}
   #screen-cuentas .columna-movimientos .cuenta-movs-bloque{background:none;padding:0;margin:0;}
   #screen-cuentas .columna-movimientos .cuenta-movs-bloque > .sec-title{margin:2px 0 10px;}
 }
-/* Cuenta de ahorro (Nu) y cajitas: total con intereses y tasa en una fila, acciones dentro de la tarjeta y cajitas en una tarjeta con filas */
-#cuentas-detalle-nu .detail-header .ix-det-cuenta-nombre,#cuentas-detalle-cajita .detail-header .ix-ccuenta{color:var(--text);font-size:21px;font-weight:700;letter-spacing:-.4px;}
-#cuentas-detalle-nu .detail-header-action,#cuentas-detalle-cajita .detail-header-action{width:44px;height:44px;border-radius:14px;background:var(--boton-icono);color:var(--text);border:0;display:flex;align-items:center;justify-content:center;}
-#cuentas-detalle-nu .detail-header-action.ix-btn-eliminar-cuenta-custom,#cuentas-detalle-cajita .detail-header-action{color:var(--red);}
+/* Cuenta de ahorro (Nu) y subcuentas: total con intereses y tasa en una fila, acciones dentro de la tarjeta y cajitas en una tarjeta con filas */
+#cuentas-detalle-nu .detail-header .ix-det-cuenta-nombre,#cuentas-detalle-subcuenta .detail-header .ix-ccuenta{color:var(--text);font-size:21px;font-weight:700;letter-spacing:-.4px;}
+#cuentas-detalle-nu .detail-header-action,#cuentas-detalle-subcuenta .detail-header-action{width:44px;height:44px;border-radius:14px;background:var(--boton-icono);color:var(--text);border:0;display:flex;align-items:center;justify-content:center;}
+#cuentas-detalle-nu .detail-header-action.ix-btn-eliminar-cuenta-custom,#cuentas-detalle-subcuenta .detail-header-action{color:var(--red);}
 #cuentas-detalle-nu .cuenta-hero{background:color-mix(in srgb,var(--cuenta) 17%,var(--bg));border:0;border-radius:18px;padding:16px 14px 14px;margin-bottom:10px;}
 #cuentas-detalle-nu .cuenta-hero-label{font-family:inherit;font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;opacity:1;color:color-mix(in srgb,var(--cuenta) 70%,var(--text));padding:0 4px;}
 #cuentas-detalle-nu .cuenta-hero-saldo{font-family:inherit;font-size:40px;font-weight:700;letter-spacing:-1.6px;line-height:1.05;color:var(--text);margin:6px 0 8px;padding:0 4px;}
@@ -3004,45 +3006,45 @@ img,svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;}
 #cuentas-detalle-nu .cuenta-action-btn--azul svg{color:var(--blue);}
 #cuentas-detalle-nu .cuenta-action-btn svg{width:16px;height:16px;}
 #cuentas-detalle-nu .cuenta-action-btn:disabled{opacity:.4;}
-.nu-cajitas-card{background:var(--tarjeta);border-radius:16px;padding:14px 14px 6px;margin-bottom:10px;}
-.nu-cajitas-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;}
-.nu-cajitas-titulo{font-size:16px;font-weight:600;letter-spacing:-.2px;}
-.nu-cajitas-card .cajita-limit-msg{font-family:inherit;font-size:12px;color:var(--text2);text-align:left;padding:2px 0 0;}
-.nu-cajitas-card .ix-btn-nu-chequeo{display:inline-flex;align-items:center;gap:6px;width:auto;margin:0;height:44px;padding:0 14px;border:0;border-radius:99px;background:var(--bg3);color:var(--text);font-family:inherit;font-size:13px;font-weight:600;}
-.nu-cajitas-card .ix-btn-nu-chequeo:disabled{opacity:.45;}
-.nu-cajitas-card .ix-nuchequeoaviso{font-family:inherit;font-size:11.5px;color:var(--text2);margin:0 0 6px;}
-.nu-cajitas-card .nu-cajita-fila{background:none;border:0;border-bottom:1px solid var(--divisor);border-radius:0;margin:0;padding:10px 0;min-height:60px;gap:12px;}
-.nu-cajitas-card .nu-cajita-fila:hover{background:none;}
-.nu-cajita-icono{width:40px;height:40px;border-radius:12px;background:rgba(var(--nu-rgb),.16);color:var(--nu-light);display:flex;align-items:center;justify-content:center;flex:none;}
-.nu-cajitas-card .nu-cajita-nombre{font-size:15px;font-weight:600;}
-.nu-cajita-sub{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;}
-.nu-cajitas-card .nu-cajita-dia{font-family:inherit;font-size:12px;color:var(--accent);margin:0;}
-.nu-cajitas-card .nu-cajita-saldo{font-family:inherit;font-size:16px;font-weight:600;color:var(--text);}
-.nu-cajitas-card .nu-badge-cdt,.nu-cajitas-card .nu-badge-meta{font-family:inherit;font-size:11px;font-weight:600;padding:2px 8px;}
-.nu-cajitas-card #btnAddCajita{width:100%;height:52px;margin:8px 0 8px;border:1.5px dashed var(--border2);border-radius:14px;background:none;color:var(--accent);font-size:14px;font-weight:600;}
+.nu-subcuentas-card{background:var(--tarjeta);border-radius:16px;padding:14px 14px 6px;margin-bottom:10px;}
+.nu-subcuentas-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;}
+.nu-subcuentas-titulo{font-size:16px;font-weight:600;letter-spacing:-.2px;}
+.nu-subcuentas-card .subcuenta-limit-msg{font-family:inherit;font-size:12px;color:var(--text2);text-align:left;padding:2px 0 0;}
+.nu-subcuentas-card .ix-btn-nu-chequeo{display:inline-flex;align-items:center;gap:6px;width:auto;margin:0;height:44px;padding:0 14px;border:0;border-radius:99px;background:var(--bg3);color:var(--text);font-family:inherit;font-size:13px;font-weight:600;}
+.nu-subcuentas-card .ix-btn-nu-chequeo:disabled{opacity:.45;}
+.nu-subcuentas-card .ix-nuchequeoaviso{font-family:inherit;font-size:11.5px;color:var(--text2);margin:0 0 6px;}
+.nu-subcuentas-card .nu-subcuenta-fila{background:none;border:0;border-bottom:1px solid var(--divisor);border-radius:0;margin:0;padding:10px 0;min-height:60px;gap:12px;}
+.nu-subcuentas-card .nu-subcuenta-fila:hover{background:none;}
+.nu-subcuenta-icono{width:40px;height:40px;border-radius:12px;background:rgba(var(--nu-rgb),.16);color:var(--nu-light);display:flex;align-items:center;justify-content:center;flex:none;}
+.nu-subcuentas-card .nu-subcuenta-nombre{font-size:15px;font-weight:600;}
+.nu-subcuenta-sub{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;}
+.nu-subcuentas-card .nu-subcuenta-dia{font-family:inherit;font-size:12px;color:var(--accent);margin:0;}
+.nu-subcuentas-card .nu-subcuenta-saldo{font-family:inherit;font-size:16px;font-weight:600;color:var(--text);}
+.nu-subcuentas-card .nu-badge-cdt,.nu-subcuentas-card .nu-badge-meta{font-family:inherit;font-size:11px;font-weight:600;padding:2px 8px;}
+.nu-subcuentas-card #btnAddSubcuenta{width:100%;height:52px;margin:8px 0 8px;border:1.5px dashed var(--border2);border-radius:14px;background:none;color:var(--accent);font-size:14px;font-weight:600;}
 @media (min-width:900px){
   #cuentas-detalle-nu .cuenta-hero{background:color-mix(in srgb,var(--cuenta) 17%,var(--bg2));}
   #cuentas-detalle-nu .cuenta-actions{height:44px;}
-  .nu-cajitas-card{background:var(--bg3);}
+  .nu-subcuentas-card{background:var(--bg3);}
 }
-/* Cajita: tarjeta teñida, barra de acciones y tarjetas de Meta y CDTs */
-#cuentas-detalle-cajita .cuenta-hero{background:color-mix(in srgb,var(--cuenta) 17%,var(--bg));border:0;border-radius:18px;padding:16px 14px 14px;margin-bottom:10px;}
-#cuentas-detalle-cajita .cuenta-hero-label{font-family:inherit;font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;opacity:1;color:color-mix(in srgb,var(--cuenta) 70%,var(--text));padding:0 4px;}
-#cuentas-detalle-cajita .cuenta-hero-saldo{font-family:inherit;font-size:40px;font-weight:700;letter-spacing:-1.6px;line-height:1.05;color:var(--text);margin:6px 0 4px;padding:0 4px;}
-#cuentas-detalle-cajita .ix-cajita-det-interes{font-family:inherit;font-size:12.5px;font-weight:600;color:var(--accent);padding:0 4px;}
-#cuentas-detalle-cajita .ix-div-087{font-family:inherit;font-size:12px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text2);margin:0 0 6px 4px;}
-#cuentas-detalle-cajita .ix-div-086{margin-top:14px;padding-top:0;border-top:0;}
-#cuentas-detalle-cajita input.ix-cajita-det-name-input{height:44px;padding:0 14px;border:0;border-radius:14px;background:rgba(0,0,0,.34);color:var(--text);font-size:15px;font-weight:600;}
-#cuentas-detalle-cajita .cuenta-actions{display:flex;flex-wrap:nowrap;gap:0;height:48px;margin:0 0 10px;padding:3px;border-radius:12px;background:var(--tarjeta);border:0;}
-#cuentas-detalle-cajita .cuenta-action-btn{flex:1;min-width:0;min-height:0;height:100%;padding:0 6px;border:0;border-radius:13px;background:none;color:var(--text);font-size:13px;font-weight:700;gap:6px;}
-#cuentas-detalle-cajita .cuenta-action-btn.ix-cajita-det-agregar{background:var(--accent);color:var(--on-accent);}
-#cuentas-detalle-cajita .cuenta-action-btn--rojo svg{color:var(--red);}
-#cuentas-detalle-cajita .cuenta-action-btn--azul svg{color:var(--blue);}
-#cuentas-detalle-cajita .cuenta-action-btn:disabled{opacity:.4;}
-#cajita-det-meta-card,#cajita-det-cdt-card{background:var(--tarjeta);border:0;border-radius:14px;padding:14px;}
-#cajita-det-meta-card:hover,#cajita-det-cdt-card:hover{border:0;background:var(--bg3);}
-#cuentas-detalle-cajita .ix-cajita-det-meta-card [class*="label"],#cuentas-detalle-cajita .ix-cajita-det-meta-card>div:first-child{font-family:inherit;text-transform:none;letter-spacing:0;font-size:14px;font-weight:600;}
-/* Meta y CDTs de la cajita: mismas tarjetas sin borde, letra DM Sans y botones grandes */
+/* Subcuenta: tarjeta teñida, barra de acciones y tarjetas de Meta y CDTs */
+#cuentas-detalle-subcuenta .cuenta-hero{background:color-mix(in srgb,var(--cuenta) 17%,var(--bg));border:0;border-radius:18px;padding:16px 14px 14px;margin-bottom:10px;}
+#cuentas-detalle-subcuenta .cuenta-hero-label{font-family:inherit;font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;opacity:1;color:color-mix(in srgb,var(--cuenta) 70%,var(--text));padding:0 4px;}
+#cuentas-detalle-subcuenta .cuenta-hero-saldo{font-family:inherit;font-size:40px;font-weight:700;letter-spacing:-1.6px;line-height:1.05;color:var(--text);margin:6px 0 4px;padding:0 4px;}
+#cuentas-detalle-subcuenta .ix-subcuenta-det-interes{font-family:inherit;font-size:12.5px;font-weight:600;color:var(--accent);padding:0 4px;}
+#cuentas-detalle-subcuenta .ix-div-087{font-family:inherit;font-size:12px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text2);margin:0 0 6px 4px;}
+#cuentas-detalle-subcuenta .ix-div-086{margin-top:14px;padding-top:0;border-top:0;}
+#cuentas-detalle-subcuenta input.ix-subcuenta-det-name-input{height:44px;padding:0 14px;border:0;border-radius:14px;background:rgba(0,0,0,.34);color:var(--text);font-size:15px;font-weight:600;}
+#cuentas-detalle-subcuenta .cuenta-actions{display:flex;flex-wrap:nowrap;gap:0;height:48px;margin:0 0 10px;padding:3px;border-radius:12px;background:var(--tarjeta);border:0;}
+#cuentas-detalle-subcuenta .cuenta-action-btn{flex:1;min-width:0;min-height:0;height:100%;padding:0 6px;border:0;border-radius:13px;background:none;color:var(--text);font-size:13px;font-weight:700;gap:6px;}
+#cuentas-detalle-subcuenta .cuenta-action-btn.ix-subcuenta-det-agregar{background:var(--accent);color:var(--on-accent);}
+#cuentas-detalle-subcuenta .cuenta-action-btn--rojo svg{color:var(--red);}
+#cuentas-detalle-subcuenta .cuenta-action-btn--azul svg{color:var(--blue);}
+#cuentas-detalle-subcuenta .cuenta-action-btn:disabled{opacity:.4;}
+#subcuenta-det-meta-card,#subcuenta-det-cdt-card{background:var(--tarjeta);border:0;border-radius:14px;padding:14px;}
+#subcuenta-det-meta-card:hover,#subcuenta-det-cdt-card:hover{border:0;background:var(--bg3);}
+#cuentas-detalle-subcuenta .ix-subcuenta-det-meta-card [class*="label"],#cuentas-detalle-subcuenta .ix-subcuenta-det-meta-card>div:first-child{font-family:inherit;text-transform:none;letter-spacing:0;font-size:14px;font-weight:600;}
+/* Meta y CDTs de la subcuenta: mismas tarjetas sin borde, letra DM Sans y botones grandes */
 #cuentas-sub-meta .detail-header-title,#cuentas-sub-cdts .detail-header-title{color:var(--text);font-size:21px;font-weight:700;letter-spacing:-.4px;}
 #cuentas-sub-meta .card,#cuentas-sub-cdts .card{border:0;border-radius:16px;}
 #cuentas-sub-meta .nu-meta-card{background:color-mix(in srgb,var(--accent) 10%,var(--bg));padding:16px;}
@@ -3054,10 +3056,10 @@ img,svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;}
 #cuentas-sub-meta .nu-meta-pie span:last-child{font-weight:500;color:var(--text2);}
 #cuentas-sub-meta .badge[class*="nu-estado-"]{border:0;font-family:inherit;font-size:12px;font-weight:600;padding:5px 12px;border-radius:99px;}
 #cuentas-sub-meta .nu-meta-stats{gap:8px;}
-#cuentas-sub-meta .cajita-meta-stat{background:rgba(0,0,0,.28);border-radius:14px;padding:10px 12px;}
-#cuentas-sub-meta .cajita-meta-stat-label{font-family:inherit;font-size:11.5px;text-transform:none;letter-spacing:0;color:var(--text2);margin-bottom:2px;}
-#cuentas-sub-meta .cajita-meta-stat-val{font-family:inherit;font-size:15px;font-weight:700;color:var(--text);}
-#cuentas-sub-meta .cajita-meta-aporte-chip{font-family:inherit;font-size:12px;font-weight:600;padding:6px 12px;border:0;background:rgba(0,0,0,.28);color:var(--text);}
+#cuentas-sub-meta .subcuenta-meta-stat{background:rgba(0,0,0,.28);border-radius:14px;padding:10px 12px;}
+#cuentas-sub-meta .subcuenta-meta-stat-label{font-family:inherit;font-size:11.5px;text-transform:none;letter-spacing:0;color:var(--text2);margin-bottom:2px;}
+#cuentas-sub-meta .subcuenta-meta-stat-val{font-family:inherit;font-size:15px;font-weight:700;color:var(--text);}
+#cuentas-sub-meta .subcuenta-meta-aporte-chip{font-family:inherit;font-size:12px;font-weight:600;padding:6px 12px;border:0;background:rgba(0,0,0,.28);color:var(--text);}
 #cuentas-sub-meta .nu-min-caja-lg{background:rgba(0,0,0,.22);border:0;border-radius:14px;padding:12px 14px;}
 #cuentas-sub-meta .nu-min-cap-lg{font-family:inherit;font-size:14px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text);}
 #cuentas-sub-meta .nu-min-txt-12{font-size:12px;}
@@ -3257,20 +3259,20 @@ img,svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;}
 .cuenta-archivada-texto{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45;}
 .cuenta-archivada-texto svg{flex:none;color:var(--amber);margin-top:1px;}
 .cuenta-archivada-banner .cuenta-archivada-reactivar{width:100%;height:48px;border-radius:999px;}
-#cuentas-detalle-cajita .cuenta-hero .cuenta-actions{margin:14px 0 0;background:rgba(0,0,0,.3);}
-#cuentas-detalle-cajita .cajita-accesos{display:flex;flex-direction:column;gap:10px;margin-bottom:10px;}
-#cuentas-detalle-cajita .cajita-acceso{display:flex;align-items:center;gap:12px;padding:14px;cursor:pointer;}
-#cuentas-detalle-cajita .cajita-acceso-ico{flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;}
-#cuentas-detalle-cajita .cajita-acceso-ico-meta{background:color-mix(in srgb,var(--accent) 14%,var(--bg));color:var(--accent);}
-#cuentas-detalle-cajita .cajita-acceso-ico-cdt{background:color-mix(in srgb,var(--purple) 16%,var(--bg));color:var(--purple);}
-#cuentas-detalle-cajita .cajita-acceso-txt{flex:1;min-width:0;}
-#cuentas-detalle-cajita .cajita-acceso-tit{font-size:15px;font-weight:700;color:var(--text);}
-#cuentas-detalle-cajita .cajita-acceso-sub{font-size:12.5px;color:var(--text2);margin-top:1px;}
-#cuentas-detalle-cajita .cajita-acceso-flecha{flex:none;color:var(--text3);}
-#cuentas-detalle-cajita .cajita-nombre-fila{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:14px;background:var(--tarjeta);}
-#cuentas-detalle-cajita .cajita-nombre-etq{font-size:13px;color:var(--text2);flex:none;}
-#cuentas-detalle-cajita .cajita-nombre-fila input.ix-cajita-det-name-input{flex:1;min-width:0;max-width:220px;background:var(--bg3);}
-#cuentas-sub-meta .cajita-acceso-sub,#cuentas-detalle-cajita #cajita-det-meta-preview{font-family:inherit;}
+#cuentas-detalle-subcuenta .cuenta-hero .cuenta-actions{margin:14px 0 0;background:rgba(0,0,0,.3);}
+#cuentas-detalle-subcuenta .subcuenta-accesos{display:flex;flex-direction:column;gap:10px;margin-bottom:10px;}
+#cuentas-detalle-subcuenta .subcuenta-acceso{display:flex;align-items:center;gap:12px;padding:14px;cursor:pointer;}
+#cuentas-detalle-subcuenta .subcuenta-acceso-ico{flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;}
+#cuentas-detalle-subcuenta .subcuenta-acceso-ico-meta{background:color-mix(in srgb,var(--accent) 14%,var(--bg));color:var(--accent);}
+#cuentas-detalle-subcuenta .subcuenta-acceso-ico-cdt{background:color-mix(in srgb,var(--purple) 16%,var(--bg));color:var(--purple);}
+#cuentas-detalle-subcuenta .subcuenta-acceso-txt{flex:1;min-width:0;}
+#cuentas-detalle-subcuenta .subcuenta-acceso-tit{font-size:15px;font-weight:700;color:var(--text);}
+#cuentas-detalle-subcuenta .subcuenta-acceso-sub{font-size:12.5px;color:var(--text2);margin-top:1px;}
+#cuentas-detalle-subcuenta .subcuenta-acceso-flecha{flex:none;color:var(--text3);}
+#cuentas-detalle-subcuenta .subcuenta-nombre-fila{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:14px;background:var(--tarjeta);}
+#cuentas-detalle-subcuenta .subcuenta-nombre-etq{font-size:13px;color:var(--text2);flex:none;}
+#cuentas-detalle-subcuenta .subcuenta-nombre-fila input.ix-subcuenta-det-name-input{flex:1;min-width:0;max-width:220px;background:var(--bg3);}
+#cuentas-sub-meta .subcuenta-acceso-sub,#cuentas-detalle-subcuenta #subcuenta-det-meta-preview{font-family:inherit;}
 #sheet-chequeo-nu .nu-chq-campo{display:grid;grid-template-columns:minmax(0,1fr) 140px;align-items:center;column-gap:12px;padding:12px 14px;margin-bottom:8px;border-radius:12px;background:var(--bg3);}
 #sheet-chequeo-nu .nu-chq-campo .il{display:flex;flex-direction:column;font-size:14px;font-weight:700;color:var(--text);margin:0;}
 #sheet-chequeo-nu .nu-chq-debe{font-size:12px;font-weight:400;color:var(--text2);}
@@ -3327,14 +3329,32 @@ img,svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;}
 #sheet-chequeo-nu .chequeo-estado-cuadra{color:var(--green);}
 
 /* Mover plata dentro de Nu: botón que reemplaza el desplegable y hoja «¿A qué cajita?» */
-.mover-cajita-boton{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--border2);background:var(--bg3);color:var(--text);font:inherit;font-size:15px;font-weight:600;cursor:pointer;text-align:left;}
-.mover-cajita-boton[hidden]{display:none;}
-.mover-cajita-boton:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
-.mover-cajita-boton-saldo{font-weight:700;color:var(--text2);}
-.elegir-cajita-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px;}
-.elegir-cajita-opcion{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 14px;border-radius:12px;border:1.5px solid transparent;background:var(--bg3);color:var(--text);font:inherit;text-align:left;cursor:pointer;min-width:0;transition:background-color .15s ease,border-color .15s ease;}
-.elegir-cajita-opcion:hover{background:var(--bg4);}
-.elegir-cajita-opcion-activa{border-color:var(--nu-light);background:rgba(var(--nu-rgb),.14);}
-.elegir-cajita-nombre{font-size:13px;font-weight:600;color:var(--text2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.elegir-cajita-saldo{font-size:16px;font-weight:800;}
-.elegir-cajita-check{position:absolute;top:10px;right:10px;color:var(--nu-light);}
+.mover-subcuenta-boton{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--border2);background:var(--bg3);color:var(--text);font:inherit;font-size:15px;font-weight:600;cursor:pointer;text-align:left;}
+.mover-subcuenta-boton[hidden]{display:none;}
+.mover-subcuenta-boton:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.mover-subcuenta-boton-saldo{font-weight:700;color:var(--text2);}
+.elegir-subcuenta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px;}
+.elegir-subcuenta-opcion{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 14px;border-radius:12px;border:1.5px solid transparent;background:var(--bg3);color:var(--text);font:inherit;text-align:left;cursor:pointer;min-width:0;transition:background-color .15s ease,border-color .15s ease;}
+.elegir-subcuenta-opcion:hover{background:var(--bg4);}
+.elegir-subcuenta-opcion-activa{border-color:var(--nu-light);background:rgba(var(--nu-rgb),.14);}
+.elegir-subcuenta-nombre{font-size:13px;font-weight:600;color:var(--text2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.elegir-subcuenta-saldo{font-size:16px;font-weight:800;}
+.elegir-subcuenta-check{position:absolute;top:10px;right:10px;color:var(--nu-light);}
+
+#det-ah-disponible[hidden] { display: none; }
+.disp-ajustes { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 12px; }
+.disp-ajustes label[hidden] { display: none; }
+.disp-ajustes input[type="text"] { width: 64px; }
+.disp-ajustes[hidden] { display: none; }
+.cuenta-ico-box .logo-svg { width: 64%; height: 64%; display: block; }
+.cuenta-ico-logo-cuadro { overflow: hidden; }
+.cuenta-ico-logo-cuadro .logo-svg { width: 100%; height: 100%; }
+.cuenta-ico-logo { display: flex; align-items: center; justify-content: center; }
+
+/* Selector de apariencia de la cuenta: pestañas Logos · Iconos · Iniciales (se arma en renderIconGrid) */
+.cuenta-apariencia-tabs,.cuenta-apariencia-fila,.cuenta-apariencia-cat{grid-column:1/-1;}
+.cuenta-apariencia-tabs,.cuenta-apariencia-variantes{display:flex;gap:6px;}
+.cuenta-apariencia-tab{flex:1;padding:8px 6px;border-radius:10px;border:0;background:var(--bg3);color:var(--text2);font:inherit;font-size:12px;cursor:pointer;}
+.cuenta-apariencia-tab-sel{background:var(--accent);color:var(--on-accent);font-weight:600;}
+.cuenta-apariencia-cat{font-size:11px;color:var(--text3);margin-top:4px;}
+.cuenta-apariencia-fila input{width:100%;margin-top:6px;text-transform:uppercase;}

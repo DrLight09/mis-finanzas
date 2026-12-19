@@ -40,7 +40,7 @@
    inferior lo usa; `#mas-historial`: no existe esa entrada en el
    menú "Más") — se eliminan del selector y se deja esta nota en vez
    de borrar en silencio, mismo criterio que `toggleCDT()`/
-   `toggleCajita()` en Cuentas. Solo `#cfg-historial-row` (el atajo
+   `toggleSubcuenta()` en Cuentas. Solo `#cfg-historial-row` (el atajo
    "Actividad reciente" en Configuración) es real. Ese elemento navega con
    `data-action="config:irA"` (configuracion.js).
 

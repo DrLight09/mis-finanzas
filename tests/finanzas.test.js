@@ -22,13 +22,13 @@ const CORE = f => path.join(RAIZ, 'js', 'core', f);
 const MOD = f => path.join(RAIZ, 'js', 'modules', f);
 
 function app(sObj = {}, extra = []) {
-  const ctx = loadApp([CORE('core-state.js'), CORE('periodo.js'), CORE('nu-calc.js'), CORE('calc-helpers.js'), CORE('umbrales.js'), CORE('reglas.js'), CORE('salud.js'), CORE('plan-deudas.js'), CORE('movimientos.js'), MOD('inicio.js'), ...extra]);
+  const ctx = loadApp([CORE('core-state.js'), CORE('periodo.js'), CORE('rendimiento.js'), CORE('calc-helpers.js'), CORE('umbrales.js'), CORE('reglas.js'), CORE('salud.js'), CORE('plan-deudas.js'), CORE('movimientos.js'), MOD('inicio.js'), ...extra]);
   Object.assign(ctx.S, sObj);
   return ctx;
 }
 const mesHace = n => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
 const mesAct = mesHace(0);
-const cuentas = (nequi = 0) => [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: nequi }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }, { id: 'nu', tipo: 'ahorro', nombre: 'Nu', tasaEA: null }];
+const cuentas = (nequi = 0) => [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: nequi }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 }, { id: 'nu', producto: 'ahorros', subcuentas: true, nombre: 'Nu', tasaEA: null }];
 const yoDebo = monto => [{ id: 'd1', personaId: 'pF', movimientos: [{ tipo: 'recibido', monto }] }];
 const ingresosEn = (monto, meses) => [{ id: 'ip', nombre: 'Sueldo', monto, desde: '2020-01', cobros: meses.map((m, i) => ({ id: 'c' + i, mesCubre: m, monto, fecha: m + '-15' })) }];
 const ultimosN = (n, desde = 1) => Array.from({ length: n }, (_, i) => mesHace(i + desde));
@@ -85,7 +85,7 @@ test('N-1. el gasto típico también se limita a la ventana: un gasto de hace un
 });
 
 test('N-2. liquidez negativa con un CDT: el consejo NOMBRA la deuda (antes decía solo «tus ahorros están en CDTs»)', () => {
-  const r = score({ cuentas: cuentas(100000), cajitas: cdt(), tarjetasCredito: [{ id: 't', deuda: 300000, cupo: 1000000 }], ...gastosEn(50000, [mesAct]) });
+  const r = score({ cuentas: cuentas(100000), subcuentas: cdt(), tarjetasCredito: [{ id: 't', deuda: 300000, cupo: 1000000 }], ...gastosEn(50000, [mesAct]) });
   const c = r.consejos.find(x => x.texto.includes('supera la plata que tienes disponible'));
   assert.ok(c, 'menciona la deuda');
   assert.equal(c.tipo, 'aviso', 'menos grave que sin CDT, porque la diferencia está cubierta');
@@ -99,18 +99,18 @@ test('N-2. la misma deuda sin CDT que la cubra es una alerta', () => {
 });
 
 test('el bono de CDT baja a +3 cuando la liquidez es negativa', () => {
-  const sano = score({ cuentas: cuentas(5000000), cajitas: cdt({ monto: 1000000 }) });
-  const negativa = score({ cuentas: cuentas(0), cajitas: cdt({ monto: 5000000 }), tarjetasCredito: [{ id: 't', deuda: 100000, cupo: 1000000 }] });
+  const sano = score({ cuentas: cuentas(5000000), subcuentas: cdt({ monto: 1000000 }) });
+  const negativa = score({ cuentas: cuentas(0), subcuentas: cdt({ monto: 5000000 }), tarjetasCredito: [{ id: 't', deuda: 100000, cupo: 1000000 }] });
   // negativa: −15/−8 por liquidez + CDT con tope 3; no puede superar al caso sano
   assert.ok(negativa.score < sano.score);
 });
 
 test('N-7. un CDT ya vencido cuenta como liquidez (no está bloqueado); uno sin vencer, no', () => {
-  const vencido = app({ cajitas: cdt({ monto: 20000000, inicio: mesHace(13) + '-01', vence: mesHace(1) + '-01' }) }).calcLiquidez();
+  const vencido = app({ subcuentas: cdt({ monto: 20000000, inicio: mesHace(13) + '-01', vence: mesHace(1) + '-01' }) }).calcLiquidez();
   assert.ok(vencido.neta > 20000000);
   assert.equal(vencido.cdtsBloqueados, 0);
   assert.equal(vencido.conCDTs, vencido.neta + vencido.cdtsBloqueados);
-  const vigente = app({ cajitas: cdt({ monto: 20000000 }) }).calcLiquidez();
+  const vigente = app({ subcuentas: cdt({ monto: 20000000 }) }).calcLiquidez();
   assert.equal(vigente.neta, 0);
   assert.ok(vigente.cdtsBloqueados > 20000000);
   assert.equal(vigente.cdtsVencidos, 0);
@@ -123,14 +123,14 @@ test('N-5. un saldo a favor en una tarjeta (deuda < 0) no suma al patrimonio', (
 });
 
 test('N-6. un CDT sin tasa no deja el patrimonio en NaN ni congela el historial (se calcula sin rendimiento)', () => {
-  const ctx = app({ cuentas: cuentas(100000), cajitas: cdt({ tasa: undefined }), patrimonioHistorial: [] });
+  const ctx = app({ cuentas: cuentas(100000), subcuentas: cdt({ tasa: undefined }), patrimonioHistorial: [] });
   assert.equal(ctx.calcPatrimonioTotal(), 1100000);
   ctx.snapshotPatrimonio();
   assert.equal(ctx.S.patrimonioHistorial.length, 1, 'el historial sigue grabando');
 });
 
 test('N-6. «2026-9-26» (fecha sin cero) en un CDT sigue sin romper el patrimonio', () => {
-  const ctx = app({ cuentas: cuentas(100000), cajitas: cdt({ inicio: '2026-9-26', vence: '2027-9-26' }) });
+  const ctx = app({ cuentas: cuentas(100000), subcuentas: cdt({ inicio: '2026-9-26', vence: '2027-9-26' }) });
   assert.ok(Number.isFinite(ctx.calcPatrimonioTotal()));
 });
 
@@ -209,7 +209,7 @@ test('F2. estados del hero: negativo (rojo), cero (neutro), liquidez negativa co
   const cero = app({ cuentas: cuentas(100000), misDeudas: yoDebo(100000) }).calcEstadoHero();
   assert.equal(cero.estado, 'cero'); assert.equal(cero.clase, 'c-text2');
 
-  const ambar = app({ cuentas: cuentas(100000), cajitas: cdt(), tarjetasCredito: [{ id: 't', deuda: 300000, cupo: 1000000 }] }).calcEstadoHero();
+  const ambar = app({ cuentas: cuentas(100000), subcuentas: cdt(), tarjetasCredito: [{ id: 't', deuda: 300000, cupo: 1000000 }] }).calcEstadoHero();
   assert.equal(ambar.estado, 'liquidez-negativa'); assert.equal(ambar.clase, 'c-amber');
 
   const prestado = app({ cuentas: cuentas(100000), deudores: [{ id: 'f', nombre: 'Ana', movimientos: [{ tipo: 'prestamo', monto: 900000 }] }] }).calcEstadoHero();
@@ -380,7 +380,7 @@ test('F5. Wrapped: la caída lleva su CAUSA (una compra, gastar más de lo ingre
 /* ================= Análisis ================= */
 function analisis(sObj) {
   const l = createHtmlTag(null);
-  const ctx = loadApp([CORE('core-state.js'), CORE('periodo.js'), CORE('nu-calc.js'), CORE('calc-helpers.js'), CORE('html-tag.js'), CORE('cobros.js'), MOD('analisis.js')], { permissive: true });
+  const ctx = loadApp([CORE('core-state.js'), CORE('periodo.js'), CORE('rendimiento.js'), CORE('calc-helpers.js'), CORE('html-tag.js'), CORE('cobros.js'), MOD('analisis.js')], { permissive: true });
   Object.assign(ctx.S, sObj);
   const dom = createFakeDom();
   ctx.document = dom.document;
@@ -523,7 +523,7 @@ test('P7b. con un cobro de este mes registrado, o sin día esperado, o con el d�
 
 /* ---- editar un gasto fijo (gastos.js) ---- */
 function gastosApp(sObj) {
-  const ctx = loadApp([CORE('core-state.js'), CORE('periodo.js'), CORE('nu-calc.js'), CORE('calc-helpers.js'), CORE('html-tag.js'), CORE('umbrales.js'), CORE('reglas.js'), CORE('salud.js'), CORE('plan-deudas.js'), CORE('movimientos.js'), MOD('inicio.js'), CORE('split.js'), MOD('gastos.js')], { permissive: true });
+  const ctx = loadApp([CORE('core-state.js'), CORE('periodo.js'), CORE('rendimiento.js'), CORE('calc-helpers.js'), CORE('html-tag.js'), CORE('umbrales.js'), CORE('reglas.js'), CORE('salud.js'), CORE('plan-deudas.js'), CORE('movimientos.js'), MOD('inicio.js'), CORE('split.js'), MOD('gastos.js')], { permissive: true });
   Object.assign(ctx.S, sObj);
   const valores = {};
   const el = id => (valores[id] = valores[id] || { value: '', textContent: '', classList: { add() {}, remove() {} } });
@@ -879,7 +879,7 @@ test('Calendario: _eventosCaja usa gastos fijos sin pagar (el vencido, hoy), ing
     gastosFijos: [{ id: 'a', nombre: 'Arriendo', monto: 900000, dia }, { id: 'p', nombre: 'Pagado', monto: 1, dia }, { id: 's', nombre: 'Sin día', monto: 5 }],
     pagosGastosFijos: { ['p_' + mesAct]: { monto: 1, fecha: hoyISO() } },
     ingresosFijos: [{ id: 'i', nombre: 'Sueldo', monto: 2000000, desde: '2020-01', dia }],
-    cajitas: cdt({ vence: (() => { const d = new Date(); d.setDate(d.getDate() + 10); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })() }) }, [CORE('cobros.js')]);
+    subcuentas: cdt({ vence: (() => { const d = new Date(); d.setDate(d.getDate() + 10); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })() }) }, [CORE('cobros.js')]);
   const ev = ctx._eventosCaja(hoyISO(), 30);
   const textos = ev.map(e => e.texto);
   assert.ok(textos.includes('Arriendo'));
@@ -991,7 +991,7 @@ test('P6. Periodo.conciliar: lo que no explican ingresos y gastos queda «sin ex
 test('P6. la tarjeta de Análisis avisa lo sin explicar y, si todo cuadra, lo dice', () => {
   const m = mesHace(1), p = mesHace(2);
   const pintar = historialPrueba => {
-    const ctx = loadApp([CORE('core-state.js'), CORE('periodo.js'), CORE('nu-calc.js'), CORE('calc-helpers.js'), CORE('html-tag.js'), CORE('umbrales.js'), CORE('cobros.js'), MOD('analisis.js')], { permissive: true });
+    const ctx = loadApp([CORE('core-state.js'), CORE('periodo.js'), CORE('rendimiento.js'), CORE('calc-helpers.js'), CORE('html-tag.js'), CORE('umbrales.js'), CORE('cobros.js'), MOD('analisis.js')], { permissive: true });
     Object.assign(ctx.S, { patrimonioHistorial: historialPrueba, gastosVar: [{ id: 'g', fecha: m + '-12', monto: 180000, cat: 'Otro', desc: 'x' }] });
     const l = createHtmlTag(ctx.escHtml); ctx.html = l.html; ctx.raw = l.raw;
     const dom = createFakeDom(); ctx.document = dom.document; dom.el('an-conciliacion');
@@ -1075,7 +1075,7 @@ test('P1. calcEstadoSituacion marca «serio» solo en presión/crisis; la franja
 
 test('Análisis: gastos sin ingresos anotados → balance neutro (ícono «sin dato», sin rojo) y ventana corta de patrimonio sin juicio ni causa', () => {
   const hoyStr = hoyLocal();
-  const ctx = loadApp([CORE('core-state.js'), CORE('periodo.js'), CORE('nu-calc.js'), CORE('calc-helpers.js'), CORE('html-tag.js'), CORE('umbrales.js'), CORE('cobros.js'), CORE('reglas.js'), CORE('salud.js'), CORE('plan-deudas.js'), CORE('movimientos.js'), MOD('inicio.js'), MOD('analisis.js')], { permissive: true });
+  const ctx = loadApp([CORE('core-state.js'), CORE('periodo.js'), CORE('rendimiento.js'), CORE('calc-helpers.js'), CORE('html-tag.js'), CORE('umbrales.js'), CORE('cobros.js'), CORE('reglas.js'), CORE('salud.js'), CORE('plan-deudas.js'), CORE('movimientos.js'), MOD('inicio.js'), MOD('analisis.js')], { permissive: true });
   Object.assign(ctx.S, {
     cuentas: cuentas(0),
     movimientos: [{ id: 'a1', tipo: 'apertura', clase: 'ajuste', monto: 2000000, fecha: hoyStr, desc: 'Saldo inicial' }],
@@ -1110,7 +1110,7 @@ test('irConsejo: «pantalla/detalle» abre la pantalla y el sitio exacto (cuenta
 
 test('Historial de patrimonio: el saldo inicial es el punto de partida (la línea termina en el patrimonio real, no bajo cero) y el selector aparece solo si cambia algo', () => {
   const pintar = historialPrueba => {
-    const ctx = loadApp([CORE('core-state.js'), CORE('periodo.js'), CORE('nu-calc.js'), CORE('calc-helpers.js'), CORE('html-tag.js'), CORE('umbrales.js'), CORE('cobros.js'), CORE('reglas.js'), CORE('salud.js'), CORE('plan-deudas.js'), CORE('movimientos.js'), MOD('inicio.js'), MOD('analisis.js')], { permissive: true });
+    const ctx = loadApp([CORE('core-state.js'), CORE('periodo.js'), CORE('rendimiento.js'), CORE('calc-helpers.js'), CORE('html-tag.js'), CORE('umbrales.js'), CORE('cobros.js'), CORE('reglas.js'), CORE('salud.js'), CORE('plan-deudas.js'), CORE('movimientos.js'), MOD('inicio.js'), MOD('analisis.js')], { permissive: true });
     Object.assign(ctx.S, { patrimonioHistorial: historialPrueba });
     const l = createHtmlTag(ctx.escHtml); ctx.html = l.html; ctx.raw = l.raw;
     const dom = createFakeDom(); ctx.document = dom.document;
@@ -1551,7 +1551,7 @@ test('PARIDAD: Atención y push dicen exactamente lo mismo para las reglas compa
     modulos: { spotify: true },
     personas: [{ id: 'p1', nombre: 'Ana Pérez' }],
     spotify: { integrantes: [{ personaId: 'p1', proximoPago: '2026-11-01', pagado: false }] },
-    cajitas: [{ nombre: 'Nu', cdts: [{ vence: '2026-11-08' }, { vence: '2026-11-01' }] }],
+    subcuentas: [{ nombre: 'Nu', cdts: [{ vence: '2026-11-08' }, { vence: '2026-11-01' }] }],
     encargos: [{ personaId: 'p1', partes: [{ desc: 'Hotel', monto: 300000, fecha: '2026-11-05' }, { desc: 'Vuelo', monto: 500000, fecha: '2026-11-01' }] }],
   };
   const comp = ['spotify-vencido', 'cdt', 'encargos-comprometidos'];
@@ -1572,7 +1572,7 @@ test('Spotify: usa el nombre de la ficha de Personas, y un «Pagó» deja de est
 });
 
 test('CDT: avisa 7 días antes (ámbar, con «0d» el mismo día) y en rojo cuando ya venció; fuera de ventana, nada', () => {
-  const c = vence => textos('push', { hoy: HOY, S: { cajitas: [{ nombre: 'Nu', cdts: [{ vence }] }] } });
+  const c = vence => textos('push', { hoy: HOY, S: { subcuentas: [{ nombre: 'Nu', cdts: [{ vence }] }] } });
   assert.deepEqual(c('2026-11-12'), ['CDT "Nu" vence en 7d']);
   assert.deepEqual(c('2026-11-05'), ['CDT "Nu" vence en 0d']);
   assert.deepEqual(c('2026-11-13'), []);
@@ -1660,7 +1660,7 @@ test('ingresos fijos atrasados', () => {
 test('el push sigue funcionando a través de checks.js (ruta real del script) y devuelve solo {tipo, texto}', () => {
   const { ejecutarChecks, CHECKS } = require(path.join('..', 'scripts', 'notificaciones', 'checks.js'));
   assert.deepEqual(CHECKS.map(c => c.id), ['gastos-fijos', 'spotify-vencido', 'cdt', 'encargos-comprometidos', 'wrapped-disponible']);
-  const r = ejecutarChecks({ cajitas: [{ nombre: 'Nu', cdts: [{ vence: '2026-11-04' }] }] }, HOY);
+  const r = ejecutarChecks({ subcuentas: [{ nombre: 'Nu', cdts: [{ vence: '2026-11-04' }] }] }, HOY);
   assert.deepEqual(r, [{ tipo: 'red', texto: 'CDT "Nu" venció — ¡libera tu plata!' }]);
   assert.deepEqual(ejecutarChecks({}, HOY), []);
 });
@@ -1715,10 +1715,10 @@ const { loadApp } = require('./support/load-app');
 const CORE = path.join(__dirname, '..', 'js', 'core');
 
 function fresh({ nequi = 0, efectivo = 0, ingresosFijos } = {}) {
-  const ctx = loadApp(['core-state.js', 'periodo.js', 'nu-calc.js', 'calc-helpers.js', 'cuenta-efectos.js', 'cobros.js'].map(f => path.join(CORE, f)), { permissive: true });
+  const ctx = loadApp(['core-state.js', 'periodo.js', 'rendimiento.js', 'calc-helpers.js', 'cuenta-efectos.js', 'cobros.js'].map(f => path.join(CORE, f)), { permissive: true });
   Object.assign(ctx.S, {
-    cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: nequi }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: efectivo }],
-    movimientos: [], gastosVar: [], cajitas: [],
+    cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: nequi }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: efectivo }],
+    movimientos: [], gastosVar: [], subcuentas: [],
     ingresosFijos: ingresosFijos || [{ id: 'if1', nombre: 'Sueldo', monto: 3000000, desde: '2026-01' }],
   });
   return ctx;

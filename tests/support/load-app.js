@@ -95,7 +95,10 @@ function loadApp(appFiles, options = {}) {
   appFiles = appFiles.flatMap(f => /(^|[\\/])core-state\.js$/.test(f) ? require('./nucleo-estado').RUTAS : [f]);
   // El catálogo de iconos vive en js/core/iconos-cuenta.js (en la app carga antes que cuentas.js): quien carga cuentas.js o refresh.js lo trae.
   const cuentas = appFiles.findIndex(f => /(^|[\\/])(modules[\\/]cuentas|core[\\/]refresh)\.js$/.test(f));
-  if (cuentas >= 0) appFiles.splice(cuentas, 0, require('path').join(__dirname, '..', '..', 'js', 'core', 'iconos-cuenta.js'));
+  if (cuentas >= 0) appFiles.splice(cuentas, 0,
+    require('path').join(__dirname, '..', '..', 'js', 'core', 'catalogo-entidades.js'), // generados: las marcas y los iconos que usa iconos-cuenta.js
+    require('path').join(__dirname, '..', '..', 'js', 'core', 'catalogo-iconos.js'),
+    require('path').join(__dirname, '..', '..', 'js', 'core', 'iconos-cuenta.js'));
 
   // El registro de secciones ocultables (js/core/secciones.js) lo consultan las listas de fuentes, Inicio y el menú.
   const secciones = require('path').join(__dirname, '..', '..', 'js', 'core', 'secciones.js');

@@ -8,7 +8,10 @@
    Cada escenario trae `esperar`: textos que Inicio debe mostrar (los usa verificar.js contra la app real).
    ================================================================ */
 
-const SCHEMA_VERSION = 12;
+// La versión del modelo de datos se lee de la app (SCHEMA_BASE en js/core/persistencia.js): un número fijo aquí se desfasa en silencio y la app
+// rechaza los respaldos «de una versión anterior» (pasó con el 12 cuando la base ya era 14). Sin migraciones, la actual es la base.
+const SCHEMA_VERSION = +(require('node:fs').readFileSync(require('node:path').join(__dirname, '../../js/core/persistencia.js'), 'utf8').match(/export const SCHEMA_BASE\s*=\s*(\d+)/) || [])[1];
+if (!SCHEMA_VERSION) throw new Error('No pude leer SCHEMA_BASE de js/core/persistencia.js');
 
 // ---------- fechas ----------
 const p2 = n => String(n).padStart(2, '0');
@@ -35,13 +38,13 @@ function estadoBase(F) {
   _n = 0;
   return {
     schemaVersion: SCHEMA_VERSION,
-    cajitas: [], personas: [], deudores: [], misDeudas: [],
+    subcuentas: [], personas: [], deudores: [], misDeudas: [],
     mesadas: { papa: { cuotas: {}, pagos: {} }, mama: { cuotas: {}, pagos: {} } },
     spotify: { integrantes: [], costo: 0, fuenteId: '', historial: [] },
     gastosFijos: [], bienes: [], pagosGastosFijos: {}, gastosVar: [], encargos: [], movimientos: [], libro: [],
     modulos: { mesada: true, spotify: true },
     catsVar: [], catsFijo: [],
-    cuentas: [{ id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', icono: 'efectivo', color: '#f0b840', saldo: 0 }],
+    cuentas: [{ id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', icono: 'efectivo', color: '#f0b840', saldo: 0 }],
     patrimonioHistorial: [], patrimonioCierres: {},
     tarjetasCredito: [], ingresosFijos: [], alcancia: null,
     config: { proteccionAntiguedad: { diasAviso: 90, diasBloqueo: 365,
@@ -55,24 +58,24 @@ function estadoBase(F) {
 
 class Esc {
   constructor(F) { this.F = F; this.S = estadoBase(F); }
-  efectivo(saldo) { this.S.cuentas.find(c => c.tipo === 'efectivo').saldo = saldo; return this; }
+  efectivo(saldo) { this.S.cuentas.find(c => c.producto === 'efectivo').saldo = saldo; return this; }
   banco(saldo, nombre = 'Bancolombia') {
     const c = this.S.cuentas.find(x => x.id === 'banco');
-    if (c) c.saldo = saldo; else this.S.cuentas.push({ id: 'banco', tipo: 'banco', nombre, icono: 'banco', color: '#60b0f0', saldo });
+    if (c) c.saldo = saldo; else this.S.cuentas.push({ id: 'banco', producto: 'ahorros', nombre, icono: 'banco', color: '#60b0f0', saldo });
     return this;
   }
-  // Cuenta de ahorro (tipo Nu) con una cajita. La tasa EA es de la cuenta.
+  // Cuenta de ahorros con subcuentas (como Nu). La tasa EA es de la cuenta.
   ahorro(saldo, tasaEA = 9, nombre = 'Nu') {
-    if (!this.S.cuentas.find(x => x.id === 'nu')) this.S.cuentas.push({ id: 'nu', tipo: 'ahorro', nombre, icono: 'nu', color: '#a060f0', tasaEA, historialTasas: [{ fecha: this.F.dia(-400), tasa: tasaEA }] });
-    let k = this.S.cajitas.find(c => c.id === 'cajita1');
-    if (!k) { k = { id: 'cajita1', cuentaId: 'nu', nombre: 'Ahorro', saldo: 0, fecha: this.F.hoy, cdts: [] }; this.S.cajitas.push(k); }
+    if (!this.S.cuentas.find(x => x.id === 'nu')) this.S.cuentas.push({ id: 'nu', producto: 'ahorros', subcuentas: true, nombre, icono: 'nu', color: '#a060f0', tasaEA, historialTasas: [{ fecha: this.F.dia(-400), tasa: tasaEA }] });
+    let k = this.S.subcuentas.find(c => c.id === 'subcuenta1');
+    if (!k) { k = { id: 'subcuenta1', cuentaId: 'nu', nombre: 'Ahorro', saldo: 0, fecha: this.F.hoy, cdts: [] }; this.S.subcuentas.push(k); }
     k.saldo = saldo;
     return this;
   }
   // CDT dentro de la cajita: vence en `vencePorDias` (negativo = ya venció).
   cdt(monto, vencePorDias, tasa = 11, inicioHaceDias = 60) {
-    if (!this.S.cajitas.length) this.ahorro(0);
-    this.S.cajitas[0].cdts.push({ id: id('cdt'), monto, tasa, inicio: this.F.dia(-inicioHaceDias), vence: this.F.dia(vencePorDias) });
+    if (!this.S.subcuentas.length) this.ahorro(0);
+    this.S.subcuentas[0].cdts.push({ id: id('cdt'), monto, tasa, inicio: this.F.dia(-inicioHaceDias), vence: this.F.dia(vencePorDias) });
     return this;
   }
   ingreso(mesOff, dia, monto, desc = 'Sueldo') {
@@ -147,13 +150,13 @@ class Esc {
 // Patrimonio aproximado del estado (sin intereses): para que el último punto del historial coincida con lo que mostrará Inicio.
 Esc.prototype.patrimonio = function () {
   const S = this.S;
-  const cuentas = S.cuentas.filter(c => c.tipo !== 'ahorro').reduce((a, c) => a + (c.saldo || 0), 0);
-  const cajitas = S.cajitas.reduce((a, k) => a + (k.saldo || 0) + (k.cdts || []).reduce((b, c) => b + c.monto, 0), 0);
+  const cuentas = S.cuentas.filter(c => !c.subcuentas).reduce((a, c) => a + (c.saldo || 0), 0);
+  const subcuentas = S.subcuentas.reduce((a, k) => a + (k.saldo || 0) + (k.cdts || []).reduce((b, c) => b + c.monto, 0), 0);
   const saldo = d => (d.movimientos || []).reduce((a, m) => a + (['prestamo', 'recibido'].includes(m.tipo) ? m.monto : -m.monto), 0);
   const meDeben = S.deudores.reduce((a, d) => a + Math.max(0, saldo(d)), 0);
   const yoDebo = S.misDeudas.reduce((a, d) => a + Math.max(0, saldo(d)), 0);
   const tc = S.tarjetasCredito.reduce((a, t) => a + (t.deuda || 0), 0);
-  return cuentas + cajitas + meDeben - yoDebo - tc;
+  return cuentas + subcuentas + meDeben - yoDebo - tc;
 };
 // Historial que termina en el patrimonio de hoy y empieza en `hoy × factor`.
 Esc.prototype.hist = function (dias, factor, paso = 5, forma) {
@@ -166,25 +169,25 @@ Esc.prototype.hist = function (dias, factor, paso = 5, forma) {
 function cuadrarLibro(S, F) {
   S.libro = Array.isArray(S.libro) ? S.libro : [];
   const apertura = (cuenta, monto) => { if (monto) S.libro.push({ id: 'ap-' + cuenta.replace(':', '-'), fecha: F.dia(-120), cuenta, monto, tipo: 'apertura', desc: 'Saldo de apertura', origen: { modulo: 'cuentas' } }); };
-  S.cuentas.filter(c => c.tipo !== 'ahorro').forEach(c => apertura('cuenta:' + c.id, c.saldo));
-  S.cajitas.forEach(k => apertura('cajita:' + k.id, k.saldo));
+  S.cuentas.filter(c => !c.subcuentas).forEach(c => apertura('cuenta:' + c.id, c.saldo));
+  S.subcuentas.forEach(k => apertura('subcuenta:' + k.id, k.saldo));
   return S;
 }
 
 // Historial de patrimonio COHERENTE con los movimientos: el patrimonio de cada fecha es el de hoy menos lo que entró y salió después
 // (ingresos − gastos). Así «¿Por qué cambió tu patrimonio?» (Análisis) cuadra. Se conservan las fechas de los puntos y el de hoy.
-// Interés NETO ya ganado por los CDT hasta `fecha`, con la misma fórmula de la app (`_rendimientoCDTaDias`, js/core/nu-calc.js: no se copia aquí).
+// Interés NETO ya ganado por los CDT hasta `fecha`, con la misma fórmula de la app (`_rendimientoCDTaDias`, js/core/rendimiento.js: no se copia aquí).
 // El patrimonio de cada fecha pasada debe llevar solo los intereses acumulados HASTA esa fecha; si llevara los de hoy, «¿Por qué cambió tu
 // patrimonio?» dejaría sin explicar justo el interés del período.
 let _calcApp = null;
 function interesCDTHasta(S, fecha) {
-  if (!(S.cajitas || []).some(k => (k.cdts || []).length)) return 0;
+  if (!(S.subcuentas || []).some(k => (k.cdts || []).length)) return 0;
   if (!_calcApp) {
     const path = require('path'), { loadApp } = require('../../tests/support/load-app'), core = f => path.join(__dirname, '..', '..', 'js', 'core', f);
-    _calcApp = loadApp([core('core-state.js'), core('calc-helpers.js'), core('nu-calc.js')], { permissive: true });
+    _calcApp = loadApp([core('core-state.js'), core('calc-helpers.js'), core('rendimiento.js')], { permissive: true });
   }
   const dia = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 86400000;
-  return S.cajitas.reduce((a, k) => a + (k.cdts || []).reduce((b, c) => {
+  return S.subcuentas.reduce((a, k) => a + (k.cdts || []).reduce((b, c) => {
     if (!c.inicio) return b;
     const hasta = c.vence && c.vence < fecha ? c.vence : fecha;
     return b + _calcApp._rendimientoCDTaDias(c, Math.max(0, Math.floor(dia(hasta) - dia(c.inicio))));

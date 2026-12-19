@@ -90,7 +90,7 @@ import { Deudas } from '../core/calc-helpers.js';
 import { SIN_DATO } from '../core/utilidades-ui.js';
 import { showScreen } from '../core/navegacion.js';
 import { Ui } from '../core/ui.js';
-import { calcMetaProgreso } from './nu.js';
+import { calcMetaProgreso } from './subcuentas.js';
 
 (function(){
 'use strict';
@@ -2221,17 +2221,17 @@ function _wrappedCalcularComisionesTC(S, tipo, mesK, anioK){
    Reutiliza `calcMetaProgreso(c)`, YA centralizada en `cuentas.js` (nunca
    se recalcula `pct`/`esperadoHoy`/`diferencia` acá — regla de §3). Como
    esa función depende de toda la cadena de cálculo de Cuentas (`calcC`,
-   `_saldoEncargosEnCajita`, tasas por tramos), se llama envuelta en
+   `_saldoEncargosEnSubcuenta`, tasas por tramos), se llama envuelta en
    try/catch: si algo de esa cadena no cargó todavía o cambia de forma,
    Wrapped simplemente no muestra este slide en vez de romper toda la
    historia por un módulo ajeno. Elige la meta con MAYOR progreso (`pct`),
    no la de mayor objetivo en pesos — es "la más cerca de tu logro este
    año", no "la más ambiciosa". */
-function _wrappedMetaCajita(S){
+function _wrappedMetaSubcuenta(S){
   if(typeof calcMetaProgreso !== 'function') return null;
-  const cajitas = _wrappedListaCajitas(S);
+  const subcuentas = _wrappedListaSubcuentas(S);
   let mejor = null;
-  cajitas.forEach(c => {
+  subcuentas.forEach(c => {
     if(!c || !c.meta) return;
     let prog = null;
     try { prog = calcMetaProgreso(c); } catch(e){ prog = null; }
@@ -2275,9 +2275,9 @@ function _wrappedCopyMeta(m){
    aparte, no en esta pasada).
    ═══════════════════════════════════════════════════════════════════════ */
 
-/* Lista de cajitas: viven directo en `S.cajitas[]` (cuentas.md §4). */
-function _wrappedListaCajitas(S){
-  return Array.isArray(S.cajitas) ? S.cajitas : [];
+/* Lista de cajitas: viven directo en `S.subcuentas[]` (cuentas.md §4). */
+function _wrappedListaSubcuentas(S){
+  return Array.isArray(S.subcuentas) ? S.subcuentas : [];
 }
 
 /* ─── PÁRRAFO DE CIERRE ("poema"), 2026-09-14 ──────────────────────────
@@ -2355,8 +2355,8 @@ function _wrappedCopyCierrePoema(ctx){
    de "más específico/raro" a "más genérico" de siempre: si dos
    candidatos aplican, el primero de la lista es el rasgo principal. */
 function _wrappedPersonalidad(S, anioK){
-  const cajitas = _wrappedListaCajitas(S);
-  const cuentasActivasN = (S.cuentas || []).filter(c => c && !c.archivada && c.tipo !== 'ahorro');
+  const subcuentas = _wrappedListaSubcuentas(S);
+  const cuentasActivasN = (S.cuentas || []).filter(c => c && !c.archivada && !c.subcuentas);
   const deudores = Deudas.lista('favor');
   const prestado = _wrappedCalcularPrestado(S, 'anio', null, anioK);
   const periodo = _wrappedCalcularPeriodo(S, 'anio', null, anioK);
@@ -2365,7 +2365,7 @@ function _wrappedPersonalidad(S, anioK){
     racha = window._alcanciaRachaAhorro(S.alcancia.historial);
   }
   const catsDistintas = new Set((S.gastosVar||[]).map(g => g.cat).filter(Boolean)).size;
-  const tieneCdt = cajitas.some(c => Array.isArray(c.cdts) && c.cdts.length > 0);
+  const tieneCdt = subcuentas.some(c => Array.isArray(c.cdts) && c.cdts.length > 0);
 
   const candidatos = [];
 
@@ -2387,8 +2387,8 @@ function _wrappedPersonalidad(S, anioK){
       `${racha} veces seguidas mejorando tu ahorro. Eso ya es un patrón.`,
     ], racha) });
   }
-  if((cajitas.length + cuentasActivasN.length) >= 6){
-    candidatos.push({ tipo:'El Multicuenta', evidencia:`${cajitas.length + cuentasActivasN.length} cuentas y cajitas activas`, frase: _wrappedBankPick('personalidad-multicuenta', [
+  if((subcuentas.length + cuentasActivasN.length) >= 6){
+    candidatos.push({ tipo:'El Multicuenta', evidencia:`${subcuentas.length + cuentasActivasN.length} cuentas y cajitas activas`, frase: _wrappedBankPick('personalidad-multicuenta', [
       'Tu plata vive repartida en muchos lugares distintos.',
       'Tienes más cuentas que la mayoría — y a todas les llevas la cuenta.',
     ]) });
@@ -3045,7 +3045,7 @@ function _wrappedBuildSlides(S, fmt2, anioOpt){
   const personalidad   = _wrappedPersonalidad(S, anioK);
   const gastoRandom    = _wrappedGastoMasRandom(S, 'anio', null, anioK, s.gastoMasGrande);
   const protagonistas  = _wrappedProtagonistas(S, 'anio', null, anioK);
-  const metaCajita     = _wrappedMetaCajita(S);
+  const metaSubcuenta     = _wrappedMetaSubcuenta(S);
 
   // Tercera tanda — ver comentario de cabecera de esa sección.
   const comparaciones   = _wrappedComparaciones(S, 'anio', null, anioK, s);
@@ -3360,13 +3360,13 @@ function _wrappedBuildSlides(S, fmt2, anioOpt){
     });
   }
 
-  if(metaCajita){
+  if(metaSubcuenta){
     candidatosInsights.push({
       involucraMeta: true,
-      esRecord: metaCajita.prog.pct >= 100,
-      intensidad: metaCajita.prog.pct >= 100 ? 4 : 2,
-      html: _wrappedSlideBignum(`Tu meta "${escHtml(metaCajita.nombre)}"`, '', metaCajita.prog.pct, 'var(--accent)', {
-        sufijo: '%', sub: _wrappedCopyMeta(metaCajita)
+      esRecord: metaSubcuenta.prog.pct >= 100,
+      intensidad: metaSubcuenta.prog.pct >= 100 ? 4 : 2,
+      html: _wrappedSlideBignum(`Tu meta "${escHtml(metaSubcuenta.nombre)}"`, '', metaSubcuenta.prog.pct, 'var(--accent)', {
+        sufijo: '%', sub: _wrappedCopyMeta(metaSubcuenta)
       })
     });
   }
@@ -4098,11 +4098,11 @@ window._wrappedInternals = {
     _wrappedMesadaMes,
   _wrappedIngresosFijosMes,
   _wrappedCuotaAnioFallback,
-  _wrappedListaCajitas,
+  _wrappedListaSubcuentas,
   _wrappedPersonalidad,
   _wrappedGastoMasRandom,
   _wrappedProtagonistas,
-  _wrappedMetaCajita,
+  _wrappedMetaSubcuenta,
   _wrappedCopyMeta,
   _wrappedCorteMitadAnio,
   _wrappedCambioFuerte,

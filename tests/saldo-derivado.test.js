@@ -8,11 +8,11 @@ const { loadApp } = require('./support/load-app');
 const CORE = path.join(__dirname, '..', 'js', 'core');
 
 function app(extra = {}) {
-  const ctx = loadApp(['core-state.js', 'cuenta-efectos.js', 'periodo.js', 'nu-calc.js'].map(f => path.join(CORE, f)), { permissive: true });
+  const ctx = loadApp(['core-state.js', 'cuenta-efectos.js', 'periodo.js', 'rendimiento.js'].map(f => path.join(CORE, f)), { permissive: true });
   Object.assign(ctx.S, {
     modulos: {}, libro: [], movimientos: [], gastosVar: [], tarjetasCredito: [],
-    cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi' }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo' }, { id: 'ahorro', tipo: 'ahorro', nombre: 'Nu' }],
-    cajitas: [{ id: 'c1', nombre: 'Sobra', cuentaId: 'ahorro' }],
+    cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi' }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo' }, { id: 'ahorro', producto: 'ahorros', subcuentas: true, nombre: 'Nu' }],
+    subcuentas: [{ id: 'c1', nombre: 'Sobra', cuentaId: 'ahorro' }],
   }, extra);
   ctx.Libro.hidratar(ctx.S);
   return ctx;
@@ -22,29 +22,29 @@ const sumaLibro = (ctx, fuente) => Math.round(ctx.S.libro.filter(l => l.cuenta =
 test('el saldo no se serializa: ni JSON.stringify ni un clon lo llevan', () => {
   const ctx = app();
   ctx.sumarFuente('cuenta:nequi', 1500.5);
-  ctx.sumarFuente('cajita:c1', 20);
+  ctx.sumarFuente('subcuenta:c1', 20);
   const texto = JSON.stringify(ctx.S);
   const plano = JSON.parse(texto);
   assert.equal(plano.cuentas.some(c => 'saldo' in c), false);
-  assert.equal(plano.cajitas.some(c => 'saldo' in c), false);
+  assert.equal(plano.subcuentas.some(c => 'saldo' in c), false);
   assert.equal(ctx.S.cuentas.find(c => c.id === 'nequi').saldo, 1500.5);
-  assert.equal(ctx.S.cajitas[0].saldo, 20);
-  assert.equal(ctx.S.cuentas.find(c => c.id === 'ahorro').saldo, undefined, 'la cuenta de ahorro no tiene saldo propio');
+  assert.equal(ctx.S.subcuentas[0].saldo, 20);
+  assert.equal(ctx.S.cuentas.find(c => c.id === 'ahorro').saldo, 0, 'la cuenta con cajitas también tiene disponible');
 });
 
 test('un estado cargado desde JSON se hidrata y da el mismo saldo (ida y vuelta por el texto)', () => {
   const a = app();
-  a.sumarFuente('cuenta:efectivo', 700); a.descontarFuente('cuenta:efectivo', 200.25); a.sumarFuente('cajita:c1', 5);
+  a.sumarFuente('cuenta:efectivo', 700); a.descontarFuente('cuenta:efectivo', 200.25); a.sumarFuente('subcuenta:c1', 5);
   const b = app();
   Object.keys(b.S).forEach(k => delete b.S[k]);
   Object.assign(b.S, JSON.parse(JSON.stringify(a.S)));
   b.Libro.hidratar(b.S);
   assert.equal(b.S.cuentas.find(c => c.id === 'efectivo').saldo, 499.75);
-  assert.equal(b.S.cajitas[0].saldo, 5);
+  assert.equal(b.S.subcuentas[0].saldo, 5);
 });
 
 test('un respaldo viejo con `saldo` guardado conserva el saldo: la diferencia queda como ajuste «Saldo importado»', () => {
-  const ctx = app({ libro: [], cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 321.1 }] });
+  const ctx = app({ libro: [], cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 321.1 }] });
   ctx.Libro.hidratar(ctx.S);
   assert.equal(ctx.S.cuentas[0].saldo, 321.1);
   assert.deepEqual(ctx.S.libro.map(l => [l.tipo, l.monto, l.origen.modulo]), [['ajuste', 321.1, 'hidratacion']]);
@@ -52,7 +52,7 @@ test('un respaldo viejo con `saldo` guardado conserva el saldo: la diferencia qu
 });
 
 test('hidratar es idempotente y no duplica ajustes', () => {
-  const ctx = app({ cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 50 }] });
+  const ctx = app({ cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 50 }] });
   ctx.Libro.hidratar(ctx.S); ctx.Libro.hidratar(ctx.S); ctx.Libro.hidratar(ctx.S);
   assert.equal(ctx.S.libro.length, 1);
   assert.equal(ctx.S.cuentas[0].saldo, 50);
@@ -71,7 +71,7 @@ test('modo estricto: asignar saldo lanza; sumarFuente/descontarFuente/ajustarSal
 test('el índice incremental coincide con recalcular desde cero tras muchas operaciones aleatorias (incluido rendimiento que crece en su sitio)', () => {
   const ctx = app();
   let semilla = 12345; const azar = () => (semilla = (semilla * 1664525 + 1013904223) % 4294967296) / 4294967296;
-  const fuentes = ['cuenta:nequi', 'cuenta:efectivo', 'cajita:c1'];
+  const fuentes = ['cuenta:nequi', 'cuenta:efectivo', 'subcuenta:c1'];
   for (let i = 0; i < 600; i++) {
     const f = fuentes[Math.floor(azar() * fuentes.length)];
     const monto = Math.round(azar() * 100000) / 100 + 0.01;
@@ -81,7 +81,7 @@ test('el índice incremental coincide con recalcular desde cero tras muchas oper
     else ctx.Libro.registrar(f, monto, { tipo: 'rendimiento', fecha: '2026-11-0' + (1 + Math.floor(azar() * 9)) });
   }
   for (const f of fuentes) {
-    const objeto = f.startsWith('cajita:') ? ctx.S.cajitas[0] : ctx.S.cuentas.find(c => 'cuenta:' + c.id === f);
+    const objeto = f.startsWith('subcuenta:') ? ctx.S.subcuentas[0] : ctx.S.cuentas.find(c => 'cuenta:' + c.id === f);
     assert.equal(objeto.saldo, sumaLibro(ctx, f), f);
   }
   const antes = fuentes.map(f => ctx.Libro.saldo(f));

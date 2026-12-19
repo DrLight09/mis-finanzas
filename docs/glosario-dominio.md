@@ -30,6 +30,7 @@ La columna «Equivalente en inglés» no se usa en el código: está para poder 
 | **mesada** | Pago periódico (de papá/mamá) | | `allowance` |
 | **alcancía** | Ahorro oculto | | `piggyBank` |
 | **cajita** | Subcuenta de ahorro de Nu | | `savingsPocket` |
+| **subcuenta** | Nombre interno de una división de una cuenta (en pantalla: «cajita») | | `subAccount` |
 | **CDT** | Certificado de depósito a término | | `cdt` |
 | **tasa EA** | Tasa efectiva anual | | `annualEffectiveRate` |
 | **retención** | Retención en la fuente de los rendimientos de Nu | `rte` | `withholdingTax` |
@@ -81,7 +82,7 @@ La columna «Equivalente en inglés» no se usa en el código: está para poder 
 | `movs` | `movimientos` | `sp` | `spotify` |
 | `gv` | `gastoVariable` | `gf` | `gastoFijo` |
 | `cp` | `plataComprometida` | `alc` | `alcancia` |
-| `caj` | `cajita` | `ctc` | `compraConTc` |
+| `caj` | `subcuenta` | `ctc` | `compraConTc` |
 | `prtc` | `prestamoConTc` | `movenc` | `movimientoEncargo` |
 | `mpp` | `mesadaPagoPendiente` | `rte` | `retencion` |
 | `ing` | `ingreso` | `dif` | `diferencial` |

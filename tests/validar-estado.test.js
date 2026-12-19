@@ -35,7 +35,7 @@ describe('validarEstado', () => {
 describe('dinero a centavos', () => {
   const app = () => {
     const ctx = loadApp([path.join(RAIZ, 'js', 'core', 'core-state.js')], { permissive: true });
-    Object.assign(ctx.S, { libro: [], cuentas: [{ id: 'ef', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }], cajitas: [] });
+    Object.assign(ctx.S, { libro: [], cuentas: [{ id: 'ef', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 }], subcuentas: [] });
     return ctx;
   };
   test('0,1 + 0,2 no deja residuos en el saldo ni en el libro, y el libro sigue cuadrando', () => {

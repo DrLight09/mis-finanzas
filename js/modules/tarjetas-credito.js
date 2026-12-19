@@ -98,7 +98,7 @@ import { avisarMovimientoBloqueado, confirmarBorrarMovimientoViejo, confirmarEli
 import { Refresh, refresh } from '../core/refresh.js';
 import { Reversibles, botonEliminarFila, emptyState } from '../core/utilidades-ui.js';
 import { Events } from '../core/events.js';
-import { calcC } from '../core/nu-calc.js';
+import { calcC } from '../core/rendimiento.js';
 import { FuentesFiltro } from '../core/fuentes-filtro.js';
 import { mesActual } from '../core/ingresos.js';
 import { Personas } from '../core/personas-core.js';
@@ -107,7 +107,7 @@ import { abrirDetalleMovimiento, registrarDueno } from '../core/movimientos.js';
 import { Ui } from '../core/ui.js';
 import { focusSheetField } from '../core/sheet-teclado.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _tcOperacionesPosteriores, tcDeudaTotal, tcEstadoInfo, _tcEsCargoExterno, tcDeudaCalculada, tcRecalcular, tcNormalizarTarjetas, tcCrearCompra, tcEliminarCompraInterna, tcBuscarCompraPorId, tcCrearPago, tcEliminarPagoInterna, _tcPoblarSelectCajita, _tcFaltanteCajitas, _tcCajitasVinculadas, abrirNuevaTarjeta, abrirEditarTC, tcSelColor, guardarTC, eliminarTC, _tcPanelPc, _tcMarcarActiva, _tcCerrarDetalle, renderTCScreen, renderTCDashboard, abrirCompraTC, confirmarCompraTC, abrirCargoEspecialTC, confirmarCargoEspecialTC, abrirPagarTC, ptcSetMonto, ptcActualizarPreview, confirmarPagarTC, abrirDetalleTCSheet, eliminarCompraTC, eliminarPagoTC });
+exponerGlobales({ _tcOperacionesPosteriores, tcDeudaTotal, tcEstadoInfo, _tcEsCargoExterno, tcDeudaCalculada, tcRecalcular, tcNormalizarTarjetas, tcCrearCompra, tcEliminarCompraInterna, tcBuscarCompraPorId, tcCrearPago, tcEliminarPagoInterna, _tcPoblarSelectSubcuenta, _tcFaltanteSubcuentas, _tcSubcuentasVinculadas, abrirNuevaTarjeta, abrirEditarTC, tcSelColor, guardarTC, eliminarTC, _tcPanelPc, _tcMarcarActiva, _tcCerrarDetalle, renderTCScreen, renderTCDashboard, abrirCompraTC, confirmarCompraTC, abrirCargoEspecialTC, confirmarCargoEspecialTC, abrirPagarTC, ptcSetMonto, ptcActualizarPreview, confirmarPagarTC, abrirDetalleTCSheet, eliminarCompraTC, eliminarPagoTC });
 
 export let _tcActualId = null;
 export let _tcCompraTcId = null;
@@ -317,10 +317,10 @@ export function tcEliminarPagoInterna(tc,pagoId){
 // ── Nueva / editar tarjeta ────────────────────────────────────────
 // Repuebla el <select> de cajita vinculada cada vez que se abre el form,
 // por si el usuario creó/eliminó cajitas desde la última vez.
-export function _tcPoblarSelectCajita(selectedId){
-  const sel=document.getElementById('tc_cajita_vinculada');
+export function _tcPoblarSelectSubcuenta(selectedId){
+  const sel=document.getElementById('tc_subcuenta_vinculada');
   if(!sel)return;
-  const opciones=(S.cajitas||[]).map(c=>html`<option value="${c.id}">${c.nombre}</option>`).join('');
+  const opciones=(S.subcuentas||[]).map(c=>html`<option value="${c.id}">${c.nombre}</option>`).join('');
   sel.innerHTML=html`<option value="">Ninguna</option>${raw(opciones)}`;
   // Si la cajita guardada ya no existe (fue eliminada), selectedId no matchea
   // ninguna <option> y el select cae solo en "Ninguna" — no rompe nada.
@@ -338,7 +338,7 @@ export function abrirNuevaTarjeta(){
   document.getElementById('tc_deuda_ini').value='';
   document.getElementById('tc-deuda-ini-grupo').style.display='';
   document.getElementById('tc-estado-grupo').style.display='none';
-  _tcPoblarSelectCajita(null);
+  _tcPoblarSelectSubcuenta(null);
   tcSelColor(null);
   document.getElementById('btn-guardar-tc').textContent='Guardar tarjeta';
   openSheet('nueva-tc');
@@ -358,7 +358,7 @@ export function abrirEditarTC(id){
   document.getElementById('tc-deuda-ini-grupo').style.display='none';
   document.getElementById('tc_estado').value=tc.estado||'activa';
   document.getElementById('tc-estado-grupo').style.display='';
-  _tcPoblarSelectCajita(tc.cajitaId||null);
+  _tcPoblarSelectSubcuenta(tc.subcuentaId||null);
   tcSelColor(tc.color||null);
   document.getElementById('btn-guardar-tc').textContent='Guardar cambios';
   openSheet('nueva-tc');
@@ -388,8 +388,8 @@ export function guardarTC(){
   const tasaTxt=(document.getElementById('tc_tasa').value||'').trim().replace(',','.');
   const tasaEA=tasaTxt===''?null:Number(tasaTxt);
   if(tasaEA!==null&&(!isFinite(tasaEA)||tasaEA<0||tasaEA>100)){toast('La tasa E.A. debe estar entre 0 y 100','err');return;}
-  const cajitaSel=document.getElementById('tc_cajita_vinculada');
-  const cajitaId=cajitaSel&&cajitaSel.value?cajitaSel.value:null;
+  const subcuentaSel=document.getElementById('tc_subcuenta_vinculada');
+  const subcuentaId=subcuentaSel&&subcuentaSel.value?subcuentaSel.value:null;
   if(!S.tarjetasCredito)S.tarjetasCredito=[];
   if(_tcEditId){
     const tc=getTCById(_tcEditId);
@@ -401,7 +401,7 @@ export function guardarTC(){
       tc.cupo=cupo;
       if(tasaEA===null) delete tc.tasaEA; else tc.tasaEA=tasaEA;
       tc.color=_tcColorSel;
-      tc.cajitaId=cajitaId;
+      tc.subcuentaId=subcuentaId;
       const estadoSel=document.getElementById('tc_estado');
       if(estadoSel&&TC_ESTADOS[estadoSel.value]) tc.estado=estadoSel.value;
       tcRecalcular(tc);
@@ -412,7 +412,7 @@ export function guardarTC(){
     if(cupo>0&&deudaIni>cupo){toast('La deuda inicial no puede ser mayor al cupo ('+fmt(cupo)+')','err');return;}
     const nuevo={
       id:uid(),nombre,banco,franquicia,color:_tcColorSel,
-      cupo,deuda:0,estado:'activa',cajitaId,
+      cupo,deuda:0,estado:'activa',subcuentaId,
       ...(tasaEA!==null?{tasaEA}:{}),
       saldoInicial:deudaIni>0?{id:uid(),monto:deudaIni,fecha:hoy(),nota:'Saldo inicial',eliminado:false}:null,
       compras:[],pagos:[],
@@ -586,7 +586,7 @@ export function renderTCDashboard(){
   const nivel=usado>80?'mal':usado>50?'aviso':'ok';
   // Con varias tarjetas: cuántas son y la más usada.
   const masUsada=conCupo.length>1?conCupo.reduce((a,tc)=>tcCupoUsadoPct(tc)>tcCupoUsadoPct(a)?tc:a):null;
-  const faltante=_tcFaltanteCajitas(tarjetas);
+  const faltante=_tcFaltanteSubcuentas(tarjetas);
   // PC (guía §12): hasta tres tarjetas, de la más usada a la menos, y lo que cubre cada cajita vinculada.
   const nivelDe=p=>p>80?'mal':p>50?'aviso':'ok';
   const ordenadas=[...tarjetas].sort((a,b)=>(b.cupo?tcCupoUsadoPct(b):0)-(a.cupo?tcCupoUsadoPct(a):0));
@@ -601,9 +601,9 @@ export function renderTCDashboard(){
       ?html`<div class="inicio-pc-card"><span class="inicio-pc-card-linea"><span>${tc.nombre}</span>${uso}</span>${barra}<span class="inicio-pc-card-linea"><b class="inicio-pc-card-monto">${fmt(tc.deuda||0)}</b>${libre}</span></div>`
       :html`<div class="inicio-pc-card"><span class="inicio-pc-card-linea"><span>${tc.nombre} ${tc.cupo?html`· ${uso}`:''}</span><b class="inicio-pc-card-monto">${fmt(tc.deuda||0)}</b></span>${barra}<span class="inicio-pc-card-linea inicio-pc-card-der">${libre}</span></div>`;
   });
-  const cubiertas=_tcCajitasVinculadas(tarjetas).map(({cajita,deuda,valor})=>deuda>valor
-    ?html`<div class="inicio-pc-cajita"><span class="inicio-pc-card-linea"><b>${cajita.nombre}</b><b>${fmt(valor)}</b></span><span class="inicio-media-barra" aria-hidden="true"><span class="inicio-media-relleno inicio-media-aviso" style="width:${Math.round(valor/deuda*100)}%;"></span></span><span class="inicio-media-aviso-txt">Faltan ${fmt(deuda-valor)} para cubrir la deuda (${Math.floor(valor/deuda*100)}% cubierto)</span></div>`
-    :deuda>0?html`<div class="inicio-pc-card-linea inicio-pc-cubre"><span><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> «${cajita.nombre}» cubre la deuda</span><b>${fmt(valor)}</b></div>`:'');
+  const cubiertas=_tcSubcuentasVinculadas(tarjetas).map(({subcuenta,deuda,valor})=>deuda>valor
+    ?html`<div class="inicio-pc-subcuenta"><span class="inicio-pc-card-linea"><b>${subcuenta.nombre}</b><b>${fmt(valor)}</b></span><span class="inicio-media-barra" aria-hidden="true"><span class="inicio-media-relleno inicio-media-aviso" style="width:${Math.round(valor/deuda*100)}%;"></span></span><span class="inicio-media-aviso-txt">Faltan ${fmt(deuda-valor)} para cubrir la deuda (${Math.floor(valor/deuda*100)}% cubierto)</span></div>`
+    :deuda>0?html`<div class="inicio-pc-card-linea inicio-pc-cubre"><span><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> «${subcuenta.nombre}» cubre la deuda</span><b>${fmt(valor)}</b></div>`:'');
   const pc=html`<div class="inicio-pc inicio-pc-tarjetas">
     <div class="inicio-pc-cab"><h2 class="inicio-pc-titulo">Tarjetas de crédito</h2><button type="button" class="inicio-pc-enlace" ${raw(Events.attr('tarjetas:verTodo'))}>Ver todo</button></div>
     ${filas}
@@ -622,17 +622,17 @@ export function renderTCDashboard(){
 
 // Cuánto les falta a las cajitas vinculadas para cubrir la deuda TOTAL de sus tarjetas (el banco cobra el 100% del corte, aunque parte
 // sea de un encargo o préstamo que te pagan después). El detalle por cajita vive en la pantalla de la tarjeta.
-export function _tcFaltanteCajitas(tarjetas){
-  return _tcCajitasVinculadas(tarjetas).reduce((a,x)=>a+Math.max(0,x.deuda-x.valor),0);
+export function _tcFaltanteSubcuentas(tarjetas){
+  return _tcSubcuentasVinculadas(tarjetas).reduce((a,x)=>a+Math.max(0,x.deuda-x.valor),0);
 }
 // Cada cajita vinculada con la deuda que tiene que cubrir y lo que hay en ella.
-export function _tcCajitasVinculadas(tarjetas){
+export function _tcSubcuentasVinculadas(tarjetas){
   if(typeof calcC!=='function') return [];
-  const porCajita=new Map();
-  tarjetas.forEach(tc=>{ if(tc.cajitaId) porCajita.set(tc.cajitaId,(porCajita.get(tc.cajitaId)||0)+(tc.deuda||0)); });
-  return [...porCajita].map(([id,deuda])=>{
-    const cajita=(S.cajitas||[]).find(c=>c.id===id);
-    return cajita?{cajita,deuda,valor:calcC(cajita).val}:null;
+  const porSubcuenta=new Map();
+  tarjetas.forEach(tc=>{ if(tc.subcuentaId) porSubcuenta.set(tc.subcuentaId,(porSubcuenta.get(tc.subcuentaId)||0)+(tc.deuda||0)); });
+  return [...porSubcuenta].map(([id,deuda])=>{
+    const subcuenta=(S.subcuentas||[]).find(c=>c.id===id);
+    return subcuenta?{subcuenta,deuda,valor:calcC(subcuenta).val}:null;
   }).filter(Boolean);
 }
 
@@ -904,32 +904,32 @@ export function abrirDetalleTCSheet(tcId){
   // ── Widget de cobertura: ¿la cajita vinculada te alcanza para pagar? ──
   // Si tc.cajitaId apunta a una cajita que ya no existe (la borraron), el
   // find() no encuentra nada y simplemente no se muestra el widget — no rompe.
-  const cajitaVinc = tc.cajitaId ? (S.cajitas||[]).find(c=>c.id===tc.cajitaId) : null;
-  if(cajitaVinc){
+  const subcuentaVinc = tc.subcuentaId ? (S.subcuentas||[]).find(c=>c.id===tc.subcuentaId) : null;
+  if(subcuentaVinc){
     // Otras tarjetas que comparten la misma cajita también cuentan para la cobertura.
     // Deuda TOTAL (no solo la propia): el banco cobra el 100% del corte sin importar
     // si una parte viene de un encargo/préstamo — la cajita necesita cubrir la plata
     // física, no la titularidad (la separación propia/ajena solo aplica al patrimonio).
-    const tarjetasEnCajita=(S.tarjetasCredito||[]).filter(x=>x.cajitaId===cajitaVinc.id);
-    const deudaGrupoTotal=tarjetasEnCajita.reduce((a,x)=>a+(x.deuda||0),0);
-    const saldoCajita=calcC(cajitaVinc).val;
-    const pct=deudaGrupoTotal>0?Math.min(100,Math.round(saldoCajita/deudaGrupoTotal*100)):100;
-    const cubre=saldoCajita>=deudaGrupoTotal;
+    const tarjetasEnSubcuenta=(S.tarjetasCredito||[]).filter(x=>x.subcuentaId===subcuentaVinc.id);
+    const deudaGrupoTotal=tarjetasEnSubcuenta.reduce((a,x)=>a+(x.deuda||0),0);
+    const saldoSubcuenta=calcC(subcuentaVinc).val;
+    const pct=deudaGrupoTotal>0?Math.min(100,Math.round(saldoSubcuenta/deudaGrupoTotal*100)):100;
+    const cubre=saldoSubcuenta>=deudaGrupoTotal;
     const colorEstado=cubre?'tc-c-accent':(pct>=50?'tc-c-amber':'tc-c-red');
     const fondoEstado=cubre?'tc-bg-accent':(pct>=50?'tc-bg-amber':'tc-bg-red');
-    const otrasNombres=tarjetasEnCajita.filter(x=>x.id!==tc.id).map(x=>x.nombre);
+    const otrasNombres=tarjetasEnSubcuenta.filter(x=>x.id!==tc.id).map(x=>x.nombre);
     contenido+=html`<div class="tc-cob-caja">
       <div class="tc-cob-cab">
-        <div class="tc-cob-tit">Cobertura desde «${cajitaVinc.nombre}»</div>
+        <div class="tc-cob-tit">Cobertura desde «${subcuentaVinc.nombre}»</div>
         <span class="tc-cob-pct ${colorEstado}">${cubre?'Cubre todo':pct+'%'}</span>
       </div>
       <div class="tc-cob-barra"><div class="tc-fill ${fondoEstado}" style="width:${pct}%;"></div></div>
-      <div class="tc-cob-txt">Saldo en la cajita: <b>${fmt(saldoCajita)}</b> · Deuda a cubrir: <b>${fmt(deudaGrupoTotal)}</b></div>
+      <div class="tc-cob-txt">Saldo en la cajita: <b>${fmt(saldoSubcuenta)}</b> · Deuda a cubrir: <b>${fmt(deudaGrupoTotal)}</b></div>
       ${otrasNombres.length?html`<div class="tc-falta-nombres">Compartida con: ${otrasNombres.join(', ')}.</div>`:''}
     </div>`;
-  } else if(tc.cajitaId && !cajitaVinc){
+  } else if(tc.subcuentaId && !subcuentaVinc){
     // Tenía una cajita vinculada pero ya no existe (fue eliminada). Si
-    // cajitaVinc sí existe pero calcC no cargó todavía (cuentas.js), el
+    // subcuentaVinc sí existe pero calcC no cargó todavía (cuentas.js), el
     // widget simplemente no se muestra esta vez — no es lo mismo que
     // "se eliminó", así que no cae acá.
     contenido+=`<div class="tc-aviso">

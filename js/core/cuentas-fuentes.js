@@ -9,7 +9,7 @@ import { seccionActiva } from './secciones.js';
 import { Ui } from './ui.js';
 import { Invariantes } from './invariantes.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _buildFuentesOpts, opcionesCuenta, esCuentaFija, asegurarEfectivo, esFuenteCuenta, fuenteDeCuenta, idDeFuenteCuenta, _cuentasArr, getCuenta, getCuentaDeFuente, esCuentaAhorro, cuentasTodas, cuentasActivas, cuentasAhorro, cuentasConSaldo, cajitasDeCuenta, cuentaDeCajita, nombreCuenta, _luminancia, colorLegible, colorCuenta, saldoCuentas, redondearCentavos, ajustarSaldoCuenta, descontarFuente, sumarFuente, _fuenteHuerfana, _listaFuentes, getFuentes, getFuentesSinTC, fuenteTexto, fuenteHtml, fuenteLabel, _clasePorCuenta, fuenteBadgeClass, poblarFuente, getSaldoFuente });
+exponerGlobales({ _buildFuentesOpts, opcionesCuenta, esCuentaFija, asegurarEfectivo, esFuenteCuenta, fuenteDeCuenta, idDeFuenteCuenta, _cuentasArr, getCuenta, getCuentaDeFuente, esCuentaAhorro, disponibleActivo, cuentasTodas, cuentasActivas, cuentasAhorro, cuentasConSaldo, subcuentasDeCuenta, cuentaDeSubcuenta, nombreCuenta, _luminancia, colorLegible, colorCuenta, saldoCuentas, redondearCentavos, ajustarSaldoCuenta, descontarFuente, sumarFuente, _fuenteHuerfana, _listaFuentes, getFuentes, getFuentesSinTC, fuenteTexto, fuenteHtml, fuenteLabel, _clasePorCuenta, fuenteBadgeClass, poblarFuente, getSaldoFuente });
 
 /**
  * _buildFuentesOpts — constructor interno de <option>s de fuentes (privado: las pantallas usan opcionesCuenta, más abajo).
@@ -98,19 +98,19 @@ export const FUENTE_CUENTA_PREFIJO='cuenta:';
 // consulta sin importarlo. Forma: { paneles:[ids], panel:id, reiniciar(), ... }.
 export const CuentaPantallas={};
 
-export const TIPOS_CUENTA={
-  banco:    {nombre:'Cuenta bancaria',   etiqueta:'Saldo disponible'},
-  billetera:{nombre:'Billetera digital', etiqueta:'Saldo disponible'},
-  efectivo: {nombre:'Efectivo',          etiqueta:'Saldo disponible', fija:true},
-  ahorro:   {nombre:'Cuenta de ahorro',  etiqueta:'Total en ahorro'}
+export const PRODUCTOS_CUENTA={
+  ahorros:  {nombre:'Cuenta de ahorros'},
+  deposito: {nombre:'Depósito o billetera digital'},
+  corriente:{nombre:'Cuenta corriente'},
+  efectivo: {nombre:'Efectivo', fija:true}
 };
 // Efectivo es PERMANENTE: casi todo el mundo maneja plata en efectivo, así que existe siempre (se crea sola) y no se archiva ni se
 // elimina; sí se puede renombrar o cambiar de color. El resto de cuentas se administran sin restricción.
-export function esCuentaFija(c){return !!c&&!!(TIPOS_CUENTA[c.tipo]||{}).fija;}
+export function esCuentaFija(c){return !!c&&!!(PRODUCTOS_CUENTA[c.producto]||{}).fija;}
 export function asegurarEfectivo(){
   const arr=_cuentasArr();
-  const ef=arr.find(c=>c&&c.tipo==='efectivo');
-  if(!ef){arr.push({id:'efectivo',tipo:'efectivo',nombre:'Efectivo',icono:'efectivo',color:'#f0b840'});Libro.hidratar(S);return true;}
+  const ef=arr.find(c=>c&&c.producto==='efectivo');
+  if(!ef){arr.push({id:'efectivo',producto:'efectivo',nombre:'Efectivo',icono:'efectivo',color:'#f0b840'});Libro.hidratar(S);return true;}
   if(ef.archivada){ef.archivada=false;return true;}
   return false;
 }
@@ -126,16 +126,18 @@ export function getCuenta(id){return _cuentasArr().find(c=>c.id===id);}
 // Cuenta a partir de su fuente ('cuenta:ID'); undefined para el resto (cajita:ID, tc:ID…).
 export function getCuentaDeFuente(fuente){return esFuenteCuenta(fuente)?getCuenta(idDeFuenteCuenta(fuente)):undefined;}
 // ¿Tiene cajitas y tasa propia? (cuenta de ahorro)
-export function esCuentaAhorro(c){return !!c&&c.tipo==='ahorro';}
+export function esCuentaAhorro(c){return !!c&&!!c.subcuentas;}
+// El disponible de una cuenta con cajitas es opcional (cuenta.usaDisponible). Con plata adentro siempre se muestra.
+export function disponibleActivo(c){return !!c&&(!c.subcuentas||!!c.usaDisponible||Math.abs(c.saldo||0)>=0.01);}
 // Todas las cuentas (activas y archivadas), solo las activas y las de ahorro / con saldo propio.
 export function cuentasTodas(){return _cuentasArr();}
 export function cuentasActivas(){return _cuentasArr().filter(c=>!c.archivada);}
 export function cuentasAhorro(opts){return _cuentasArr().filter(c=>esCuentaAhorro(c)&&(!(opts&&opts.soloActivas)||!c.archivada));}
 export function cuentasConSaldo(opts){return _cuentasArr().filter(c=>!esCuentaAhorro(c)&&(!(opts&&opts.soloActivas)||!c.archivada));}
 // Cajitas de una cuenta de ahorro (las que no son CDT sueltos).
-export function cajitasDeCuenta(cuentaId){return (S.cajitas||[]).filter(c=>c.cuentaId===cuentaId);}
+export function subcuentasDeCuenta(cuentaId){return (S.subcuentas||[]).filter(c=>c.cuentaId===cuentaId);}
 // Cuenta de ahorro a la que pertenece una cajita (undefined si la cajita quedó huérfana).
-export function cuentaDeCajita(c){return c&&c.cuentaId?getCuenta(c.cuentaId):undefined;}
+export function cuentaDeSubcuenta(c){return c&&c.cuentaId?getCuenta(c.cuentaId):undefined;}
 // Nombre de una cuenta para mostrar; las fuentes que ya no existen se muestran como «Cuenta eliminada».
 export function nombreCuenta(c){return c?(c.nombre||'Cuenta'):'Cuenta eliminada';}
 // Color de una cuenta (hex); gris neutro si no tiene.
@@ -178,7 +180,7 @@ export const Libro = (() => {
   let _seq = 0, _ctx = null;
   const _arr = x => (Array.isArray(x) ? x : []);
   const _id = () => 'l' + Date.now().toString(36) + (_seq++).toString(36);
-  const esCuenta = k => typeof k === 'string' && (esFuenteCuenta(k) || Fuente.esCajita(k));
+  const esCuenta = k => typeof k === 'string' && (esFuenteCuenta(k) || Fuente.esSubcuenta(k));
 
   // ÍNDICE DE SALDOS. El saldo de una cuenta o cajita NO se guarda: es la suma de sus entradas del libro. Se mantiene un índice por
   // libro (WeakMap por el arreglo) en CENTAVOS ENTEROS: la suma de enteros no depende del orden ni deja residuos binarios, así que dos
@@ -223,20 +225,20 @@ export const Libro = (() => {
   function hidratar(estado) {
     const estadoActual = estado || S;
     if (!estadoActual) return;
-    _arr(estadoActual.cuentas).forEach(c => { if (c && c.id && c.tipo !== 'ahorro') _hidratarObjeto(estadoActual, c, FUENTE_CUENTA_PREFIJO + c.id); });
-    _arr(estadoActual.cajitas).forEach(c => { if (c && c.id) _hidratarObjeto(estadoActual, c, 'cajita:' + c.id); });
+    _arr(estadoActual.cuentas).forEach(c => { if (c && c.id) _hidratarObjeto(estadoActual, c, FUENTE_CUENTA_PREFIJO + c.id); });
+    _arr(estadoActual.subcuentas).forEach(c => { if (c && c.id) _hidratarObjeto(estadoActual, c, 'subcuenta:' + c.id); });
   }
   const asegurar = (obj, fuente, estado) => { if (obj) _hidratarObjeto(estado || S, obj, fuente); };
   const reindexar = estado => { const e = estado || S; if (Array.isArray(e.libro)) _indices.delete(e.libro); };
 
   function _cuentasDe(estadoActual) {
     const out = {};
-    // Una cuenta de ahorro no tiene saldo propio (su plata está en las cajitas): solo las demás entran al libro por su cuenta.
-    _arr(estadoActual.cuentas).forEach(c => { if (c && c.id && c.tipo !== 'ahorro') out[FUENTE_CUENTA_PREFIJO + c.id] = { saldo: c.saldo || 0, nombre: c.nombre || c.id }; });
-    _arr(estadoActual.cajitas).forEach(c => {
+    // Toda cuenta tiene saldo disponible propio; las cajitas llevan el suyo aparte.
+    _arr(estadoActual.cuentas).forEach(c => { if (c && c.id) out[FUENTE_CUENTA_PREFIJO + c.id] = { saldo: c.saldo || 0, nombre: c.nombre || c.id }; });
+    _arr(estadoActual.subcuentas).forEach(c => {
       if (!c || !c.id) return;
       const madre = _arr(estadoActual.cuentas).find(x => x && x.id === c.cuentaId);
-      out['cajita:' + c.id] = { saldo: c.saldo || 0, nombre: (c.nombre || 'Cajita') + (madre ? ' (' + (madre.nombre || 'ahorro') + ')' : '') };
+      out['subcuenta:' + c.id] = { saldo: c.saldo || 0, nombre: (c.nombre || 'Cajita') + (madre ? ' (' + (madre.nombre || 'ahorro') + ')' : '') };
     });
     return out;
   }
@@ -255,21 +257,24 @@ export const Libro = (() => {
   // Añade una entrada. `o`: { tipo, desc, origen, fecha, etiqueta }. Devuelve su id (o null si la cuenta no tiene saldo en el libro).
   function registrar(cuenta, monto, o, estado) {
     monto = redondearCentavos(monto);
-    if (!esCuenta(cuenta) || !monto) return null;
+    if (!esCuenta(cuenta) || (!monto && !(o && o.gmf))) return null; // monto 0 solo para anotar lo exento del 4x1000
     const estadoActual = estado || S; if (!Array.isArray(estadoActual.libro)) estadoActual.libro = [];
     const ix = _indice(estadoActual); // fresco ANTES de mutar el libro; abajo se actualiza de forma incremental
     o = o || {};
     const origenLibro = o.origen || _ctx || { modulo: 'sin-origen' };
     const fecha = o.fecha || hoy(), tipo = o.tipo || (origenLibro.rev ? 'reversion' : 'movimiento');
-    if (tipo === 'rendimiento') { // intereses: una entrada por cuenta y mes (evita ~1 entrada/día/cajita)
+    // `o.id` fijo = movimiento que cualquier dispositivo calcula igual (intereses de una cuenta): si ya existe no se repite.
+    if (o.id && estadoActual.libro.some(l => l && l.id === o.id)) return null;
+    if (tipo === 'rendimiento' && !o.id) { // intereses: una entrada por cuenta y mes (evita ~1 entrada/día/cajita)
       const mes = fecha.slice(0, 7);
       for (let i = estadoActual.libro.length - 1, n = 0; i >= 0 && n < 400; i--, n++) {
         const l = estadoActual.libro[i];
         if (l && l.cuenta === cuenta && l.tipo === 'rendimiento' && String(l.fecha).slice(0, 7) === mes) { l.monto = redondearCentavos(l.monto + monto); ix.m.set(cuenta, (ix.m.get(cuenta) || 0) + _cent(monto)); if (fecha > l.fecha) l.fecha = fecha; return l.id; }
       }
     }
-    const registro = { id: _id(), fecha, cuenta, monto, tipo };
+    const registro = { id: o.id || _id(), fecha, cuenta, monto, tipo };
     if (o.desc) registro.desc = o.desc;
+    if (o.gmf) registro.gmf = o.gmf; // { exento, ambito }: lo que este movimiento gastó del tope mensual exento del 4x1000
     if (o.etiqueta) registro.etiqueta = o.etiqueta; // entrada con fila propia en el historial de la cuenta (ver filasPropias): de qué sección viene
     registro.origen = origenLibro;
     estadoActual.libro.push(registro);
@@ -391,8 +396,8 @@ export const _libroPata = (fuente, monto, opts) => Libro.registrar(fuente, monto
 // Fija el saldo de una cuenta a `nuevoSaldo` (intereses de Nu, chequeo rápido, CDT…) y registra la DIFERENCIA en el
 // libro. Devuelve esa diferencia. Es la única forma permitida de asignar un saldo "absoluto".
 export function ajustarSaldoCuenta(fuente,nuevoSaldo,opts){
-  const c=Fuente.esCajita(fuente)?(S.cajitas||[]).find(x=>x.id===fuente.split(':')[1]):getCuentaDeFuente(fuente);
-  if(!c||esCuentaAhorro(c))return 0;
+  const c=Fuente.esSubcuenta(fuente)?(S.subcuentas||[]).find(x=>x.id===fuente.split(':')[1]):getCuentaDeFuente(fuente);
+  if(!c)return 0;
   nuevoSaldo=redondearCentavos(nuevoSaldo);
   Libro.asegurar(c,fuente);
   const delta=redondearCentavos(nuevoSaldo-(c.saldo||0));
@@ -411,10 +416,10 @@ export function descontarFuente(fuente,monto,opts){
   }
   if(esFuenteCuenta(fuente)){
     const c=getCuentaDeFuente(fuente);
-    if(c&&!esCuentaAhorro(c)){Libro.asegurar(c,fuente);_libroPata(fuente,-monto,opts);return true;}
-  } else if(Fuente.esCajita(fuente)){
+    if(c){Libro.asegurar(c,fuente);Ui.emitir('materializar-disponible',c);_libroPata(fuente,-monto,opts);return true;}
+  } else if(Fuente.esSubcuenta(fuente)){
     const id=fuente.split(':')[1];
-    const c=(S.cajitas||[]).find(x=>x.id===id);
+    const c=(S.subcuentas||[]).find(x=>x.id===id);
     if(c){
       // FIX: materializarIntereses (nu.js, grupo lazy) sin
       // guard acá — a diferencia del guard que ya existía en firebase-sync.js
@@ -444,10 +449,10 @@ export function sumarFuente(fuente,monto,opts){
   if(!fuente||!monto)return false;
   if(esFuenteCuenta(fuente)){
     const c=getCuentaDeFuente(fuente);
-    if(c&&!esCuentaAhorro(c)){Libro.asegurar(c,fuente);_libroPata(fuente,monto,opts);return true;}
-  } else if(Fuente.esCajita(fuente)){
+    if(c){Libro.asegurar(c,fuente);Ui.emitir('materializar-disponible',c);_libroPata(fuente,monto,opts);return true;}
+  } else if(Fuente.esSubcuenta(fuente)){
     const id=fuente.split(':')[1];
-    const c=(S.cajitas||[]).find(x=>x.id===id);
+    const c=(S.subcuentas||[]).find(x=>x.id===id);
     if(c){
       // Ver nota equivalente en descontarFuente() más arriba.
       Libro.asegurar(c,fuente);
@@ -490,7 +495,7 @@ export const Plata=(()=>{
     if(!f)return null;
     if(f==='ganancia'||f==='alcancia')return'virtual';
     if(esFuenteCuenta(f))return'cuenta';
-    if(Fuente.esCajita(f))return'cajita';
+    if(Fuente.esSubcuenta(f))return'subcuenta';
     if(Fuente.esTC(f))return'tc';
     return null;
   };
@@ -507,12 +512,12 @@ export const Plata=(()=>{
     if(t==='cuenta'){
       cuenta=getCuentaDeFuente(fuente);
       if(!cuenta)return{ok:false,motivo:'La cuenta ya no existe'};
-      if(esCuentaAhorro(cuenta))return{ok:false,motivo:nombreCuenta(cuenta)+' guarda su plata en cajitas: elige una cajita'};
+      if(!disponibleActivo(cuenta))return{ok:false,motivo:nombreCuenta(cuenta)+' no usa saldo disponible: elige una cajita'};
     }else{
-      const cajita=(S.cajitas||[]).find(x=>x.id===fuente.split(':')[1]);
-      if(!cajita)return{ok:false,motivo:'La cajita ya no existe'};
-      if(cajita.esCDT)return{ok:false,motivo:'Un CDT no se puede mover como cajita'};
-      cuenta=getCuenta(cajita.cuentaId);
+      const subcuenta=(S.subcuentas||[]).find(x=>x.id===fuente.split(':')[1]);
+      if(!subcuenta)return{ok:false,motivo:'La cajita ya no existe'};
+      if(subcuenta.esCDT)return{ok:false,motivo:'Un CDT no se puede mover como cajita'};
+      cuenta=getCuenta(subcuenta.cuentaId);
       if(!cuenta)return{ok:false,motivo:'La cuenta de esa cajita ya no existe'};
     }
     if(cuenta.archivada&&!o.permitirArchivada)return{ok:false,motivo:'"'+nombreCuenta(cuenta)+'" está archivada: reactívala o elige otra cuenta'};
@@ -554,23 +559,93 @@ export const Plata=(()=>{
     const disp=getSaldoFuente(fuente);
     return{texto:(Fuente.esTC(fuente)?'Cupo disponible: ':'Saldo disponible: ')+fmt(disp),ok:monto>0?v.ok:true};
   }
+  /* ---- 4x1000: cuánto cobra esta transferencia. null = no se calcula (apagado, o sin cuenta de origen). ---- */
+  const _cuentaDe=f=>{const t=tipoDe(f);return t==='cuenta'?getCuentaDeFuente(f):t==='subcuenta'?getCuenta(((S.subcuentas||[]).find(x=>x.id===f.split(':')[1])||{}).cuentaId):null;};
+  const _emisorDe=c=>{if(c.emisor)return c.emisor;const ic=typeof getIconoData==='function'?getIconoData(c.icono):null;return(ic&&ic.emisor)||'propio:'+c.id;};
+  function _gmfCalculo(co,kind,monto,fecha){
+    const g=S.gmf;
+    if(!g||!g.activo||!co||typeof calcularGmf!=='function')return null;
+    const ambito=co.producto==='ahorros'?(g.esquema==='consolidado'?'ahorros':co.id):co.producto==='deposito'?'deposito:'+_emisorDe(co):'';
+    const mes=fecha.slice(0,7);
+    const usado=!ambito?0:(S.libro||[]).reduce((a,l)=>l&&l.gmf&&l.gmf.ambito===ambito&&String(l.fecha).slice(0,7)===mes?a+l.gmf.exento:a,0);
+    const r=calcularGmf({monto,destino:kind,usado,bancoAsume:!!co.bancoAsumeGmf,producto:co.producto,compartida:!!co.titularidadCompartida,esCuentaMarcada:g.cuentaMarcada===co.id,esquema:g.esquema||'marcada',anio:+mes.slice(0,4)});
+    return{...r,ambito,cuenta:co};
+  }
+  function gmfDeTransferencia(origen,destino,monto,fecha){
+    const co=_cuentaDe(origen),cd=_cuentaDe(destino);
+    if(!co||!cd)return null;
+    return _gmfCalculo(co,co.id===cd.id||_emisorDe(co)===_emisorDe(cd)?'misma-entidad':'otra-entidad',monto,fecha);
+  }
+  // Plata que sale de la cuenta hacia afuera (retiro, pago a un tercero): destino 'tercero' o 'efectivo'.
+  const _gmfDeSalida=(fuente,destino,monto,fecha)=>{const c=_cuentaDe(fuente);return c?_gmfCalculo(c,destino,monto,fecha):null;};
+  const _resumenGmf=g=>g&&(g.cobro>0||g.exento>0)?{cobro:g.cobro,exento:g.exento,ambito:g.ambito,cuenta:g.cuenta.id}:null;
+  // Anota el cobro (y lo exento) del mismo movimiento: mismo origen en el libro, así revierte con él.
+  function _anotarGmf(origen,gmf,origenLibro){
+    if(!gmf||!(gmf.cobro>0||gmf.exento>0))return;
+    const marca={...(origenLibro||{}),etiqueta:'4x1000',desc:gmf.cobro>0?'4x1000':'4x1000 (exento)',gmf:{exento:gmf.exento,ambito:gmf.ambito}};
+    if(gmf.cobro>0)descontarFuente(origen,gmf.cobro,marca);else _libroPata(fuenteDeCuenta(gmf.cuenta.id),0,marca);
+  }
+  /* Cobra el 4x1000 de una salida ya descontada. Devuelve lo que hay que guardar en el movimiento (para devolverlo al eliminar). */
+  function cobrarSalida(fuente,monto,fecha,destino,origenLibro){
+    const g=_gmfDeSalida(fuente,destino,Number(monto),fecha||hoy());
+    _anotarGmf(fuente,g,origenLibro);
+    const r=_resumenGmf(g);
+    return r?{...r,fuente}:null;
+  }
+  // Varias partes (gasto dividido entre cuentas): devuelve la lista de cobros a guardar en el movimiento, o null.
+  function cobrarSalidas(filas,fecha,destino,origenLibro){
+    const lista=(filas||[]).map(f=>f&&Number(f.monto)>0?cobrarSalida(f.fuente,f.monto,fecha,destino,origenLibro):null).filter(Boolean);
+    return lista.length?lista:null;
+  }
+  function devolverGmfLista(lista,origenLibro){(lista||[]).forEach(g=>devolverGmf(g,g.fuente,origenLibro));}
+  // Igual que validarSalidas, pero cuenta el 4x1000 de cada cuenta (suma por fuente, luego calcula sobre el total).
+  function validarSalidasConGmf(filas,fecha,destino){
+    const por=new Map();
+    (filas||[]).forEach(r=>{if(r&&r.fuente&&Number(r.monto)>0)por.set(r.fuente,(por.get(r.fuente)||0)+Number(r.monto));});
+    for(const [fuente,total] of por){
+      const g=vistaGmfSalida(fuente,total,fecha,destino),v=validarSalida(fuente,total+(g?g.cobro:0));
+      if(!v.ok)return{ok:false,motivo:v.motivo,fuente};
+    }
+    return{ok:true};
+  }
+  function vistaGmfSalida(fuente,monto,fecha,destino){
+    if(!(Number(monto)>0))return null;
+    const g=_gmfDeSalida(fuente,destino,Number(monto),fecha||hoy());
+    return g?{cobro:g.cobro,exento:g.exento}:null;
+  }
+
+  /* Para avisar antes de confirmar: { cobro, exento } o null si el 4x1000 no aplica. */
+  function vistaGmf(origen,destino,monto,fecha){
+    if(!(Number(monto)>0))return null;
+    const g=gmfDeTransferencia(origen,destino,Number(monto),fecha||hoy());
+    return g?{cobro:g.cobro,exento:g.exento}:null;
+  }
   function transferir(origen,destino,monto,opts){
     const o=opts||{};
     if(!(Number(monto)>0))return{ok:false,motivo:'Ingresa un monto válido'};
     if(origen===destino)return{ok:false,motivo:'El origen y el destino no pueden ser la misma cuenta'};
     for(const f of [origen,destino]){
       const t=tipoDe(f);
-      if(t!=='cuenta'&&t!=='cajita')return{ok:false,motivo:'Elige una cuenta o cajita válida'};
+      if(t!=='cuenta'&&t!=='subcuenta')return{ok:false,motivo:'Elige una cuenta o cajita válida'};
       const d=disponibilidad(f,o);
       if(!d.ok)return d;
     }
-    if(!o.sinSaldo){const v=validarSalida(origen,monto);if(!v.ok)return{ok:false,motivo:v.motivo};}
+    const gmf=o.sinGmf?null:gmfDeTransferencia(origen,destino,Number(monto),(o.fecha||hoy())); // sinGmf: reversión, que devuelve el cobro original (devolverGmf)
+    if(!o.sinSaldo){const v=validarSalida(origen,Number(monto)+(gmf?gmf.cobro:0));if(!v.ok)return{ok:false,motivo:v.motivo};}
     // Ambos lados existen y pueden operar: recién ahora se toca el saldo (los dos o ninguno).
     descontarFuente(origen,monto,o.origenLibro);
     sumarFuente(destino,monto,o.origenLibro);
-    return{ok:true};
+    _anotarGmf(origen,gmf,o.origenLibro);
+    {const g=_resumenGmf(gmf);return g?{ok:true,gmf:g}:{ok:true};}
   }
-  return{tipoDe,disponibilidad,validarSalida,validarSalidas,resumenSalida,transferir,centavos:cent};
+  /* Deshacer el 4x1000 de una transferencia (el `gmf` que devolvió transferir): devuelve el cobro y libera lo exento. */
+  function devolverGmf(g,origen,opts){
+    if(!g)return;
+    const marca={...(opts||{}),etiqueta:'4x1000',desc:'4x1000 (devuelto)'};
+    if(g.cobro>0)sumarFuente(origen,g.cobro,marca);
+    if(g.exento>0)_libroPata(fuenteDeCuenta(g.cuenta),0,{...marca,gmf:{exento:-g.exento,ambito:g.ambito}});
+  }
+  return{tipoDe,disponibilidad,validarSalida,validarSalidas,resumenSalida,transferir,devolverGmf,vistaGmf,cobrarSalida,vistaGmfSalida,cobrarSalidas,devolverGmfLista,validarSalidasConGmf,centavos:cent};
 })();
 if(typeof window!=='undefined')window.Plata=Plata;
 
@@ -581,11 +656,11 @@ export function _listaFuentes(incluirTC){
   const arr=[];
   const activas=cuentasActivas();
   const activasId=new Set(activas.map(c=>c.id));
-  (S.cajitas||[]).forEach(c=>{
+  (S.subcuentas||[]).forEach(c=>{
     if(c.esCDT||!activasId.has(c.cuentaId))return;
-    arr.push({val:'cajita:'+c.id,label:c.nombre+' ('+nombreCuenta(getCuenta(c.cuentaId))+')'});
+    arr.push({val:'subcuenta:'+c.id,label:c.nombre+' ('+nombreCuenta(getCuenta(c.cuentaId))+')'});
   });
-  activas.filter(c=>!esCuentaAhorro(c)).forEach(c=>arr.push({val:fuenteDeCuenta(c.id),label:c.nombre}));
+  activas.filter(disponibleActivo).forEach(c=>arr.push({val:fuenteDeCuenta(c.id),label:c.subcuentas?c.nombre+' (disponible)':c.nombre}));
   if(incluirTC&&seccionActiva('tarjetas'))(S.tarjetasCredito||[]).filter(tc=>(tc.estado||'activa')==='activa').forEach(tc=>arr.push({val:'tc:'+tc.id,label:tc.nombre+' (TC)'}));
   return arr;
 }
@@ -603,7 +678,7 @@ export function getFuentesSinTC(){return _listaFuentes(false);}
                         o dentro de raw(); en html`` usar ${raw(fuenteHtml(v))}.
      fuenteLabel(val) → alias de fuenteTexto (compatibilidad). */
 export const Fuente = (() => {
-  const PREFIJOS = { cuenta: 'cuenta:', cajita: 'cajita:', tc: 'tc:' };
+  const PREFIJOS = { cuenta: 'cuenta:', subcuenta: 'subcuenta:', tc: 'tc:' };
   const tipoDe = val => {
     if (!val || typeof val !== 'string') return 'vacia';
     if (val === 'alcancia' || val === 'ganancia') return val;
@@ -614,7 +689,7 @@ export const Fuente = (() => {
     parsear: val => { const tipo = tipoDe(val); return { tipo, id: PREFIJOS[tipo] ? val.slice(PREFIJOS[tipo].length) : '' }; },
     tipo: tipoDe,
     esCuenta: val => tipoDe(val) === 'cuenta',
-    esCajita: val => tipoDe(val) === 'cajita',
+    esSubcuenta: val => tipoDe(val) === 'subcuenta',
     esTC: val => tipoDe(val) === 'tc',
     id: val => { const t = tipoDe(val); return PREFIJOS[t] ? val.slice(PREFIJOS[t].length) : ''; },
     de: (tipo, id) => (PREFIJOS[tipo] || '') + id,
@@ -628,9 +703,9 @@ export function fuenteTexto(val){
   if(val==='ganancia')return'Ganancia (no desembolsada)';
   const f=Fuente.parsear(val);
   if(f.tipo==='cuenta')return nombreCuenta(getCuentaDeFuente(val));
-  if(f.tipo==='cajita'){
-    const c=(S.cajitas||[]).find(x=>x.id===f.id);
-    return c?c.nombre+' ('+nombreCuenta(cuentaDeCajita(c))+')':'Cajita eliminada';
+  if(f.tipo==='subcuenta'){
+    const c=(S.subcuentas||[]).find(x=>x.id===f.id);
+    return c?c.nombre+' ('+nombreCuenta(cuentaDeSubcuenta(c))+')':'Cajita eliminada';
   }
   if(f.tipo==='tc'){
     const tc=(S.tarjetasCredito||[]).find(x=>x.id===f.id);
@@ -666,7 +741,7 @@ export function fuenteBadgeClass(val){
   if(!val)return'bg-blue';
   if(val==='ganancia')return'bg-green';
   if(esFuenteCuenta(val)){const c=getCuentaDeFuente(val);return c?_clasePorCuenta(c):'bg-blue';}
-  if(Fuente.esCajita(val)){const c=cuentaDeCajita((S.cajitas||[]).find(x=>x.id===val.split(':')[1]));return c?_clasePorCuenta(c):'bg-blue';}
+  if(Fuente.esSubcuenta(val)){const c=cuentaDeSubcuenta((S.subcuentas||[]).find(x=>x.id===val.split(':')[1]));return c?_clasePorCuenta(c):'bg-blue';}
   if(Fuente.esTC(val))return'bg-red';
   return'bg-blue';
 }
@@ -682,11 +757,11 @@ export function getSaldoFuente(fuente){
   if(esFuenteCuenta(fuente)){
     const c=getCuentaDeFuente(fuente);
     if(!c)return 0;
-    return esCuentaAhorro(c)?ahorroTotal(c.id):(c.saldo||0);
+    return esCuentaAhorro(c)?calcC(vistaDisponible(c)).val:(c.saldo||0);
   }
-  if(Fuente.esCajita(fuente)){
+  if(Fuente.esSubcuenta(fuente)){
     const id=fuente.split(':')[1];
-    const c=(S.cajitas||[]).find(x=>x.id===id);
+    const c=(S.subcuentas||[]).find(x=>x.id===id);
     return c?calcC(c).val:0;
   }
   if(Fuente.esTC(fuente)){
@@ -712,4 +787,4 @@ export function getSaldoFuente(fuente){
 // Comparación estricta (disponible < monto), igual que los módulos que la usaban.
 
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
-exponerGlobales({ FUENTE_CUENTA_PREFIJO, CuentaPantallas, TIPOS_CUENTA, Libro, _libroPata, _huerfanasAvisadas, Plata, Fuente, _ICONO_GANANCIA, _badgesInyectados });
+exponerGlobales({ FUENTE_CUENTA_PREFIJO, CuentaPantallas, PRODUCTOS_CUENTA, Libro, _libroPata, _huerfanasAvisadas, Plata, Fuente, _ICONO_GANANCIA, _badgesInyectados });

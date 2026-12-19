@@ -14,6 +14,7 @@ import './core/resumen-datos.js'; // resumen puro de un estado (importar / resta
 import './core/registro-errores.js'; // lo antes posible (tras puente y fecha, que la prueba de orden exige primero): así también queda registrado un error al arrancar el resto
 import './core/umbrales.js';
 import './core/reglas.js';
+import './core/gmf.js'; // cálculo del 4x1000 (aún sin conectar)
 import './core/salud.js';
 import './core/plan-deudas.js';
 import './core/nube-rev.js'; // escritura con revisión (rev) de finanzas; la prueban las pruebas del emulador (npm run nube)
@@ -29,10 +30,12 @@ import './core/cuentas-fuentes.js';
 import './core/dialogos.js';
 import './core/cuenta-efectos.js';
 import './core/html-tag.js';
+import './core/catalogo-entidades.js';
+import './core/catalogo-iconos.js';
 import './core/iconos-cuenta.js';
 import './core/calc-helpers.js';
 import './core/personas-core.js';
-import './core/nu-calc.js';
+import './core/rendimiento.js';
 import './core/patrimonio.js';
 import './core/persistencia.js';
 import './core/split.js';

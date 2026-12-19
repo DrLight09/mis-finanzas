@@ -15,8 +15,8 @@ const { createFakeDom } = require('./support/fake-dom');
 
 const RAIZ = path.join(__dirname, '..');
 const core = f => path.join(RAIZ, 'js', 'core', f), modulo = f => path.join(RAIZ, 'js', 'modules', f);
-const ARCHIVOS = [core('core-state.js'), core('html-tag.js'), core('events.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), core('fuentes-filtro.js'),
-  core('movimientos.js'), modulo('tarjetas-credito.js'), modulo('nu.js'), modulo('cuentas.js'), core('split.js'), modulo('gastos.js')];
+const ARCHIVOS = [core('core-state.js'), core('html-tag.js'), core('events.js'), core('periodo.js'), core('rendimiento.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), core('fuentes-filtro.js'),
+  core('movimientos.js'), modulo('tarjetas-credito.js'), modulo('subcuentas.js'), modulo('cuentas.js'), core('split.js'), modulo('gastos.js')];
 const CUENTAS = ['cuenta:nequi', 'cuenta:efectivo'];
 const INICIAL = 9000000, DEUDA_INICIAL = 4000000;
 const FIJOS = [{ id: 'f1', nombre: 'Renta', monto: 600000, cat: 'Vivienda' }, { id: 'f2', nombre: 'Internet', monto: 90000, cat: 'Servicios' }, { id: 'f3', nombre: 'Gym', monto: 120000, cat: 'Salud' }, { id: 'f4', nombre: 'Música', monto: 25000, cat: 'Ocio' }];
@@ -24,9 +24,9 @@ const clon = x => JSON.parse(JSON.stringify(x));
 
 function entorno() {
   const app = loadApp(ARCHIVOS, { permissive: true });
-  Object.assign(app.S, { modulos: {}, libro: [], movimientos: [], gastosVar: [], cajitas: [], transferencias: [], pagosGastosFijos: {}, tcMovimientos: [], gastosFijos: clon(FIJOS),
-    cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi' }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo' }],
-    tarjetasCredito: [{ id: 'tc1', nombre: 'Visa', banco: '', franquicia: '', color: '', cupo: 20000000, deuda: 0, estado: 'activa', cajitaId: '', saldoInicial: { id: 'si', monto: DEUDA_INICIAL, fecha: '2026-01-01', nota: 'Saldo inicial', eliminado: false }, compras: [], pagos: [], creadoEn: '2026-01-01' }] });
+  Object.assign(app.S, { modulos: {}, libro: [], movimientos: [], gastosVar: [], subcuentas: [], transferencias: [], pagosGastosFijos: {}, tcMovimientos: [], gastosFijos: clon(FIJOS),
+    cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi' }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo' }],
+    tarjetasCredito: [{ id: 'tc1', nombre: 'Visa', banco: '', franquicia: '', color: '', cupo: 20000000, deuda: 0, estado: 'activa', subcuentaId: '', saldoInicial: { id: 'si', monto: DEUDA_INICIAL, fecha: '2026-01-01', nota: 'Saldo inicial', eliminado: false }, compras: [], pagos: [], creadoEn: '2026-01-01' }] });
   // La protección por antigüedad (un pago viejo con varias operaciones de tarjeta posteriores queda BLOQUEADO a propósito) tiene sus propias
   // pruebas; aquí se desactiva para poder eliminar libremente y vigilar solo el libro.
   app.nivelAntiguedadMovimiento = () => 'reciente';

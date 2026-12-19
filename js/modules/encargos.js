@@ -18,7 +18,7 @@
      (diffRegistrarInstancia('movenc', ...), ('usarParte', ...),
      ('ctc', ...) y crearSplitWidget('movenc', ...), ('usarParte', ...)).
    - iniciales() se queda en bootstrap.js porque también la usa el sistema
-     de Personas. getCajitaNombre() vive en js/core/nu-calc.js.
+     de Personas. getSubcuentaNombre() vive en js/core/rendimiento.js.
    - _normEncargos(S) (normalización para el feed unificado de movimientos)
      vive en js/modules/actividad-reciente.js, junto a las de los demás módulos.
    - La integración con el Sistema de Personas (selector en "Nuevo encargo",
@@ -44,13 +44,13 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import { exponerGlobales, exponerVariables } from '../core/puente.js';
-import { Fuente, Libro, Plata, cajitasDeCuenta, colorCuenta, descontarFuente, esCuentaAhorro, fuenteBadgeClass, fuenteLabel, getCuentaDeFuente, getFuentes, getFuentesSinTC, getSaldoFuente, opcionesCuenta, sumarFuente } from '../core/cuentas-fuentes.js';
+import { Fuente, Libro, Plata, subcuentasDeCuenta, colorCuenta, descontarFuente, esCuentaAhorro, fuenteBadgeClass, fuenteLabel, getCuentaDeFuente, getFuentes, getFuentesSinTC, getSaldoFuente, opcionesCuenta, sumarFuente } from '../core/cuentas-fuentes.js';
 import { Personas } from '../core/personas-core.js';
 import { closeSheet, openSheet, showScreen } from '../core/navegacion.js';
 import { avisarNoSePuede, confirmarEliminar, dialogo, toast } from '../core/dialogos.js';
 import { parseMoney, registrarSonda, save, setMoneyInput } from '../core/persistencia.js';
 import { S, escHtml, fmt, hoy, iniciales, pintarAvatarPersona, uid } from '../core/estado.js';
-import { calcC, getTasaCuenta } from '../core/nu-calc.js';
+import { calcC, getTasaCuenta } from '../core/rendimiento.js';
 import { html, raw } from '../core/html-tag.js';
 import { Events } from '../core/events.js';
 import { Deudas, _mesNombreDeKey, encargoComprometido, encargoLibre, encargoQuedariaNegativo, encargoSaldo, mesadaOrigenDeMovimientoEncargo } from '../core/calc-helpers.js';
@@ -107,7 +107,7 @@ export function renderEncargosEnCuenta(elId, tipoCuenta) {
   // Para otras cuentas: comportamiento normal
   const cuentaAhorro = getCuentaDeFuente(tipoCuenta);
   if (esCuentaAhorro(cuentaAhorro)) {
-    const cajitasPropias = new Set(cajitasDeCuenta(cuentaAhorro.id).map(x => x.id));
+    const subcuentasPropias = new Set(subcuentasDeCuenta(cuentaAhorro.id).map(x => x.id));
     // Estructura: [{enc, cajitaId, saldoEncargo}]
     const filas = [];
     encargos.forEach(encargo => {
@@ -123,8 +123,8 @@ export function renderEncargosEnCuenta(elId, tipoCuenta) {
       });
       // Una fila por cajita específica
       Object.entries(mapRaw).forEach(([k, v]) => {
-        if (v > 0 && k && Fuente.esCajita(k) && cajitasPropias.has(k.split(':')[1])) {
-          filas.push({ encargo, cajitaId: k.split(':')[1], saldoEncargo: v });
+        if (v > 0 && k && Fuente.esSubcuenta(k) && subcuentasPropias.has(k.split(':')[1])) {
+          filas.push({ encargo, subcuentaId: k.split(':')[1], saldoEncargo: v });
         }
       });
     });
@@ -132,7 +132,7 @@ export function renderEncargosEnCuenta(elId, tipoCuenta) {
 
     // Calcular intereses por cajita usando interés compuesto proporcional.
     // La porción del encargo crece al mismo ritmo que la cajita entera.
-    // Proporción del encargo = saldoEncargo / saldo_base_cajita (el saldo guardado, sin intereses futuros)
+    // Proporción del encargo = saldoEncargo / saldo_base_subcuenta (el saldo guardado, sin intereses futuros)
     // Valor actual de esa porción = calcC(cajita).val * proporción
     // Interés de HOY de esa porción = valor_actual_porción * tasaDiaria
     // Esto replica exactamente lo que hace el banco: el dinero del encargo genera interés compuesto
@@ -141,18 +141,18 @@ export function renderEncargosEnCuenta(elId, tipoCuenta) {
     let totalEncargosAhorro = 0;      // saldo nominal (lo que le debes al encargante)
     let totalInteresesMios = 0;   // interés de hoy sobre la porción del encargo (es tuyo)
     let totalValorActual = 0;     // valor actual de la porción (nominal + intereses acumulados = ganancia tuya)
-    const filasHtml = filas.map(({encargo, cajitaId, saldoEncargo}) => {
+    const filasHtml = filas.map(({encargo, subcuentaId, saldoEncargo}) => {
       totalEncargosAhorro += saldoEncargo;
-      const cajita = (S.cajitas||[]).find(x => x.id === cajitaId);
-      const cajitaNombre = cajita ? (cajita.nombre || 'Cajita') : 'Cajita';
+      const subcuenta = (S.subcuentas||[]).find(x => x.id === subcuentaId);
+      const subcuentaNombre = subcuenta ? (subcuenta.nombre || 'Cajita') : 'Cajita';
 
       // Calcular valor actual proporcional de la porción del encargo
       let interesMioHoy = 0;
       let valorActualPorcion = saldoEncargo;
       let interesAcumulado = 0;
-      if (cajita && cajita.saldo > 0) {
-        const k = calcC(cajita);
-        const proporcion = saldoEncargo / cajita.saldo; // fracción del saldo base que es del encargo
+      if (subcuenta && subcuenta.saldo > 0) {
+        const k = calcC(subcuenta);
+        const proporcion = saldoEncargo / subcuenta.saldo; // fracción del saldo base que es del encargo
         valorActualPorcion = k.val * proporcion;        // valor actual de esa fracción (crece con la cajita)
         interesAcumulado = valorActualPorcion - saldoEncargo; // ganancia acumulada tuya hasta ahora
         // Interés de hoy = sobre la base ya crecida (interés compuesto)
@@ -187,7 +187,7 @@ export function renderEncargosEnCuenta(elId, tipoCuenta) {
           <div class="enc-nu-pie">
             <span class="enc-nu-tag">
               <svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
-              ${cajitaNombre}
+              ${subcuentaNombre}
             </span>
             <div class="enc-nu-der">
               ${interesMioHoy >= 0.01 ? html`<span class="enc-nu-int">+${fmt(interesMioHoy)}/día <span class="enc-nu-tuyo">(tuyo)</span></span>` : ''}
@@ -449,10 +449,10 @@ export function _pintarEncargoDetalle(id) {
     });
     const hayMultiple = Object.keys(mapRaw).filter(k => (mapRaw[k]||0) > 0).length > 0;
     if (hayMultiple && saldo > 0) {
-      // La tasa depende de la cuenta de ahorro a la que pertenece cada cajita.
+      // La tasa depende de la cuenta de ahorro a la que pertenece cada subcuenta.
       const tasaDiariaDe = k => {
-        const cajita = (S.cajitas || []).find(x => x.id === k.split(':')[1]);
-        return Math.pow(1 + getTasaCuenta(cajita && cajita.cuentaId) / 100, 1 / 365) - 1;
+        const subcuenta = (S.subcuentas || []).find(x => x.id === k.split(':')[1]);
+        return Math.pow(1 + getTasaCuenta(subcuenta && subcuenta.cuentaId) / 100, 1 / 365) - 1;
       };
       const filas = Object.entries(mapRaw)
         .filter(([k,v]) => v > 0)
@@ -461,8 +461,8 @@ export function _pintarEncargoDetalle(id) {
           const lbl = k === '__sin__' ? 'Sin especificar' : fuenteLabel(k);
           const pct = saldo > 0 ? Math.round(v/saldo*100) : 0;
           // Si está en una cajita de ahorro, calcular interés diario que genera (es mío)
-          const esCajita = k && Fuente.esCajita(k);
-          const interesMio = esCajita ? v * tasaDiariaDe(k) : 0;
+          const esSubcuenta = k && Fuente.esSubcuenta(k);
+          const interesMio = esSubcuenta ? v * tasaDiariaDe(k) : 0;
           return html`<div class="enc-int-cab">
             <div>
               <span class="enc-int-lbl">${lbl}</span>
@@ -3073,11 +3073,11 @@ export function abrirCompraConTC() {
   const fuentes = FuentesFiltro.receptoras(getFuentes());
   selDestino.innerHTML = html`<option value="">Seleccionar cuenta</option>${fuentes.map(f => html`<option value="${f.val}">${f.label}</option>`)}`;
   // Buscar cajita que tenga "tarjeta" o "TC" o "pago" en el nombre para pre-seleccionar
-  const cajitaTC = (S.cajitas || []).find(c => {
+  const subcuentaTC = (S.subcuentas || []).find(c => {
     const n = (c.nombre||'').toLowerCase();
     return n.includes('tarjeta') || n.includes(' tc') || n.includes('pago tc') || n.includes('tc ');
   });
-  if (cajitaTC) selDestino.value = 'cajita:' + cajitaTC.id;
+  if (subcuentaTC) selDestino.value = 'subcuenta:' + subcuentaTC.id;
 
   _compraConTcActualizarDestinoHint();
   _compraConTcActualizarPreview();

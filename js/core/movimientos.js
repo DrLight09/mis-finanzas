@@ -149,8 +149,8 @@ export function abrirDetalleMovimiento(el){
     monto = m.monto; fecha = m.fecha; desc = m.desc;
   } else {
     // Cajita: su historial se lista bajo la cuenta de ahorro a la que pertenece — m.monto ya viene con signo correcto
-    const cajita = (S.cajitas||[]).find(x=>x.id===fuente.split(':')[1]);
-    const tipoCuenta = cajita && cajita.cuentaId ? fuenteDeCuenta(cajita.cuentaId) : fuente;
+    const subcuenta = (S.subcuentas||[]).find(x=>x.id===fuente.split(':')[1]);
+    const tipoCuenta = subcuenta && subcuenta.cuentaId ? fuenteDeCuenta(subcuenta.cuentaId) : fuente;
     lista = Duenos.cuentas.getMovimientosCuenta(tipoCuenta).filter(m=>m.fuente===fuente);
     idx = lista.findIndex(m=> movimientoId ? m._movimientoId===movimientoId : (m.fecha===el.dataset.movimientoFecha && Math.abs(m.monto)===montoAbs));
     if(idx===-1) return;
@@ -694,8 +694,9 @@ Reversibles.registrar({
   revertir: (tr, ctx) => _revertirMovimientoGenerico(ctx, tr, (movimientoId) => {
     // Se revierte con la misma regla única (los dos lados o ninguno). sinSaldo: revertir nunca se bloquea por saldo, y permitirArchivada: una cuenta
     // archivada igual debe poder deshacer su historial.
-    const rev = Plata.transferir(tr.destino, tr.origen, tr.monto, { origenLibro: _origenLibroMovimiento(movimientoId, true), sinSaldo: true, permitirArchivada: true });
+    const rev = Plata.transferir(tr.destino, tr.origen, tr.monto, { origenLibro: _origenLibroMovimiento(movimientoId, true), sinSaldo: true, permitirArchivada: true, sinGmf: true });
     if (!rev.ok) { toast('No se pudo revertir la transferencia: ' + rev.motivo, 'err', 4500); return false; }
+    Plata.devolverGmf(tr.gmf, tr.origen, _origenLibroMovimiento(movimientoId, true)); // el 4x1000 de esa transferencia vuelve con ella
     S.transferencias = S.transferencias.filter(t => t.id !== movimientoId);
   }),
   terminar: _terminarMovimientoGenerico,
@@ -713,6 +714,7 @@ Reversibles.registrar({
   confirmacion: _confirmacionMovimientoGenerico,
   revertir: (m, ctx) => _revertirMovimientoGenerico(ctx, m, (movimientoId) => { // salida manual (S.movimientos tipo 'salida_manual')
     sumarFuente(m.fuente, m.monto, _origenLibroMovimiento(movimientoId, true));
+    Plata.devolverGmf(m.gmf, m.fuente, _origenLibroMovimiento(movimientoId, true)); // el 4x1000 de esa salida vuelve con ella
     S.movimientos = S.movimientos.filter(x => x.id !== movimientoId);
   }),
   terminar: _terminarMovimientoGenerico,
@@ -784,6 +786,7 @@ Reversibles.registrar({
       // Gasto dividido entre varias cuentas (`fuente` vacío): se devuelve cada parte a su cuenta, igual que deleteGastoVar() en gastos.js.
       g.splits.forEach(parte => { if (parte.fuente) sumarFuente(parte.fuente, parte.monto || 0, _origenLibroMovimiento(movimientoId, true)); });
     }
+    Plata.devolverGmfLista(g.gmf, _origenLibroMovimiento(movimientoId, true)); // el 4x1000 de este gasto vuelve con él
     // Si era pago de gasto fijo, desmarcar como pagado
     if (g.esPagoGastoFijo && g.gastoFijoId) {
       const mes = g.mesCubre || mesKey(g.fecha); // el mes que CUBRE el pago (puede no ser el de su fecha); los pagos viejos sin el campo usan la fecha

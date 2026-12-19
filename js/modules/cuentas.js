@@ -11,7 +11,7 @@
      · Agregar dinero, retirar dinero, transferir entre cuentas
 
    Nu (cajitas, tasa EA, CDTs, metas, chequeo rápido y "Agregar/Retirar
-   dinero" de una cajita) vive en js/modules/nu.js. Los dos archivos forman
+   dinero" de una cajita) vive en js/modules/subcuentas.js. Los dos archivos forman
    el grupo lazy 'cuentas' (js/core/lazy-loader.js) y comparten el scope
    global. Regla de dependencia (UN solo sentido): este archivo es la capa
    genérica de cuentas y NO nombra nada de nu.js; Nu se apoya en lo que
@@ -32,8 +32,9 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import { exponerGlobales, exponerVariables } from '../core/puente.js';
-import { CuentaPantallas, Fuente, Libro, Plata, TIPOS_CUENTA, _cuentasArr, _libroPata, cajitasDeCuenta, colorCuenta, colorLegible, cuentasTodas, descontarFuente, esCuentaAhorro, esCuentaFija, esFuenteCuenta, fuenteDeCuenta, fuenteLabel, getCuenta, getCuentaDeFuente, getFuentesSinTC, getSaldoFuente, nombreCuenta, poblarFuente, sumarFuente } from '../core/cuentas-fuentes.js';
-import { ICONOS_CUENTA, getIconoData, renderIconoCustom, hexToRgb } from '../core/iconos-cuenta.js';
+import { CuentaPantallas, Fuente, Libro, Plata, PRODUCTOS_CUENTA, _cuentasArr, _libroPata, subcuentasDeCuenta, colorCuenta, colorLegible, cuentasTodas, descontarFuente, esCuentaAhorro, esCuentaFija, esFuenteCuenta, fuenteDeCuenta, fuenteLabel, getCuenta, getCuentaDeFuente, getFuentesSinTC, getSaldoFuente, nombreCuenta, poblarFuente, sumarFuente } from '../core/cuentas-fuentes.js';
+import { ICONOS_BIBLIOTECA } from '../core/catalogo-iconos.js';
+import { ICONOS_CUENTA, getIconoData, renderIconoCustom, iconoPresetHtml, aparienciaDePreset, glifoSvg, hexToRgb } from '../core/iconos-cuenta.js';
 import { html, raw } from '../core/html-tag.js';
 import { ICONO_VACIO_CUENTAS, emptyInline, emptyState, filaMovimiento } from '../core/utilidades-ui.js';
 import { Events } from '../core/events.js';
@@ -44,7 +45,7 @@ import { Refresh, refresh } from '../core/refresh.js';
 import { _filaSecundariaTieneDueno, registrarDueno } from '../core/movimientos.js';
 import { closeSheet, openSheet } from '../core/navegacion.js';
 import { avisarNoSePuede, confirmarEliminar, dialogo, toast } from '../core/dialogos.js';
-import { ahorroTotal, getCajitaNombre } from '../core/nu-calc.js';
+import { ahorroTotal, getSubcuentaNombre } from '../core/rendimiento.js';
 import { Personas } from '../core/personas-core.js';
 import { Deudas } from '../core/calc-helpers.js';
 import { FuentesFiltro } from '../core/fuentes-filtro.js';
@@ -53,7 +54,7 @@ import { Ui } from '../core/ui.js';
 import { focusSheetField } from '../core/sheet-teclado.js';
 import { renderEncargosEnCuenta } from './encargos.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _reiniciarPantallasCuenta, abrirCuenta, volverSelector, renderArchivadas, abrirArchivadas, renderDetalleCuenta, _tituloCuentaHtml, _pintarAdministrarCuenta, _accionAdministrarCuenta, _renderDetalleSimple, selColorNuevaCuenta, selIconoNuevaCuenta, selTipoNuevaCuenta, _mostrarTipoNuevaCuenta, alternarAhorroNuevaCuenta, _renderTiposNuevaCuenta, renderIconGrid, _pintarPreviaCuenta, _plegarSelectoresCuenta, alternarSelectorCuenta, abrirNuevaCuenta, abrirOnboarding, crearCuentaDeCatalogo, crearCuenta, _descriptorDeCuenta, _descriptorCuenta, _cuentasSelector, _cuentaSelectorHtml, _activasEnOrden, moverCuenta, ordenarCuentas, _aplicarOrdenArrastre, alternarOrdenCuentas, moverCuentaUI, _cuentaOrdenHtml, renderSelectorCuentas, _encargosConSaldoEn, _fuentesDeCuenta, cuentaSePuedeEliminar, _motivoNoArchivar, archivarCuenta, reactivarCuenta, eliminarCuenta, editarCuenta, _resetSheetNuevaCuenta, _showCuentasPanel, _abrirCuentaPorDefecto, _marcarCuentaActivaEnSelector, getMovimientosCuenta, _getMovimientosFilter, renderMovimientosFiltros, _movimientosOnSearch, _movimientosOnTipo, _movimientosOnFecha, _movimientosLimpiarFechas, _movimientosMas, _movimientosRefresh, _movimientosAplicarFiltro, renderMovimientosCuenta, abrirAgregarDinero, registrarEntradaConApertura, registrarSalida, getAperturaMovimiento, renderBannerApertura, abrirRegistrarApertura, abrirEditarApertura, confirmarEditarApertura, abrirRestarDinero, _setBtnEstado, _setBtnTransferir, _motivoSinRetiro, actualizarBotonRetirar, actualizarBotonesTransferir, abrirTransferir, validarTransferencia, abrirMoverPlata, moverAgregar, moverRetirar, moverTransferir, moverPlata, moverPlataModo, moverPlataMas, confirmarMoverPlata, _moverPintar, _moverPreview, _moverFuentes, _moverMotivo, _moverOrigenCambio, _moverDestinoCambio, moverElegirCajita, moverElegirCajitaOpcion });
+exponerGlobales({ _reiniciarPantallasCuenta, abrirCuenta, volverSelector, renderArchivadas, abrirArchivadas, renderDetalleCuenta, _tituloCuentaHtml, _pintarAdministrarCuenta, _accionAdministrarCuenta, _renderDetalleSimple, selColorNuevaCuenta, selIconoNuevaCuenta, selModoApariencia, selGlifoNuevaCuenta, selVarianteNuevaCuenta, _aparienciaElegida, selTipoNuevaCuenta, _mostrarTipoNuevaCuenta, alternarAhorroNuevaCuenta, _renderTiposNuevaCuenta, renderIconGrid, _pintarPreviaCuenta, _plegarSelectoresCuenta, alternarSelectorCuenta, abrirNuevaCuenta, abrirOnboarding, crearCuentaDeCatalogo, crearCuenta, _descriptorDeCuenta, _descriptorCuenta, _cuentasSelector, _cuentaSelectorHtml, _activasEnOrden, moverCuenta, ordenarCuentas, _aplicarOrdenArrastre, alternarOrdenCuentas, moverCuentaUI, _cuentaOrdenHtml, renderSelectorCuentas, _encargosConSaldoEn, _fuentesDeCuenta, cuentaSePuedeEliminar, _motivoNoArchivar, archivarCuenta, reactivarCuenta, eliminarCuenta, editarCuenta, _resetSheetNuevaCuenta, _showCuentasPanel, _abrirCuentaPorDefecto, _marcarCuentaActivaEnSelector, getMovimientosCuenta, _getMovimientosFilter, renderMovimientosFiltros, _movimientosOnSearch, _movimientosOnTipo, _movimientosOnFecha, _movimientosLimpiarFechas, _movimientosMas, _movimientosRefresh, _movimientosAplicarFiltro, renderMovimientosCuenta, abrirAgregarDinero, registrarEntradaConApertura, registrarSalida, getAperturaMovimiento, renderBannerApertura, abrirRegistrarApertura, abrirEditarApertura, confirmarEditarApertura, abrirRestarDinero, _setBtnEstado, _setBtnTransferir, _motivoSinRetiro, actualizarBotonRetirar, actualizarBotonesTransferir, abrirTransferir, validarTransferencia, abrirMoverPlata, moverAgregar, moverRetirar, moverTransferir, moverPlata, moverPlataModo, moverPlataMas, confirmarMoverPlata, _moverPintar, _moverPreview, _moverFuentes, _moverMotivo, _moverOrigenCambio, _moverDestinoCambio, moverElegirSubcuenta, moverElegirSubcuentaOpcion });
 
 /* ───────────────────────────────────────────────────────────────
    SECCIÓN: Selector de cuentas (Nequi / Nu / Efectivo / personalizada)
@@ -64,7 +65,7 @@ exponerGlobales({ _reiniciarPantallasCuenta, abrirCuenta, volverSelector, render
 export let cuentaActual = '';
 
 // Abre el detalle de una cuenta. `fuente` es 'cuenta:ID'. Las cuentas de ahorro tienen su propia pantalla (cajitas, tasa, CDTs:
-// nu.js la registra en CuentaPantallas.ahorro); todas las demás comparten #cuentas-detalle-simple.
+// nu.js la registra en CuentaPantallas.subcuentas); todas las demás comparten #cuentas-detalle-simple.
 // ── Libro (js/core/cuentas-fuentes.js) ─────────────────────────────────────────────────────────────────────────────────
 // _origenLibroCta(ref, rev): cada sumar/descontarFuente deja en el libro { modulo:'cuentas', ref:<id del movimiento o de la transferencia> }. Con rev=true es una reversión (tipo 'reversion', mismo ref que lo que deshace).
 export const _origenLibroCta = Libro.origen('cuentas');
@@ -77,7 +78,7 @@ export function _reiniciarPantallasCuenta() {
 export function abrirCuenta(fuente) {
   const d = _descriptorCuenta(fuente);
   if (!d) return; // cuenta ya borrada
-  const pantalla = CuentaPantallas[d.tipo]; // clase de cuenta con pantalla propia (ahorro): su archivo la registra
+  const pantalla = CuentaPantallas[d.esAhorro?'subcuentas':'']; // clase de cuenta con pantalla propia (ahorro): su archivo la registra
   if (d.pantallaPropia && !pantalla) return;
   cuentaActual = fuente;
   _volverA = d.archivada ? 'archivadas' : 'selector';
@@ -86,8 +87,44 @@ export function abrirCuenta(fuente) {
   const idPanel = pantalla ? pantalla.panel : 'cuentas-detalle-simple';
   _showCuentasPanel(idPanel);
   renderDetalleCuenta(fuente);
+  _pintarRinde(fuente);
   document.getElementById('scrollArea').scrollTop = 0;
   _animarEntradaCuenta(idPanel);
+}
+// Ajustes de rendimiento de una cuenta sin cajitas.
+function _pintarRinde(fuente){
+  const caja=document.getElementById('det-rinde'),c=getCuentaDeFuente(fuente);
+  if(!caja)return;
+  if(c)_pintarGmf(c);
+  caja.hidden=!c||!!c.subcuentas||c.producto==='efectivo';
+  if(caja.hidden)return;
+  const tasa=document.getElementById('det-rinde-tasa'),pago=document.getElementById('det-rinde-pago');
+  tasa.value=c.rinde&&c.rinde.tasaEA?tasaATexto(c.rinde.tasaEA):'';
+  pago.value=(c.rinde&&c.rinde.pago)||'mensual';
+  const aplicar=cambio=>{if(configurarRendimiento(c.id,cambio)){save();refresh();}};
+  tasa.onchange=()=>{const v=tasa.value.trim()?tasaDesdeTexto(tasa.value):0;if(v!=null)aplicar({tasa:v});};
+  pago.onchange=()=>aplicar({pago:pago.value});
+  _pintarGmf(c);
+}
+// 4x1000 de la cuenta: tipo de producto, si es la exenta y quién paga. Ver js/core/gmf.js.
+function _pintarGmf(c){
+  const caja=document.getElementById('det-gmf');
+  if(!caja)return;
+  caja.hidden=c.subcuentas?false:c.producto==='efectivo';
+  if(!S.gmf)S.gmf={activo:false,esquema:'marcada',cuentaMarcada:null};
+  const q=id=>document.getElementById(id);
+  q('det-gmf-activo').checked=!!S.gmf.activo;
+  q('det-gmf-producto').value=c.producto;
+  q('det-gmf-marcada').checked=S.gmf.cuentaMarcada===c.id;
+  q('det-gmf-marcada-wrap').hidden=c.producto!=='ahorros';
+  q('det-gmf-compartida').checked=!!c.titularidadCompartida;
+  q('det-gmf-banco').checked=!!c.bancoAsumeGmf;
+  const guardar=()=>{save();refresh();};
+  q('det-gmf-activo').onchange=e=>{S.gmf.activo=e.target.checked;guardar();};
+  q('det-gmf-producto').onchange=e=>{c.producto=e.target.value;guardar();};
+  q('det-gmf-marcada').onchange=e=>{S.gmf.cuentaMarcada=e.target.checked?c.id:(S.gmf.cuentaMarcada===c.id?null:S.gmf.cuentaMarcada);guardar();};
+  q('det-gmf-compartida').onchange=e=>{c.titularidadCompartida=e.target.checked;guardar();};
+  q('det-gmf-banco').onchange=e=>{c.bancoAsumeGmf=e.target.checked;guardar();};
 }
 // Entrada suave del detalle al cambiar de cuenta (solo opacidad y un desplazamiento mínimo: no pesa y respeta «reducir movimiento»).
 function _animarEntradaCuenta(idPanel) {
@@ -131,7 +168,7 @@ export function renderDetalleCuenta(fuente) {
   // Una clase de cuenta con pantalla propia (ahorro) se pinta a sí misma; las demás comparten el detalle simple.
   const d = _descriptorCuenta(fuente);
   if (!d) return;
-  const pantalla = CuentaPantallas[d.tipo];
+  const pantalla = CuentaPantallas[d.esAhorro?'subcuentas':''];
   if (pantalla) pantalla.render();
   else _renderDetalleSimple(fuente);
   actualizarBotonesTransferir(); // "Mover a otra cuenta" solo activo con saldo >= $1,00
@@ -205,6 +242,27 @@ export function _renderDetalleSimple(fuente) {
 /* ---- CUENTAS PERSONALIZADAS ---- */
 export let _nuevaCuentaColorSel='#60b0f0';
 export let _nuevaCuentaIconoSel='otro';
+// Apariencia de la cuenta: un logo de marca (con su fondo, o solo el símbolo), un icono de la biblioteca o unas iniciales.
+export let _nuevaCuentaModo='logo';        // 'logo' | 'icono' | 'iniciales'
+export let _nuevaCuentaGlifo='';           // id de img/iconos.svg (modo 'icono')
+export let _nuevaCuentaIniciales='';       // 1-2 caracteres (modo 'iniciales'); vacío = las del nombre
+export let _nuevaCuentaVariante='cuadro';  // 'cuadro' (logo con fondo) | 'isotipo' (solo el símbolo, del color de la cuenta)
+const _inicialesDeNombre=n=>String(n||'').trim().split(/\s+/).map(w=>w[0]||'').join('').toUpperCase().slice(0,2);
+
+/** Lo que la cuenta guarda de su apariencia (sin el emisor, que es del banco y no de cómo se dibuja). Siempre conserva `icono` (el preset). */
+export function _aparienciaElegida(){
+  const base=aparienciaDePreset(_nuevaCuentaIconoSel);
+  const ap={icono:base.icono};
+  if(_nuevaCuentaModo==='iniciales'){
+    ap.iniciales=(_nuevaCuentaIniciales||_inicialesDeNombre((document.getElementById('nc_nombre')||{}).value)||'?').toUpperCase().slice(0,2);
+  }else if(_nuevaCuentaModo==='icono'&&_nuevaCuentaGlifo){
+    ap.glifo=_nuevaCuentaGlifo;
+  }else if(base.logo){
+    const tieneIsotipo=(getIconoData(base.icono).simbolos||[]).includes('isotipo');
+    ap.logo=_nuevaCuentaVariante==='isotipo'&&tieneIsotipo?base.logo.replace(/\/[a-z-]+$/,'/isotipo'):base.logo;
+  }
+  return ap;
+}
 
 export function selColorNuevaCuenta(color){
   _nuevaCuentaColorSel=color;
@@ -217,18 +275,19 @@ export function _pintarPreviaCuenta(){
   const ic=getIconoData(_nuevaCuentaIconoSel);
   const nombre=((document.getElementById('nc_nombre')||{}).value||'').trim();
   const color=colorLegible(_nuevaCuentaColorSel||ic.color);
-  const rgb=hexToRgb(color);
+  const cuenta={...(_aparienciaElegida()),color:_nuevaCuentaColorSel||ic.color,nombre:nombre||'?'};
+  const rotulo=cuenta.glifo?((ICONOS_BIBLIOTECA.find(g=>g.id===cuenta.glifo)||{}).nombre||'Icono'):cuenta.iniciales?'Iniciales':ic.label;
   const icono=document.getElementById('cuentaPreviaIcono');
-  if(icono){icono.innerHTML=html`${raw(ic.svg)}`;icono.style.color=color;icono.style.background=`rgba(${rgb},.18)`;}
+  if(icono){icono.innerHTML=renderIconoCustom(cuenta,40);icono.style.background='none';}
   const nom=document.getElementById('cuentaPreviaNombre');
   if(nom)nom.textContent=nombre||'Nueva cuenta';
   const sub=document.getElementById('cuentaPreviaSub');
-  if(sub)sub.textContent=_nuevaCuentaTipoSel==='ahorro'?'Ahorro':'Saldo';
+  if(sub)sub.textContent=_nuevaCuentaConSubcuentas?'Ahorro':'Saldo';
   const valor=document.getElementById('cuentaFilaIconoValor');
-  if(valor&&valor.style&&valor.style.setProperty){valor.style.setProperty('--cuenta-ico',color);valor.style.setProperty('--cuenta-ico-fondo',`rgba(${rgb},.18)`);}
-  if(valor)valor.innerHTML=html`<span class="cuenta-selector-mini">${raw(ic.svg)}</span><span class="cuenta-selector-nombre">${ic.label}</span>`;
+  if(valor)valor.innerHTML=html`<span class="cuenta-selector-mini">${raw(renderIconoCustom(cuenta,28))}</span><span class="cuenta-selector-nombre">${rotulo}</span>`;
   const punto=document.getElementById('cuentaColorPunto');
   if(punto)punto.style.background=_nuevaCuentaColorSel||ic.color;
+  void color;
 }
 const _SELECTORES_CUENTA={icono:{fila:'cuentaFilaIcono',panel:'nc-icon-grid'},color:{fila:'cuentaFilaColor',panel:'nc-color-picker'}};
 export function _plegarSelectoresCuenta(){
@@ -260,27 +319,28 @@ export function selIconoNuevaCuenta(iconoId){
     ni.value=iconoId==='otro'?'':(icono.nombre||icono.label);
     ni.dataset.auto=iconoId==='otro'?'0':'1';
   }
-  if(!_nuevaCuentaModoEdicion){selTipoNuevaCuenta(icono.tipo||'banco');_mostrarTipoNuevaCuenta();}
+  if(!_nuevaCuentaModoEdicion){selTipoNuevaCuenta(icono.producto,icono.subcuentas);_mostrarTipoNuevaCuenta();}
   renderIconGrid();
   _plegarSelectoresCuenta(); // elegido el ícono, la lista se recoge
 }
 
-// Clase de cuenta que se está creando (ver TIPOS_CUENTA). La de ahorro no pide saldo inicial: su plata va en cajitas.
-export let _nuevaCuentaTipoSel='banco';
+// Clase de cuenta que se está creando (ver PRODUCTOS_CUENTA). La de ahorro no pide saldo inicial: su plata va en subcuentas.
+export let _nuevaCuentaProducto='ahorros';
+export let _nuevaCuentaConSubcuentas=false;
 export let _nuevaCuentaModoEdicion=false;
-export function selTipoNuevaCuenta(tipo){
-  if(!TIPOS_CUENTA[tipo])tipo='banco';
-  _nuevaCuentaTipoSel=tipo;
+export function selTipoNuevaCuenta(producto,subcuentas=false){
+  _nuevaCuentaProducto=PRODUCTOS_CUENTA[producto]?producto:'ahorros';
+  _nuevaCuentaConSubcuentas=!!subcuentas;
   document.querySelectorAll('.nc-tipo-opt').forEach(el=>{
-    const sel=el.dataset.tipo===tipo;
+    const sel=_nuevaCuentaConSubcuentas;
     el.classList.toggle('cuenta-tipo-sel',sel);
     el.setAttribute('aria-pressed',sel?'true':'false');
   });
   const si=document.getElementById('nc_saldo');
   const igSaldo=si&&si.closest?si.closest('.ig'):null;
-  if(igSaldo)igSaldo.style.display=(tipo==='ahorro'||_nuevaCuentaModoEdicion)?'none':'';
+  if(igSaldo)igSaldo.style.display=(_nuevaCuentaConSubcuentas||_nuevaCuentaModoEdicion)?'none':'';
   const nota=document.getElementById('nc_tipo_nota');
-  if(nota)nota.textContent=tipo==='ahorro'
+  if(nota)nota.textContent=_nuevaCuentaConSubcuentas
     ?'Una cuenta de ahorro guarda su plata en cajitas que crecen con la tasa EA de la cuenta (y pueden tener CDTs). Las creas dentro de la cuenta.'
     :'';
   _pintarPreviaCuenta();
@@ -293,28 +353,72 @@ export function _mostrarTipoNuevaCuenta(){
   const bloque=tipos&&tipos.closest?tipos.closest('.ig'):null;
   if(!bloque||!bloque.style)return;
   const ic=getIconoData(_nuevaCuentaIconoSel);
-  bloque.style.display=(_nuevaCuentaModoEdicion||!(_nuevaCuentaIconoSel==='otro'||(ic&&ic.tipo==='banco')))?'none':'';
+  bloque.style.display=(_nuevaCuentaModoEdicion||!(_nuevaCuentaIconoSel==='otro'||(ic&&ic.producto==='ahorros'&&!ic.subcuentas)))?'none':'';
 }
-export function alternarAhorroNuevaCuenta(){selTipoNuevaCuenta(_nuevaCuentaTipoSel==='ahorro'?'banco':'ahorro');}
+export function alternarAhorroNuevaCuenta(){selTipoNuevaCuenta('ahorros',!_nuevaCuentaConSubcuentas);}
 export function _renderTiposNuevaCuenta(){
   const wrap=document.getElementById('nc-tipos');
   if(!wrap)return;
   // Un solo interruptor: la ÚNICA diferencia real entre cuentas es si guardan su plata en cajitas con tasa EA (ahorro). Banco y billetera
   // se comportan igual, así que no se le pide eso a la persona; el preset del catálogo ya trae el tipo correcto.
-  wrap.innerHTML=html`<button type="button" class="nc-tipo-opt cuenta-tipo-opt" data-tipo="ahorro" aria-pressed="false" ${raw(Events.attr('cuentas:alternarAhorroNuevaCuenta'))}>Es una cuenta de ahorro (cajitas con tasa EA)</button>`;
+  wrap.innerHTML=html`<button type="button" class="nc-tipo-opt cuenta-tipo-opt" data-tipo="subcuentas" aria-pressed="false" ${raw(Events.attr('cuentas:alternarAhorroNuevaCuenta'))}>Es una cuenta de ahorro (cajitas con tasa EA)</button>`;
+}
+const _MODOS_APARIENCIA=[['logo','Logos'],['icono','Iconos'],['iniciales','Iniciales']];
+export function selModoApariencia(modo){
+  if(!_MODOS_APARIENCIA.some(m=>m[0]===modo))return;
+  _nuevaCuentaModo=modo;
+  renderIconGrid();_pintarPreviaCuenta();
+}
+export function selGlifoNuevaCuenta(id){
+  if(!ICONOS_BIBLIOTECA.some(g=>g.id===id))return;
+  _nuevaCuentaGlifo=id;_nuevaCuentaModo='icono';
+  renderIconGrid();_pintarPreviaCuenta();
+  _plegarSelectoresCuenta(); // elegido el icono, la lista se recoge
+}
+export function selVarianteNuevaCuenta(v){
+  if(v!=='cuadro'&&v!=='isotipo')return;
+  _nuevaCuentaVariante=v;
+  renderIconGrid();_pintarPreviaCuenta();
 }
 export function renderIconGrid(){
   const grid=document.getElementById('nc-icon-grid');
   if(!grid)return;
-  grid.innerHTML=html`${ICONOS_CUENTA.filter(ic=>_nuevaCuentaModoEdicion||ic.tipo!=='efectivo').map(ic=>{
-    const sel=ic.id===_nuevaCuentaIconoSel;
-    const hexRgb=hexToRgb(colorLegible(ic.color));
-    return html`<div class="nc-icon-opt cuenta-ico-op${sel?' cuenta-ico-op-sel':''}" data-icono="${ic.id}" ${raw(Events.attr('cuentas:selIconoNuevaCuenta', ic.id))}
-      style="background:${sel?`rgba(${hexRgb},.18)`:'var(--bg3)'};">
-      <div class="cuenta-ico-op-svg" style="color:${colorLegible(ic.color)};">${raw(ic.svg)}</div>
-      <div class="cuenta-ico-op-label">${ic.label}</div>
-    </div>`;
-  })}`;
+  const modo=_nuevaCuentaModo, color=colorLegible(_nuevaCuentaColorSel||'#888880'), rgb=hexToRgb(color);
+  const pestanas=html`<div class="cuenta-apariencia-tabs" role="group" aria-label="Tipo de ícono">${_MODOS_APARIENCIA.map(([m,t])=>html`<button type="button" class="cuenta-apariencia-tab${m===modo?' cuenta-apariencia-tab-sel':''}" aria-pressed="${m===modo?'true':'false'}" ${raw(Events.attr('cuentas:selModoApariencia',m))}>${t}</button>`)}</div>`;
+  let cuerpo;
+  if(modo==='icono'){
+    const cats=[...new Set(ICONOS_BIBLIOTECA.map(g=>g.categoria))];
+    cuerpo=html`${cats.map(cat=>html`<div class="cuenta-apariencia-cat">${cat}</div>${ICONOS_BIBLIOTECA.filter(g=>g.categoria===cat).map(g=>{
+      const sel=g.id===_nuevaCuentaGlifo;
+      return html`<div class="nc-icon-opt cuenta-ico-op${sel?' cuenta-ico-op-sel':''}" data-glifo="${g.id}" role="button" tabindex="0" aria-label="${g.nombre}" ${raw(Events.attr('cuentas:selGlifoNuevaCuenta',g.id))}
+        style="background:${sel?`rgba(${rgb},.18)`:'var(--bg3)'};">
+        <div class="cuenta-ico-op-svg" style="color:${color};">${raw(glifoSvg(g.id))}</div>
+        <div class="cuenta-ico-op-label">${g.nombre}</div>
+      </div>`;})}`)}`;
+  }else if(modo==='iniciales'){
+    const auto=_inicialesDeNombre((document.getElementById('nc_nombre')||{}).value);
+    cuerpo=html`<div class="cuenta-apariencia-fila"><label class="il" for="nc_iniciales">Iniciales (1 o 2 letras)</label><input type="text" id="nc_iniciales" maxlength="2" autocomplete="off" value="${_nuevaCuentaIniciales}" placeholder="${auto||'AB'}"><div class="ix-fs11-ctext2">Si lo dejas vacío se usan las del nombre.</div></div>`;
+  }else{
+    const ic=getIconoData(_nuevaCuentaIconoSel), simb=ic.simbolos||[];
+    const variantes=simb.includes('cuadro')&&simb.includes('isotipo')
+      ?html`<div class="cuenta-apariencia-fila cuenta-apariencia-variantes" role="group" aria-label="Estilo del logo">${[['cuadro','Con fondo'],['isotipo','Solo símbolo']].map(([v,t])=>html`<button type="button" class="cuenta-apariencia-tab${v===_nuevaCuentaVariante?' cuenta-apariencia-tab-sel':''}" aria-pressed="${v===_nuevaCuentaVariante?'true':'false'}" ${raw(Events.attr('cuentas:selVarianteNuevaCuenta',v))}>${t}</button>`)}</div>`:'';
+    cuerpo=html`${ICONOS_CUENTA.filter(ic=>_nuevaCuentaModoEdicion||ic.producto!=='efectivo').map(ic=>{
+      const sel=ic.id===_nuevaCuentaIconoSel;
+      const hexRgb=hexToRgb(colorLegible(ic.color));
+      return html`<div class="nc-icon-opt cuenta-ico-op${sel?' cuenta-ico-op-sel':''}" data-icono="${ic.id}" ${raw(Events.attr('cuentas:selIconoNuevaCuenta', ic.id))}
+        style="background:${sel?`rgba(${hexRgb},.18)`:'var(--bg3)'};">
+        <div class="cuenta-ico-op-svg" style="color:${colorLegible(ic.color)};">${raw(iconoPresetHtml(ic))}</div>
+        <div class="cuenta-ico-op-label">${ic.label}</div>
+      </div>`;
+    })}${variantes}`;
+  }
+  grid.innerHTML=html`${pestanas}${cuerpo}`;
+  const ini=document.getElementById('nc_iniciales');
+  if(ini&&ini.addEventListener)ini.addEventListener('input',()=>{
+    _nuevaCuentaIniciales=String(ini.value||'').toUpperCase().replace(/[^\p{L}\p{N}]/gu,'').slice(0,2);
+    if(ini.value!==_nuevaCuentaIniciales)ini.value=_nuevaCuentaIniciales;
+    _pintarPreviaCuenta();
+  });
 }
 export function abrirNuevaCuenta(){
   // El sheet también sirve para editar una cuenta (editarCuenta). Cerrarlo tocando el fondo no pasa por "Cancelar" (único que lo
@@ -324,9 +428,10 @@ export function abrirNuevaCuenta(){
   const titulo=document.querySelector('#sheet-nueva-cuenta .sheet-title');
   if(titulo)titulo.textContent=primera?'Agrega tu primera cuenta':'Nueva cuenta';
   _nuevaCuentaIconoSel='otro';
+  _nuevaCuentaModo='logo';_nuevaCuentaGlifo='';_nuevaCuentaIniciales='';_nuevaCuentaVariante='cuadro';
   _nuevaCuentaColorSel='#888880';
   _renderTiposNuevaCuenta();
-  selTipoNuevaCuenta('banco');
+  selTipoNuevaCuenta('ahorros');
   _mostrarTipoNuevaCuenta();
   renderIconGrid();
   marcarColorSeleccionado('.nc-color-opt', _nuevaCuentaColorSel); // js/core/color-picker.js
@@ -344,8 +449,8 @@ export function abrirOnboarding(){ abrirNuevaCuenta(); }
 // Cuenta creada tocando un banco del catálogo (Bienvenida): mismos datos que «Nueva cuenta» con ese preset, sin saldo.
 export function crearCuentaDeCatalogo(iconoId){
   const icono=getIconoData(iconoId);
-  const tipo=TIPOS_CUENTA[icono.tipo]?icono.tipo:'banco';
-  const nueva={id:uid(),tipo,nombre:icono.nombre||icono.label,icono:icono.id,color:icono.color,movimientos:[],...(tipo==='ahorro'?{tasaEA:null,historialTasas:[]}:{})};
+  const producto=icono.producto||'ahorros';
+  const nueva={id:uid(),producto,subcuentas:!!icono.subcuentas,nombre:icono.nombre||icono.label,...aparienciaDePreset(icono.id),color:icono.color,movimientos:[],...(icono.subcuentas?{tasaEA:null,historialTasas:[]}:{})};
   _cuentasArr().push(nueva);Libro.hidratar(S);
   return nueva;
 }
@@ -355,10 +460,9 @@ export async function crearCuenta(){
   if(cuentasTodas().some(c=>(c.nombre||'').trim().toLowerCase()===nombre.toLowerCase())){
     toast('Ya tienes una cuenta llamada "'+nombre+'". Usa otro nombre (puede ser archivada: míralo en Archivadas).','err',5000);return;
   }
-  const tipo=_nuevaCuentaTipoSel;
-  const esAhorro=tipo==='ahorro';
+  const esAhorro=_nuevaCuentaConSubcuentas;
   const saldo=esAhorro?0:(parseMoney(document.getElementById('nc_saldo').value)||0);
-  const nueva={id:uid(),tipo,nombre,icono:_nuevaCuentaIconoSel,color:_nuevaCuentaColorSel,movimientos:[],...(esAhorro?{tasaEA:null,historialTasas:[]}:{})};
+  const nueva={id:uid(),producto:_nuevaCuentaProducto,subcuentas:esAhorro,nombre,..._aparienciaElegida(),...(aparienciaDePreset(_nuevaCuentaIconoSel).emisor?{emisor:aparienciaDePreset(_nuevaCuentaIconoSel).emisor}:{}),color:_nuevaCuentaColorSel,movimientos:[],...(esAhorro?{tasaEA:null,historialTasas:[]}:{})};
   const fuente=fuenteDeCuenta(nueva.id);
   // El saldo inicial es un movimiento de apertura en S.movimientos con `fuente` y su entrada en el libro.
   const movimientoApertura=saldo>0?crearMovimientoApertura(saldo,hoy(),'Saldo inicial'):null;
@@ -379,16 +483,16 @@ export async function crearCuenta(){
    Una sola lista de descriptores alimenta la pantalla "Selecciona una cuenta" y el detalle de cuenta: sale de S.cuentas, sin cuentas
    fijas. Descriptor: { fuente ('cuenta:ID'), id, tipo, nombre, color (hex), rgb (bordes/fondos "r,g,b"), estilo ('tarjeta'),
    etiqueta (solo tarjeta), etiquetaDetalle (rótulo del saldo en el detalle), cuentaKey (clave de filtros de movimientos: la fuente),
-   esAhorro / pantallaPropia (su detalle lo pinta CuentaPantallas.ahorro, registrado por nu.js), archivada, iconoHtml(size), saldo() }.
-   Agregar una clase de cuenta nueva es agregarla a TIPOS_CUENTA (js/core/cuentas-fuentes.js) y, si necesita pantalla propia, registrarla en
+   esAhorro / pantallaPropia (su detalle lo pinta CuentaPantallas.subcuentas, registrado por nu.js), archivada, iconoHtml(size), saldo() }.
+   Agregar una clase de cuenta nueva es agregarla a PRODUCTOS_CUENTA (js/core/cuentas-fuentes.js) y, si necesita pantalla propia, registrarla en
    CuentaPantallas. El formato del saldo del selector vive en fmtSaldoSelector() (el núcleo) y el estilo en .cuenta-card /
    .cuenta-hero (styles.css). */
 export function _descriptorDeCuenta(c){
   const hex=colorCuenta(c);
-  const info=TIPOS_CUENTA[c.tipo]||TIPOS_CUENTA.banco;
+  const info=PRODUCTOS_CUENTA[c.producto]||PRODUCTOS_CUENTA.ahorros;
   const ahorro=esCuentaAhorro(c);
-  return { fuente:fuenteDeCuenta(c.id), id:c.id, tipo:c.tipo, nombre:nombreCuenta(c), color:hex, rgb:hexToRgb(hex),
-    estilo:'tarjeta', fija:esCuentaFija(c), etiqueta:ahorro?'Total':'Saldo', etiquetaDetalle:info.etiqueta,
+  return { fuente:fuenteDeCuenta(c.id), id:c.id, producto:c.producto, nombre:nombreCuenta(c), color:hex, rgb:hexToRgb(hex),
+    estilo:'tarjeta', fija:esCuentaFija(c), etiqueta:ahorro?'Total':'Saldo', etiquetaDetalle:ahorro?'Total en ahorro':'Saldo disponible',
     cuentaKey:fuenteDeCuenta(c.id), esAhorro:ahorro, pantallaPropia:ahorro, archivada:!!c.archivada,
     iconoHtml:size=>renderIconoCustom(c,size), saldo:()=>ahorro?ahorroTotal(c.id):(c.saldo||0) };
 }
@@ -548,18 +652,18 @@ export function _encargosConSaldoEn(fuentes){
   return out;
 }
 
-// Fuentes que guardan plata de esta cuenta: ella misma o, si es de ahorro, sus cajitas.
+// Fuentes que guardan plata de esta cuenta: ella misma o, si es de ahorro, sus subcuentas.
 export function _fuentesDeCuenta(c){
-  return esCuentaAhorro(c)?cajitasDeCuenta(c.id).map(x=>'cajita:'+x.id):[fuenteDeCuenta(c.id)];
+  return [fuenteDeCuenta(c.id), ...(esCuentaAhorro(c)?subcuentasDeCuenta(c.id).map(x=>'subcuenta:'+x.id):[])];
 }
 
 // ¿Se puede BORRAR del todo? Solo una cuenta que nunca se usó (creada por error): sin entradas en el libro y, si es de ahorro, sin
-// cajitas. Cualquier otra se archiva: así el historial de gastos, préstamos y encargos que la mencionan nunca queda apuntando a nada.
+// subcuentas. Cualquier otra se archiva: así el historial de gastos, préstamos y encargos que la mencionan nunca queda apuntando a nada.
 export function cuentaSePuedeEliminar(id){
   const c=getCuenta(id);
   if(!c||esCuentaFija(c))return false;
   const fuentes=new Set(_fuentesDeCuenta(c));
-  if(esCuentaAhorro(c)&&cajitasDeCuenta(id).length)return false;
+  if(esCuentaAhorro(c)&&subcuentasDeCuenta(id).length)return false;
   if((S.libro||[]).some(l=>l&&fuentes.has(l.cuenta)))return false;
   if((S.movimientos||[]).some(m=>m&&fuentes.has(m.fuente)))return false;
   if(_encargosConSaldoEn([...fuentes]).length)return false;
@@ -582,7 +686,7 @@ export function _motivoNoArchivar(c){
   if(Math.abs(total)>=0.01)return 'Primero deja "'+c.nombre+'" en cero: mueve el saldo a otra cuenta (botón «Transferir»). Disponible: '+fmt(total)+'.';
   const encargo=_encargosConSaldoEn(_fuentesDeCuenta(c));
   if(encargo.length)return 'La cuenta "'+c.nombre+'" tiene plata de encargos guardada aquí:\n\n'+encargo.map(e=>'• '+e.nombre+': '+fmt(e.saldo)).join('\n')+'\n\nPrimero devuelve o mueve ese dinero desde cada encargo.';
-  const cdts=cajitasDeCuenta(c.id).reduce((a,x)=>a+(x.cdts||[]).length,0);
+  const cdts=subcuentasDeCuenta(c.id).reduce((a,x)=>a+(x.cdts||[]).length,0);
   if(cdts)return 'La cuenta "'+c.nombre+'" tiene '+cdts+' CDT sin cobrar. Cóbralos o libéralos primero.';
   return '';
 }
@@ -634,9 +738,12 @@ export function editarCuenta(id){
   if(ni){ni.value=c.nombre;ni.dataset.auto='0';}
   // Saldo y tipo no se editan aquí (el saldo se maneja con depósitos/retiros; cambiar el tipo cambiaría lo que la cuenta sabe hacer)
   _nuevaCuentaIconoSel=c.icono||'otro';
+  _nuevaCuentaModo=c.glifo?'icono':c.iniciales?'iniciales':'logo';
+  _nuevaCuentaGlifo=c.glifo||'';_nuevaCuentaIniciales=c.iniciales||'';
+  _nuevaCuentaVariante=/\/isotipo$/.test(c.logo||'')?'isotipo':'cuadro';
   _nuevaCuentaColorSel=c.color||'#60b0f0';
   _renderTiposNuevaCuenta();
-  selTipoNuevaCuenta(c.tipo);
+  selTipoNuevaCuenta(c.producto,c.subcuentas);
   // En edición el tipo no se cambia: se oculta el bloque entero (rótulo incluido). Efectivo deja solo una nota.
   const tipos=document.getElementById('nc-tipos');
   if(tipos)tipos.style.display='none';
@@ -666,7 +773,10 @@ export function editarCuenta(id){
         toast('Ya tienes otra cuenta llamada "'+nombre+'"','err');return;
       }
       cc.nombre=nombre;
-      cc.icono=_nuevaCuentaIconoSel;
+      // El emisor es del banco, no de cómo se dibuja: solo cambia si se eligió OTRO preset.
+      const cambioPreset=_nuevaCuentaIconoSel!==cc.icono;
+      delete cc.logo;delete cc.glifo;delete cc.iniciales;Object.assign(cc,_aparienciaElegida());
+      if(cambioPreset){delete cc.emisor;const em=aparienciaDePreset(_nuevaCuentaIconoSel).emisor;if(em)cc.emisor=em;}
       cc.color=_nuevaCuentaColorSel;
       save();refresh();
       closeSheet('nueva-cuenta');
@@ -690,7 +800,7 @@ export function _resetSheetNuevaCuenta(){
     btnCrear.onclick=crearCuenta;
   }
   const si=document.getElementById('nc_saldo');
-  if(si&&si.closest('.ig')) si.closest('.ig').style.display=_nuevaCuentaTipoSel==='ahorro'?'none':'';
+  if(si&&si.closest('.ig')) si.closest('.ig').style.display=_nuevaCuentaConSubcuentas?'none':'';
   const tipos=document.getElementById('nc-tipos');
   if(tipos)tipos.style.display='';
   const bloqueTipo=tipos&&tipos.closest&&tipos.closest('.ig');
@@ -761,8 +871,8 @@ if (_consultaPcCuentas) {
 // Cada fila lleva `_movimientoId` (id del registro de origen); ordenado por fecha desc y luego por id desc.
 export function getMovimientosCuenta(tipo) {
   const cuentaDeLaPantalla = getCuentaDeFuente(tipo);
-  const cajitasDeLaCuenta = esCuentaAhorro(cuentaDeLaPantalla) ? new Set(cajitasDeCuenta(cuentaDeLaPantalla.id).map(c => 'cajita:' + c.id)) : null;
-  const coincide = cajitasDeLaCuenta ? (f => !!f && cajitasDeLaCuenta.has(f)) : (f => f === tipo);
+  const subcuentasDeLaCuenta = esCuentaAhorro(cuentaDeLaPantalla) ? new Set([tipo, ...subcuentasDeCuenta(cuentaDeLaPantalla.id).map(c => 'subcuenta:' + c.id)]) : null;
+  const coincide = subcuentasDeLaCuenta ? (f => !!f && subcuentasDeLaCuenta.has(f)) : (f => f === tipo);
   const tipoSalidaManual = 'salida_manual';
   const textoEntrada = 'Ingreso';
   const textoSalida = 'Retiro';
@@ -1136,7 +1246,7 @@ export function renderMovimientosCuenta(elId, movimientos, accentColor, cuentaKe
       meta: html`
         ${alcanciaOculto ? '' : html`<span class="badge badge-xs ${bgLabel}">${tipoLabel}</span>`}
         ${(m._alcanciaOculto || m._origen === 'Alcancía oculta') ? html`<span class="badge badge-xs cuenta-badge-alc"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ico-inline"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Alcancía</span>` : ''}
-        ${(()=>{ const cn=getCajitaNombre(m.fuente); return cn?html`<span class="badge badge-xs bg-nu">${cn}</span>`:''; })()}
+        ${(()=>{ const cn=getSubcuentaNombre(m.fuente); return cn?html`<span class="badge badge-xs bg-nu">${cn}</span>`:''; })()}
         ${m.cat ? html`<span class="badge badge-xs bg-blue">${m.cat}</span>` : ''}
         ${m.nota ? html`<span class="cuenta-mov-nota">${m.nota}</span>` : ''}
         ${m.tipo === 'transferencia' && m._fuenteDestino ? html`<span class="cuenta-transf-destino"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" class="cuenta-transf-ico"><path fill-rule="evenodd" d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5zm14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5z"/></svg> ${fuenteLabel(m._fuenteDestino||m._fuenteOrigen)}</span>` : ''}`
@@ -1181,7 +1291,7 @@ export function registrarEntradaConApertura(fuente,monto,fecha,desc,esApertura,n
   return movimiento.desc;
 }
 
-export function registrarSalida(fuente,monto,fecha,desc,nota){
+export function registrarSalida(fuente,monto,fecha,desc,nota,destinoGmf){
   // Simétrico a registrarEntradaConApertura: descuenta de la fuente y registra
   // el movimiento de salida manual. Cualquier sheet que reste dinero de una
   // fuente (cuenta, cajita, etc.) debe usar esto en vez de reimplementar
@@ -1194,6 +1304,9 @@ export function registrarSalida(fuente,monto,fecha,desc,nota){
   if(nota)movimiento.nota=nota;
   S.movimientos.push(movimiento);
   descontarFuente(fuente,monto,_origenLibroCta(movimiento.id));
+  // destinoGmf ('tercero'…): esta salida paga 4x1000. Sin él (ajustes, correcciones) no se cobra nada.
+  const gmf=destinoGmf?Plata.cobrarSalida(fuente,monto,fecha,destinoGmf,_origenLibroCta(movimiento.id)):null;
+  if(gmf)movimiento.gmf=gmf;
   return movimiento.desc;
 }
 
@@ -1385,11 +1498,11 @@ export function validarTransferencia({ origen, destino, monto, saldoOrigen, etiq
   }
   const centavos = Math.round(monto * 100);
   if (centavos <= 0) return fallo('sin_monto', 'Ingresa un monto válido');
-  const esCajita = v => typeof v === 'string' && Fuente.esCajita(v);
-  const esEfectivo = v => { const c = getCuentaDeFuente(v); return !!c && c.tipo === 'efectivo'; };
+  const esSubcuenta = v => typeof v === 'string' && Fuente.esSubcuenta(v);
+  const esEfectivo = v => { const c = getCuentaDeFuente(v); return !!c && c.producto === 'efectivo'; };
   const involucraEfectivo = esEfectivo(origen) || esEfectivo(destino);
-  const soloCajitas = esCajita(origen) && esCajita(destino);
-  if (!soloCajitas && centavos % 100 !== 0) {
+  const soloSubcuentas = esSubcuenta(origen) && esSubcuenta(destino);
+  if (!soloSubcuentas && centavos % 100 !== 0) {
     return fallo('monto', involucraEfectivo
       ? 'El efectivo no tiene centavos: usa un monto entero (ej. ' + fmt(TR_MIN_EFECTIVO) + ')'
       : 'Solo entre cajitas de una cuenta de ahorro se pueden mover centavos: usa un monto entero de pesos');
@@ -1422,9 +1535,10 @@ export function moverRetirar({ fuente, monto, fecha, desc, nota } = {}) {
   if (!fuente) return { ok: false, msg: 'Elige de dónde sale la plata' };
   // Guarda de saldo: descontarFuente() recorta en 0 pero registrarSalida() guarda el monto COMPLETO; sin esta guarda el historial
   // diría que salió más de lo que había y borrar el movimiento devolvería de más. Misma regla que Transferir (centavos).
-  const v = Plata.validarSalida(fuente, monto);
+  const gmf = Plata.vistaGmfSalida(fuente, monto, fecha, 'tercero');
+  const v = Plata.validarSalida(fuente, monto + (gmf ? gmf.cobro : 0));
   if (!v.ok) return { ok: false, msg: v.motivo, dur: 3500 };
-  registrarSalida(fuente, monto, fecha, desc, nota);
+  registrarSalida(fuente, monto, fecha, desc, nota, 'tercero');
   return { ok: true, tipo: 'salida', msg: '− ' + fmt(monto) + ' retirado — ' + desc };
 }
 
@@ -1433,10 +1547,10 @@ export function moverTransferir({ origen, destino, monto, fecha, nota } = {}) {
   if (!v.ok) return { ok: false, msg: v.mensaje, dur: v.codigo === 'monto' ? 3500 : undefined };
   const id = uid();
   // Plata.transferir valida ambos lados ANTES de tocar saldos (cuenta que ya no existe, archivada, de ahorro…): o se mueve todo o nada.
-  const r = Plata.transferir(origen, destino, monto, { origenLibro: _origenLibroCta(id) });
+  const r = Plata.transferir(origen, destino, monto, { origenLibro: _origenLibroCta(id), fecha: fecha || hoy() });
   if (!r.ok) return { ok: false, msg: r.motivo, dur: 3500 };
   if (!S.transferencias) S.transferencias = [];
-  S.transferencias.push({ id, fecha: fecha || hoy(), origen, destino, monto, nota: nota || '' });
+  S.transferencias.push({ id, fecha: fecha || hoy(), origen, destino, monto, nota: nota || '', ...(r.gmf ? { gmf: r.gmf } : {}) });
   return { ok: true, tipo: 'ok', dur: 3500, msg: `${fmt(monto)} transferido de ${fuenteLabel(origen)} a ${fuenteLabel(destino)}` };
 }
 
@@ -1486,42 +1600,42 @@ function _moverPoblar(id, fuentes, preferida) {
 
 // Dentro de Nu (el ámbito son solo cajitas) con más de una cajita, el desplegable nativo se cambia por un botón que abre la
 // hoja «¿A qué cajita?». El <select> sigue siendo la fuente de verdad (lo leen todas las demás funciones); solo se oculta.
-function _moverUsaElegirCajita(sel) {
-  return !!_moverAmbito && sel.options.length > 1 && [...sel.options].every(o => Fuente.esCajita(o.value));
+function _moverUsaElegirSubcuenta(sel) {
+  return !!_moverAmbito && sel.options.length > 1 && [...sel.options].every(o => Fuente.esSubcuenta(o.value));
 }
-// Dentro de la cuenta, «Gastos (Nu)» sobra: se muestra solo el nombre de la cajita.
-function _nombreCajitaElegir(opcion) {
-  const cajita = (S.cajitas || []).find(c => 'cajita:' + c.id === opcion.value);
-  const cuenta = cajita && getCuenta(cajita.cuentaId);
+// Dentro de la cuenta, «Gastos (Nu)» sobra: se muestra solo el nombre de la subcuenta.
+function _nombreSubcuentaElegir(opcion) {
+  const subcuenta = (S.subcuentas || []).find(c => 'subcuenta:' + c.id === opcion.value);
+  const cuenta = subcuenta && getCuenta(subcuenta.cuentaId);
   const sufijo = cuenta ? ' (' + cuenta.nombre + ')' : '';
   return sufijo && opcion.textContent.endsWith(sufijo) ? opcion.textContent.slice(0, -sufijo.length) : opcion.textContent;
 }
 function _moverSincronizarElegir(id) {
   const sel = _moverEl(id), boton = _moverEl(id + 'Elegir');
   if (!sel || !boton || !sel.options) return;
-  const activo = _moverUsaElegirCajita(sel);
+  const activo = _moverUsaElegirSubcuenta(sel);
   sel.parentElement.hidden = activo;
   boton.hidden = !activo;
   const etiqueta = sel.parentElement.parentElement.querySelector('label.il');
   if (etiqueta) etiqueta.htmlFor = activo ? id + 'Elegir' : id;
   if (!activo) return;
   const opcion = sel.options[sel.selectedIndex];
-  boton.querySelector('.mover-cajita-boton-nombre').textContent = opcion ? _nombreCajitaElegir(opcion) : '';
-  boton.querySelector('.mover-cajita-boton-saldo').textContent = opcion ? fmt(getSaldoFuente(opcion.value)) : '';
+  boton.querySelector('.mover-subcuenta-boton-nombre').textContent = opcion ? _nombreSubcuentaElegir(opcion) : '';
+  boton.querySelector('.mover-subcuenta-boton-saldo').textContent = opcion ? fmt(getSaldoFuente(opcion.value)) : '';
 }
 
-export function moverElegirCajita(id) {
+export function moverElegirSubcuenta(id) {
   const sel = _moverEl(id);
   if (!sel) return;
-  const cajitas = [...sel.options];
-  _moverEl('elegirCajitaResumen').textContent = cajitas.length + ' cajitas · toca una para elegirla';
-  _moverEl('elegirCajitaGrid').innerHTML = html`${cajitas.map(o => html`<button type="button" class="elegir-cajita-opcion${o.value === sel.value ? ' elegir-cajita-opcion-activa' : ''}" aria-pressed="${o.value === sel.value}" ${raw(Events.attr('cuentas:moverElegirCajitaOpcion', id, o.value))}><span class="elegir-cajita-nombre">${_nombreCajitaElegir(o)}</span><span class="elegir-cajita-saldo">${fmt(getSaldoFuente(o.value))}</span>${o.value === sel.value ? raw('<svg class="elegir-cajita-check" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>') : ''}</button>`)}`;
-  openSheet('elegir-cajita');
+  const subcuentas = [...sel.options];
+  _moverEl('elegirSubcuentaResumen').textContent = subcuentas.length + ' cajitas · toca una para elegirla';
+  _moverEl('elegirSubcuentaGrid').innerHTML = html`${subcuentas.map(o => html`<button type="button" class="elegir-subcuenta-opcion${o.value === sel.value ? ' elegir-subcuenta-opcion-activa' : ''}" aria-pressed="${o.value === sel.value}" ${raw(Events.attr('cuentas:moverElegirSubcuentaOpcion', id, o.value))}><span class="elegir-subcuenta-nombre">${_nombreSubcuentaElegir(o)}</span><span class="elegir-subcuenta-saldo">${fmt(getSaldoFuente(o.value))}</span>${o.value === sel.value ? raw('<svg class="elegir-subcuenta-check" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>') : ''}</button>`)}`;
+  openSheet('elegir-subcuenta');
 }
 
-export function moverElegirCajitaOpcion(id, valor) {
+export function moverElegirSubcuentaOpcion(id, valor) {
   const sel = _moverEl(id);
-  closeSheet('elegir-cajita');
+  closeSheet('elegir-subcuenta');
   if (!sel) return;
   sel.value = valor;
   sel.dispatchEvent(new Event('change'));
@@ -1643,15 +1757,23 @@ export function _moverPreview() {
       return;
     }
     const sO = getSaldoFuente(origen), sD = getSaldoFuente(destino);
-    prev.innerHTML = html`<span class="c-red">${fuenteLabel(origen)}: ${fmt(sO)} ${raw(_FLECHA_MOVER)} ${fmt(sO - monto)}</span><br>
+    const gmf = Plata.vistaGmf(origen, destino, monto, _moverEl('moverFecha').value || hoy());
+    const cobro = gmf ? gmf.cobro : 0;
+    const lineaGmf = !gmf ? '' : cobro > 0
+      ? html`<br><span class="cuenta-prev-warn">4x1000: ${fmt(cobro)} más (salen ${fmt(monto + cobro)} en total)</span>`
+      : html`<br><span class="c-green">Sin 4x1000: dentro de tu tope exento</span>`;
+    prev.innerHTML = html`<span class="c-red">${fuenteLabel(origen)}: ${fmt(sO)} ${raw(_FLECHA_MOVER)} ${fmt(sO - monto - cobro)}</span>${raw(lineaGmf)}<br>
       <span class="c-green">${fuenteLabel(destino)}: ${fmt(sD)} ${raw(_FLECHA_MOVER)} ${fmt(sD + monto)}</span>${v.ok ? '' : html`<br><span class="cuenta-prev-warn">Saldo insuficiente en ${fuenteLabel(origen)}</span>`}`;
     return;
   }
   const fuente = modo === 'agregar' ? destino : origen;
   if (!(monto > 0) || !fuente) { prev.textContent = ''; return; }
   const actual = getSaldoFuente(fuente);
-  const nuevo = modo === 'agregar' ? actual + monto : actual - monto;
-  prev.innerHTML = html`${fuenteLabel(fuente)}: ${fmt(actual)} ${raw(_FLECHA_MOVER)} ${fmt(nuevo)}`;
+  const gmf = modo === 'retirar' ? Plata.vistaGmfSalida(fuente, monto, _moverEl('moverFecha').value || hoy(), 'tercero') : null;
+  const cobro = gmf ? gmf.cobro : 0;
+  const nuevo = modo === 'agregar' ? actual + monto : actual - monto - cobro;
+  const lineaGmf = !gmf ? '' : cobro > 0 ? html`<br><span class="cuenta-prev-warn">4x1000: ${fmt(cobro)} más (salen ${fmt(monto + cobro)} en total)</span>` : html`<br><span class="c-green">Sin 4x1000: dentro de tu tope exento</span>`;
+  prev.innerHTML = html`${fuenteLabel(fuente)}: ${fmt(actual)} ${raw(_FLECHA_MOVER)} ${fmt(nuevo)}${raw(lineaGmf)}`;
   if (nuevo < 0) prev.classList.add('mover-preview-malo');
 }
 
@@ -1681,6 +1803,9 @@ export function confirmarMoverPlata() {
 Events.registerAll('cuentas', {
   // Crear / editar / archivar cuentas
   selIconoNuevaCuenta: selIconoNuevaCuenta,
+  selModoApariencia,
+  selGlifoNuevaCuenta,
+  selVarianteNuevaCuenta,
   alternarAhorroNuevaCuenta: alternarAhorroNuevaCuenta,
   abrirArchivadas,
   alternarOrdenCuentas,
@@ -1700,8 +1825,8 @@ Events.registerAll('cuentas', {
   abrirTransferir,
   moverPlataModo,
   moverPlataMas,
-  moverElegirCajita,
-  moverElegirCajitaOpcion,
+  moverElegirSubcuenta,
+  moverElegirSubcuentaOpcion,
   confirmarMoverPlata,
 });
 

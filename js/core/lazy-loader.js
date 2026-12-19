@@ -35,7 +35,7 @@ export const Loader = (function () {
     spotify: ['js/modules/spotify.js'],
     prestamos: ['js/modules/prestado.js'],
     // Cuentas son dos archivos que no se usan entre sí al cargar; nu.js va primero por convención.
-    cuentas: ['js/modules/nu.js', 'js/modules/cuentas.js'],
+    cuentas: ['js/modules/subcuentas.js', 'js/modules/cuentas.js'],
     analisis: ['js/modules/analisis.js'],
     encargos: ['js/modules/encargos.js'],
     // Bienvenida: solo la primera vez (o desde Configuración); la pide js/core/bienvenida-arranque.js.

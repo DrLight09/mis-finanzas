@@ -15,16 +15,16 @@ const { createFakeDom } = require('./support/fake-dom');
 
 const RAIZ = path.join(__dirname, '..');
 const core = f => path.join(RAIZ, 'js', 'core', f), modulo = f => path.join(RAIZ, 'js', 'modules', f);
-const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('cuenta-efectos.js'),
-  modulo('tarjetas-credito.js'), modulo('nu.js'), modulo('cuentas.js'), core('split.js'), modulo('gastos.js'), core('movimientos.js')];
+const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('rendimiento.js'), core('calc-helpers.js'), core('cuenta-efectos.js'),
+  modulo('tarjetas-credito.js'), modulo('subcuentas.js'), modulo('cuentas.js'), core('split.js'), modulo('gastos.js'), core('movimientos.js')];
 const HOY = require('./support/fechas').hoyLocal(); // de hoy: con una fecha fija, meses después la protección por antigüedad bloquea los borrados y la prueba falla sola
 const CUENTAS = ['cuenta:nequi', 'cuenta:efectivo', 'cuenta:z'];
 const INICIAL = 5000000;
 
 function entorno() {
   const app = loadApp(ARCHIVOS, { permissive: true });
-  Object.assign(app.S, { modulos: {}, libro: [], movimientos: [], gastosVar: [], cajitas: [], transferencias: [], pagosGastosFijos: {}, tcMovimientos: [], tarjetasCredito: [],
-    cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi' }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo' }, { id: 'z', tipo: 'banco', nombre: 'Z' }] });
+  Object.assign(app.S, { modulos: {}, libro: [], movimientos: [], gastosVar: [], subcuentas: [], transferencias: [], pagosGastosFijos: {}, tcMovimientos: [], tarjetasCredito: [],
+    cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi' }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo' }, { id: 'z', producto: 'ahorros', nombre: 'Z' }] });
   app.Libro.hidratar(app.S);
   const dom = createFakeDom({ gv_desc: { value: 'Gasto' }, gv_monto: { value: '' }, gv_fecha: { value: '' }, gv_cat: { value: 'Comida' }, gv_nota: { value: '' }, gv_fuente: { value: '' },
     tr_origen: { value: '' }, tr_destino: { value: '' }, tr_monto: { value: '' }, tr_nota: { value: '' }, tr_fecha: { value: HOY },

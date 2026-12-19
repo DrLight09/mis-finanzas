@@ -28,18 +28,18 @@ describe('Fuente.parsear', () => {
     assert.deepEqual(plano(Fuente.parsear('alcancia')), { tipo: 'alcancia', id: '' });
     assert.deepEqual(plano(Fuente.parsear('ganancia')), { tipo: 'ganancia', id: '' });
     assert.deepEqual(plano(Fuente.parsear('cuenta:nequi')), { tipo: 'cuenta', id: 'nequi' });
-    assert.deepEqual(plano(Fuente.parsear('cajita:abc')), { tipo: 'cajita', id: 'abc' });
+    assert.deepEqual(plano(Fuente.parsear('subcuenta:abc')), { tipo: 'subcuenta', id: 'abc' });
     assert.deepEqual(plano(Fuente.parsear('tc:t1')), { tipo: 'tc', id: 't1' });
     assert.deepEqual(plano(Fuente.parsear('xyz')), { tipo: 'otra', id: '' });
   });
-  test('esTC/esCajita/esCuenta son seguros con valores que no son texto', () => {
+  test('esTC/esSubcuenta/esCuenta son seguros con valores que no son texto', () => {
     const { Fuente } = app();
     for (const v of [undefined, null, 5, {}]) {
-      assert.equal(Fuente.esTC(v), false); assert.equal(Fuente.esCajita(v), false); assert.equal(Fuente.esCuenta(v), false);
+      assert.equal(Fuente.esTC(v), false); assert.equal(Fuente.esSubcuenta(v), false); assert.equal(Fuente.esCuenta(v), false);
     }
     assert.equal(Fuente.esTC('tc:1'), true);
     assert.equal(Fuente.id('tc:1'), '1');
-    assert.equal(Fuente.de('cajita', 'q'), 'cajita:q');
+    assert.equal(Fuente.de('subcuenta', 'q'), 'subcuenta:q');
   });
 });
 
@@ -63,7 +63,7 @@ describe('fuenteTexto / fuenteHtml', () => {
 
 describe('opcionesCuenta es el único constructor de <option>s de cuentas', () => {
   test('opcionesCuenta escapa el nombre y marca la seleccionada', () => {
-    const a = app({ cuentas: [{ id: 'z', nombre: 'Ahorro <z>', tipo: 'banco', saldo: 1000 }] });
+    const a = app({ cuentas: [{ id: 'z', nombre: 'Ahorro <z>', producto: 'ahorros', saldo: 1000 }] });
     const h = a.opcionesCuenta({ selectedVal: 'cuenta:z', placeholder: 'Elige' });
     assert.ok(h.startsWith('<option value="">Elige</option>'));
     assert.ok(h.includes('Ahorro &lt;z&gt;'));
@@ -78,7 +78,7 @@ describe('opcionesCuenta es el único constructor de <option>s de cuentas', () =
 });
 
 describe('guardas: el prefijo del código se interpreta solo en Fuente', () => {
-  test("ningún archivo (salvo el núcleo (cuentas-fuentes.js)) usa startsWith('tc:' | 'cajita:' | 'cuenta:')", () => {
+  test("ningún archivo (salvo el núcleo (cuentas-fuentes.js)) usa startsWith('tc:' | 'subcuenta:' | 'cuenta:')", () => {
     const malos = JS.filter(f => !esParte(f) && /startsWith\(['"](tc|cajita|cuenta):['"]\)/.test(sinComentarios(leer(f))));
     assert.deepEqual(malos, []);
     const enCore = (sinComentarios(leerEstado()).match(/startsWith\(['"](tc|cajita|cuenta):['"]\)/g) || []);

@@ -70,8 +70,8 @@ export function buscar(S, texto, deps) {
     { tipo: 'Ingreso fijo', desc: i.nombre, meta: fmt(i.monto) + ' / mes', color: 'var(--accent)', navTipo: 'gastos', navId: null },
     i.nombre, [], i.monto, ''));
 
-  (S.cajitas || []).forEach(c => agregar(
-    { tipo: 'Cajita', desc: c.nombre, meta: fmt(calcC(c).val), color: 'var(--nu-light)', navTipo: 'cajita', navId: c.id },
+  (S.subcuentas || []).forEach(c => agregar(
+    { tipo: 'Cajita', desc: c.nombre, meta: fmt(calcC(c).val), color: 'var(--nu-light)', navTipo: 'subcuenta', navId: c.id },
     c.nombre, [], null, ''));
 
   cuentas.forEach(c => {

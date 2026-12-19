@@ -23,7 +23,7 @@ const { loadApp } = require('./load-app');
 const RAIZ = path.join(__dirname, '..', '..', 'js');
 const HOY = '2026-10-30';
 const ARCHIVOS = [
-  'core/core-state.js', 'core/cuenta-efectos.js', 'core/umbrales.js', 'core/periodo.js', 'core/nu-calc.js', 'core/calc-helpers.js', 'core/huella.js', 'core/cierre.js',
+  'core/core-state.js', 'core/cuenta-efectos.js', 'core/umbrales.js', 'core/periodo.js', 'core/rendimiento.js', 'core/calc-helpers.js', 'core/huella.js', 'core/cierre.js',
   'core/split.js', 'core/diferencial.js', 'modules/tarjetas-credito.js', 'modules/encargos.js', 'modules/alcancia.js', 'modules/wrapped.js',
 ].map(f => path.join(RAIZ, f));
 
@@ -48,7 +48,7 @@ function estadoBase(ctx) {
   Object.assign(ctx.S, {
     modulos: {}, libro: [], movimientos: [], gastosVar: [], transferencias: [], pagosGastosFijos: {}, gastosFijos: [{ id: 'gfRenta', nombre: 'Arriendo', monto: 600000, cat: 'Hogar', dia: 5 }],
     tarjetasCredito: [], tcMovimientos: [], encargos: [], deudores: [], misDeudas: [], personas: [{ id: 'pAna', nombre: 'Ana' }, { id: 'pLuis', nombre: 'Luis' }],
-    cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }, { id: 'nu', tipo: 'ahorro', nombre: 'Nu', tasaEA: 9.25 }], cajitas: [], patrimonioHistorial: [], alcancia: null,
+    cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 }, { id: 'nu', producto: 'ahorros', subcuentas: true, nombre: 'Nu', tasaEA: 9.25 }], subcuentas: [], patrimonioHistorial: [], alcancia: null,
   });
 }
 

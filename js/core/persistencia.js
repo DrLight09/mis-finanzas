@@ -64,7 +64,7 @@ Invariantes.registrar({
    existente. Corren UNA vez, en orden, sobre el estado cargado de Firestore y, vía aplicarMigraciones(), sobre un backup JSON antes de
    importarlo. La versión guardada vive en S.schemaVersion. Si la migración solo renombra claves en todo el árbol, el recorrido que
    lo hacía (_renombrarClavesEnArbol) está en la historia de git (commit que plegó la v12): se recupera de ahí. */
-export const SCHEMA_BASE = 12;    // primera versión compatible; la actual es la de la última migración de MIGRACIONES (si la hay) o esta misma
+export const SCHEMA_BASE = 14;    // primera versión compatible; la actual es la de la última migración de MIGRACIONES (si la hay) o esta misma
 
 export const MIGRACIONES = [];
 export const SCHEMA_VERSION_ACTUAL = MIGRACIONES.length ? MIGRACIONES[MIGRACIONES.length - 1].v : SCHEMA_BASE;
@@ -154,8 +154,8 @@ export function load(){
   if(!S.config)S.config={};
   delete S.config.proteccionAntiguedad; // la protección ya no se configura (js/core/dialogos.js)
   recalcularMontoBaseHistorial();
-  if(S.cajitas){
-    S.cajitas=S.cajitas.map(c=>{
+  if(S.subcuentas){
+    S.subcuentas=S.subcuentas.map(c=>{
       if(!c.cdts)c.cdts=[];
       if(!c.fecha)c.fecha=hoy();
       return c;
@@ -208,7 +208,7 @@ export function save(){
   if(typeof _ensureMesadas==='function')_ensureMesadas();
   // Las cajitas ya no tienen inputs en el DOM (nombre, saldo y CDT se editan por sheets que
   // escriben directo en S): save() solo normaliza lo que vive en S.
-  (S.cajitas||[]).forEach(c=>{
+  (S.subcuentas||[]).forEach(c=>{
     if(!c.fecha)c.fecha=hoy();
   });
   // Comprobaciones baratas de integridad (js/core/invariantes.js): avisan UNA vez por sesión y por regla en consola. El informe completo,

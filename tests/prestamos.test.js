@@ -30,10 +30,10 @@ describe('medeben', () => {
     ], { permissive: true });
     Object.assign(ctx.S, {
       cuentas: [
-        { id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 200000 },
-        { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 100000 },
+        { id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 200000 },
+        { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 100000 },
       ],
-      movimientos: [], gastosVar: [], ingresosExtra: [], cajitas: [], tcMovimientos: [], tarjetasCredito: [],
+      movimientos: [], gastosVar: [], ingresosExtra: [], subcuentas: [], tcMovimientos: [], tarjetasCredito: [],
       encargos: [{ id: 'e1', nombre: 'Enc', saldoInicial: 80000, cuentaInicial: 'cuenta:efectivo', movimientos: [] }],
       misDeudas: [],
       deudores: [{
@@ -244,8 +244,8 @@ describe('deudas', () => {
   // Saldos en el modelo actual: S.cuentas[] (Nequi y Efectivo fijos + personalizadas). Antes estos tests
   // cargaban los campos viejos de saldo y migrarCuentasLegacy() los convertía; esa migración ya no existe.
   const cuentas = ({ nequi = 0, efectivo = 0, custom = [] } = {}) => [
-    { id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: nequi },
-    { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: efectivo },
+    { id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: nequi },
+    { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: efectivo },
     ...custom,
   ];
 
@@ -309,8 +309,8 @@ describe('deudas-sin-cuenta', () => {
   const CORE = process.env.MIS_FINANZAS_CORE_DIR || path.join(__dirname, '..', 'js', 'core');
 
   function app(estado = {}) {
-    const ctx = loadApp(['core-state.js', 'periodo.js', 'cuenta-efectos.js', 'nu-calc.js'].map(f => path.join(CORE, f)), { permissive: true });
-    Object.assign(ctx.S, { modulos: {}, cuentas: [], movimientos: [], gastosVar: [], gastosFijos: [], pagosGastosFijos: {}, ingresosFijos: [], cajitas: [], deudores: [], misDeudas: [] }, estado);
+    const ctx = loadApp(['core-state.js', 'periodo.js', 'cuenta-efectos.js', 'rendimiento.js'].map(f => path.join(CORE, f)), { permissive: true });
+    Object.assign(ctx.S, { modulos: {}, cuentas: [], movimientos: [], gastosVar: [], gastosFijos: [], pagosGastosFijos: {}, ingresosFijos: [], subcuentas: [], deudores: [], misDeudas: [] }, estado);
     return ctx;
   }
   const plano = x => JSON.parse(JSON.stringify(x)); // el objeto viene de otro contexto (vm): se compara en plano
@@ -332,7 +332,7 @@ describe('deudas-sin-cuenta', () => {
       { id: 'a', tipo: 'abono', monto: 600, fecha: '2026-09-17' },
       { id: 'b', tipo: 'pago_completo', monto: 1000, fecha: '2026-09-18', destino: '' },
       { id: 'c', tipo: 'abono', monto: 5000, fecha: '2026-09-19', destino: 'cuenta:efectivo' },
-      { id: 'e', tipo: 'abono', monto: 308000, fecha: '2026-10-03', destinos: [{ fuente: 'cajita:x', monto: 308000 }] },
+      { id: 'e', tipo: 'abono', monto: 308000, fecha: '2026-10-03', destinos: [{ fuente: 'subcuenta:x', monto: 308000 }] },
       { id: 'f', tipo: 'abono', monto: 7000, fecha: '2026-10-04', _perdon: true },
     ]) });
     assert.deepEqual(plano(ctx._ajusteDeudasSinCuentaPorFecha()), { '2026-09-17': -600, '2026-09-18': -1000 });
@@ -383,12 +383,12 @@ describe('prestamo-margen', () => {
   const { createFakeDom } = require('./support/fake-dom');
   const RAIZ = path.join(__dirname, '..');
   const core = f => path.join(RAIZ, 'js', 'core', f), modulo = f => path.join(RAIZ, 'js', 'modules', f);
-  const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), core('diferencial.js'), core('split.js'), core('diferencial.js'), modulo('prestado.js')];
+  const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('rendimiento.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), core('diferencial.js'), core('split.js'), core('diferencial.js'), modulo('prestado.js')];
 
   function cargar(instancia) {
     const app = loadApp(ARCHIVOS, { permissive: true });
-    Object.assign(app.S, { modulos: {}, libro: [], movimientos: [], gastosVar: [], cajitas: [], deudores: [], misDeudas: [], tarjetasCredito: [{ id: 'tc1', nombre: 'TC', deuda: 0, cupo: 1e7 }],
-      cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 0 }] });
+    Object.assign(app.S, { modulos: {}, libro: [], movimientos: [], gastosVar: [], subcuentas: [], deudores: [], misDeudas: [], tarjetasCredito: [{ id: 'tc1', nombre: 'TC', deuda: 0, cupo: 1e7 }],
+      cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 0 }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 0 }] });
     const dom = createFakeDom({ [instancia + '_monto']: { value: '700000' }, [instancia + '_dif_real']: { value: '698000' }, [instancia + '-dif-body']: { style: { display: '' } } });
     app.document = dom.document;
     return app;
@@ -444,7 +444,7 @@ describe('yodebo', () => {
   // permissive: prestado.js referencia funciones de UI (openSheet/toast/Events) a nivel de módulo.
   function freshApp() {
     const ctx = loadApp([
-      path.join(CORE_DIR, 'core-state.js'), path.join(CORE_DIR, 'periodo.js'), path.join(CORE_DIR, 'nu-calc.js'),
+      path.join(CORE_DIR, 'core-state.js'), path.join(CORE_DIR, 'periodo.js'), path.join(CORE_DIR, 'rendimiento.js'),
       path.join(CORE_DIR, 'cuenta-efectos.js'),
       path.join(CORE_DIR, 'calc-helpers.js'),
       path.join(CORE_DIR, 'umbrales.js'), path.join(CORE_DIR, 'reglas.js'), path.join(CORE_DIR, 'salud.js'), path.join(CORE_DIR, 'plan-deudas.js'),
@@ -454,10 +454,10 @@ describe('yodebo', () => {
     ], { permissive: true });
     Object.assign(ctx.S, {
       cuentas: [
-        { id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: 30000 },
-        { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: 50000 },
+        { id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: 30000 },
+        { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: 50000 },
       ],
-      movimientos: [], gastosVar: [], cajitas: [], encargos: [], deudores: [],
+      movimientos: [], gastosVar: [], subcuentas: [], encargos: [], deudores: [],
       tarjetasCredito: [{ id: 'tc1', nombre: 'Visa', cupo: 100000, deuda: 0, estado: 'activa', compras: [], pagos: [], saldoInicial: null }],
       tcMovimientos: [],
       misDeudas: [{ id: 'y1', nombre: 'Beto', movimientos: [{ id: 'r0', tipo: 'recibido', monto: 90000, fecha: '2026-09-01' }] }],
@@ -604,18 +604,18 @@ describe('yodebo', () => {
 
   test('cuenta-efectos — moverEnCuenta: sin cuenta, TC o cuenta borrada no deja fila propia; con cuenta o cajita sí, y sin espejo', () => {
     const ctx = freshApp();
-    ctx.S.cuentas.push({ id: 'c1', tipo: 'banco', nombre: 'Cta', saldo: 0 });
-    ctx.S.cajitas.push({ id: 'cj1', nombre: 'Caj', saldo: 0 });
+    ctx.S.cuentas.push({ id: 'c1', producto: 'ahorros', nombre: 'Cta', saldo: 0 });
+    ctx.S.subcuentas.push({ id: 'cj1', nombre: 'Caj', saldo: 0 });
     const m = (cuenta, flujo) => ctx.moverEnCuenta({ cuenta, flujo, monto: 1000, fecha: '2026-10-02', desc: 'x', origen: 'T', origenLibro: ctx.Libro.origen('prestado') });
     assert.equal(m('', 'entrada'), null);
     assert.equal(m('ganancia', 'entrada'), null);
     assert.equal(m('cuenta:noexiste', 'entrada'), null);
-    assert.equal(m('cajita:noexiste', 'salida'), null);
-    const a = m('cuenta:nequi', 'entrada'), b = m('cuenta:c1', 'salida'), c = m('cajita:cj1', 'entrada');
+    assert.equal(m('subcuenta:noexiste', 'salida'), null);
+    const a = m('cuenta:nequi', 'entrada'), b = m('cuenta:c1', 'salida'), c = m('subcuenta:cj1', 'entrada');
     assert.ok(a && b && c);
     const fila = (cuenta, ref) => ctx.Libro.filasPropias(ctx.S, cuenta).find((f) => f.ref === ref);
     assert.deepEqual([fila('cuenta:c1', b).monto, fila('cuenta:c1', b).desc, fila('cuenta:c1', b).etiqueta], [-1000, 'x', 'T']);
-    assert.equal(fila('cajita:cj1', c).monto, 1000);
+    assert.equal(fila('subcuenta:cj1', c).monto, 1000);
     assert.equal(ctx.S.movimientos.length, 0, 'ningún espejo en S.movimientos');
     assert.equal(ctx.filaPropiaViva('cuenta:c1', b), true);
   });
@@ -714,8 +714,8 @@ describe('totalPrestadoPendiente', () => {
   // Saldos en el modelo actual: S.cuentas[] (Nequi y Efectivo fijos + personalizadas). Antes estos tests
   // cargaban los campos viejos de saldo y migrarCuentasLegacy() los convertía; esa migración ya no existe.
   const cuentas = ({ nequi = 0, efectivo = 0, custom = [] } = {}) => [
-    { id: 'nequi', tipo: 'billetera', nombre: 'Nequi', saldo: nequi },
-    { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo', saldo: efectivo },
+    { id: 'nequi', producto: 'deposito', nombre: 'Nequi', saldo: nequi },
+    { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo', saldo: efectivo },
     ...custom,
   ];
 
@@ -824,7 +824,7 @@ describe('prestamos-formularios-comunes', () => {
   const RAIZ = path.join(__dirname, '..');
   const ctx = loadApp([
     path.join(RAIZ, 'js', 'core', 'core-state.js'), path.join(RAIZ, 'js', 'core', 'periodo.js'),
-    path.join(RAIZ, 'js', 'core', 'nu-calc.js'), path.join(RAIZ, 'js', 'core', 'cuenta-efectos.js'),
+    path.join(RAIZ, 'js', 'core', 'rendimiento.js'), path.join(RAIZ, 'js', 'core', 'cuenta-efectos.js'),
     path.join(RAIZ, 'js', 'core', 'calc-helpers.js'), path.join(RAIZ, 'js', 'core', 'split.js'), path.join(RAIZ, 'js', 'core', 'diferencial.js'), path.join(RAIZ, 'js', 'modules', 'prestado.js'),
   ], { permissive: true });
 

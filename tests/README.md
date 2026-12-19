@@ -18,7 +18,7 @@ modificarlo, usando `vm` para simular cómo el navegador carga
 - Tasa única de Nu (`S.nuRate`, CDT con tasa propia), acciones de Nu que dependen de la tasa y de las cajitas, Chequeo rápido por
   cajita (un día completo de intereses), reloj de intereses al primer depósito, retiros sin saldo e iconos/colores de "Nueva cuenta"
   — `js/core/nu-calc.js`, `js/modules/cuentas.js`, `js/core/color-picker.js` (`tests/cuentas.test.js`)
-- Estructura Cuentas/Nu (`cuentas-nu-archivos`: cada archivo carga solo, botones registrados, ningún test carga `cuentas.js` sin `nu.js`)
+- Estructura Cuentas/Nu (`cuentas-nu-archivos`: cada archivo carga solo, botones registrados, ningún test carga `cuentas.js` sin `subcuentas.js`)
 - Textos y toast de las cuentas (`cuentas-textos`), campo de tasa numérico, Chequeo rápido con encargos (total de Nu) y `toast()` por tipo (`nucleo.test.js` → `toast`)
 - Esquema 9 sin migraciones (mecanismo vacío), estado de Spotify (`S.spotify`), validación de backups al importar (rechaza los de esquemas anteriores) y la guardia `archivos-cargados` (todo archivo de `js/core` y `js/modules`
   llega al navegador por un `<script>`, un grupo lazy o un `import`) — `tests/nucleo.test.js`
@@ -131,7 +131,7 @@ y como check en cada commit/PR.
 
 ## Cuentas y Nu son dos archivos (2026-10-17; frontera limpia 2026-10-18)
 
-`js/modules/cuentas.js` (capa genérica de cuentas) y `js/modules/nu.js` (todo lo de Nu) forman el grupo lazy `cuentas`. **La dependencia va en un solo sentido: Nu usa a Cuentas, Cuentas no nombra nada de Nu.** Nu se le presenta a `cuentas.js` registrándose en `CuentaPantallas` (el núcleo) al cargar. **Todo test que cargue `cuentas.js` tiene que cargar también `nu.js`**: `modulo('nu.js'), modulo('cuentas.js')` (el orden no importa), porque sin `nu.js` Cuentas no tiene pantalla de Nu. En modo `permissive` su falta no da error: da resultados distintos en silencio. La guardia `cuentas-nu-archivos` de `cuentas.test.js` comprueba la carga, que `cuentas.js` no use nada de `nu.js` y la lista exacta de lo que Nu toma de Cuentas.
+`js/modules/cuentas.js` (capa genérica de cuentas) y `js/modules/subcuentas.js` (todo lo de Nu) forman el grupo lazy `cuentas`. **La dependencia va en un solo sentido: Nu usa a Cuentas, Cuentas no nombra nada de Nu.** Nu se le presenta a `cuentas.js` registrándose en `CuentaPantallas` (el núcleo) al cargar. **Todo test que cargue `cuentas.js` tiene que cargar también `subcuentas.js`**: `modulo('subcuentas.js'), modulo('cuentas.js')` (el orden no importa), porque sin `subcuentas.js` Cuentas no tiene pantalla de Nu. En modo `permissive` su falta no da error: da resultados distintos en silencio. La guardia `cuentas-nu-archivos` de `cuentas.test.js` comprueba la carga, que `cuentas.js` no use nada de `subcuentas.js` y la lista exacta de lo que Nu toma de Cuentas.
 
 ## Prueba de humo con la página real (2026-10-18)
 

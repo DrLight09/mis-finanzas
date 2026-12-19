@@ -28,7 +28,7 @@ function dispositivo(estado) {
   app.Libro.hidratar(app.S);
   return app;
 }
-const cuentasLibro = app => app.S.cuentas.filter(c => c.tipo !== 'ahorro').map(c => c.id);
+const cuentasLibro = app => app.S.cuentas.filter(c => !c.subcuentas).map(c => c.id);
 const saldos = app => JSON.stringify(cuentasLibro(app).map(id => [id, app.getSaldoFuente('cuenta:' + id)]));
 const gasto = (app, id, fecha, monto) => {
   app.S.gastosVar.push({ id, desc: 'Gasto', monto, fecha, cat: 'Comida', fuente: 'cuenta:nequi', clase: 'gasto' });

@@ -36,6 +36,80 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-19 · Logos: 7 marcas nuevas y reemplazo de Lulo, Nequi y BBVA
+
+- Entran Banco Agrario, Dale!, Itaú, Mercado Pago, Plata, RappiPay y Ualá (18 marcas). Lulo, Nequi y BBVA usan ahora los SVG oficiales de la persona.
+- Nequi y BBVA ya no arman su fondo: usan su cuadro propio. Se borra `_logos.html` (hoja de prueba manual del Nu, nada la usaba).
+- `logos-componer.js`: aísla `id` y clases por marca (Mercado Pago salía con los colores de Nequi en `_selector.svg`), convierte `<style>` en atributos, admite marcas con una sola versión de cuadro y `cuadro` como `<use>` del símbolo claro/oscuro.
+- `scripts/escenarios/escenarios.js` (pasos de `subir.sh`): los 56 escenarios fallaban al importarse porque el generador seguía en el modelo viejo (esquema 12, `tipo`, cuenta `ahorro`) y la app ya está en `SCHEMA_BASE` 14 con `producto` y `subcuentas`. Ahora lee la versión de `js/core/persistencia.js` y usa el modelo actual; `npm run escenarios`: 56 ok.
+- Pendientes: Banco Popular y MOVii.
+
+## 2026-12-18 — Cuentas: logo con fondo, biblioteca de iconos y selector de apariencia
+
+- Una marca se ve por defecto con su logo y su fondo (símbolo `cuadro`): el del cuadro claro/oscuro de la marca o, si solo hay isotipo, uno armado con `fondo`/`tinta` de `marca.json`. El isotipo suelto queda como «Solo símbolo».
+- Biblioteca de 41 iconos genéricos en una sola sprite (`img/iconos.svg`, `scripts/iconos-componer.js`, ids estables).
+- «Nueva cuenta» / «Editar cuenta»: pestañas Logos · Iconos · Iniciales. La cuenta guarda `logo` | `glifo` | `iniciales`; el `emisor` (4x1000) no cambia por cambiar el dibujo.
+- Probado: `npm test` (1593), lint, tipos y el panel renderizado en Chromium a 390 px. NO probado: teléfono real ni flujo completo en la app con Firebase.
+
+## 2026-12-18 — Logos: un solo sistema, la cuenta guarda su logo, caché propia
+
+- Arreglado: en «Nueva cuenta» (selector, vista previa y fila de ícono) Nu, AV Villas, Banco de Bogotá, Banco de Occidente y Lulo salían vacíos (pintaban `ic.svg`, que las marcas con logo no tienen). Ahora `iconoPresetHtml`.
+- Quitado el sistema viejo (`js/core/logos.js`, carpetas `.webp`, `tests/logos.test.js`, `preparar-logo.js`): estaba sin cargar y dejaba 5 pruebas en rojo.
+- Los 6 logos que vivían como SVG dentro de `iconos-cuenta.js` (Nequi, Bancolombia, Daviplata, BBVA, Davivienda, Caja Social) pasaron a `recursos/logos-fuente/`. `iconos-cuenta.js` bajó de 23 KB a 6 KB (JS publicado: 1918 KB → 1902 KB).
+- `scripts/logos-componer.js` genera además `_selector.svg` y `js/core/catalogo-entidades.js`: `marca.json` es la única fuente (antes se copiaba a mano a `ICONOS_CUENTA` y los colores ya diferían).
+- La cuenta guarda `logo` y `emisor` al crearse o editarse; pintarla y el 4x1000 ya no dependen del catálogo.
+- El service worker no precachea `img/entidades/`: los guarda al verlos (`mis-finanzas-logos`).
+- Probado: `npm test` (1586), `npm run lint`, `npm run tipos`, build (precaché sin logos, logos en dist/), selector y cuentas renderizados en Chromium. NO probado: teléfono real, modo sin conexión con el service worker real, Firebase.
+
+## 2026-12-18 — Logos de entidades: un archivo SVG por marca
+
+SVG nuevos (Nu, AV Villas, Banco de Bogotá, Banco de Occidente, Lulo) compuestos en `img/entidades/<marca>.svg` con símbolos `isotipo`/`claro`/`oscuro` y variables CSS (`scripts/logos-componer.js`). El preset de Nu deja de llevar el SVG dentro del JS. Ver `docs/recursos-logos.md`.
+
+## 2026-12-18 — 4x1000 en gastos
+
+Gasto desde una cuenta, dividido y pago de gasto fijo: valida monto + cobro, cobra y guarda `gasto.gmf`; eliminar el gasto devuelve el cobro. Con tarjeta de crédito no se cobra.
+
+## 2026-12-17 — 4x1000 en «Retirar»
+
+El retiro paga 4x1000 como salida a un tercero (aviso en la vista previa, valida monto + cobro) y eliminarlo devuelve el cobro.
+
+## 2026-12-17 — 4x1000: aviso en «Mover plata»
+
+Al transferir, la vista previa muestra el cobro (`Plata.vistaGmf`), el total que sale y si queda dentro del tope exento.
+
+## 2026-12-17 — 4x1000: eliminar una transferencia devuelve el cobro
+
+La reversión de una transferencia no vuelve a cobrar (`sinGmf`) y `Plata.devolverGmf` devuelve el cobro y libera lo exento del tope.
+
+## 2026-12-17 — 4x1000 conectado a «Mover plata»
+
+`S.gmf` (`activo`, `esquema`, `cuentaMarcada`; apagado por defecto) y por cuenta `producto`, `titularidadCompartida`, `bancoAsumeGmf`, editables en el detalle de la cuenta. `Plata.transferir` calcula el cobro (misma entidad: no; otra: sí, salvo tope exento del mes, que se lee de `libro[].gmf`) y valida monto + cobro. Solo este flujo: los demás (gastos, retiros, pagos de tarjeta, préstamos, Spotify, encargos) aún no.
+
+## 2026-12-17 — Rendimiento sin cajitas: sin pago doble entre dispositivos
+
+Cada abono lleva un id fijo (`rend:cuenta:mes` para pago mensual, `rend:cuenta:día` para diario), así dos dispositivos que liquidan lo mismo quedan en uno al unir los datos. Los intereses del mes de estas cuentas se leen del libro (ya no se guarda `rendimientos` para ellas).
+
+## 2026-12-17 — Rendimiento en cuentas sin cajitas
+
+`cuenta.rinde` = tasa EA y pago mensual o diario. Interés diario sobre el saldo de cierre reconstruido desde el libro; se liquida al cargar la app. Cambiar la tasa no es retroactivo.
+
+## 2026-12-17 — Disponible: rendimiento propio y opción de ocultarlo
+
+Solo en cuentas con cajitas: `usaDisponible` (apagado por defecto; no se oculta con plata adentro), `tasaDisponible`, `fechaDisponible` y `rendimientos`; reusa `calcC`. Arreglado: como origen, `cuenta:ID` de una cuenta con cajitas ofrecía el total de la cuenta y no solo el disponible.
+
+## 2026-12-17 — Cuentas con cajitas: saldo disponible
+
+Toda cuenta tiene saldo propio; el total de una cuenta con cajitas = disponible + cajitas + CDT (`ahorroTotal`). La pantalla muestra «Disponible: $X · Mover» cuando hay plata, y «Mover plata» ofrece «Cuenta (disponible)». El disponible no genera rendimiento (llega con las tasas, fase 4 del plan de rendimiento).
+
+## 2026-12-17 — Cuentas: `producto` reemplaza a `tipo`
+
+`cuenta.producto` (ahorros, deposito, corriente, efectivo) y `cuenta.subcuentas`; `emisor` en el catálogo; esquema 14. Además: cálculo del 4x1000 (`js/core/gmf.js`, sin conectar) y catálogo de logos (`js/core/logos.js`).
+
+## 2026-12-16 — Fase 1A de Cuentas: `cajita` pasa a `subcuenta` por dentro
+
+Identificadores, `S.subcuentas`, fuente `subcuenta:ID`, ids y clases; `nu-calc.js` → `rendimiento.js` y `nu.js` → `subcuentas.js`. `SCHEMA_BASE` = 13 (no importa datos anteriores). El texto visible sigue diciendo «cajita» (fase 3). Pendiente: prefijo CSS `nu-`.
+Probado: `npm test` (solo fallan las 2 de iconos, por no venir `icons/` en el zip). NO probado: navegador real, teléfono, Firebase.
+
 ## 2026-12-16 — Mover plata en Nu: selector «¿A qué cajita?»
 
 Dentro de una cuenta de ahorro (Nu), si hay más de una cajita, el desplegable de «Mover plata» se cambia por un botón con el nombre y el saldo que abre la hoja «¿A qué cajita?» (cuadrícula de 2 columnas, la elegida resaltada con ✓). El `<select>` sigue siendo la fuente de verdad y solo se oculta, así que el resto de la lógica no cambió. Las demás cuentas y la pestaña Transferir siguen con el desplegable (decisión A). Con una sola cajita tampoco aparece.

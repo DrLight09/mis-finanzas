@@ -35,7 +35,7 @@ import { Ui } from './ui.js';
       pantalla: 'cuentas',
       columnas: [
         { clase: 'columna-lista', ids: ['cuentas-selector'] },
-        { clase: 'columna-centro', ids: ['cuentas-archivadas', 'cuentas-detalle-simple', 'cuentas-detalle-nu', 'cuentas-detalle-cajita', 'cuentas-sub-meta', 'cuentas-sub-cdts'] },
+        { clase: 'columna-centro', ids: ['cuentas-archivadas', 'cuentas-detalle-simple', 'cuentas-detalle-nu', 'cuentas-detalle-subcuenta', 'cuentas-sub-meta', 'cuentas-sub-cdts'] },
         { clase: 'columna-movimientos', ids: ['cuenta-movimientos-simple', 'cuenta-movimientos-nu'] },
       ],
     },

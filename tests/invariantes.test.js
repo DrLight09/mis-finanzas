@@ -70,7 +70,7 @@ describe('Invariantes: las reglas de los módulos, sobre la app real', () => {
     assert.equal(r.ok, true, JSON.stringify(r.resultados.filter(x => !x.ok)));
   });
   test('espejo-libro: una pata del libro sin su registro se detecta; con el registro, no', () => {
-    const c = entorno({ cuentas: [{ id: 'a', nombre: 'A', tipo: 'banco', saldo: 0 }], gastosVar: [] });
+    const c = entorno({ cuentas: [{ id: 'a', nombre: 'A', producto: 'ahorros', saldo: 0 }], gastosVar: [] });
     c.Libro.registrar('cuenta:a', -5000, { tipo: 'gasto', fecha: '2026-01-01', origen: { modulo: 'gastos', ref: 'g1' } }, c.S);
     const r = problemasDe(c, 'espejo-libro');
     assert.equal(r.ok, false); assert.equal(r.problemas[0].ref, 'g1');

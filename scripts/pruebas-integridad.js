@@ -17,7 +17,7 @@ const { abrir } = require('./lib/navegador.js');
     ok('datos sanos: todo en orden', /Todo en orden/.test(t));
     ok('sin botón de copiar si todo está bien', await p.locator('[data-integridad="copiar"]').count() === 0);
     // Rompe a propósito: una pata del libro sin su registro.
-    await p.evaluate(() => { const c = S.cuentas[0] || (S.cuentas = [{ id: 'zz', nombre: 'Prueba', tipo: 'banco', saldo: 0 }])[0];
+    await p.evaluate(() => { const c = S.cuentas[0] || (S.cuentas = [{ id: 'zz', nombre: 'Prueba', producto:'ahorros', saldo: 0 }])[0];
       Libro.registrar('cuenta:' + c.id, -1234, { tipo: 'gasto', fecha: '2026-11-01', origen: { modulo: 'gastos', ref: 'sin-registro' } }, S); });
     await p.click('[data-integridad="revisar"]');
     t = await texto();

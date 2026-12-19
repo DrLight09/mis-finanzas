@@ -379,7 +379,7 @@ export function _validarEstructuraJSON(data){
     return ['El archivo no tiene el formato esperado (debe ser un objeto JSON).'];
   }
   // Verificar campos clave
-  const camposOpcionales=['cajitas','cuentas',
+  const camposOpcionales=['subcuentas','cuentas',
     'deudores','gastosFijos','gastosVar','modulos'];
   const tieneAlgunCampo=camposOpcionales.some(c=>c in data);
   if(!tieneAlgunCampo){
@@ -395,8 +395,8 @@ export function _validarEstructuraJSON(data){
   if('cuentas' in data&&!Array.isArray(data.cuentas)){
     errores.push('El campo "cuentas" debe ser un array.');
   }
-  if('cajitas' in data&&!Array.isArray(data.cajitas)){
-    errores.push('El campo "cajitas" debe ser un array.');
+  if('subcuentas' in data&&!Array.isArray(data.subcuentas)){
+    errores.push('El campo "subcuentas" debe ser un array.');
   }
   if('spotify' in data&&(!data.spotify||typeof data.spotify!=='object'||Array.isArray(data.spotify))){
     errores.push('El campo "spotify" debe ser un objeto { integrantes, costo, fuenteId, historial }.');
@@ -412,13 +412,13 @@ export function _validarEstructuraJSON(data){
   if(Array.isArray(data.cuentas)){
     const ids=new Set();
     data.cuentas.forEach((c,i)=>{
-      if(!c||typeof c!=='object'||!c.id||typeof c.nombre!=='string'||!['banco','billetera','efectivo','ahorro'].includes(c.tipo)){
+      if(!c||typeof c!=='object'||!c.id||typeof c.nombre!=='string'||!['ahorros','deposito','corriente','efectivo'].includes(c.producto)){
         errores.push('La cuenta #'+(i+1)+' no tiene id, nombre o tipo válidos.');return;
       }
       ids.add(c.id);
-      if(c.tipo==='ahorro'&&c.tasaEA!=null&&typeof c.tasaEA!=='number')errores.push('La tasa EA de "'+c.nombre+'" debe ser un número (o null si no se configuró).');
+      if(c.subcuentas&&c.tasaEA!=null&&typeof c.tasaEA!=='number')errores.push('La tasa EA de "'+c.nombre+'" debe ser un número (o null si no se configuró).');
     });
-    if(Array.isArray(data.cajitas)&&data.cajitas.some(k=>!k||!ids.has(k.cuentaId)))errores.push('Hay cajitas que no pertenecen a ninguna cuenta de ahorro del archivo.');
+    if(Array.isArray(data.subcuentas)&&data.subcuentas.some(k=>!k||!ids.has(k.cuentaId)))errores.push('Hay cajitas que no pertenecen a ninguna cuenta de ahorro del archivo.');
   }
   ['gastosFijos','ingresosFijos','movimientos','misDeudas','encargos','tarjetasCredito','personas','libro','bienes'].forEach(k=>{
     if(k in data&&!Array.isArray(data[k]))errores.push('El campo "'+k+'" debe ser un array.');

@@ -3,8 +3,9 @@
 // Refresh: repintado de la app: Refresh.registrar/refresh(), el repintado de Inicio (_refreshNucleo, renderCuentasInicio) y saveAndRefresh.
 // Parte del antiguo core-state.js (dividido por responsabilidad). Módulo ES. El orden de carga lo fija js/main.js y sale del grafo de imports: cada archivo carga después de los que importa.
 
+import { vistaDisponible } from './rendimiento.js';
 import { exponerGlobales, exponerVariables } from './puente.js';
-import { asegurarEfectivo, cajitasDeCuenta, colorCuenta, cuentasActivas, cuentasAhorro, esCuentaAhorro, esCuentaFija, saldoCuentas, fuenteDeCuenta } from './cuentas-fuentes.js';
+import { asegurarEfectivo, subcuentasDeCuenta, colorCuenta, cuentasActivas, cuentasAhorro, esCuentaAhorro, esCuentaFija, saldoCuentas, fuenteDeCuenta } from './cuentas-fuentes.js';
 import { S, fmt, fmtNoCents, hoy } from './estado.js';
 import { seccionActiva } from './secciones.js';
 import { Events } from './events.js';
@@ -14,7 +15,7 @@ import { calcPatrimonioDesglose, patrimonioFormulaTexto } from './patrimonio.js'
 import { save } from './persistencia.js';
 import { html, raw } from './html-tag.js';
 import { Periodo } from './periodo.js';
-import { calcC, calcCDT, getTasaCuenta } from './nu-calc.js';
+import { calcC, calcCDT, getTasaCuenta } from './rendimiento.js';
 import { Deudas } from './calc-helpers.js';
 import { Ui } from './ui.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
@@ -79,7 +80,7 @@ export function renderCuentasInicio(){
   const soloEfectivo=activas.length>0&&activas.every(esCuentaFija);
   const esPc=typeof window.matchMedia==='function'&&window.matchMedia('(min-width: 900px)').matches;
   const tope=esPc?TOPE_CUENTAS_INICIO.pc:TOPE_CUENTAS_INICIO.celular;
-  const saldoDe=c=>esCuentaAhorro(c)?cajitasDeCuenta(c.id).reduce((a,x)=>a+calcC(x).val,0):(c.saldo||0);
+  const saldoDe=c=>esCuentaAhorro(c)?subcuentasDeCuenta(c.id).reduce((a,x)=>a+calcC(x).val,calcC(vistaDisponible(c)).val):(c.saldo||0);
   const visibles=activas.length<=tope+1?activas:activas.slice(0,tope);
   const resto=activas.slice(visibles.length);
   const icono=c=>renderIconoCustom(c,40);
@@ -123,10 +124,10 @@ export function _refreshNucleo(){
       const bf=document.getElementById('p-barra-favor'),bc=document.getElementById('p-barra-contra');
       if(bf)bf.style.flexGrow=prest>0?prest:0; if(bc)bc.style.flexGrow=debo>0?debo:0;}
   }
-  // CDTs value comes from calcCDT nested in cajitas
-  const cdts=(S.cajitas||[]).reduce((a,c)=>a+(c.cdts||[]).reduce((b,cdt)=>b+calcCDT(cdt).val,0),0);
-  const cajitasLibres=(S.cajitas||[]).reduce((a,c)=>a+calcC(c).val,0);
-  const disp=cajitasLibres+cuentasSaldo;
+  // CDTs value comes from calcCDT nested in subcuentas
+  const cdts=(S.subcuentas||[]).reduce((a,c)=>a+(c.cdts||[]).reduce((b,cdt)=>b+calcCDT(cdt).val,0),0);
+  const subcuentasLibres=(S.subcuentas||[]).reduce((a,c)=>a+calcC(c).val,0);
+  const disp=subcuentasLibres+cuentasSaldo;
   // Expuesto para que inicio.js (Neto de TC) reste la deuda de TC de este
   // MISMO número en vez de recalcular "disponible" por su cuenta — evita
   // que ambos cálculos se desalineen (ver changelog/inicio.md, 2026-09-20).
@@ -179,7 +180,7 @@ export function _refreshNucleo(){
   renderCuentasInicio();
   document.getElementById('s-prest').textContent=fmtNoCents(prest);
   document.getElementById('s-cdt').textContent=fmtNoCents(cdts);
-  const _cdtTile=document.getElementById('s-cdt-tile');if(_cdtTile)_cdtTile.style.display=(S.cajitas||[]).some(c=>(c.cdts||[]).length)?'':'none';
+  const _cdtTile=document.getElementById('s-cdt-tile');if(_cdtTile)_cdtTile.style.display=(S.subcuentas||[]).some(c=>(c.cdts||[]).length)?'':'none';
   document.getElementById('s-gtotal').textContent=fmtNoCents(gastoFijoTotal+gastoVariableMes);
   renderGastoComparado(mes,gastoFijoTotal,gastoVariableMes);
   // Mismos tres números en el resumen de la pantalla Gastos (solo se ve en PC, css/pc.css).
@@ -194,7 +195,7 @@ export function _refreshNucleo(){
 /* ---- ANÁLISIS FINANCIERO: migrado a js/modules/analisis.js (renderAnalisis, Ingresos Fijos, Presupuestos).
    calcPatrimonioTotal()/snapshotPatrimonio() se quedan acá — son núcleo, los llama save() en cada guardado. ---- */
 
-// Nu: cajitas, metas de ahorro y CDTs (UI) migrados a js/modules/nu.js.
+// Nu: cajitas, metas de ahorro y CDTs (UI) migrados a js/modules/subcuentas.js.
 
 /* ---- GASTOS VARIABLES ---- */
 // (bloque completo: switchGastoTab, renderMesFiltros, setMesFiltro,

@@ -56,7 +56,7 @@ describe('toast-texto-por-defecto', () => {
   });
   test('Plata.validarSalida devuelve el motivo en texto plano (sin escapar)', () => {
     const { app } = entorno();
-    app.S.cuentas = [{ id: 'x', tipo: 'billetera', nombre: 'A & <B>', saldo: 0 }];
+    app.S.cuentas = [{ id: 'x', producto: 'deposito', nombre: 'A & <B>', saldo: 0 }];
     const v = app.Plata.validarSalida('cuenta:x', 10);
     assert.equal(v.ok, false);
     assert.ok(v.motivo.includes('A & <B>'), v.motivo);

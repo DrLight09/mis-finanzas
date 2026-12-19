@@ -29,7 +29,7 @@
        1. item.cuentaDestino sin escapar en la card principal de la lista.
        2-3. tc.nombre (tarjeta) sin escapar en el plan de "Recibir",
             en dos ramas de subLabel (pagado / pendiente con TC).
-       4-5. fuenteTexto(d.gastoCajita) sin escapar en las dos alertas
+       4-5. fuenteTexto(d.gastoSubcuenta) sin escapar en las dos alertas
             de "Necesita atención" (gasto vencido / vence mañana).
      Un sexto sitio (toast() con errores.join(', '), que junta
      descripciones libres de destinos) también se corrigió.
@@ -72,7 +72,7 @@ import { Refresh, refresh } from '../core/refresh.js';
 import { _cuentaOperacionesPosteriores } from '../core/movimientos.js';
 import { Ui } from '../core/ui.js';
 import { focusSheetField } from '../core/sheet-teclado.js';
-import { materializarIntereses } from './nu.js';
+import { materializarIntereses } from './subcuentas.js';
 import { _tcOperacionesPosteriores, tcBuscarCompraPorId, tcCrearCompra, tcEliminarCompraInterna } from './tarjetas-credito.js';
 
 (function(){
@@ -180,8 +180,8 @@ function _injectSheet(){
       <div class="ig" id="cpd-gasto-origen-wrap" style="display:none;">
         <div class="il cp-mb8">¿De dónde salió o va a salir esta plata?</div>
         <div class="cp-origen-btns">
-          <button type="button" id="cpd-origen-cajita-btn"
-            ${Events.attr('plata-comprometida:dSetGastoOrigen','cajita')}
+          <button type="button" id="cpd-origen-subcuenta-btn"
+            ${Events.attr('plata-comprometida:dSetGastoOrigen','subcuenta')}
             class="cp-origen-btn-a">
             <i class="fa-solid fa-box cp-ico-r5"></i>De una cajita
           </button>
@@ -191,16 +191,16 @@ function _injectSheet(){
             <i class="fa-solid fa-credit-card cp-ico-r5"></i>De la tarjeta
           </button>
         </div>
-        <div id="cpd-gasto-cajita-wrap" style="display:none;">
-          <label class="il cp-lbl11" for="cpd-gasto-cajita">¿Qué cajita o cuenta?</label>
-          <div class="select-wrap"><select id="cpd-gasto-cajita"><option value="">Sin especificar</option></select></div>
+        <div id="cpd-gasto-subcuenta-wrap" style="display:none;">
+          <label class="il cp-lbl11" for="cpd-gasto-subcuenta">¿Qué cajita o cuenta?</label>
+          <div class="select-wrap"><select id="cpd-gasto-subcuenta"><option value="">Sin especificar</option></select></div>
         </div>
         <div id="cpd-gasto-tc-wrap" style="display:none;">
           <label class="il cp-lbl11" for="cpd-gasto-tc">¿Qué tarjeta?</label>
           <div class="select-wrap"><select id="cpd-gasto-tc"><option value="">Sin especificar</option></select></div>
           <div class="cp-mt10">
-            <label class="il cp-lbl11" for="cpd-gasto-tc-cajita">¿A qué cajita va esta plata cuando llegue el ingreso?</label>
-            <div class="select-wrap"><select id="cpd-gasto-tc-cajita"><option value="">Sin especificar</option></select></div>
+            <label class="il cp-lbl11" for="cpd-gasto-tc-subcuenta">¿A qué cajita va esta plata cuando llegue el ingreso?</label>
+            <div class="select-wrap"><select id="cpd-gasto-tc-subcuenta"><option value="">Sin especificar</option></select></div>
             <div class="cp-nota10-mt5">Ej: tu cajita "Tarjeta" para tener la plata lista al pagar el extracto.</div>
           </div>
           <!-- Aviso: deuda de TC como favor -->
@@ -307,7 +307,7 @@ let _plataComprometidaDestinosTmp = [];   // destinos mientras se construye el n
 let _plataComprometidaRecibirId = null;
 let _plataComprometidaMarcarId = null;         // id del ingreso cuyo sheet "Pagos" está abierto
 let _plataComprometidaMarcarTmp = null;        // copia de trabajo de destinos mientras se marca
-let _destinoNuevoGastoOrigenVal = 'cajita'; // origen elegido en el destino "Gasto" que se está armando
+let _destinoNuevoGastoOrigenVal = 'subcuenta'; // origen elegido en el destino "Gasto" que se está armando
 let _destinoNuevoYaSaqueVal = false;        // ¿ya adelantó? (destino "Reposición" en construcción)
 let _destinoNuevoYaPagueVal = false;        // ¿ya pagó/cargó? (destino "Gasto"/"Otro" en construcción)
 
@@ -516,14 +516,14 @@ function _plataComprometidaRenderLista(){
 
   // Recibidos recientes: solo mostrar los que tienen pagos de cajita AÚN pendientes
   const recibidosConPendientes = recibidos.filter(item =>
-    (item.destinos||[]).some(d => d.tipo==='gasto' && !d.yaPague && d.gastoOrigen==='cajita' && d.gastoCajita)
+    (item.destinos||[]).some(d => d.tipo==='gasto' && !d.yaPague && d.gastoOrigen==='subcuenta' && d.gastoSubcuenta)
   );
   if(recibidosConPendientes.length){
     contenido += '<div class="sec-title cp-mt14">Plata guardada para pagar</div>';
     recibidosConPendientes.sort((a,b)=>(b.fechaRecibido||'').localeCompare(a.fechaRecibido||'')).slice(0,5).forEach(item=>{
       // Gastos pendientes de cajita con plata guardada
       const gastosGuardados = (item.destinos||[]).filter(d =>
-        d.tipo === 'gasto' && !d.yaPague && d.gastoOrigen === 'cajita' && d.gastoCajita
+        d.tipo === 'gasto' && !d.yaPague && d.gastoOrigen === 'subcuenta' && d.gastoSubcuenta
       );
       let guardadaHtml = '';
       if(gastosGuardados.length){
@@ -533,7 +533,7 @@ function _plataComprometidaRenderLista(){
             <span class="cp-guardada-cap">Plata guardada para pagar</span>
           </div>
           ${raw(gastosGuardados.map(d => {
-            const cajitaLabel = fuenteTexto(d.gastoCajita);
+            const subcuentaLabel = fuenteTexto(d.gastoSubcuenta);
             let fechaInfo = '';
             if(d.fechaPago){
               const diasFecha = Fecha.diasEntre(hoy(), d.fechaPago);
@@ -549,7 +549,7 @@ function _plataComprometidaRenderLista(){
             return html`<div class="cp-g-fila">
               <div class="cp-g-cuerpo">
                 <div class="cp-g-desc">${d.desc}</div>
-                <div class="cp-g-caja"><i class="fa-solid fa-box cp-ico-fecha-caja"></i>${cajitaLabel}${raw(fechaInfo)}</div>
+                <div class="cp-g-caja"><i class="fa-solid fa-box cp-ico-fecha-caja"></i>${subcuentaLabel}${raw(fechaInfo)}</div>
               </div>
               <span class="cp-g-monto">${fmt(d.monto)}</span>
             </div>`;
@@ -744,7 +744,7 @@ function _destinoNuevoTipoChange(){
   if(fechaPagoWrap) fechaPagoWrap.style.display = 'none';
 
   if(tipo==='gasto'){
-    _destinoNuevoSetGastoOrigen(_destinoNuevoGastoOrigenVal||'cajita');
+    _destinoNuevoSetGastoOrigen(_destinoNuevoGastoOrigenVal||'subcuenta');
     _destinoNuevoPoblarGastoSelectores();
   }
 
@@ -772,7 +772,7 @@ function _destinoNuevoRepoblarFuentes(sel){
 }
 
 function _destinoNuevoPoblarGastoSelectores(){
-  _destinoNuevoRepoblarFuentes(document.getElementById('cpd-gasto-cajita'));
+  _destinoNuevoRepoblarFuentes(document.getElementById('cpd-gasto-subcuenta'));
   const selTc = document.getElementById('cpd-gasto-tc');
   if(selTc && selTc.options.length <= 1){
     (S.tarjetasCredito||[]).filter(t=>(t.estado||'activa')==='activa').forEach(t=>{
@@ -783,12 +783,12 @@ function _destinoNuevoPoblarGastoSelectores(){
     });
   }
   // Selector de cajita destino para gastos con TC (siempre repoblar)
-  _destinoNuevoRepoblarFuentes(document.getElementById('cpd-gasto-tc-cajita'));
+  _destinoNuevoRepoblarFuentes(document.getElementById('cpd-gasto-tc-subcuenta'));
 }
 
 // Un botón de origen lleva a la vez UNA sola clase de estado (la elegida o la inactiva).
 const _ESTADOS_BALANCE=['is-exceso','is-libre','is-asignado','is-sin-comprometer'];
-const _ESTADOS_ORIGEN=['is-origen-cajita','is-origen-tarjeta','is-origen-inactivo'];
+const _ESTADOS_ORIGEN=['is-origen-subcuenta','is-origen-tarjeta','is-origen-inactivo'];
 function _destinoNuevoMarcarOrigen(boton,estado){
   boton.classList.remove(..._ESTADOS_ORIGEN);
   boton.classList.add(estado);
@@ -796,15 +796,15 @@ function _destinoNuevoMarcarOrigen(boton,estado){
 
 function _destinoNuevoSetGastoOrigen(val){
   _destinoNuevoGastoOrigenVal = val;
-  const cajitaBtn  = document.getElementById('cpd-origen-cajita-btn');
+  const subcuentaBtn  = document.getElementById('cpd-origen-subcuenta-btn');
   const tcBtn   = document.getElementById('cpd-origen-tc-btn');
-  const cajitaWrap = document.getElementById('cpd-gasto-cajita-wrap');
+  const subcuentaWrap = document.getElementById('cpd-gasto-subcuenta-wrap');
   const tcWrap  = document.getElementById('cpd-gasto-tc-wrap');
-  if(!cajitaBtn) return;
-  if(val==='cajita'){
-    _destinoNuevoMarcarOrigen(cajitaBtn,'is-origen-cajita');
+  if(!subcuentaBtn) return;
+  if(val==='subcuenta'){
+    _destinoNuevoMarcarOrigen(subcuentaBtn,'is-origen-subcuenta');
     _destinoNuevoMarcarOrigen(tcBtn,'is-origen-inactivo');
-    if(cajitaWrap) cajitaWrap.style.display = '';
+    if(subcuentaWrap) subcuentaWrap.style.display = '';
     if(tcWrap)  tcWrap.style.display  = 'none';
     _destinoNuevoPoblarGastoSelectores();
     // Mostrar fecha pago solo si es cajita y no está ya pagado
@@ -812,9 +812,9 @@ function _destinoNuevoSetGastoOrigen(val){
     if(fechaPagoWrapG) fechaPagoWrapG.style.display = _destinoNuevoYaPagueVal ? 'none' : '';
   } else {
     _destinoNuevoMarcarOrigen(tcBtn,'is-origen-tarjeta');
-    _destinoNuevoMarcarOrigen(cajitaBtn,'is-origen-inactivo');
+    _destinoNuevoMarcarOrigen(subcuentaBtn,'is-origen-inactivo');
     if(tcWrap)  tcWrap.style.display  = '';
-    if(cajitaWrap) cajitaWrap.style.display = 'none';
+    if(subcuentaWrap) subcuentaWrap.style.display = 'none';
     _destinoNuevoPoblarGastoSelectores();
     // Ocultar fecha pago para TC
     const fechaPagoWrapG = document.getElementById('cpd-fecha-pago-wrap');
@@ -864,12 +864,12 @@ function _destinoNuevoSetYaPague(val){
     si.style.borderColor = 'var(--border2)';
     si.style.color = 'var(--text2)';
   }
-  // Controlar visibilidad de fecha de pago: solo cuando no está pagado y es cajita
+  // Controlar visibilidad de fecha de pago: solo cuando no está pagado y es subcuenta
   const fpWrap = document.getElementById('cpd-fecha-pago-wrap');
   if(fpWrap){
-    const esGastoCajita = document.getElementById('cpd-tipo') && document.getElementById('cpd-tipo').value === 'gasto'
-      && _destinoNuevoGastoOrigenVal === 'cajita';
-    fpWrap.style.display = (esGastoCajita && !val) ? '' : 'none';
+    const esGastoSubcuenta = document.getElementById('cpd-tipo') && document.getElementById('cpd-tipo').value === 'gasto'
+      && _destinoNuevoGastoOrigenVal === 'subcuenta';
+    fpWrap.style.display = (esGastoSubcuenta && !val) ? '' : 'none';
   }
 };
 
@@ -888,17 +888,17 @@ function _destinoNuevoConfirmar(){
 
   // Para tipo gasto: leer origen (cajita o TC)
   let gastoOrigen = '';   // 'cajita' | 'tc'
-  let gastoCajita = '';   // id de cajita/cuenta si origen=cajita
+  let gastoSubcuenta = '';   // id de cajita/cuenta si origen=subcuenta
   let gastoTcId   = '';   // id de TC si origen=tc
-  let gastoTcCajita = ''; // cajita donde va la plata al llegar el ingreso (si origen=tc)
+  let gastoTcSubcuenta = ''; // cajita donde va la plata al llegar el ingreso (si origen=tc)
   if(tipo === 'gasto'){
-    gastoOrigen = _destinoNuevoGastoOrigenVal || 'cajita';
-    if(gastoOrigen === 'cajita'){
-      gastoCajita = document.getElementById('cpd-gasto-cajita') ? document.getElementById('cpd-gasto-cajita').value : '';
+    gastoOrigen = _destinoNuevoGastoOrigenVal || 'subcuenta';
+    if(gastoOrigen === 'subcuenta'){
+      gastoSubcuenta = document.getElementById('cpd-gasto-subcuenta') ? document.getElementById('cpd-gasto-subcuenta').value : '';
     } else {
       gastoTcId = document.getElementById('cpd-gasto-tc') ? document.getElementById('cpd-gasto-tc').value : '';
       if(!gastoTcId){ toast('Elige una tarjeta de crédito','err'); return; }
-      gastoTcCajita = document.getElementById('cpd-gasto-tc-cajita') ? document.getElementById('cpd-gasto-tc-cajita').value : '';
+      gastoTcSubcuenta = document.getElementById('cpd-gasto-tc-subcuenta') ? document.getElementById('cpd-gasto-tc-subcuenta').value : '';
     }
   }
 
@@ -911,17 +911,17 @@ function _destinoNuevoConfirmar(){
   // que el resto de la app: Plata.validarSalidas). Antes el saldo podía quedar negativo y el error se tragaba en silencio.
   const _filasSalida = [];
   if(yaSaque && cuentaId) _filasSalida.push({ fuente:cuentaId, monto });
-  if(tipo === 'gasto' && yaPague && gastoOrigen === 'cajita' && gastoCajita) _filasSalida.push({ fuente:gastoCajita, monto });
+  if(tipo === 'gasto' && yaPague && gastoOrigen === 'subcuenta' && gastoSubcuenta) _filasSalida.push({ fuente:gastoSubcuenta, monto });
   const _vSalida = Plata.validarSalidas(_filasSalida.filter(f => Plata.tipoDe(f.fuente)));
   if(!_vSalida.ok){ toast(_vSalida.motivo, 'err', 3500); return; }
 
   // Si ya adelantó plata de una cajita (reposicion)
   if((yaSaque && cuentaId)){
     try {
-      if(Fuente.esCajita(cuentaId)){
-        const cajitaId = cuentaId.split(':')[1];
-        const cajita = (S.cajitas||[]).find(x=>x.id===cajitaId);
-        if(cajita && typeof materializarIntereses === 'function') materializarIntereses(cajita);
+      if(Fuente.esSubcuenta(cuentaId)){
+        const subcuentaId = cuentaId.split(':')[1];
+        const subcuenta = (S.subcuentas||[]).find(x=>x.id===subcuentaId);
+        if(subcuenta && typeof materializarIntereses === 'function') materializarIntereses(subcuenta);
       }
       sumarFuente(cuentaId, -monto, _origenLibroPlataComprometida(destinoId));
       if(!S.movimientos) S.movimientos = [];
@@ -942,14 +942,14 @@ function _destinoNuevoConfirmar(){
   // _plataComprometidaGuardarMarcados() para la transición false→true, sin comparar
   // contra un estado viejo porque acá no lo hay: el destino recién nace.
   if(tipo === 'gasto' && yaPague){
-    if((gastoOrigen === 'cajita' && gastoCajita)){
+    if((gastoOrigen === 'subcuenta' && gastoSubcuenta)){
       try {
-        const cajitaId2 = Fuente.esCajita(gastoCajita) ? gastoCajita.split(':')[1] : null;
-        const cajita2 = cajitaId2 ? (S.cajitas||[]).find(x=>x.id===cajitaId2) : null;
-        if(cajita2 && typeof materializarIntereses==='function') materializarIntereses(cajita2);
-        descontarFuente(gastoCajita, monto, _origenLibroPlataComprometida(destinoId));
+        const subcuentaId2 = Fuente.esSubcuenta(gastoSubcuenta) ? gastoSubcuenta.split(':')[1] : null;
+        const subcuenta2 = subcuentaId2 ? (S.subcuentas||[]).find(x=>x.id===subcuentaId2) : null;
+        if(subcuenta2 && typeof materializarIntereses==='function') materializarIntereses(subcuenta2);
+        descontarFuente(gastoSubcuenta, monto, _origenLibroPlataComprometida(destinoId));
         if(!S.movimientos) S.movimientos = [];
-        S.movimientos.push({ id:uid(), tipo:'salida', fuente:gastoCajita, monto, fecha:hoy(), desc:'Pago: '+desc });
+        S.movimientos.push({ id:uid(), tipo:'salida', fuente:gastoSubcuenta, monto, fecha:hoy(), desc:'Pago: '+desc });
         refresh();
       } catch(e){ toast('No se pudo descontar el saldo: '+e.message,'err'); }
     } else if(gastoOrigen === 'tc' && gastoTcId){
@@ -968,12 +968,12 @@ function _destinoNuevoConfirmar(){
 
   // Leer fecha de pago (solo para gastos de cajita no pagados)
   let fechaPago = '';
-  if(tipo === 'gasto' && gastoOrigen === 'cajita' && !yaPague){
+  if(tipo === 'gasto' && gastoOrigen === 'subcuenta' && !yaPague){
     const fpEl = document.getElementById('cpd-fecha-pago');
     fechaPago = fpEl ? (fpEl.value || '') : '';
   }
 
-  _plataComprometidaDestinosTmp.push({ id:destinoId, tipo, desc, monto, deudorId, cuentaId, yaSaque, yaPague, gastoOrigen, gastoCajita, gastoTcId, gastoTcCajita, fechaPago, _tcCompraId:_tcCompraIdInicial||undefined });
+  _plataComprometidaDestinosTmp.push({ id:destinoId, tipo, desc, monto, deudorId, cuentaId, yaSaque, yaPague, gastoOrigen, gastoSubcuenta, gastoTcId, gastoTcSubcuenta, fechaPago, _tcCompraId:_tcCompraIdInicial||undefined });
   closeSheet('cp-destino');
   _plataComprometidaRenderDestinosTmp();
 };
@@ -1124,33 +1124,33 @@ function _plataComprometidaAbrirRecibir(id){
           if(d.gastoOrigen==='tc' && d.gastoTcId){
             const tc = (S.tarjetasCredito||[]).find(x=>x.id===d.gastoTcId);
             const tcNombre = tc ? tc.nombre : 'Tarjeta de crédito';
-            const cajitaDestinoLabel = d.gastoTcCajita && fuenteTexto(d.gastoTcCajita);
+            const subcuentaDestinoLabel = d.gastoTcSubcuenta && fuenteTexto(d.gastoTcSubcuenta);
             if(d.yaPague){
               subLabel = html`Pagado con ${tcNombre}`;
               extraInfo = html`<div class="cp-int-caja-ok">
                 <i class="fa-solid fa-check cp-int-ok-ico"></i>
-                <span class="cp-int-ok-txt">Ya pagado${cajitaDestinoLabel ? html` · La plata va a "${cajitaDestinoLabel}"` : ''}</span>
+                <span class="cp-int-ok-txt">Ya pagado${subcuentaDestinoLabel ? html` · La plata va a "${subcuentaDestinoLabel}"` : ''}</span>
               </div>`;
             } else {
               subLabel = html`Pendiente · Se cargará a ${tcNombre}`;
               extraInfo = html`<div class="cp-int-caja-tc">
                 <i class="fa-solid fa-credit-card cp-int-tc-ico"></i>
-                <span class="cp-int-tc-txt">Se cargará a ${tcNombre}${cajitaDestinoLabel ? html` · plata a "${cajitaDestinoLabel}"` : ''}</span>
+                <span class="cp-int-tc-txt">Se cargará a ${tcNombre}${subcuentaDestinoLabel ? html` · plata a "${subcuentaDestinoLabel}"` : ''}</span>
               </div>`;
             }
-          } else if(d.gastoOrigen==='cajita' && d.gastoCajita){
-            const cajitaLabel = fuenteTexto(d.gastoCajita);
+          } else if(d.gastoOrigen==='subcuenta' && d.gastoSubcuenta){
+            const subcuentaLabel = fuenteTexto(d.gastoSubcuenta);
             if(d.yaPague){
               subLabel = 'Ya pagado';
               extraInfo = html`<div class="cp-int-caja-ok">
                 <i class="fa-solid fa-check cp-int-ok-ico"></i>
-                <span class="cp-int-ok-txt">Repone "${cajitaLabel}"</span>
+                <span class="cp-int-ok-txt">Repone "${subcuentaLabel}"</span>
               </div>`;
             } else {
               subLabel = 'Gasto pendiente';
               extraInfo = html`<div class="cp-int-caja-res">
                 <i class="fa-regular fa-clock cp-int-res-ico"></i>
-                <span class="cp-int-res-txt">Guardada en "${cajitaLabel}" hasta vencimiento</span>
+                <span class="cp-int-res-txt">Guardada en "${subcuentaLabel}" hasta vencimiento</span>
               </div>`;
             }
           } else {
@@ -1195,7 +1195,7 @@ function _plataComprometidaAbrirRecibir(id){
   const recWrap = document.getElementById('cp-recibir-recordatorios');
   if(recWrap){
     const pendientesConFecha = (item.destinos||[]).filter(d =>
-      d.tipo === 'gasto' && !d.yaPague && d.gastoOrigen !== 'tc' && d.gastoCajita
+      d.tipo === 'gasto' && !d.yaPague && d.gastoOrigen !== 'tc' && d.gastoSubcuenta
     );
     if(pendientesConFecha.length){
       recWrap.style.display = '';
@@ -1206,11 +1206,11 @@ function _plataComprometidaAbrirRecibir(id){
             <span class="cp-rec-cap">Recordatorio de pagos pendientes</span>
           </div>
           ${raw(pendientesConFecha.map(d=>{
-            const cajitaLabel = fuenteTexto(d.gastoCajita);
+            const subcuentaLabel = fuenteTexto(d.gastoSubcuenta);
             return html`<div class="cp-rec-it">
               <div>
                 <div class="cp-rec-it-desc">${d.desc}</div>
-                <div class="cp-rec-it-sub">La plata queda en "${cajitaLabel}"</div>
+                <div class="cp-rec-it-sub">La plata queda en "${subcuentaLabel}"</div>
               </div>
               <span class="cp-rec-it-monto">${fmt(d.monto)}</span>
             </div>`;
@@ -1243,10 +1243,10 @@ function _plataComprometidaConfirmarRecibir(){
         if(!d.yaSaque){
           const cuenta = d.cuentaId || item.cuentaDestino;
           if(cuenta){
-            if(Fuente.esCajita(cuenta)){
-              const cajitaId = cuenta.split(':')[1];
-              const cajita = (S.cajitas||[]).find(x=>x.id===cajitaId);
-              if(cajita && typeof materializarIntereses === 'function') materializarIntereses(cajita);
+            if(Fuente.esSubcuenta(cuenta)){
+              const subcuentaId = cuenta.split(':')[1];
+              const subcuenta = (S.subcuentas||[]).find(x=>x.id===subcuentaId);
+              if(subcuenta && typeof materializarIntereses === 'function') materializarIntereses(subcuenta);
             }
             sumarFuente(cuenta, d.monto, _origenLibroPlataComprometida(d.id));
             if(!S.movimientos) S.movimientos = [];
@@ -1257,10 +1257,10 @@ function _plataComprometidaConfirmarRecibir(){
           // Ya fue adelantada: la plata ya estaba descontada, ahora entra el arriendo y repone
           const cuenta = d.cuentaId || item.cuentaDestino;
           if(cuenta){
-            if(Fuente.esCajita(cuenta)){
-              const cajitaId = cuenta.split(':')[1];
-              const cajita = (S.cajitas||[]).find(x=>x.id===cajitaId);
-              if(cajita && typeof materializarIntereses === 'function') materializarIntereses(cajita);
+            if(Fuente.esSubcuenta(cuenta)){
+              const subcuentaId = cuenta.split(':')[1];
+              const subcuenta = (S.subcuentas||[]).find(x=>x.id===subcuentaId);
+              if(subcuenta && typeof materializarIntereses === 'function') materializarIntereses(subcuenta);
             }
             sumarFuente(cuenta, d.monto, _origenLibroPlataComprometida(d.id));
             if(!S.movimientos) S.movimientos = [];
@@ -1292,32 +1292,32 @@ function _plataComprometidaConfirmarRecibir(){
               });
               d._tcCompraId=_compraTc.id;
             }
-            // Llevar la plata a la cajita que el usuario eligió (gastoTcCajita)
-            const destinoCajita = d.gastoTcCajita;
-            if(destinoCajita){
-              if(Fuente.esCajita(destinoCajita)){
-                const cajitaId = destinoCajita.split(':')[1];
-                const cajita = (S.cajitas||[]).find(x=>x.id===cajitaId);
-                if(cajita && typeof materializarIntereses === 'function') materializarIntereses(cajita);
+            // Llevar la plata a la cajita que el usuario eligió (gastoTcSubcuenta)
+            const destinoSubcuenta = d.gastoTcSubcuenta;
+            if(destinoSubcuenta){
+              if(Fuente.esSubcuenta(destinoSubcuenta)){
+                const subcuentaId = destinoSubcuenta.split(':')[1];
+                const subcuenta = (S.subcuentas||[]).find(x=>x.id===subcuentaId);
+                if(subcuenta && typeof materializarIntereses === 'function') materializarIntereses(subcuenta);
               }
-              sumarFuente(destinoCajita, d.monto, _origenLibroPlataComprometida(d.id));
+              sumarFuente(destinoSubcuenta, d.monto, _origenLibroPlataComprometida(d.id));
               if(!S.movimientos) S.movimientos = [];
               // _esReposicionPlataComprometida:true → excluido del análisis de tendencia (es plata del ingreso comprometido, no tuya)
-              S.movimientos.push({id:uid(), tipo:'entrada', fuente:destinoCajita, monto:d.monto, fecha, desc:'Para pagar TC ('+d.desc+'): '+item.desc, clase:'neutro', _esReposicionPlataComprometida:true, _plataComprometidaItemId:item.id});
+              S.movimientos.push({id:uid(), tipo:'entrada', fuente:destinoSubcuenta, monto:d.monto, fecha, desc:'Para pagar TC ('+d.desc+'): '+item.desc, clase:'neutro', _esReposicionPlataComprometida:true, _plataComprometidaItemId:item.id});
             }
           }
-        } else if(d.gastoOrigen === 'cajita' && d.gastoCajita){
+        } else if(d.gastoOrigen === 'subcuenta' && d.gastoSubcuenta){
           // Gasto de cajita: reponer esa cajita con el ingreso
           {
-            if(Fuente.esCajita(d.gastoCajita)){
-              const cajitaId = d.gastoCajita.split(':')[1];
-              const cajita = (S.cajitas||[]).find(x=>x.id===cajitaId);
-              if(cajita && typeof materializarIntereses === 'function') materializarIntereses(cajita);
+            if(Fuente.esSubcuenta(d.gastoSubcuenta)){
+              const subcuentaId = d.gastoSubcuenta.split(':')[1];
+              const subcuenta = (S.subcuentas||[]).find(x=>x.id===subcuentaId);
+              if(subcuenta && typeof materializarIntereses === 'function') materializarIntereses(subcuenta);
             }
-            sumarFuente(d.gastoCajita, d.monto, _origenLibroPlataComprometida(d.id));
+            sumarFuente(d.gastoSubcuenta, d.monto, _origenLibroPlataComprometida(d.id));
             if(!S.movimientos) S.movimientos = [];
             // _esReposicionPlataComprometida:true → excluido del análisis de tendencia (repone cajita, no es ingreso nuevo)
-            S.movimientos.push({id:uid(), tipo:'entrada', fuente:d.gastoCajita, monto:d.monto, fecha, desc:'Reposición gasto: '+d.desc, clase:'neutro', _esReposicionPlataComprometida:true, _plataComprometidaItemId:item.id});
+            S.movimientos.push({id:uid(), tipo:'entrada', fuente:d.gastoSubcuenta, monto:d.monto, fecha, desc:'Reposición gasto: '+d.desc, clase:'neutro', _esReposicionPlataComprometida:true, _plataComprometidaItemId:item.id});
           }
         }
         // si no tiene origen definido: solo registro, sin efecto
@@ -1337,10 +1337,10 @@ function _plataComprometidaConfirmarRecibir(){
   if(ganancia > 0.99 && sobranteCuenta){
     try {
       {
-        if(Fuente.esCajita(sobranteCuenta)){
-          const cajitaId = sobranteCuenta.split(':')[1];
-          const cajita = (S.cajitas||[]).find(x=>x.id===cajitaId);
-          if(cajita && typeof materializarIntereses === 'function') materializarIntereses(cajita);
+        if(Fuente.esSubcuenta(sobranteCuenta)){
+          const subcuentaId = sobranteCuenta.split(':')[1];
+          const subcuenta = (S.subcuentas||[]).find(x=>x.id===subcuentaId);
+          if(subcuenta && typeof materializarIntereses === 'function') materializarIntereses(subcuenta);
         }
         sumarFuente(sobranteCuenta, ganancia, _origenLibroPlataComprometida(item.id));
         item.sobrante = { cuenta: sobranteCuenta, monto: ganancia }; // para devolverlo si se elimina el ingreso
@@ -1478,8 +1478,8 @@ function _plataComprometidaGuardarMarcados(){
       const f = dNuevo.cuentaId || item.cuentaDestino;
       if(f) _filasSalida.push({ fuente:f, monto:dNuevo.monto });
     }
-    if(dNuevo.tipo==='gasto' && dNuevo.gastoOrigen==='cajita' && dNuevo.gastoCajita && !dViejo.yaPague && dNuevo.yaPague){
-      _filasSalida.push({ fuente:dNuevo.gastoCajita, monto:dNuevo.monto });
+    if(dNuevo.tipo==='gasto' && dNuevo.gastoOrigen==='subcuenta' && dNuevo.gastoSubcuenta && !dViejo.yaPague && dNuevo.yaPague){
+      _filasSalida.push({ fuente:dNuevo.gastoSubcuenta, monto:dNuevo.monto });
     }
   });
   const _vSalida = Plata.validarSalidas(_filasSalida.filter(f => Plata.tipoDe(f.fuente)));
@@ -1493,10 +1493,10 @@ function _plataComprometidaGuardarMarcados(){
       const cuentaId = dNuevo.cuentaId || item.cuentaDestino;
       if(cuentaId){
         try {
-          if(Fuente.esCajita(cuentaId)){
-            const cajitaId = cuentaId.split(':')[1];
-            const cajita = (S.cajitas||[]).find(x=>x.id===cajitaId);
-            if(cajita && typeof materializarIntereses === 'function') materializarIntereses(cajita);
+          if(Fuente.esSubcuenta(cuentaId)){
+            const subcuentaId = cuentaId.split(':')[1];
+            const subcuenta = (S.subcuentas||[]).find(x=>x.id===subcuentaId);
+            if(subcuenta && typeof materializarIntereses === 'function') materializarIntereses(subcuenta);
           }
           sumarFuente(cuentaId, -dNuevo.monto, _origenLibroPlataComprometida(dNuevo.id));
           if(!S.movimientos) S.movimientos = [];
@@ -1506,27 +1506,27 @@ function _plataComprometidaGuardarMarcados(){
     }
     // Detectar si un gasto de cajita pasó de false→true (acaba de marcar "ya lo pagué")
     // La plata ya estaba guardada en la cajita desde _plataComprometidaConfirmarRecibir → ahora hay que descontarla
-    if(dNuevo.tipo==='gasto' && dNuevo.gastoOrigen==='cajita' && dNuevo.gastoCajita && !dViejo.yaPague && dNuevo.yaPague){
+    if(dNuevo.tipo==='gasto' && dNuevo.gastoOrigen==='subcuenta' && dNuevo.gastoSubcuenta && !dViejo.yaPague && dNuevo.yaPague){
       try {
-        const cajitaId2 = Fuente.esCajita(dNuevo.gastoCajita) ? dNuevo.gastoCajita.split(':')[1] : null;
-        const cajita2 = cajitaId2 ? (S.cajitas||[]).find(x=>x.id===cajitaId2) : null;
-        if(cajita2 && typeof materializarIntereses==='function') materializarIntereses(cajita2);
-        if(typeof descontarFuente==='function') descontarFuente(dNuevo.gastoCajita, dNuevo.monto, _origenLibroPlataComprometida(dNuevo.id));
-        else sumarFuente(dNuevo.gastoCajita, -dNuevo.monto, _origenLibroPlataComprometida(dNuevo.id));
+        const subcuentaId2 = Fuente.esSubcuenta(dNuevo.gastoSubcuenta) ? dNuevo.gastoSubcuenta.split(':')[1] : null;
+        const subcuenta2 = subcuentaId2 ? (S.subcuentas||[]).find(x=>x.id===subcuentaId2) : null;
+        if(subcuenta2 && typeof materializarIntereses==='function') materializarIntereses(subcuenta2);
+        if(typeof descontarFuente==='function') descontarFuente(dNuevo.gastoSubcuenta, dNuevo.monto, _origenLibroPlataComprometida(dNuevo.id));
+        else sumarFuente(dNuevo.gastoSubcuenta, -dNuevo.monto, _origenLibroPlataComprometida(dNuevo.id));
         if(!S.movimientos) S.movimientos = [];
-        S.movimientos.push({id:uid(), tipo:'salida', fuente:dNuevo.gastoCajita, monto:dNuevo.monto,
+        S.movimientos.push({id:uid(), tipo:'salida', fuente:dNuevo.gastoSubcuenta, monto:dNuevo.monto,
           fecha:hoy(), desc:'Pago: '+dNuevo.desc});
       } catch(e){ console.warn('[CP] Error descontando cajita al marcar pago:', e); }
     }
     // Detectar si un gasto de cajita pasó de true→false (desmarcó — revertir el descuento)
-    if(dNuevo.tipo==='gasto' && dNuevo.gastoOrigen==='cajita' && dNuevo.gastoCajita && dViejo.yaPague && !dNuevo.yaPague){
+    if(dNuevo.tipo==='gasto' && dNuevo.gastoOrigen==='subcuenta' && dNuevo.gastoSubcuenta && dViejo.yaPague && !dNuevo.yaPague){
       try {
-        const cajitaId3 = Fuente.esCajita(dNuevo.gastoCajita) ? dNuevo.gastoCajita.split(':')[1] : null;
-        const cajita3 = cajitaId3 ? (S.cajitas||[]).find(x=>x.id===cajitaId3) : null;
-        if(cajita3 && typeof materializarIntereses==='function') materializarIntereses(cajita3);
-        sumarFuente(dNuevo.gastoCajita, dNuevo.monto, _origenLibroPlataComprometida(dNuevo.id, true));
+        const subcuentaId3 = Fuente.esSubcuenta(dNuevo.gastoSubcuenta) ? dNuevo.gastoSubcuenta.split(':')[1] : null;
+        const subcuenta3 = subcuentaId3 ? (S.subcuentas||[]).find(x=>x.id===subcuentaId3) : null;
+        if(subcuenta3 && typeof materializarIntereses==='function') materializarIntereses(subcuenta3);
+        sumarFuente(dNuevo.gastoSubcuenta, dNuevo.monto, _origenLibroPlataComprometida(dNuevo.id, true));
         if(S.movimientos) S.movimientos = S.movimientos.filter(m=>!(
-          m.tipo==='salida' && m.fuente===dNuevo.gastoCajita && m.monto===dNuevo.monto &&
+          m.tipo==='salida' && m.fuente===dNuevo.gastoSubcuenta && m.monto===dNuevo.monto &&
           (m.desc||'').startsWith('Pago: '+dNuevo.desc)
         ));
       } catch(e){ console.warn('[CP] Error revirtiendo pago cajita:', e); }
@@ -1615,9 +1615,9 @@ async function _plataComprometidaEliminar(id){
           if(cuenta)cuentasAfectadas.add(cuenta);
         } else if(d.tipo==='gasto'&&d.gastoOrigen==='tc'&&d.gastoTcId){
           cuentasAfectadas.add('tc:'+d.gastoTcId);
-          if(d.gastoTcCajita)cuentasAfectadas.add(d.gastoTcCajita);
-        } else if(d.tipo==='gasto'&&d.gastoOrigen==='cajita'&&d.gastoCajita){
-          cuentasAfectadas.add(d.gastoCajita);
+          if(d.gastoTcSubcuenta)cuentasAfectadas.add(d.gastoTcSubcuenta);
+        } else if(d.tipo==='gasto'&&d.gastoOrigen==='subcuenta'&&d.gastoSubcuenta){
+          cuentasAfectadas.add(d.gastoSubcuenta);
         }
       } else {
         if(d.tipo==='reposicion'&&d.yaSaque){
@@ -1689,9 +1689,9 @@ async function _plataComprometidaEliminar(id){
           if(d.tipo==='reposicion'){
             const cuenta = d.cuentaId || item.cuentaDestino;
             if(cuenta){
-              if(Fuente.esCajita(cuenta)){
-                const cajita=(S.cajitas||[]).find(x=>x.id===cuenta.split(':')[1]);
-                if(cajita && typeof materializarIntereses==='function') materializarIntereses(cajita);
+              if(Fuente.esSubcuenta(cuenta)){
+                const subcuenta=(S.subcuentas||[]).find(x=>x.id===cuenta.split(':')[1]);
+                if(subcuenta && typeof materializarIntereses==='function') materializarIntereses(subcuenta);
               }
               descontarFuente(cuenta, d.monto, _origenLibroPlataComprometida(d.id, true));
             }
@@ -1702,22 +1702,22 @@ async function _plataComprometidaEliminar(id){
               const _compraVieja=tcBuscarCompraPorId(tc, d._tcCompraId);
               if(_compraVieja) tcEliminarCompraInterna(tc, _compraVieja.id);
               // También revertir la cajita a la que se movió la plata para pagar TC
-              if(d.gastoTcCajita){
-                if(Fuente.esCajita(d.gastoTcCajita)){
-                  const cajita=(S.cajitas||[]).find(x=>x.id===d.gastoTcCajita.split(':')[1]);
-                  if(cajita && typeof materializarIntereses==='function') materializarIntereses(cajita);
+              if(d.gastoTcSubcuenta){
+                if(Fuente.esSubcuenta(d.gastoTcSubcuenta)){
+                  const subcuenta=(S.subcuentas||[]).find(x=>x.id===d.gastoTcSubcuenta.split(':')[1]);
+                  if(subcuenta && typeof materializarIntereses==='function') materializarIntereses(subcuenta);
                 }
-                descontarFuente(d.gastoTcCajita, d.monto, _origenLibroPlataComprometida(d.id, true));
+                descontarFuente(d.gastoTcSubcuenta, d.monto, _origenLibroPlataComprometida(d.id, true));
               }
             }
-          } else if(d.tipo==='gasto' && d.gastoOrigen==='cajita' && d.gastoCajita){
-            // Revertir la reposición del gasto de cajita
+          } else if(d.tipo==='gasto' && d.gastoOrigen==='subcuenta' && d.gastoSubcuenta){
+            // Revertir la reposición del gasto de subcuenta
             {
-              if(Fuente.esCajita(d.gastoCajita)){
-                const cajita=(S.cajitas||[]).find(x=>x.id===d.gastoCajita.split(':')[1]);
-                if(cajita && typeof materializarIntereses==='function') materializarIntereses(cajita);
+              if(Fuente.esSubcuenta(d.gastoSubcuenta)){
+                const subcuenta=(S.subcuentas||[]).find(x=>x.id===d.gastoSubcuenta.split(':')[1]);
+                if(subcuenta && typeof materializarIntereses==='function') materializarIntereses(subcuenta);
               }
-              descontarFuente(d.gastoCajita, d.monto, _origenLibroPlataComprometida(d.id, true));
+              descontarFuente(d.gastoSubcuenta, d.monto, _origenLibroPlataComprometida(d.id, true));
             }
           }
         } catch(e){ console.warn('[CP] Error revirtiendo destino al eliminar:', e); }
@@ -1734,10 +1734,10 @@ async function _plataComprometidaEliminar(id){
                 m.tipo==='salida' && m.fuente===cuenta && m.monto===d.monto && (m.desc||'').includes(d.desc||item.desc)
               ));
             }
-          } else if(d.tipo==='gasto' && d.gastoOrigen==='cajita' && d.gastoCajita && d.yaPague){
-            sumarFuente(d.gastoCajita, d.monto, _origenLibroPlataComprometida(d.id, true));
+          } else if(d.tipo==='gasto' && d.gastoOrigen==='subcuenta' && d.gastoSubcuenta && d.yaPague){
+            sumarFuente(d.gastoSubcuenta, d.monto, _origenLibroPlataComprometida(d.id, true));
             if(S.movimientos) S.movimientos = S.movimientos.filter(m => !(
-              m.tipo==='salida' && m.fuente===d.gastoCajita && m.monto===d.monto && (m.desc||'').startsWith('Pago: '+d.desc)
+              m.tipo==='salida' && m.fuente===d.gastoSubcuenta && m.monto===d.monto && (m.desc||'').startsWith('Pago: '+d.desc)
             ));
           }
         } catch(e){ console.warn('[CP] Error revirtiendo adelanto/pago al eliminar:', e); }
@@ -1753,9 +1753,9 @@ async function _plataComprometidaEliminar(id){
           if(d.tipo==='reposicion' && d.yaSaque){
             const cuenta = d.cuentaId || item.cuentaDestino;
             if(cuenta){
-              if(Fuente.esCajita(cuenta)){
-                const cajita=(S.cajitas||[]).find(x=>x.id===cuenta.split(':')[1]);
-                if(cajita && typeof materializarIntereses==='function') materializarIntereses(cajita);
+              if(Fuente.esSubcuenta(cuenta)){
+                const subcuenta=(S.subcuentas||[]).find(x=>x.id===cuenta.split(':')[1]);
+                if(subcuenta && typeof materializarIntereses==='function') materializarIntereses(subcuenta);
               }
               // Revertir el descuento que se hizo al adelantar (devolver la plata a la cajita)
               sumarFuente(cuenta, d.monto, _origenLibroPlataComprometida(d.id, true));
@@ -1829,14 +1829,14 @@ async function _plataComprometidaEliminar(id){
     // Alertas de gastos pendientes con fecha de pago próxima (plata guardada en cajita)
     items.filter(i => i.recibido).forEach(item => {
       (item.destinos||[]).filter(d =>
-        d.tipo === 'gasto' && !d.yaPague && d.gastoOrigen === 'cajita' && d.gastoCajita && d.fechaPago
+        d.tipo === 'gasto' && !d.yaPague && d.gastoOrigen === 'subcuenta' && d.gastoSubcuenta && d.fechaPago
       ).forEach(d => {
         const diasG = Fecha.diasEntre(hoyStr, d.fechaPago);
         let txtG = '', tipoG = '';
-        const cajitaLabelG = fuenteTexto(d.gastoCajita);
-        if(diasG < 0){ txtG = html`Vencido: "${d.desc}" de "${item.desc}" debía pagarse el ${d.fechaPago} — tienes ${fmt(d.monto)} en ${cajitaLabelG}`; tipoG='red'; }
+        const subcuentaLabelG = fuenteTexto(d.gastoSubcuenta);
+        if(diasG < 0){ txtG = html`Vencido: "${d.desc}" de "${item.desc}" debía pagarse el ${d.fechaPago} — tienes ${fmt(d.monto)} en ${subcuentaLabelG}`; tipoG='red'; }
         else if(diasG === 0){ txtG = html`¡Hoy hay que pagar "${d.desc}"! Tienes ${fmt(d.monto)} guardado`; tipoG='amber'; }
-        else if(diasG === 1){ txtG = html`Mañana vence "${d.desc}" — tienes ${fmt(d.monto)} en ${cajitaLabelG}`; tipoG='amber'; }
+        else if(diasG === 1){ txtG = html`Mañana vence "${d.desc}" — tienes ${fmt(d.monto)} en ${subcuentaLabelG}`; tipoG='amber'; }
         else if(diasG <= 3){ txtG = html`En ${diasG} días vence "${d.desc}" (${d.fechaPago}) — tienes ${fmt(d.monto)} guardado`; tipoG='amber'; }
         if(txtG){
           sec.style.display = '';

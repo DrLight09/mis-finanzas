@@ -15,8 +15,8 @@ const FECHA = require('./support/fechas').hoyLocal();
 function cargar() {
   const app = loadApp([core('core-state.js'), core('calc-helpers.js'), core('cuenta-efectos.js'), modulo('alcancia.js')], { permissive: true });
   Object.assign(app.S, {
-    modulos: {}, libro: [], movimientos: [], gastosVar: [], transferencias: [], cajitas: [], deudores: [], misDeudas: [], encargos: [],
-    cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi' }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo' }],
+    modulos: {}, libro: [], movimientos: [], gastosVar: [], transferencias: [], subcuentas: [], deudores: [], misDeudas: [], encargos: [],
+    cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi' }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo' }],
     alcancia: { saldoRegistrado: 0, depositos: 0, fechaInicio: FECHA, movimientos: [], historial: [] },
   });
   app.Libro.hidratar(app.S);

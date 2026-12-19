@@ -50,7 +50,7 @@ const CONVERTIDOS = [
   // prestado: solo queda el color/fondo del avatar de cada persona (lo elige el usuario)
   { f: 'js/modules/prestado.js', prefijos: ['pr-', 'badge-xs', 'ico-inline', 'cuenta-flecha', 'cuenta-svg-mid'], permitidos: [/^color:\$\{/] },
   // nu: solo queda el ancho (porcentaje calculado) de las barras de progreso de la meta; los colores por estado son clases nu-fill-/nu-estado-
-  { f: 'js/modules/nu.js', prefijos: ['nu-', 'cajita-meta-fill'], armadas: ['nu-estado-', 'nu-fill-'], permitidos: [/^width:\$\{/] },
+  { f: 'js/modules/subcuentas.js', prefijos: ['nu-', 'subcuenta-meta-fill'], armadas: ['nu-estado-', 'nu-fill-'], permitidos: [/^width:\$\{/] },
   // alcancia: solo quedan 4 display:none que JS conmuta (bloque de origen dividido, grupo de deudor, desglose del historial); `sinCss`: ganchos
   // de JS que ya existían y no tienen regla. Colores por tipo/diferencia = clases alc-c-* y alc-dif-*
   { f: 'js/modules/alcancia.js', prefijos: ['alc-'], armadas: ['alc-c-', 'alc-dif-'], sinCss: ['alc-hist-chevron', 'alc-dep-monto'], permitidos: ['display:none;'] },
@@ -123,7 +123,7 @@ test('ningún archivo de js/ arma estilos con .style.cssText (clase de estado is
 
 test('las clases de estado que el JS pone por classList existen en styles.css', () => {
   const pares = [
-    ['js/modules/plata-comprometida.js', ['is-origen-cajita', 'is-origen-tarjeta', 'is-origen-inactivo', 'is-exceso', 'is-libre', 'is-asignado', 'is-sin-comprometer']],
+    ['js/modules/plata-comprometida.js', ['is-origen-subcuenta', 'is-origen-tarjeta', 'is-origen-inactivo', 'is-exceso', 'is-libre', 'is-asignado', 'is-sin-comprometer']],
     ['js/modules/encargos.js', ['encargo-perfil-chip']],
     ['js/modules/analisis.js', ['analisis-barra-tooltip']],
     ['js/core/navegacion.js', ['screen-loading']],
@@ -172,7 +172,7 @@ test('prestado: las clases de color de los tipos de extra (clase: en _extTipos) 
 });
 
 test('nu: los estados que arma el código (nu-estado-X, nu-fill-X) existen en styles.css y no queda estadoColors', () => {
-  const css = leer('css/styles.css'), src = leer('js/modules/nu.js');
+  const css = leer('css/styles.css'), src = leer('js/modules/subcuentas.js');
   ['ok', 'warn', 'late'].forEach(e => ['nu-estado-', 'nu-fill-'].forEach(p => assert.ok(new RegExp('\\.' + p + e + '(?![\\w-])').test(css), p + e)));
   assert.doesNotMatch(src, /estadoColors/);
   assert.match(src, /const estado\s*=\s*p\.diferencia\s*>=\s*0\s*\?\s*'ok'\s*:\s*\(p\.diferencia\s*>\s*-\(p\.cuotaMensual\*0\.5\)\s*\?\s*'warn'\s*:\s*'late'\)/);
@@ -466,7 +466,7 @@ const MODULES_DIR = process.env.MIS_FINANZAS_MODULES_DIR || path.join(__dirname,
 
 function app(S = {}) {
   const ctx = loadApp([
-    path.join(CORE_DIR, 'core-state.js'), path.join(CORE_DIR, 'periodo.js'), path.join(CORE_DIR, 'nu-calc.js'),
+    path.join(CORE_DIR, 'core-state.js'), path.join(CORE_DIR, 'periodo.js'), path.join(CORE_DIR, 'rendimiento.js'),
     path.join(CORE_DIR, 'calc-helpers.js'), path.join(CORE_DIR, 'html-tag.js'), path.join(CORE_DIR, 'umbrales.js'), path.join(CORE_DIR, 'reglas.js'), path.join(CORE_DIR, 'salud.js'), path.join(CORE_DIR, 'plan-deudas.js'), path.join(CORE_DIR, 'split.js'), path.join(MODULES_DIR, 'gastos.js'),
   ], { permissive: true });
   Object.assign(ctx.S, S);

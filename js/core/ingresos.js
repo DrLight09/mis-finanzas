@@ -41,7 +41,7 @@ export function _esEntradaEspejoNoIngreso(m){
 // Devuelve la LISTA de movimientos que cuentan; cada pantalla filtra por fecha y suma.
 //   · S.movimientos tipo 'entrada' que no sean espejo (_esEntradaEspejoNoIngreso), de CUALQUIER cuenta: Nequi, Efectivo,
 //     personalizadas y cajitas de Nu (todas viven aquí, con `fuente`). Un espejo con clase 'ingreso'
-//     (extra de Spotify, extra de un pago de deuda, perdón recibido) es plata NUEVA aunque entre directo a una cajita.
+//     (extra de Spotify, extra de un pago de deuda, perdón recibido) es plata NUEVA aunque entre directo a una subcuenta.
 //   · Deudas sin pata de caja marcadas `clase:'ingreso'` (p. ej. un regalo registrado como "Me deben").
 // `estado` es opcional (por defecto S): Wrapped recibe el estado como parámetro.
 export function entradasIngresoReal(estado){

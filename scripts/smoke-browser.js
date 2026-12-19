@@ -73,11 +73,11 @@ const esperar = ms => new Promise(r => setTimeout(r, ms));
   // ── Fase 2: Cuentas y Nu con datos, navegando como el usuario ──
   const fallos = [];
   const chequea = (cond, msg) => { if (!cond) fallos.push(msg); };
-  const visibles = () => ev(`['selector','detalle-simple','detalle-nu','detalle-cajita','sub-meta','sub-cdts'].filter(i=>{const e=document.getElementById('cuentas-'+i);return e&&e.classList.contains('panel-activo')}).join(',')`);
+  const visibles = () => ev(`['selector','detalle-simple','detalle-nu','detalle-subcuenta','sub-meta','sub-cdts'].filter(i=>{const e=document.getElementById('cuentas-'+i);return e&&e.classList.contains('panel-activo')}).join(',')`);
   const hoy = new Date(), iso = n => { const d = new Date(hoy); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-  ev(`S.cuentas=[{id:'nequi',tipo:'billetera',nombre:'Nequi',saldo:0},{id:'efectivo',tipo:'efectivo',nombre:'Efectivo',saldo:0},{id:'nu',tipo:'ahorro',nombre:'Nu',tasaEA:9.25}];
-      S.cajitas.push({id:'ca',cuentaId:'nu',nombre:'Mi cajita',saldo:100000,fecha:'${iso(-8)}',cdts:[{id:'cd1',monto:20000,tasa:9,tasaRetencion:0,inicio:'${iso(-3)}',vence:'${iso(60)}',nombre:'CDT uno'}]});
-      S.libro.push({id:'lca',fecha:'${iso(-8)}',cuenta:'cajita:ca',monto:100000,tipo:'apertura',origen:{modulo:'smoke'}});
+  ev(`S.cuentas=[{id:'nequi',producto:'deposito',nombre:'Nequi',saldo:0},{id:'efectivo',producto:'efectivo',nombre:'Efectivo',saldo:0},{id:'nu',producto:'ahorros',subcuentas:true,nombre:'Nu',tasaEA:9.25}];
+      S.subcuentas.push({id:'ca',cuentaId:'nu',nombre:'Mi cajita',saldo:100000,fecha:'${iso(-8)}',cdts:[{id:'cd1',monto:20000,tasa:9,tasaRetencion:0,inicio:'${iso(-3)}',vence:'${iso(60)}',nombre:'CDT uno'}]});
+      S.libro.push({id:'lca',fecha:'${iso(-8)}',cuenta:'subcuenta:ca',monto:100000,tipo:'apertura',origen:{modulo:'smoke'}});
       S.cuentas.find(c=>c.id==='nequi').saldo=50000; S.libro.push({id:'lnq',fecha:'${iso(-8)}',cuenta:'cuenta:nequi',monto:50000,tipo:'apertura',origen:{modulo:'smoke'}});`);
   const acc0 = new Set(acciones);
   const tocar = async (etapa) => {
@@ -85,7 +85,7 @@ const esperar = ms => new Promise(r => setTimeout(r, ms));
     for (const a of nuevos) {
       const el = w.document.querySelector(`#screen-cuentas [data-action="${a}"]`);
       const w0 = logs.warn.length, u0 = uncaught.length, e0 = logs.error.length;
-      const estado = ev(`cuentaActual+'|'+_cajitaActualId`);
+      const estado = ev(`cuentaActual+'|'+_subcuentaActualId`);
       try { el.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true })); } catch (e) { fallos.push(`${etapa}: ${a} lanzó ${e.message}`); }
       await esperar(10);
       logs.warn.slice(w0).filter(m => /No hay handler/.test(m)).forEach(() => fallos.push(`${etapa}: ${a} SIN HANDLER`));
@@ -93,7 +93,7 @@ const esperar = ms => new Promise(r => setTimeout(r, ms));
       logs.error.slice(e0).forEach(m => fallos.push(`${etapa}: ${a} → console.error: ${m.slice(0, 120)}`));
       try { ev('closeAllSheets()'); } catch (e) {}
       // el clic puede haber navegado; volver a la pantalla de la etapa
-      if (etapa === 'Nu') ev(`abrirCuenta('cuenta:nu')`); else if (etapa === 'cajita') ev(`abrirCuenta('cuenta:nu'); abrirDetalleCajita('ca')`); else ev(`volverSelector()`);
+      if (etapa === 'Nu') ev(`abrirCuenta('cuenta:nu')`); else if (etapa === 'subcuenta') ev(`abrirCuenta('cuenta:nu'); abrirDetalleSubcuenta('ca')`); else ev(`volverSelector()`);
     }
     return nuevos;
   };
@@ -101,10 +101,10 @@ const esperar = ms => new Promise(r => setTimeout(r, ms));
   const tSel = await tocar('selector');
   ev(`abrirCuenta('cuenta:nu')`); chequea(visibles() === 'detalle-nu', 'abrirCuenta(nu) no muestra solo el detalle de Nu: ' + visibles()); chequea(ev('cuentaActual') === 'cuenta:nu', 'cuentaActual != cuenta:nu');
   const tNu = await tocar('Nu');
-  ev(`abrirCuenta('cuenta:nu'); abrirDetalleCajita('ca')`); chequea(visibles() === 'detalle-cajita', 'abrirDetalleCajita no muestra solo el detalle de la cajita: ' + visibles()); chequea(ev('_cajitaActualId') === 'ca', '_cajitaActualId no quedó en ca');
-  const tCajita = await tocar('cajita');
-  ev(`abrirCuenta('cuenta:nu'); abrirDetalleCajita('ca'); volverSelector()`); chequea(visibles() === 'selector', 'volver desde la cajita: ' + visibles()); chequea(ev('_cajitaActualId') === null, 'volverSelector no reinició la cajita abierta');
-  ev(`abrirCuenta('cuenta:nequi')`); chequea(visibles() === 'detalle-simple', 'abrirCuenta(nequi) no muestra el detalle simple: ' + visibles()); chequea(ev('_cajitaActualId') === null, 'quedó una cajita abierta al entrar a Nequi');
+  ev(`abrirCuenta('cuenta:nu'); abrirDetalleSubcuenta('ca')`); chequea(visibles() === 'detalle-subcuenta', 'abrirDetalleSubcuenta no muestra solo el detalle de la subcuenta: ' + visibles()); chequea(ev('_subcuentaActualId') === 'ca', '_subcuentaActualId no quedó en ca');
+  const tSubcuenta = await tocar('subcuenta');
+  ev(`abrirCuenta('cuenta:nu'); abrirDetalleSubcuenta('ca'); volverSelector()`); chequea(visibles() === 'selector', 'volver desde la subcuenta: ' + visibles()); chequea(ev('_subcuentaActualId') === null, 'volverSelector no reinició la cajita abierta');
+  ev(`abrirCuenta('cuenta:nequi')`); chequea(visibles() === 'detalle-simple', 'abrirCuenta(nequi) no muestra el detalle simple: ' + visibles()); chequea(ev('_subcuentaActualId') === null, 'quedó una cajita abierta al entrar a Nequi');
   const tSim = await tocar('simple');
   ev(`abrirCuenta('cuenta:nequi'); renderDetalleCuenta('cuenta:nequi')`);
   // Escenario de Spotify con datos (S.spotify): pinta la pantalla y toca sus botones
@@ -122,7 +122,7 @@ const esperar = ms => new Promise(r => setTimeout(r, ms));
     try { ev('closeAllSheets()'); } catch (e) {}
   }
   console.log('FASE 2 Spotify: botones tocados', accSpotify.length, '→', accSpotify.join(' '));
-  const todas = [...new Set([...tSel, ...tNu, ...tCajita, ...tSim])];
+  const todas = [...new Set([...tSel, ...tNu, ...tSubcuenta, ...tSim])];
   console.log('\nFASE 2 (Cuentas/Nu con datos): botones tocados:', todas.length, '→', todas.join(' '));
   console.log('FASE 2 fallos (' + fallos.length + '):'); fallos.forEach(f => console.log('  ' + f));
 
@@ -201,7 +201,7 @@ const esperar = ms => new Promise(r => setTimeout(r, ms));
     // Mejora 6: balance de Análisis — un color, un signo y un mensaje por escenario. Con ingresos hay 2 meses previos con ingreso (base para evaluar);
     // gastos SIN ingresos anotados es información que falta, no un déficit: neutro y sin «−$X».
     const esc6 = (ingreso, gas) => {
-      ev(`S.movimientos=[]; S.gastosVar=[]; S.gastosFijos=[]; S.pagosGastosFijos={}; S.cajitas=[]; S.mesadas=S.mesadas&&{}; S.ingresosFijos=${ingreso ? `[{id:'i6',nombre:'Sueldo',monto:${ingreso},cobros:[{id:'c6',mesCubre:mesActual(),monto:${ingreso},fecha:mesActual()+'-01'},{id:'c6a',mesCubre:Periodo.mesDesplazado(mesActual(),-1),monto:${ingreso},fecha:Periodo.mesDesplazado(mesActual(),-1)+'-15'},{id:'c6b',mesCubre:Periodo.mesDesplazado(mesActual(),-2),monto:${ingreso},fecha:Periodo.mesDesplazado(mesActual(),-2)+'-15'}]}]` : '[]'};` +
+      ev(`S.movimientos=[]; S.gastosVar=[]; S.gastosFijos=[]; S.pagosGastosFijos={}; S.subcuentas=[]; S.mesadas=S.mesadas&&{}; S.ingresosFijos=${ingreso ? `[{id:'i6',nombre:'Sueldo',monto:${ingreso},cobros:[{id:'c6',mesCubre:mesActual(),monto:${ingreso},fecha:mesActual()+'-01'},{id:'c6a',mesCubre:Periodo.mesDesplazado(mesActual(),-1),monto:${ingreso},fecha:Periodo.mesDesplazado(mesActual(),-1)+'-15'},{id:'c6b',mesCubre:Periodo.mesDesplazado(mesActual(),-2),monto:${ingreso},fecha:Periodo.mesDesplazado(mesActual(),-2)+'-15'}]}]` : '[]'};` +
          (gas ? `S.gastosVar=[{id:'g6',desc:'Compra',monto:${gas},fecha:hoy(),cat:'Comida',fuente:'cuenta:efectivo',clase:'gasto'}];` : '') + `renderAnalisis()`);
       const h = q('#analisis-balance-hero');
       return { cls: h.className.replace('ix-analisis-balance-hero ', ''), monto: tx(h.querySelector('.an-hero-monto')), msg: h.querySelector('.an-hero-msg').textContent.trim(), ingreso: tx(q('#an-ingresos')) };
@@ -219,7 +219,7 @@ const esperar = ms => new Promise(r => setTimeout(r, ms));
 
     // Revisión de Análisis/Salud/Proyección (2026-10-27)
     // 3 · Mesada cobrada este mes que cubre otro mes: es plata de ESTE mes (regla de caja, una sola definición en Periodo)
-    ev(`S.movimientos=[]; S.gastosVar=[]; S.gastosFijos=[]; S.pagosGastosFijos={}; S.cajitas=[]; S.ingresosFijos=[]; S.modulos=Object.assign({},S.modulos,{mesada:true});` +
+    ev(`S.movimientos=[]; S.gastosVar=[]; S.gastosFijos=[]; S.pagosGastosFijos={}; S.subcuentas=[]; S.ingresosFijos=[]; S.modulos=Object.assign({},S.modulos,{mesada:true});` +
        `const kOtro=new Date().getFullYear()+'-'+((new Date().getMonth()+1)%12); S.mesadas={papa:{cuotas:{},pagos:{[kOtro]:{monto:80000,fecha:hoy()}}},mama:{cuotas:{},pagos:{}}}; renderAnalisis()`);
     const h3 = q('#analisis-balance-hero');
     c4(h3.className.includes('an-hero-neu') && h3.querySelector('.an-hero-monto').textContent.trim() === '+$80.000' && q('#an-ingresos').textContent.trim() === '$80.000', 'Balance: una mesada cobrada este mes que cubre otro mes cuenta como ingreso de este mes (+$80.000; sin historial, en tono neutro)');
@@ -234,14 +234,14 @@ const esperar = ms => new Promise(r => setTimeout(r, ms));
     c4(/Últimos 12 días/.test(pat.querySelector('.an-pat-tit').textContent), 'Historial de patrimonio: «Últimos N días» cuenta días de la ventana (3 registros en 12 días → 12), no registros');
     c4(pts.length === 3 && pts[1].px < 40 && pts[2].px > 300, 'Historial de patrimonio: el eje reparte por fecha (el 2.º punto, a 1 día del 1.º, queda pegado al inicio; no a la mitad)');
     // 2 · Proyección: con menos de 30 días no hay cifras a 3/6/12 meses
-    ev(fh + `S.cuentas=[{id:'nequi',tipo:'billetera',nombre:'Nequi',saldo:500000},{id:'efectivo',tipo:'efectivo',nombre:'Efectivo',saldo:0}]; S.patrimonioHistorial=[{fecha:dia(9),valor:100000},{fecha:dia(0),valor:500000}]; renderProyeccion()`);
+    ev(fh + `S.cuentas=[{id:'nequi',producto:'deposito',nombre:'Nequi',saldo:500000},{id:'efectivo',producto:'efectivo',nombre:'Efectivo',saldo:0}]; S.patrimonioHistorial=[{fecha:dia(9),valor:100000},{fecha:dia(0),valor:500000}]; renderProyeccion()`);
     const pr = q('#proyeccion-card');
     c4(/llevas 9 de 30 días/.test(pr.textContent) && !pr.querySelector('.inicio-proy-card') && !!pr.querySelector('.sin-dato'), 'Proyección: con 9 días de historial no muestra 3/6/12 meses y dice cuánto falta (llevas 9 de 30)');
     ev(fh + `S.patrimonioHistorial=[{fecha:dia(35),valor:100000},{fecha:dia(0),valor:500000}]; renderProyeccion()`);
     c4(pr.querySelectorAll('.inicio-proy-card').length === 3 && !/PRELIMINAR/.test(pr.textContent), 'Proyección: con 35 días sí muestra las 3 cifras, sin chip PRELIMINAR');
 
     // Mejora 11: «Salud financiera» — el consejo del CDT es una sugerencia (no un check verde) y lleva a Cuentas (a Nu). Necesita gasto típico: 2 meses previos con datos
-    ev(`S.movimientos=[]; S.gastosVar=[]; S.tarjetasCredito=[]; S.cajitas=S.cajitas||[]; S.cuentas=[{id:'nequi',tipo:'billetera',nombre:'Nequi',saldo:9000000},{id:'efectivo',tipo:'efectivo',nombre:'Efectivo',saldo:0}]; S.ingresosFijos=[{id:'i11',nombre:'Sueldo',monto:3000000,cobros:[{id:'c11',mesCubre:mesActual(),monto:3000000,fecha:mesActual()+'-01'}]}]; S.gastosFijos=[{id:'f11',monto:1000000}]; S.pagosGastosFijos={['f11_'+mesActual()]:{monto:1000000},['f11_'+Periodo.mesDesplazado(mesActual(),-1)]:{monto:1000000,fecha:Periodo.mesDesplazado(mesActual(),-1)+'-02'},['f11_'+Periodo.mesDesplazado(mesActual(),-2)]:{monto:1000000,fecha:Periodo.mesDesplazado(mesActual(),-2)+'-02'}}; S.ingresosFijos[0].cobros.push({id:'c11a',mesCubre:Periodo.mesDesplazado(mesActual(),-1),monto:3000000,fecha:Periodo.mesDesplazado(mesActual(),-1)+'-15'},{id:'c11b',mesCubre:Periodo.mesDesplazado(mesActual(),-2),monto:3000000,fecha:Periodo.mesDesplazado(mesActual(),-2)+'-15'}); renderHealthScore()`);
+    ev(`S.movimientos=[]; S.gastosVar=[]; S.tarjetasCredito=[]; S.subcuentas=S.subcuentas||[]; S.cuentas=[{id:'nequi',producto:'deposito',nombre:'Nequi',saldo:9000000},{id:'efectivo',producto:'efectivo',nombre:'Efectivo',saldo:0}]; S.ingresosFijos=[{id:'i11',nombre:'Sueldo',monto:3000000,cobros:[{id:'c11',mesCubre:mesActual(),monto:3000000,fecha:mesActual()+'-01'}]}]; S.gastosFijos=[{id:'f11',monto:1000000}]; S.pagosGastosFijos={['f11_'+mesActual()]:{monto:1000000},['f11_'+Periodo.mesDesplazado(mesActual(),-1)]:{monto:1000000,fecha:Periodo.mesDesplazado(mesActual(),-1)+'-02'},['f11_'+Periodo.mesDesplazado(mesActual(),-2)]:{monto:1000000,fecha:Periodo.mesDesplazado(mesActual(),-2)+'-02'}}; S.ingresosFijos[0].cobros.push({id:'c11a',mesCubre:Periodo.mesDesplazado(mesActual(),-1),monto:3000000,fecha:Periodo.mesDesplazado(mesActual(),-1)+'-15'},{id:'c11b',mesCubre:Periodo.mesDesplazado(mesActual(),-2),monto:3000000,fecha:Periodo.mesDesplazado(mesActual(),-2)+'-15'}); renderHealthScore()`);
     const tipCdt = [...w.document.querySelectorAll('#health-score-card .inicio-tip')].find(t => /CDT/.test(t.textContent));
     c4(!!tipCdt && tipCdt.classList.contains('inicio-tip-info') && !tipCdt.classList.contains('inicio-tip-ok') && !!tipCdt.querySelector('.fa-circle-info') && !tipCdt.querySelector('svg'), 'Salud financiera: el consejo del CDT debe verse como sugerencia (ícono de información, no check verde)');
     c4(!w.document.querySelector('#health-score-card .inicio-tip-ok'), 'Salud financiera: no debe haber checks verdes en recomendaciones');
@@ -319,7 +319,7 @@ const esperar = ms => new Promise(r => setTimeout(r, ms));
   try {
     const hijos = id => [...w.document.getElementById(id).children].map(e => e.id || e.className).join(',');
     const cambiarModo = pc => { modoPc.pc = pc; modoPc.oyentes.forEach(f => f({ matches: pc })); };
-    ev(`S.cuentas=[{id:'nequi',tipo:'billetera',nombre:'Nequi',saldo:0},{id:'efectivo',tipo:'efectivo',nombre:'Efectivo',saldo:0}]; S.cajitas=[]; showScreen('cuentas'); volverSelector();`);
+    ev(`S.cuentas=[{id:'nequi',producto:'deposito',nombre:'Nequi',saldo:0},{id:'efectivo',producto:'efectivo',nombre:'Efectivo',saldo:0}]; S.subcuentas=[]; showScreen('cuentas'); volverSelector();`);
     const inicioCelular = hijos('screen-inicio'), cuentasCelular = hijos('screen-cuentas');
     const panel = () => ev(`document.getElementById('screen-cuentas').dataset.panelActivo`);
     cambiarModo(true);

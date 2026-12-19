@@ -141,7 +141,7 @@ describe('fecha-spotify-sin-corrimiento', () => {
   // El bug latente de la revisión: spotify.js calculaba el próximo pago con toISOString() (UTC). Con el huso de Tokio daba un día menos.
   const guion = `
     const { loadApp } = require(${JSON.stringify(path.join(__dirname, 'support', 'load-app.js'))});
-    const ctx = loadApp(['core/core-state.js', 'core/periodo.js', 'core/nu-calc.js', 'core/calc-helpers.js', 'core/split.js', 'modules/spotify.js'].map(f => require('path').join(${JSON.stringify(path.join(raiz, 'js'))}, f)), { permissive: true });
+    const ctx = loadApp(['core/core-state.js', 'core/periodo.js', 'core/rendimiento.js', 'core/calc-helpers.js', 'core/split.js', 'modules/spotify.js'].map(f => require('path').join(${JSON.stringify(path.join(raiz, 'js'))}, f)), { permissive: true });
     ctx.S.spotify = { integrantes: [], historial: [] };
     console.log(JSON.stringify({
       a: ctx.spotifySumarDias('2026-10-31', 30),

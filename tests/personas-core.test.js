@@ -456,7 +456,7 @@ describe('Búsqueda global: una entrada por persona', () => {
   const { JSDOM } = require('jsdom');
   const buscar = async (estado, texto) => {
     // busqueda-global.js es un IIFE que se engancha al DOM al cargar: se evalúa en el mismo contexto, con un DOM real, después del núcleo.
-    const app = loadApp(['core-state.js', 'nu-calc.js', 'calc-helpers.js'].map(f => path.join(RAIZ, 'js/core', f)));
+    const app = loadApp(['core-state.js', 'rendimiento.js', 'calc-helpers.js'].map(f => path.join(RAIZ, 'js/core', f)));
     const ventana = new JSDOM('<!doctype html><body><div id="busqueda-overlay"></div><input id="busqueda-input"><div id="busqueda-resultados"></div><button id="btn-buscar-global"></button><button id="btn-cerrar-busqueda"></button></body>').window;
     app.document = ventana.document;
     ['busqueda.js', 'busqueda-global.js'].forEach(f => require('node:vm').runInContext(require('../scripts/modulos-a-clasico').aClasico(require('node:fs').readFileSync(path.join(RAIZ, 'js/core', f), 'utf8')), app));

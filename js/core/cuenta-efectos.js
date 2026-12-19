@@ -34,7 +34,7 @@ exponerGlobales({ cuentaRastreable, entrarEnCuenta, moverEnCuenta, filaPropiaViv
 export function cuentaRastreable(cuenta) {
   if (!cuenta || typeof cuenta !== 'string') return false;
   return (esFuenteCuenta(cuenta) && !!getCuentaDeFuente(cuenta))
-    || (Fuente.esCajita(cuenta) && !!(S.cajitas || []).find(x => x.id === cuenta.split(':')[1]));
+    || (Fuente.esSubcuenta(cuenta) && !!(S.subcuentas || []).find(x => x.id === cuenta.split(':')[1]));
 }
 
 // Mover plata en una cuenta. Desde M-11 NO deja un espejo en S.movimientos: la pata del libro lleva la descripción y la sección (`etiqueta`), y

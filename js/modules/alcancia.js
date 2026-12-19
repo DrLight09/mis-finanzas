@@ -182,7 +182,7 @@ let _alcanciaSplitMode = false; // true = "Dividir" activo (varios orígenes)
 function _alcanciaNombreFuente(f){
   if(!f) return '';
   { try { const l = fuenteLabel(f); if(l) return l; } catch(e){} }
-  if(Fuente.esCajita(f)){ const c=(window.S&&window.S.cajitas||[]).find(x=>x.id===f.split(':')[1]); return c?c.nombre:'Cajita'; }
+  if(Fuente.esSubcuenta(f)){ const c=(window.S&&window.S.subcuentas||[]).find(x=>x.id===f.split(':')[1]); return c?c.nombre:'Cajita'; }
   if(esFuenteCuenta(f)){ const c=getCuentaDeFuente(f); return c?c.nombre:'Cuenta'; }
   return f;
 }
@@ -1179,11 +1179,11 @@ window.alcanciaConfirmarDestapar = function(){
   // del DOM: no hay nada que sincronizar. Las cajitas Nu sí siguen espejadas en su input.
   {
     // Si el destino fue una cajita, sincronizar su input de saldo
-    if(destino && Fuente.esCajita(destino)){
-      const _cajitaId = destino.split(':')[1];
-      const _cajitaEl = document.getElementById('cs_' + _cajitaId);
-      const _cajita = (window.S.cajitas||[]).find(c=>c.id===_cajitaId);
-      if(_cajitaEl && _cajita && !(_cajita.cdts && _cajita.cdts.length)) _cajitaEl.value = fmtInput(_cajita.saldo || 0);
+    if(destino && Fuente.esSubcuenta(destino)){
+      const _subcuentaId = destino.split(':')[1];
+      const _subcuentaEl = document.getElementById('cs_' + _subcuentaId);
+      const _subcuenta = (window.S.subcuentas||[]).find(c=>c.id===_subcuentaId);
+      if(_subcuentaEl && _subcuenta && !(_subcuenta.cdts && _subcuenta.cdts.length)) _subcuentaEl.value = fmtInput(_subcuenta.saldo || 0);
     }
   }
 
@@ -1217,8 +1217,8 @@ function _sumarASaldo(fuente, monto){
   // c.movimientos: las filas del destape ya viven en S.movimientos (transferencia y "Dinero extra…") y S.gastosVar
   // (faltante), y el historial de la cuenta las lee de ahí. Antes se duplicaban acá como 'ingreso'/'egreso'
   //, y ese 'ingreso' de "Alcancía destapada" (plata que ya era tuya) contaba como ingreso del mes.
-  const cuenta = Fuente.esCajita(fuente)
-    ? (window.S.cajitas||[]).find(x=>x.id===fuente.split(':')[1])
+  const cuenta = Fuente.esSubcuenta(fuente)
+    ? (window.S.subcuentas||[]).find(x=>x.id===fuente.split(':')[1])
     : getCuentaDeFuente(fuente);
   if(cuenta) ajustarSaldoCuenta(fuente, (cuenta.saldo||0) + monto, {tipo:'movimiento', desc:'Alcancía', origen:{modulo:'alcancia'}});
 }

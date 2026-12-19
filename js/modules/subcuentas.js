@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   js/modules/nu.js
+   js/modules/subcuentas.js
 
    Módulo de las CUENTAS DE AHORRO (tipo 'ahorro'): lo que tiene una cuenta con cajitas que rinden intereses. Nu es solo un preset
    del catálogo que crea una cuenta así; nada de este archivo nombra a un banco. (El archivo conserva su nombre histórico, de cuando
@@ -13,7 +13,7 @@
      · Chequeo rápido de saldo real contra la app del banco (con encargos incluidos) y la sugerencia de cambio de tasa que sale de ahí
      · Qué acciones están disponibles (botones deshabilitados con su motivo): actualizarBotonesNu()
 
-   El CÁLCULO de intereses no vive acá sino en js/core/nu-calc.js (calcC, calcCDT, ahorroValorEsperadoCajita,
+   El CÁLCULO de intereses no vive acá sino en js/core/rendimiento.js (calcC, calcCDT, ahorroValorEsperadoSubcuenta,
    ahorroTasaConfigurada…): es núcleo porque el patrimonio, Inicio y Encargos lo necesitan en cualquier pantalla. Este
    archivo es la parte que MUTA datos y pinta pantallas.
 
@@ -29,9 +29,9 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import { exponerGlobales, exponerVariables } from '../core/puente.js';
-import { CuentaPantallas, Plata, ajustarSaldoCuenta, cajitasDeCuenta, cuentaDeCajita, esCuentaAhorro, getCuenta, getCuentaDeFuente, nombreCuenta, Libro } from '../core/cuentas-fuentes.js';
+import { disponibleActivo, fuenteDeCuenta, CuentaPantallas, Plata, ajustarSaldoCuenta, subcuentasDeCuenta, cuentaDeSubcuenta, esCuentaAhorro, getCuenta, getCuentaDeFuente, nombreCuenta, Libro } from '../core/cuentas-fuentes.js';
 import { MAX, S, fmt, fmtInput, hoy, uid } from '../core/estado.js';
-import { _diasEntreFechas, _saldoEncargosEnCajita, _segmentosTasa, _tasaVigenteEnFecha, ahorroAplicarTasaEscrita, ahorroTasaConfigurada, ahorroTotal, ahorroValorEsperadoCajita, cajitasChequeables, calcC, calcCDT, getTasaCuenta, rendimientoCajitaPorMes, tasaATexto, tasaDesdeTexto, tasaSanear } from '../core/nu-calc.js';
+import { configurarDisponible, vistaDisponible, _diasEntreFechas, _saldoEncargosEnSubcuenta, _segmentosTasa, _tasaVigenteEnFecha, ahorroAplicarTasaEscrita, ahorroTasaConfigurada, ahorroTotal, ahorroValorEsperadoSubcuenta, subcuentasChequeables, calcC, calcCDT, getTasaCuenta, rendimientoSubcuentaPorMes, tasaATexto, tasaDesdeTexto, tasaSanear } from '../core/rendimiento.js';
 import { html, raw } from '../core/html-tag.js';
 import { _fechaSafe, avisarNoSePuede, confirmarEliminar, dialogo, toast } from '../core/dialogos.js';
 import { closeSheet, openSheet } from '../core/navegacion.js';
@@ -45,7 +45,7 @@ import { Ui } from '../core/ui.js';
 import { _MIN_RETIRO, _descriptorDeCuenta, _pintarAdministrarCuenta, _setBtnEstado, _setBtnTransferir, _showCuentasPanel, _tituloCuentaHtml, abrirAgregarDinero, abrirMoverPlata, abrirRestarDinero, abrirTransferir, actualizarBotonRetirar, actualizarBotonesTransferir, cuentaActual, getMovimientosCuenta, renderMovimientosCuenta } from './cuentas.js';
 import { renderEncargosEnCuenta } from './encargos.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _ahorroActualId, _ahorroActual, _nombreAhorro, registrarTasaHistorial, materializarIntereses, calcularSerieTasaImplicita, verificarTasaAhorro, poblarChequeoNu, abrirChequeoNu, _interpretarLecturaChequeoNu, guardarChequeoNu, corregirChequeoNu, _abrirConfirmarTasaNu, confirmarCambioTasaNu, verificarVencimientosCDT, _procesarSiguienteCDTVencido, calcMetaProgreso, abrirMetaCajita, _renderMetaAportes, _metaAporteEliminar, _updateMetaCuotaPreview, guardarMetaCajita, toggleMetaMinWrap, quitarMetaCajita, addCajita, deleteCajita, _cdtModoSheet, confirmarSheetCDT, abrirCrearCDT, validarCamposCDT, confirmarCrearCDT, liberarCDTManual, abrirCobrarCDT, confirmarCobrarCDT, _cancelarCobrarCDT, editarCDT, guardarCDT, renderCajitas, renderDetalleAhorro, _nuActualizarBotonesTransferir, volverANu, volverADetalleCajita, abrirDetalleCajita, _renderDetalleCajita, _cajitaDetDelete, abrirSubMeta, abrirSubCDTs, _refreshCajitaDet, abrirNuMovimiento, _cajitasAhorroActual, _wireTasaInput, _motivoNuSinCajitas, _motivoNuSinTasa, _motivoNuMovimiento, _motivoNuChequeo, actualizarBotonesNu });
+exponerGlobales({ _ahorroActualId, _ahorroActual, _nombreAhorro, registrarTasaHistorial, materializarIntereses, calcularSerieTasaImplicita, verificarTasaAhorro, poblarChequeoNu, abrirChequeoNu, _interpretarLecturaChequeoNu, guardarChequeoNu, corregirChequeoNu, _abrirConfirmarTasaNu, confirmarCambioTasaNu, verificarVencimientosCDT, _procesarSiguienteCDTVencido, calcMetaProgreso, abrirMetaSubcuenta, _renderMetaAportes, _metaAporteEliminar, _updateMetaCuotaPreview, guardarMetaSubcuenta, toggleMetaMinWrap, quitarMetaSubcuenta, addSubcuenta, deleteSubcuenta, _cdtModoSheet, confirmarSheetCDT, abrirCrearCDT, validarCamposCDT, confirmarCrearCDT, liberarCDTManual, abrirCobrarCDT, confirmarCobrarCDT, _cancelarCobrarCDT, editarCDT, guardarCDT, renderSubcuentas, renderDetalleAhorro, _nuActualizarBotonesTransferir, volverANu, volverADetalleSubcuenta, abrirDetalleSubcuenta, _renderDetalleSubcuenta, _subcuentaDetDelete, abrirSubMeta, abrirSubCDTs, _refreshSubcuentaDet, abrirNuMovimiento, _subcuentasAhorroActual, _wireTasaInput, _motivoNuSinSubcuentas, _motivoNuSinTasa, _motivoNuMovimiento, _motivoNuChequeo, actualizarBotonesNu });
 
 // Cuenta de ahorro abierta ahora ('' si no hay ninguna): todo lo que esta pantalla crea o chequea es de ESA cuenta.
 export function _ahorroActualId(){
@@ -83,13 +83,13 @@ export function materializarIntereses(c){
     // Antes de fundir el interés en el saldo, anota cuánto rindió en cada mes (c.rendimientos): sin esto
     // se pierde para siempre en qué mes se ganó. No es un movimiento (no toca saldos ni historial):
     // Periodo.rendimientosDelMes() lo lee para mostrar los rendimientos como una línea aparte del ingreso.
-    const porMes=rendimientoCajitaPorMes(c);
+    const porMes=rendimientoSubcuentaPorMes(c);
     if(!c.rendimientos)c.rendimientos={};
     Object.keys(porMes).forEach(mk=>{c.rendimientos[mk]=Math.round(((c.rendimientos[mk]||0)+porMes[mk])*100)/100;});
     // Los intereses entran al libro como 'rendimiento' (una entrada por cajita y mes).
-    ajustarSaldoCuenta('cajita:'+c.id,k.val,{tipo:'rendimiento',desc:'Intereses',origen:{modulo:'cuentas'}});
+    ajustarSaldoCuenta('subcuenta:'+c.id,k.val,{tipo:'rendimiento',desc:'Intereses',origen:{modulo:'cuentas'}});
     c.fecha=hoy();
-  }else if(!((c.saldo||0)>0)&&!(_saldoEncargosEnCajita(c.id)>0)){
+  }else if(!((c.saldo||0)>0)&&!(_saldoEncargosEnSubcuenta(c.id)>0)){
     // Sin plata adentro (ni propia ni de encargos) no hay intereses que sellar, pero el reloj de la cajita (c.fecha) no
     // puede quedarse en el día en que se creó: calcC() le contaría al primer depósito los días que la cajita estuvo
     // vacía. El reloj arranca HOY, que es cuando entra la plata (los bancos pagan el primer interés pasada la medianoche).
@@ -113,22 +113,22 @@ export const _CFG_CHEQUEO={
 
 // Calcula, para cada fecha en que hiciste un chequeo, la tasa EA que mejor explica el
 // crecimiento real de las cajitas chequeadas ese día (ponderado por saldo), de UNA cuenta de ahorro. Misma lógica
-// validada en el laboratorio externo de cajitas.
+// validada en el laboratorio externo de subcuentas.
 export function calcularSerieTasaImplicita(cuentaId){
-  const propias=new Set(cajitasDeCuenta(cuentaId).map(c=>c.id));
-  const chequeos=(S.chequeosAhorro||[]).filter(ch=>propias.has(ch.cajitaId));
+  const propias=new Set(subcuentasDeCuenta(cuentaId).map(c=>c.id));
+  const chequeos=(S.chequeosAhorro||[]).filter(ch=>propias.has(ch.subcuentaId));
   if(!chequeos.length)return[];
   const fechas=[...new Set(chequeos.map(ch=>ch.fecha))].sort();
-  const prevByCajita={};
-  cajitasDeCuenta(cuentaId).forEach(c=>{
-    prevByCajita[c.id]={balance:(c.saldo||0)+_saldoEncargosEnCajita(c.id),fecha:c.fecha||hoy()};
+  const prevBySubcuenta={};
+  subcuentasDeCuenta(cuentaId).forEach(c=>{
+    prevBySubcuenta[c.id]={balance:(c.saldo||0)+_saldoEncargosEnSubcuenta(c.id),fecha:c.fecha||hoy()};
   });
   const serie=[];
   fechas.forEach(fecha=>{
     let sumaPond=0,sumaPesos=0,diferencialPesos=0;
     chequeos.filter(ch=>ch.fecha===fecha).forEach(ch=>{
-      const prev=prevByCajita[ch.cajitaId];
-      if(!prev){prevByCajita[ch.cajitaId]={balance:ch.saldoReal,fecha};return;}
+      const prev=prevBySubcuenta[ch.subcuentaId];
+      if(!prev){prevBySubcuenta[ch.subcuentaId]={balance:ch.saldoReal,fecha};return;}
       const dias=_diasEntreFechas(prev.fecha,fecha);
       // Chequeo demasiado cerca del anterior: no se compara y el punto de partida NO avanza,
       // así el próximo chequeo se mide contra uno más lejano (donde el ruido pesa menos).
@@ -147,7 +147,7 @@ export function calcularSerieTasaImplicita(cuentaId){
           diferencialPesos+=ch.saldoReal-esperado;
         }
       }
-      prevByCajita[ch.cajitaId]={balance:ch.saldoReal,fecha};
+      prevBySubcuenta[ch.subcuentaId]={balance:ch.saldoReal,fecha};
     });
     if(sumaPesos>0)serie.push({fecha,ea:sumaPond/sumaPesos,diferencialPesos});
   });
@@ -186,13 +186,13 @@ export function poblarChequeoNu(){
   // Solo las cajitas que ya generaron intereses un día completo (cada una por su cuenta): comparar el saldo real con un
   // cálculo de 0 días no dice nada de la tasa. Las nuevas aparecen solas cuando cumplen su primer día.
   const cuentaId=_ahorroActualId();
-  const aptas=cajitasChequeables(cuentaId);
-  const faltan=cajitasDeCuenta(cuentaId).length-aptas.length;
+  const aptas=subcuentasChequeables(cuentaId);
+  const faltan=subcuentasDeCuenta(cuentaId).length-aptas.length;
   contenedor.innerHTML=html`${aptas.map(c=>{
-    const e=ahorroValorEsperadoCajita(c); // el total que debería mostrar el banco: propio + intereses + encargos guardados ahí
+    const e=ahorroValorEsperadoSubcuenta(c); // el total que debería mostrar el banco: propio + intereses + encargos guardados ahí
     return html`<div class="ig nu-chq-campo">
       <label class="il" for="chq-${c.id}">${c.nombre} <span class="nu-chq-debe">(debería verse: ${fmt(e.total)})</span></label>
-      <input type="text" inputmode="decimal" class="money-input" id="chq-${c.id}" data-chq-cajita="${c.id}" placeholder="${fmt(e.total)}">
+      <input type="text" inputmode="decimal" class="money-input" id="chq-${c.id}" data-chq-subcuenta="${c.id}" placeholder="${fmt(e.total)}">
       ${e.encargos>0?html`<div class="nu-chq-nota">Incluye ${fmt(e.encargos)} de encargos guardados en esta cajita.</div>`:''}
       <div class="chequeo-estado" id="chq-estado-${c.id}" role="status" aria-live="polite" hidden></div>
     </div>`;
@@ -202,11 +202,11 @@ export function poblarChequeoNu(){
 // Estado en vivo de cada campo: «Cuadra» o cuánto se aleja lo anotado de lo calculado. Solo informa; el aviso de
 // diferencia grande al guardar sigue siendo el que decide.
 function _actualizarEstadoChequeoNu(inp){
-  const caja=document.getElementById('chq-estado-'+inp.dataset.chqCajita);
+  const caja=document.getElementById('chq-estado-'+inp.dataset.chqSubcuenta);
   if(!caja)return;
   const raw=(inp.value||'').replace(/\./g,'').replace(',','.');
   const val=parseFloat(raw);
-  const c=(S.cajitas||[]).find(cc=>cc.id===inp.dataset.chqCajita);
+  const c=(S.subcuentas||[]).find(cc=>cc.id===inp.dataset.chqSubcuenta);
   if(!raw||isNaN(val)||val<=0||!c){caja.hidden=true;caja.textContent='';return;}
   const diferencia=Math.round((val-_interpretarLecturaChequeoNu(c,val).referencia)*100)/100;
   caja.hidden=false;
@@ -219,7 +219,7 @@ function _escucharChequeoNu(){
   const contenedor=document.getElementById('chequeoNuLista');
   if(!contenedor)return;
   _chequeoNuEscucha=true;
-  contenedor.addEventListener('input',ev=>{const inp=ev.target.closest&&ev.target.closest('[data-chq-cajita]');if(inp)_actualizarEstadoChequeoNu(inp);});
+  contenedor.addEventListener('input',ev=>{const inp=ev.target.closest&&ev.target.closest('[data-chq-subcuenta]');if(inp)_actualizarEstadoChequeoNu(inp);});
 }
 
 // Abre el chequeo solo si hay algo que chequear (el botón ya sale deshabilitado; esto cubre cualquier otra vía).
@@ -239,11 +239,11 @@ export function abrirChequeoNu(){
 // cualquier corrección real de unos pocos pesos, así que no hay casos realmente ambiguos.
 // Única fuente de esta lógica: la usan tanto el aviso previo como la corrección del saldo.
 // Lo que se anota en el Chequeo rápido es SIEMPRE lo que muestra la app del banco para la cajita: el total, con el dinero de
-// encargos incluido (ahorroValorEsperadoCajita). Antes se adivinaba si el usuario había puesto el total o solo lo propio según
+// encargos incluido (ahorroValorEsperadoSubcuenta). Antes se adivinaba si el usuario había puesto el total o solo lo propio según
 // cuál valor quedaba más cerca, y la pantalla mostraba solo lo propio. Ahora no hay nada que adivinar:
 // saldo propio = lectura − encargos, y la referencia contra la que se compara es el total esperado.
 export function _interpretarLecturaChequeoNu(c,val){
-  const e=ahorroValorEsperadoCajita(c);
+  const e=ahorroValorEsperadoSubcuenta(c);
   return{saldoPropio:val-e.encargos,referencia:e.total,encargos:e.encargos};
 }
 
@@ -256,8 +256,8 @@ export async function guardarChequeoNu(){
   const motivo=_motivoNuChequeo();
   if(motivo){toast(motivo,'err',4000);return;}
   const cuentaId=_ahorroActualId();
-  const aptas=new Set(cajitasChequeables(cuentaId).map(c=>c.id));
-  const inputs=document.querySelectorAll('[data-chq-cajita]');
+  const aptas=new Set(subcuentasChequeables(cuentaId).map(c=>c.id));
+  const inputs=document.querySelectorAll('[data-chq-subcuenta]');
   const hoyStr=hoy();
   // 1) Leer lo anotado SIN tocar nada todavía.
   const lecturas=[];
@@ -268,15 +268,15 @@ export async function guardarChequeoNu(){
     // real: ponía la cajita en 0 (solo con aviso si se alejaba más de max($1.000, 2%)) y ensuciaba
     // S.chequeosAhorro. Si de verdad quedó vacía, se registra el retiro como movimiento (lo dice el aviso).
     if(!raw||isNaN(val)||val<=0)return;
-    if(!aptas.has(inp.dataset.chqCajita))return; // aún no cumple su primer día completo de intereses
-    lecturas.push({cajitaId:inp.dataset.chqCajita,val,texto:inp.value});
+    if(!aptas.has(inp.dataset.chqSubcuenta))return; // aún no cumple su primer día completo de intereses
+    lecturas.push({subcuentaId:inp.dataset.chqSubcuenta,val,texto:inp.value});
   });
   // La lectura es el total de Nu: no puede ser menor que el dinero de encargos que hay en esa cajita (el saldo propio
   // saldría negativo). Casi siempre es haber anotado solo lo propio: se corrige antes de guardar nada.
   for(const l of lecturas){
-    const encargo=_saldoEncargosEnCajita(l.cajitaId);
+    const encargo=_saldoEncargosEnSubcuenta(l.subcuentaId);
     if(l.val<encargo){
-      const c=(S.cajitas||[]).find(cc=>cc.id===l.cajitaId);
+      const c=(S.subcuentas||[]).find(cc=>cc.id===l.subcuentaId);
       toast('En "'+((c&&c.nombre)||'la cajita')+'" anotaste '+fmt(l.val)+', pero ahí hay '+fmt(encargo)+' de encargos. Pon el total que ves en la app de '+_nombreAhorro(cuentaId)+' (encargos incluidos).','err',5000);
       return;
     }
@@ -289,7 +289,7 @@ export async function guardarChequeoNu(){
   //    sheet sigue abierto con lo que se anotó, para corregirlo.
   const anomalias=[];
   lecturas.forEach(l=>{
-    const c=(S.cajitas||[]).find(cc=>cc.id===l.cajitaId);
+    const c=(S.subcuentas||[]).find(cc=>cc.id===l.subcuentaId);
     if(!c)return;
     const {referencia}=_interpretarLecturaChequeoNu(c,l.val);
     const diferencial=l.val-referencia;
@@ -312,21 +312,21 @@ export async function guardarChequeoNu(){
   if(!S.chequeosAhorro)S.chequeosAhorro=[];
   _chequeoNuUndo={
     chequeos:JSON.parse(JSON.stringify(S.chequeosAhorro)),
-    cajitas:lecturas.map(l=>{const c=(S.cajitas||[]).find(cc=>cc.id===l.cajitaId);return c?{id:c.id,saldo:c.saldo,fecha:c.fecha}:null;}).filter(Boolean),
-    lecturas:lecturas.map(l=>({cajitaId:l.cajitaId,texto:l.texto}))
+    subcuentas:lecturas.map(l=>{const c=(S.subcuentas||[]).find(cc=>cc.id===l.subcuentaId);return c?{id:c.id,saldo:c.saldo,fecha:c.fecha}:null;}).filter(Boolean),
+    lecturas:lecturas.map(l=>({subcuentaId:l.subcuentaId,texto:l.texto}))
   };
   lecturas.forEach(l=>{
-    const cajitaId=l.cajitaId,val=l.val;
-    const idx=S.chequeosAhorro.findIndex(ch=>ch.cajitaId===cajitaId&&ch.fecha===hoyStr);
+    const subcuentaId=l.subcuentaId,val=l.val;
+    const idx=S.chequeosAhorro.findIndex(ch=>ch.subcuentaId===subcuentaId&&ch.fecha===hoyStr);
     if(idx>=0)S.chequeosAhorro[idx].saldoReal=val;
-    else S.chequeosAhorro.push({fecha:hoyStr,cajitaId,saldoReal:val});
+    else S.chequeosAhorro.push({fecha:hoyStr,subcuentaId,saldoReal:val});
     // Corrige el saldo calculado de la cajita al valor real que reportó el usuario.
     // Sin movimiento asociado — mismo criterio silencioso que materializarIntereses():
     // es un ajuste de saldo, no plata que entra o sale de ningún lado.
-    const c=(S.cajitas||[]).find(cc=>cc.id===cajitaId);
+    const c=(S.subcuentas||[]).find(cc=>cc.id===subcuentaId);
     if(c){
       // El chequeo pisa el saldo con la lectura real de Nu: la diferencia queda en el libro como 'ajuste' (antes no dejaba rastro).
-      ajustarSaldoCuenta('cajita:'+c.id,_interpretarLecturaChequeoNu(c,val).saldoPropio,{tipo:'ajuste',desc:'Chequeo rápido: saldo real anotado',origen:{modulo:'cuentas'}});
+      ajustarSaldoCuenta('subcuenta:'+c.id,_interpretarLecturaChequeoNu(c,val).saldoPropio,{tipo:'ajuste',desc:'Chequeo rápido: saldo real anotado',origen:{modulo:'cuentas'}});
       c.fecha=hoyStr;
     }
   });
@@ -350,16 +350,16 @@ export function corregirChequeoNu(){
   closeSheet('confirmar-tasa-nu');
   if(!u)return;
   S.chequeosAhorro=u.chequeos;
-  u.cajitas.forEach(s=>{
-    const c=(S.cajitas||[]).find(x=>x.id===s.id);
-    if(c){ajustarSaldoCuenta('cajita:'+c.id,s.saldo,{tipo:'ajuste',desc:'Chequeo deshecho',origen:{modulo:'cuentas'}});c.fecha=s.fecha;}
+  u.subcuentas.forEach(s=>{
+    const c=(S.subcuentas||[]).find(x=>x.id===s.id);
+    if(c){ajustarSaldoCuenta('subcuenta:'+c.id,s.saldo,{tipo:'ajuste',desc:'Chequeo deshecho',origen:{modulo:'cuentas'}});c.fecha=s.fecha;}
   });
   _chequeoNuUndo=null;
   save();refresh();
   openSheet('chequeo-nu');
   poblarChequeoNu();
   u.lecturas.forEach(l=>{
-    const inp=document.getElementById('chq-'+l.cajitaId);
+    const inp=document.getElementById('chq-'+l.subcuentaId);
     if(inp)inp.value=l.texto;
   });
   if(toast)toast('Chequeo deshecho — corrige los saldos y vuelve a guardar.','ok',3500);
@@ -419,7 +419,7 @@ export let _colaCDTsVencidos=[];
 // que la pantalla terminara de cargar.
 export function verificarVencimientosCDT(){
   _colaCDTsVencidos=[];
-  (S.cajitas||[]).forEach(c=>{
+  (S.subcuentas||[]).forEach(c=>{
     (c.cdts||[]).forEach(cdt=>{
       if(cdt.vence){
         // Antes: new Date(cdt.vence+'T00:00:00'). Con una fecha sin padear
@@ -429,7 +429,7 @@ export function verificarVencimientosCDT(){
         // dejó "Patrimonio visible $0" (ver calcCDT() y _fechaSafe()).
         const vence=_fechaSafe(cdt.vence);
         if(new Date()>=vence){
-          _colaCDTsVencidos.push({cajitaId:c.id,cdtId:cdt.id});
+          _colaCDTsVencidos.push({subcuentaId:c.id,cdtId:cdt.id});
         }
       }
     });
@@ -440,8 +440,8 @@ export function verificarVencimientosCDT(){
 // Abre el sheet de cobro real para el siguiente CDT vencido en cola (si hay).
 export function _procesarSiguienteCDTVencido(){
   if(!_colaCDTsVencidos.length)return;
-  const {cajitaId,cdtId}=_colaCDTsVencidos[0];
-  const c=(S.cajitas||[]).find(x=>x.id===cajitaId);
+  const {subcuentaId,cdtId}=_colaCDTsVencidos[0];
+  const c=(S.subcuentas||[]).find(x=>x.id===subcuentaId);
   const cdt=c&&(c.cdts||[]).find(x=>x.id===cdtId);
   // Si ya no existe (cobrado/editado/borrado entretanto), saltar al siguiente
   if(!c||!cdt){
@@ -449,7 +449,7 @@ export function _procesarSiguienteCDTVencido(){
     _procesarSiguienteCDTVencido();
     return;
   }
-  abrirCobrarCDT(cajitaId,cdtId,true);
+  abrirCobrarCDT(subcuentaId,cdtId,true);
 }
 
 /* ───────────────────────────────────────────────────────────────
@@ -457,7 +457,7 @@ export function _procesarSiguienteCDTVencido(){
    ─────────────────────────────────────────────────────────────── */
 /* ---- METAS DE AHORRO EN CAJITAS ---- */
 // meta = { objetivo, inicio, fin, aportes:[{desc,monto}], minimo }
-export let _metaCajitaId = null;
+export let _metaSubcuentaId = null;
 export let _metaAportesTemp = [];
 
 export function calcMetaProgreso(c){
@@ -481,9 +481,9 @@ export function calcMetaProgreso(c){
   return { saldo, obj, pct, falta, cuotaMensual, esperadoHoy, diferencia, mesesRestantes, totalMeses, mesesPasados };
 }
 
-export function abrirMetaCajita(cajitaId){
-  _metaCajitaId = cajitaId;
-  const c = (S.cajitas||[]).find(x=>x.id===cajitaId);
+export function abrirMetaSubcuenta(subcuentaId){
+  _metaSubcuentaId = subcuentaId;
+  const c = (S.subcuentas||[]).find(x=>x.id===subcuentaId);
   if(!c) return;
   const meta = c.meta || {};
   document.getElementById('meta_objetivo').value = meta.objetivo ? fmtInput(meta.objetivo) : '';
@@ -497,7 +497,7 @@ export function abrirMetaCajita(cajitaId){
   document.getElementById('btn-quitar-meta').style.display = meta.objetivo ? '' : 'none';
   _renderMetaAportes();
   _updateMetaCuotaPreview();
-  openSheet('meta-cajita');
+  openSheet('meta-subcuenta');
 }
 
 export function _renderMetaAportes(){
@@ -561,8 +561,8 @@ export function _updateMetaCuotaPreview(){
   el.textContent = `${meses} meses · cuota estimada: ${fmt(cuota)}/mes${totalAportes&&totalAportes!==cuota?' (suma de tus aportes)':''}`;
 }
 
-export function guardarMetaCajita(){
-  const c = (S.cajitas||[]).find(x=>x.id===_metaCajitaId);
+export function guardarMetaSubcuenta(){
+  const c = (S.subcuentas||[]).find(x=>x.id===_metaSubcuentaId);
   if(!c){ toast('Cajita no encontrada','err'); return; }
   const obj = parseMoney(document.getElementById('meta_objetivo').value)||0;
   const fin = document.getElementById('meta_fin').value;
@@ -577,7 +577,7 @@ export function guardarMetaCajita(){
   c.meta.aportes = _metaAportesTemp.filter(a=>a.monto>0);
   if(minimo) c.meta.minimo = minimo; else delete c.meta.minimo;
   save();
-  closeSheet('meta-cajita');
+  closeSheet('meta-subcuenta');
   refresh();
   toast('Meta guardada','ok');
 }
@@ -597,14 +597,14 @@ export function toggleMetaMinWrap(){
     :'<i class="fa-solid fa-chevron-down nu-ico-r4"></i>Configurar saldo mínimo';
 }
 
-export async function quitarMetaCajita(){
-  const c = (S.cajitas||[]).find(x=>x.id===_metaCajitaId);
+export async function quitarMetaSubcuenta(){
+  const c = (S.subcuentas||[]).find(x=>x.id===_metaSubcuentaId);
   if(!c) return;
   const ok = await confirmarEliminar({ titulo: 'Eliminar meta', objeto: 'la meta de esta cajita', detalle: 'Se quita la meta y su avance; el saldo de la cajita no cambia. Puedes crear otra meta cuando quieras.', irreversible: false });
   if(!ok) return;
   delete c.meta;
   save();
-  closeSheet('meta-cajita');
+  closeSheet('meta-subcuenta');
   refresh();
   toast('Meta eliminada','ok');
 }
@@ -612,7 +612,7 @@ export async function quitarMetaCajita(){
 // Sección "Préstamo con origen dividido" (_spotify_prest.toggle / _renderPrestSplit /
 // _updatePrestSplitResumen) migrada a js/modules/prestado.js — ver docs/prestado.md.
 
-export function addCajita(){
+export function addSubcuenta(){
   const cuentaId=_ahorroActualId();
   if(!cuentaId)return;
   if(!ahorroTasaConfigurada(cuentaId)){
@@ -621,15 +621,15 @@ export function addCajita(){
     if(inp)inp.focus();
     return;
   }
-  if(!S.cajitas)S.cajitas=[];
-  if(cajitasDeCuenta(cuentaId).length>=MAX)return;
-  const nombre='Cajita '+(cajitasDeCuenta(cuentaId).length+1);
-  S.cajitas.push({id:uid(),cuentaId,nombre,cdts:[]});Libro.hidratar(S);
-  save();renderCajitas();
+  if(!S.subcuentas)S.subcuentas=[];
+  if(subcuentasDeCuenta(cuentaId).length>=MAX)return;
+  const nombre='Cajita '+(subcuentasDeCuenta(cuentaId).length+1);
+  S.subcuentas.push({id:uid(),cuentaId,nombre,cdts:[]});Libro.hidratar(S);
+  save();renderSubcuentas();
 }
 
-export async function deleteCajita(id){
-  const c=(S.cajitas||[]).find(x=>x.id===id);
+export async function deleteSubcuenta(id){
+  const c=(S.subcuentas||[]).find(x=>x.id===id);
   if(!c)return;
   if(c.cdts&&c.cdts.length){
     await avisarNoSePuede('No se puede eliminar','Esta cajita tiene CDTs activos. Espera a que venzan para eliminarla.');
@@ -640,21 +640,21 @@ export async function deleteCajita(id){
     await avisarNoSePuede('No se puede eliminar','Para eliminar esta cajita primero debes retirar todo el dinero. Saldo actual: '+fmt(saldoActual)+'.');
     return;
   }
-  const tcVinculadas=(S.tarjetasCredito||[]).filter(x=>x.cajitaId===id);
-  const detalleCajita=(tcVinculadas.length?(tcVinculadas.length===1?'La tarjeta "'+tcVinculadas[0].nombre+'" está':'Las tarjetas '+tcVinculadas.map(x=>'"'+x.nombre+'"').join(', ')+' están')+' vinculada'+(tcVinculadas.length===1?'':'s')+' a esta cajita para su pago y quedará'+(tcVinculadas.length===1?'':'n')+' sin cajita asignada.':'');
-  const esDeSpotify=!!(S.spotify&&S.spotify.fuenteId==='cajita:'+id);
-  const ok=await confirmarEliminar({titulo:'Eliminar cajita',objeto:'"'+c.nombre+'"',detalle:[detalleCajita,esDeSpotify?'Es donde Spotify guarda su plata: tendrás que elegir otra desde Spotify.':''].filter(Boolean).join(' ')});
+  const tcVinculadas=(S.tarjetasCredito||[]).filter(x=>x.subcuentaId===id);
+  const detalleSubcuenta=(tcVinculadas.length?(tcVinculadas.length===1?'La tarjeta "'+tcVinculadas[0].nombre+'" está':'Las tarjetas '+tcVinculadas.map(x=>'"'+x.nombre+'"').join(', ')+' están')+' vinculada'+(tcVinculadas.length===1?'':'s')+' a esta cajita para su pago y quedará'+(tcVinculadas.length===1?'':'n')+' sin cajita asignada.':'');
+  const esDeSpotify=!!(S.spotify&&S.spotify.fuenteId==='subcuenta:'+id);
+  const ok=await confirmarEliminar({titulo:'Eliminar cajita',objeto:'"'+c.nombre+'"',detalle:[detalleSubcuenta,esDeSpotify?'Es donde Spotify guarda su plata: tendrás que elegir otra desde Spotify.':''].filter(Boolean).join(' ')});
   if(!ok)return;
-  S.cajitas=(S.cajitas||[]).filter(x=>x.id!==id);
+  S.subcuentas=(S.subcuentas||[]).filter(x=>x.id!==id);
   // Desvincular tarjetas que pagaban desde esta cajita — sin esto quedaban
   // apuntando a una cajita fantasma (mismo espíritu que eliminarTC con tcMovimientos).
-  if(tcVinculadas.length) tcVinculadas.forEach(x=>{x.cajitaId=null;});
-  if(S.spotify&&S.spotify.fuenteId==='cajita:'+id)S.spotify.fuenteId=''; // Spotify deja de apuntar a una cajita que ya no existe
+  if(tcVinculadas.length) tcVinculadas.forEach(x=>{x.subcuentaId=null;});
+  if(S.spotify&&S.spotify.fuenteId==='subcuenta:'+id)S.spotify.fuenteId=''; // Spotify deja de apuntar a una cajita que ya no existe
   save();refresh();
   toast('Cajita eliminada','ok');
 }
 
-export let _cdtCajitaId=null;
+export let _cdtSubcuentaId=null;
 // Interruptor ÚNICO del sheet "crear-cdt": null = crear; con un id = editar ese CDT. El botón del sheet
 // tiene UN solo listener (confirmarSheetCDT) que mira esta variable. Antes el modo edición le sumaba un
 // segundo handler con `btn.onclick`, y al guardar corrían los dos: confirmarCrearCDT() (que exige saldo en la
@@ -678,18 +678,18 @@ export function _cdtModoSheet(editando){
 }
 
 export function confirmarSheetCDT(){
-  if(_cdtEditId)guardarCDT(_cdtCajitaId,_cdtEditId);
+  if(_cdtEditId)guardarCDT(_cdtSubcuentaId,_cdtEditId);
   else confirmarCrearCDT();
 }
 
-export function abrirCrearCDT(cajitaId){
-  _cdtCajitaId=cajitaId;
+export function abrirCrearCDT(subcuentaId){
+  _cdtSubcuentaId=subcuentaId;
   _cdtEditId=null;
   _cdtModoSheet(false);
-  const c=(S.cajitas||[]).find(x=>x.id===cajitaId);
+  const c=(S.subcuentas||[]).find(x=>x.id===subcuentaId);
   if(!c)return;
   const k=calcC(c);
-  document.getElementById('cdtCajitaSaldo').textContent=fmt(k.val);
+  document.getElementById('cdtSubcuentaSaldo').textContent=fmt(k.val);
   document.getElementById('cdt_monto').value='';
   document.getElementById('cdt_tasa').value=ahorroTasaConfigurada(c.cuentaId)?tasaATexto(getTasaCuenta(c.cuentaId)):''; // precarga la tasa de la cuenta; cada CDT guarda la suya
   document.getElementById('cdt_inicio').value=hoy();
@@ -700,7 +700,7 @@ export function abrirCrearCDT(cajitaId){
   const btnInv=document.getElementById('btn-cdt-invertir-todo');
   if(btnInv){
     btnInv.onclick=function(){
-      const saldo=calcC((S.cajitas||[]).find(x=>x.id===_cdtCajitaId)||{}).val||0;
+      const saldo=calcC((S.subcuentas||[]).find(x=>x.id===_cdtSubcuentaId)||{}).val||0;
       document.getElementById('cdt_monto').value=fmtInput(saldo);
       document.getElementById('cdt_monto').dispatchEvent(new Event('input',{bubbles:true}));
     };
@@ -734,7 +734,7 @@ export function validarCamposCDT(o,ahora){
 }
 
 export function confirmarCrearCDT(){
-  const c=(S.cajitas||[]).find(x=>x.id===_cdtCajitaId);
+  const c=(S.subcuentas||[]).find(x=>x.id===_cdtSubcuentaId);
   if(!c){toast('Cajita no encontrada','err');return;}
   const monto=parseMoney(document.getElementById('cdt_monto').value)||0;
   // Tasa, RTE y fechas: validarCamposCDT (mismas reglas que al editar). Vacío = tasa 9,25 y RTE 4 (valores por
@@ -753,14 +753,14 @@ export function confirmarCrearCDT(){
   // "Invertir todo"), mientras que el saldo interno puede tener precisión de
   // sub-centavo. Sin esta tolerancia, "invertir todo" podía fallar por diferencias
   // de fracción de centavo que no son un déficit real.
-  const vCdt=Plata.validarSalida('cajita:'+c.id,monto>saldoReal+0.01?monto:Math.min(monto,saldoReal)); // tolerancia de 1 centavo (arriba)
+  const vCdt=Plata.validarSalida('subcuenta:'+c.id,monto>saldoReal+0.01?monto:Math.min(monto,saldoReal)); // tolerancia de 1 centavo (arriba)
   if(!vCdt.ok){toast(vCdt.motivo,'err');return;}
   const montoFinal=Math.min(monto,saldoReal);
   // Materializar los intereses acumulados y descontar el monto del CDT
-  ajustarSaldoCuenta('cajita:'+c.id,saldoReal,{tipo:'rendimiento',desc:'Intereses',origen:{modulo:'cuentas'}});
+  ajustarSaldoCuenta('subcuenta:'+c.id,saldoReal,{tipo:'rendimiento',desc:'Intereses',origen:{modulo:'cuentas'}});
   c.fecha=hoy();
-  ajustarSaldoCuenta('cajita:'+c.id,c.saldo-montoFinal,{tipo:'cdt',desc:'Capital invertido en CDT',origen:{modulo:'cuentas'}});
-  // Agregar CDT al array de CDTs de la cajita
+  ajustarSaldoCuenta('subcuenta:'+c.id,c.saldo-montoFinal,{tipo:'cdt',desc:'Capital invertido en CDT',origen:{modulo:'cuentas'}});
+  // Agregar CDT al array de CDTs de la subcuenta
   if(!c.cdts)c.cdts=[];
   c.cdts.push({id:uid(),monto:montoFinal,tasa,tasaRetencion: tasaRetencion,inicio,vence});
   _cdtEditId=null;
@@ -773,20 +773,20 @@ export function confirmarCrearCDT(){
 // Cerrar un CDT ANTES de vencer. No hay una regla única: muchos CDT no se pueden cancelar, otros se cancelan pagando una penalización (tasa menor,
 // o sin rendimiento) y otros se venden en el mercado secundario con descuento (incluso por debajo del capital). Por eso, igual que al cobrar uno
 // vencido, la app NO asume el rendimiento teórico: pide lo que de verdad depositó el banco (ver abrirCobrarCDT / confirmarCobrarCDT, modo anticipado).
-export async function liberarCDTManual(cajitaId,cdtId){
-  abrirCobrarCDT(cajitaId,cdtId,false,true);
+export async function liberarCDTManual(subcuentaId,cdtId){
+  abrirCobrarCDT(subcuentaId,cdtId,false,true);
 }
 
 
-export let _cobrarCajitaId=null, _cobrarCdtId=null, _cobrarAnticipado=false;
+export let _cobrarSubcuentaId=null, _cobrarCdtId=null, _cobrarAnticipado=false;
 
-export function abrirCobrarCDT(cajitaId,cdtId,esVencimientoAuto,anticipado){
-  const c=(S.cajitas||[]).find(x=>x.id===cajitaId);
+export function abrirCobrarCDT(subcuentaId,cdtId,esVencimientoAuto,anticipado){
+  const c=(S.subcuentas||[]).find(x=>x.id===subcuentaId);
   if(!c)return;
   const cdt=(c.cdts||[]).find(x=>x.id===cdtId);
   if(!cdt)return;
   const k=calcCDT(cdt);
-  _cobrarCajitaId=cajitaId;
+  _cobrarSubcuentaId=subcuentaId;
   _cobrarCdtId=cdtId;
   _cobrarAnticipado=anticipado===true;
   document.getElementById('cobrar_estimado').textContent=fmt(k.val);
@@ -824,8 +824,8 @@ export function abrirCobrarCDT(cajitaId,cdtId,esVencimientoAuto,anticipado){
 }
 
 export async function confirmarCobrarCDT(){
-  const cajitaId=_cobrarCajitaId, cdtId=_cobrarCdtId;
-  const c=(S.cajitas||[]).find(x=>x.id===cajitaId);
+  const subcuentaId=_cobrarSubcuentaId, cdtId=_cobrarCdtId;
+  const c=(S.subcuentas||[]).find(x=>x.id===subcuentaId);
   if(!c)return;
   const cdt=(c.cdts||[]).find(x=>x.id===cdtId);
   if(!cdt)return;
@@ -845,7 +845,7 @@ export async function confirmarCobrarCDT(){
   const ok=await dialogo(anticipado?'Cerrar CDT antes de vencer':'Cobrar CDT',texto,anticipado?'Confirmar cierre':'Confirmar cobro',anticipado&&valorReal<cdt.monto);
   if(!ok)return;
   materializarIntereses(c);
-  ajustarSaldoCuenta('cajita:'+c.id,(c.saldo||0)+valorReal,{tipo:'cdt',desc:anticipado?'CDT cerrado antes de vencer (valor real)':'CDT cobrado (valor real de Nu)',origen:{modulo:'cuentas',ref:cdtId}});
+  ajustarSaldoCuenta('subcuenta:'+c.id,(c.saldo||0)+valorReal,{tipo:'cdt',desc:anticipado?'CDT cerrado antes de vencer (valor real)':'CDT cobrado (valor real de Nu)',origen:{modulo:'cuentas',ref:cdtId}});
   c.fecha=hoy();
   c.cdts=(c.cdts||[]).filter(x=>x.id!==cdtId);
   closeSheet('cobrar-cdt');
@@ -853,7 +853,7 @@ export async function confirmarCobrarCDT(){
   toast((anticipado?'CDT cerrado — ':'CDT cobrado — ')+fmt(valorReal)+' acreditados a "'+c.nombre+'"','ok',4000);
   // Si este CDT venía de la cola de vencimientos automáticos, sacarlo y seguir
   // con el siguiente pendiente (si hay más vencidos esperando confirmación).
-  if(_colaCDTsVencidos.length&&_colaCDTsVencidos[0].cajitaId===cajitaId&&_colaCDTsVencidos[0].cdtId===cdtId){
+  if(_colaCDTsVencidos.length&&_colaCDTsVencidos[0].subcuentaId===subcuentaId&&_colaCDTsVencidos[0].cdtId===cdtId){
     _colaCDTsVencidos.shift();
     setTimeout(_procesarSiguienteCDTVencido,400);
   }
@@ -865,23 +865,23 @@ export async function confirmarCobrarCDT(){
 //   atorados esperando que el usuario abra el sheet manualmente).
 export function _cancelarCobrarCDT(){
   if(_colaCDTsVencidos.length){
-    const {cajitaId,cdtId}=_colaCDTsVencidos[0];
-    if(cajitaId===_cobrarCajitaId&&cdtId===_cobrarCdtId){
+    const {subcuentaId,cdtId}=_colaCDTsVencidos[0];
+    if(subcuentaId===_cobrarSubcuentaId&&cdtId===_cobrarCdtId){
       _colaCDTsVencidos.shift();
       setTimeout(_procesarSiguienteCDTVencido,400);
     }
   }
 }
 
-export async function editarCDT(cajitaId,cdtId){
+export async function editarCDT(subcuentaId,cdtId){
   const ok=await dialogo('Editar CDT','Los CDTs están diseñados para no tocarse. Editar puede cambiar los intereses calculados. ¿Estás seguro?','Editar de todas formas',true);
   if(!ok)return;
-  const c=(S.cajitas||[]).find(x=>x.id===cajitaId);
+  const c=(S.subcuentas||[]).find(x=>x.id===subcuentaId);
   if(!c)return;
   const cdt=(c.cdts||[]).find(x=>x.id===cdtId);
   if(!cdt)return;
   // Reutiliza el sheet de creación en modo edición (ver _cdtModoSheet): el botón no se re-cablea.
-  _cdtCajitaId=cajitaId;
+  _cdtSubcuentaId=subcuentaId;
   _cdtEditId=cdtId;
   _cdtModoSheet(true);
   document.getElementById('cdt_monto').value=fmtInput(cdt.monto);
@@ -897,8 +897,8 @@ export async function editarCDT(cajitaId,cdtId){
 // Guarda los cambios de un CDT existente. SOLO toca tasa, fechas y retención: el capital (cdt.monto) y el
 // saldo de la cajita no se tocan, así que no depende del saldo disponible. Los campos se validan con
 // validarCamposCDT, igual que al crear.
-export function guardarCDT(cajitaId,cdtId){
-  const c=(S.cajitas||[]).find(x=>x.id===cajitaId);
+export function guardarCDT(subcuentaId,cdtId){
+  const c=(S.subcuentas||[]).find(x=>x.id===subcuentaId);
   if(!c){toast('Cajita no encontrada','err');return;}
   const cdt=(c.cdts||[]).find(x=>x.id===cdtId);
   if(!cdt){toast('Ese CDT ya no existe','err');return;}
@@ -920,17 +920,17 @@ export function guardarCDT(cajitaId,cdtId){
   toast('CDT actualizado','ok',3000);
 }
 
-export function renderCajitas(){
+export function renderSubcuentas(){
   actualizarBotonesNu(); // depende solo de S: se evalúa antes de los retornos de abajo
-  const el=document.getElementById('cajitasList');
-  const msg=document.getElementById('cajitasMsg');
-  const btn=document.getElementById('btnAddCajita');
-  const cajitas=cajitasDeCuenta(_ahorroActualId());
-  if(!cajitas.length){
+  const el=document.getElementById('subcuentasList');
+  const msg=document.getElementById('subcuentasMsg');
+  const btn=document.getElementById('btnAddSubcuenta');
+  const subcuentas=subcuentasDeCuenta(_ahorroActualId());
+  if(!subcuentas.length){
     el.innerHTML=emptyInline('Sin cajitas. Agrega tu primera cajita — empieza en $0 y crece sola.');
     msg.textContent='';btn.style.display='';return;
   }
-  el.innerHTML=html`${cajitas.map(c=>{
+  el.innerHTML=html`${subcuentas.map(c=>{
     const k=calcC(c);
     const cdts=c.cdts||[];
     const hasCDTs=cdts.length>0;
@@ -944,20 +944,20 @@ export function renderCajitas(){
     // Badges indicadores
     const cdtBadge=hasCDTs?html`<span class="nu-badge-cdt"><svg aria-hidden="true" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>${cdts.length===1?fmt(totalCDT):cdts.length+' CDTs'}</span>`:'';
     const metaBadge=hasMeta?html`<span class="nu-badge-meta">Meta ${metaPct.toFixed(0)}%</span>`:'';
-    return html`<div class="cajita-row-hover nu-cajita-fila" id="cajita-row-${c.id}" ${raw(Events.attr('nu:abrirDetalleCajita', c.id))}>
-      <span class="nu-cajita-icono"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg></span>
-      <div class="nu-cajita-cuerpo">
-        <div class="nu-cajita-nombre">${c.nombre}</div>
-        <div class="nu-cajita-sub">${interesHoy>0.1?html`<span class="nu-cajita-dia">+${fmt(interesHoy)}/día</span>`:''}${cdtBadge}${metaBadge}</div>
+    return html`<div class="subcuenta-row-hover nu-subcuenta-fila" id="subcuenta-row-${c.id}" ${raw(Events.attr('nu:abrirDetalleSubcuenta', c.id))}>
+      <span class="nu-subcuenta-icono"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg></span>
+      <div class="nu-subcuenta-cuerpo">
+        <div class="nu-subcuenta-nombre">${c.nombre}</div>
+        <div class="nu-subcuenta-sub">${interesHoy>0.1?html`<span class="nu-subcuenta-dia">+${fmt(interesHoy)}/día</span>`:''}${cdtBadge}${metaBadge}</div>
       </div>
-      <div class="nu-cajita-der">
-        <div class="nu-cajita-saldo">${fmt(k.val)}</div>
+      <div class="nu-subcuenta-der">
+        <div class="nu-subcuenta-saldo">${fmt(k.val)}</div>
       </div>
       <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2.5" stroke-linecap="round" class="nu-no-shrink"><polyline points="9 18 15 12 9 6"/></svg>
     </div>`;
   })}`;
-  if(cajitas.length>=MAX){msg.innerHTML=html`<div class="cajita-limit-msg">Límite alcanzado (${MAX}/${MAX})</div>`;btn.style.display='none';}
-  else{msg.innerHTML=html`<div class="cajita-limit-msg">${cajitas.length}/${MAX} cajitas</div>`;btn.style.display='';}
+  if(subcuentas.length>=MAX){msg.innerHTML=html`<div class="subcuenta-limit-msg">Límite alcanzado (${MAX}/${MAX})</div>`;btn.style.display='none';}
+  else{msg.innerHTML=html`<div class="subcuenta-limit-msg">${subcuentas.length}/${MAX} cajitas</div>`;btn.style.display='';}
 }
 
 /* ══ PANTALLA DE LA CUENTA DE AHORRO (detalle de la cuenta) ══
@@ -979,7 +979,23 @@ export function renderDetalleAhorro(){
   if(typeof _pintarAdministrarCuenta==='function')_pintarAdministrarCuenta(dAh,{contenedor:'det-ah-acciones',archivar:'btn-archivar-cuenta-ah',eliminar:'btn-eliminar-cuenta-ah',banner:'banner-archivada-ah'});
   const total=ahorroTotal(cuenta.id);
   const totEl=document.getElementById('nuTotalDisp');if(totEl)totEl.textContent=fmt(total);
-  const interesHoy=cajitasDeCuenta(cuenta.id).reduce((a,c)=>{
+  // Saldo disponible (fuera de las cajitas): la línea solo aparece si hay plata.
+  const dispEl=document.getElementById('det-ah-disponible');
+  if(dispEl){
+    const activo=disponibleActivo(cuenta),val=calcC(vistaDisponible(cuenta)).val;
+    dispEl.hidden=!activo;
+    dispEl.textContent='Disponible: '+fmt(val)+' · Mover';
+    dispEl.onclick=()=>abrirTransferir(fuenteDeCuenta(cuenta.id));
+    const usar=document.getElementById('det-ah-usadisp'),tasa=document.getElementById('det-ah-tasadisp');
+    usar.checked=activo;
+    usar.disabled=Math.abs(cuenta.saldo||0)>=0.01; // con plata adentro no se puede ocultar
+    tasa.parentElement.hidden=!activo;
+    tasa.value=cuenta.tasaDisponible?tasaATexto(cuenta.tasaDisponible):'';
+    const aplicar=cambio=>{if(configurarDisponible(cuenta.id,cambio)){save();refresh();}};
+    usar.onchange=()=>aplicar({usar:usar.checked});
+    tasa.onchange=()=>{const v=tasa.value.trim()?tasaDesdeTexto(tasa.value):0;if(v!=null)aplicar({tasa:v});};
+  }
+  const interesHoy=subcuentasDeCuenta(cuenta.id).reduce((a,c)=>{
     const k=calcC(c);const base=k.val+(k.saldoEncargos||0);
     return a+(base>0?base*(Math.pow(1+getTasaCuenta(cuenta.id)/100,1/365)-1):0);
   },0);
@@ -987,8 +1003,8 @@ export function renderDetalleAhorro(){
   if(intEl)intEl.textContent=interesHoy>0.5?'+'+fmt(interesHoy)+' intereses estimados hoy':'';
   const tasaEl=document.getElementById('nuTasaGlobal');
   if(tasaEl&&document.activeElement!==tasaEl)tasaEl.value=ahorroTasaConfigurada(cuenta.id)?tasaATexto(getTasaCuenta(cuenta.id)):'';
-  // Cajitas
-  renderCajitas();
+  // Subcuentas
+  renderSubcuentas();
   // Encargos en esta cuenta (cualquier cajita suya)
   if(typeof renderEncargosEnCuenta==='function') renderEncargosEnCuenta('det-nu-encargos',dAh.fuente);
   // Movimientos de la cuenta (cajitas)
@@ -997,49 +1013,49 @@ export function renderDetalleAhorro(){
 
 // Pantalla de ahorro: activo si alguna cajita (no CDT) de la cuenta tiene saldo movible; y el "Mover" de la cajita abierta.
 export function _nuActualizarBotonesTransferir(){
-  const hayNu=cajitasDeCuenta(_ahorroActualId()).some(c=>!c.esCDT&&FuentesFiltro.puedeMover('cajita:'+c.id));
+  const hayNu=subcuentasDeCuenta(_ahorroActualId()).some(c=>!c.esCDT&&FuentesFiltro.puedeMover('subcuenta:'+c.id));
   _setBtnTransferir(document.getElementById('btn-transferir-nu-det'),hayNu);
-  if(_cajitaActualId) _setBtnTransferir(document.getElementById('cajita-det-mover'),FuentesFiltro.puedeMover('cajita:'+_cajitaActualId));
+  if(_subcuentaActualId) _setBtnTransferir(document.getElementById('subcuenta-det-mover'),FuentesFiltro.puedeMover('subcuenta:'+_subcuentaActualId));
 }
 
-CuentaPantallas.ahorro={
-  paneles:['cuentas-detalle-nu','cuentas-detalle-cajita','cuentas-sub-meta','cuentas-sub-cdts'],
+CuentaPantallas.subcuentas={
+  paneles:['cuentas-detalle-nu','cuentas-detalle-subcuenta','cuentas-sub-meta','cuentas-sub-cdts'],
   panel:'cuentas-detalle-nu',
-  reiniciar:()=>{_cajitaActualId=null;},
+  reiniciar:()=>{_subcuentaActualId=null;},
   render:renderDetalleAhorro,
   actualizarBotones:_nuActualizarBotonesTransferir,
 };
 
 /* ══ NAVEGACIÓN CAJITA DETAIL ══ */
-export let _cajitaActualId = null;
+export let _subcuentaActualId = null;
 
 export function volverANu(){
-  _cajitaActualId = null;
-  renderCajitas();
+  _subcuentaActualId = null;
+  renderSubcuentas();
   _showCuentasPanel('cuentas-detalle-nu');
 }
 
-export function volverADetalleCajita(){
-  const c=(S.cajitas||[]).find(x=>x.id===_cajitaActualId);
-  if(c) _renderDetalleCajita(c);
-  _showCuentasPanel('cuentas-detalle-cajita');
+export function volverADetalleSubcuenta(){
+  const c=(S.subcuentas||[]).find(x=>x.id===_subcuentaActualId);
+  if(c) _renderDetalleSubcuenta(c);
+  _showCuentasPanel('cuentas-detalle-subcuenta');
 }
 
-export function abrirDetalleCajita(cajitaId){
-  const c=(S.cajitas||[]).find(x=>x.id===cajitaId);
+export function abrirDetalleSubcuenta(subcuentaId){
+  const c=(S.subcuentas||[]).find(x=>x.id===subcuentaId);
   if(!c) return;
-  _cajitaActualId = cajitaId;
-  _renderDetalleCajita(c);
-  _showCuentasPanel('cuentas-detalle-cajita');
+  _subcuentaActualId = subcuentaId;
+  _renderDetalleSubcuenta(c);
+  _showCuentasPanel('cuentas-detalle-subcuenta');
 }
 
-export function _renderDetalleCajita(c){
-  if(!c) c=(S.cajitas||[]).find(x=>x.id===_cajitaActualId);
+export function _renderDetalleSubcuenta(c){
+  if(!c) c=(S.subcuentas||[]).find(x=>x.id===_subcuentaActualId);
   if(!c) return;
   // El color de una cajita es el de su cuenta: llega por --cuenta / --cuenta-rgb (como en los detalles de cuenta) a
   // .cuenta-hero, al título y al campo de nombre. Todas las rutas al detalle de cajita pasan por acá.
-  const _dNuCajita=_descriptorDeCuenta(cuentaDeCajita(c)||_ahorroActual()||{}), _pCajita=document.getElementById('cuentas-detalle-cajita');
-  if(_dNuCajita&&_pCajita){_pCajita.style.setProperty('--cuenta',_dNuCajita.color);_pCajita.style.setProperty('--cuenta-rgb',_dNuCajita.rgb);}
+  const _dNuSubcuenta=_descriptorDeCuenta(cuentaDeSubcuenta(c)||_ahorroActual()||{}), _pSubcuenta=document.getElementById('cuentas-detalle-subcuenta');
+  if(_dNuSubcuenta&&_pSubcuenta){_pSubcuenta.style.setProperty('--cuenta',_dNuSubcuenta.color);_pSubcuenta.style.setProperty('--cuenta-rgb',_dNuSubcuenta.rgb);}
   const k=calcC(c);
   const tasaDisplay=getTasaCuenta(c.cuentaId);
   // Interés diario sobre la base completa (saldo propio + encargos en la cajita)
@@ -1051,19 +1067,19 @@ export function _renderDetalleCajita(c){
   const hasMeta=!!(c.meta&&c.meta.objetivo);
 
   // Nombre en header
-  document.getElementById('cajita-det-nombre').textContent=c.nombre;
+  document.getElementById('subcuenta-det-nombre').textContent=c.nombre;
   // Saldo hero
-  document.getElementById('cajita-det-saldo').textContent=fmt(k.val);
-  document.getElementById('cajita-det-interes').textContent=interesHoy>0.1?'+'+fmt(interesHoy)+'/día · '+String(tasaDisplay).replace('.',',')+'% EA':'';
+  document.getElementById('subcuenta-det-saldo').textContent=fmt(k.val);
+  document.getElementById('subcuenta-det-interes').textContent=interesHoy>0.1?'+'+fmt(interesHoy)+'/día · '+String(tasaDisplay).replace('.',',')+'% EA':'';
   // Input nombre editable — sync con el campo
-  const nameInput=document.getElementById('cajita-det-name-input');
+  const nameInput=document.getElementById('subcuenta-det-name-input');
   if(nameInput){
     nameInput.value=c.nombre;
     let _renameTimer=null;
     let _nombreAntes=c.nombre;
     nameInput.oninput=()=>{
       c.nombre=nameInput.value;
-      document.getElementById('cajita-det-nombre').textContent=nameInput.value;
+      document.getElementById('subcuenta-det-nombre').textContent=nameInput.value;
       save();
       clearTimeout(_renameTimer);
       _renameTimer=setTimeout(()=>{
@@ -1075,16 +1091,16 @@ export function _renderDetalleCajita(c){
   }
 
   // Botones acción
-  document.getElementById('cajita-det-agregar').onclick=()=>abrirAgregarDinero('cajita:'+c.id, c.nombre);
-  document.getElementById('cajita-det-retirar').onclick=()=>abrirRestarDinero('cajita:'+c.id, c.nombre);
-  actualizarBotonRetirar(document.getElementById('cajita-det-retirar'), 'cajita:'+c.id);
-  document.getElementById('cajita-det-mover').onclick=()=>abrirTransferir('cajita:'+c.id);
+  document.getElementById('subcuenta-det-agregar').onclick=()=>abrirAgregarDinero('subcuenta:'+c.id, c.nombre);
+  document.getElementById('subcuenta-det-retirar').onclick=()=>abrirRestarDinero('subcuenta:'+c.id, c.nombre);
+  actualizarBotonRetirar(document.getElementById('subcuenta-det-retirar'), 'subcuenta:'+c.id);
+  document.getElementById('subcuenta-det-mover').onclick=()=>abrirTransferir('subcuenta:'+c.id);
   actualizarBotonesTransferir();
 
   // Card Meta preview
-  const metaPreview=document.getElementById('cajita-det-meta-preview');
-  const metaBarWrap=document.getElementById('cajita-det-meta-bar-wrap');
-  const metaBar=document.getElementById('cajita-det-meta-bar');
+  const metaPreview=document.getElementById('subcuenta-det-meta-preview');
+  const metaBarWrap=document.getElementById('subcuenta-det-meta-bar-wrap');
+  const metaBar=document.getElementById('subcuenta-det-meta-bar');
   if(hasMeta){
     const pct=Math.min(100,(k.val/c.meta.objetivo)*100);
     metaPreview.textContent=fmt(c.meta.objetivo)+' · '+pct.toFixed(0)+'% logrado';
@@ -1098,7 +1114,7 @@ export function _renderDetalleCajita(c){
   }
 
   // Card CDTs preview
-  const cdtPreview=document.getElementById('cajita-det-cdt-preview');
+  const cdtPreview=document.getElementById('subcuenta-det-cdt-preview');
   if(hasCDTs){
     cdtPreview.textContent=cdts.length+' CDT'+(cdts.length>1?'s':'')+' · '+fmt(totalCDT)+' bloqueado';
     cdtPreview.style.color='var(--purple)';
@@ -1108,17 +1124,17 @@ export function _renderDetalleCajita(c){
   }
 }
 
-export async function _cajitaDetDelete(){
-  if(!_cajitaActualId) return;
-  await deleteCajita(_cajitaActualId);
+export async function _subcuentaDetDelete(){
+  if(!_subcuentaActualId) return;
+  await deleteSubcuenta(_subcuentaActualId);
   // Si se eliminó, volver a Nu
-  const aun=(S.cajitas||[]).find(x=>x.id===_cajitaActualId);
-  if(!aun){ _cajitaActualId=null; _showCuentasPanel('cuentas-detalle-nu'); }
+  const aun=(S.subcuentas||[]).find(x=>x.id===_subcuentaActualId);
+  if(!aun){ _subcuentaActualId=null; _showCuentasPanel('cuentas-detalle-nu'); }
 }
 
 /* ── Sub-pantalla: Meta ── */
 export function abrirSubMeta(){
-  const c=(S.cajitas||[]).find(x=>x.id===_cajitaActualId);
+  const c=(S.subcuentas||[]).find(x=>x.id===_subcuentaActualId);
   if(!c) return;
   const el=document.getElementById('sub-meta-content');
   const p=calcMetaProgreso(c);
@@ -1129,11 +1145,11 @@ export function abrirSubMeta(){
       'Sin meta configurada',
       'Define un objetivo de ahorro para esta cajita y lleva el seguimiento mes a mes.',
       'Configurar meta',
-      {action:'nu:abrirMetaCajita',args:[c.id]},{compacto:true}))}</div>`;
+      {action:'nu:abrirMetaSubcuenta',args:[c.id]},{compacto:true}))}</div>`;
   } else {
     const estadoLabels={ok:'Al día',warn:'Un poco atrás',late:'Atrasado/a'};
     const estado=p.diferencia>=0?'ok':(p.diferencia>-(p.cuotaMensual*0.5)?'warn':'late');
-    const aportesHtml=c.meta.aportes&&c.meta.aportes.length?html`${c.meta.aportes.map(ap=>html`<span class="cajita-meta-aporte-chip">${ap.desc}: ${fmt(ap.monto)}/mes</span>`)}`:'';
+    const aportesHtml=c.meta.aportes&&c.meta.aportes.length?html`${c.meta.aportes.map(ap=>html`<span class="subcuenta-meta-aporte-chip">${ap.desc}: ${fmt(ap.monto)}/mes</span>`)}`:'';
     const minimoHtml=c.meta.minimo?html`<div class="nu-min-caja-lg">
       <div class="nu-min-cap-lg">Saldo mínimo</div>
       <div class="nu-fila-sb">
@@ -1158,22 +1174,22 @@ export function abrirSubMeta(){
           <span>Faltan ${fmt(p.falta)}</span>
         </div>
         <div class="nu-meta-stats ${aportesHtml||minimoHtml?'nu-mb12':'nu-mb0'}">
-          <div class="cajita-meta-stat"><div class="cajita-meta-stat-label">Cuota/mes</div><div class="cajita-meta-stat-val">${fmt(p.cuotaMensual)}</div></div>
-          <div class="cajita-meta-stat"><div class="cajita-meta-stat-label">Esperado hoy</div><div class="cajita-meta-stat-val">${fmt(Math.round(p.esperadoHoy))}</div></div>
-          <div class="cajita-meta-stat"><div class="cajita-meta-stat-label">Meses rest.</div><div class="cajita-meta-stat-val">${p.mesesRestantes}</div></div>
+          <div class="subcuenta-meta-stat"><div class="subcuenta-meta-stat-label">Cuota/mes</div><div class="subcuenta-meta-stat-val">${fmt(p.cuotaMensual)}</div></div>
+          <div class="subcuenta-meta-stat"><div class="subcuenta-meta-stat-label">Esperado hoy</div><div class="subcuenta-meta-stat-val">${fmt(Math.round(p.esperadoHoy))}</div></div>
+          <div class="subcuenta-meta-stat"><div class="subcuenta-meta-stat-label">Meses rest.</div><div class="subcuenta-meta-stat-val">${p.mesesRestantes}</div></div>
         </div>
-        ${aportesHtml?html`<div class="cajita-meta-aporte-row nu-chq-campo">${aportesHtml}</div>`:''}
+        ${aportesHtml?html`<div class="subcuenta-meta-aporte-row nu-chq-campo">${aportesHtml}</div>`:''}
         ${minimoHtml}
       </div>
-      <button type="button" class="btn btn-ghost nu-mb8" ${raw(Events.attr('nu:abrirMetaCajita', c.id))}>Editar meta</button>
-      <button type="button" class="btn btn-ghost nu-btn-peligro" ${raw(Events.attr('nu:quitarMetaCajita'))}>Eliminar meta</button>`;
+      <button type="button" class="btn btn-ghost nu-mb8" ${raw(Events.attr('nu:abrirMetaSubcuenta', c.id))}>Editar meta</button>
+      <button type="button" class="btn btn-ghost nu-btn-peligro" ${raw(Events.attr('nu:quitarMetaSubcuenta'))}>Eliminar meta</button>`;
   }
   _showCuentasPanel('cuentas-sub-meta');
 }
 
 /* ── Sub-pantalla: CDTs ── */
 export function abrirSubCDTs(){
-  const c=(S.cajitas||[]).find(x=>x.id===_cajitaActualId);
+  const c=(S.subcuentas||[]).find(x=>x.id===_subcuentaActualId);
   if(!c) return;
   const el=document.getElementById('sub-cdts-content');
   const cdts=c.cdts||[];
@@ -1236,14 +1252,14 @@ export function abrirSubCDTs(){
 }
 
 // Cuando se guarde/refresh, actualizar el detalle de cajita si está abierto
-export function _refreshCajitaDet(){
-  // Usar _cajitaActualId, o _metaCajitaId como fallback (cuando se abre meta desde lista)
-  const idActual = _cajitaActualId || _metaCajitaId;
+export function _refreshSubcuentaDet(){
+  // Usar _subcuentaActualId, o _metaSubcuentaId como fallback (cuando se abre meta desde lista)
+  const idActual = _subcuentaActualId || _metaSubcuentaId;
   if(!idActual) return;
-  const c=(S.cajitas||[]).find(x=>x.id===idActual);
+  const c=(S.subcuentas||[]).find(x=>x.id===idActual);
   if(!c) return;
-  const panel=document.getElementById('cuentas-detalle-cajita');
-  if(panel&&panel.style.display!=='none') _renderDetalleCajita(c);
+  const panel=document.getElementById('cuentas-detalle-subcuenta');
+  if(panel&&panel.style.display!=='none') _renderDetalleSubcuenta(c);
   const subMeta=document.getElementById('cuentas-sub-meta');
   if(subMeta&&subMeta.style.display!=='none') abrirSubMeta();
   const subCDTs=document.getElementById('cuentas-sub-cdts');
@@ -1255,12 +1271,12 @@ export function _refreshCajitaDet(){
 export function abrirNuMovimiento(tipo) {
   const motivo = _motivoNuMovimiento(tipo);
   if (motivo) { toast(motivo, 'err', 4000); return; } // los botones ya salen deshabilitados; esto cubre cualquier otra vía
-  abrirMoverPlata({ modo: tipo === 'entrada' ? 'agregar' : 'retirar', ambito: _cajitasAhorroActual().map(c => 'cajita:' + c.id) });
+  abrirMoverPlata({ modo: tipo === 'entrada' ? 'agregar' : 'retirar', ambito: _subcuentasAhorroActual().map(c => 'subcuenta:' + c.id) });
 }
 
 /* ---- Acciones de Nu que dependen de la tasa y de las cajitas ----
    Una sola fuente del "por qué no" (vacío = se puede) para el botón (título y aviso) y para la lógica de cada acción. */
-export function _cajitasAhorroActual() { return cajitasDeCuenta(_ahorroActualId()); }
+export function _subcuentasAhorroActual() { return subcuentasDeCuenta(_ahorroActualId()); }
 export function _wireTasaInput() {
   const inp = document.getElementById('nuTasaGlobal');
   if (!inp || inp._wired) return;
@@ -1280,22 +1296,22 @@ export function _wireTasaInput() {
 }
 _wireTasaInput();
 
-export function _motivoNuSinCajitas() { return _cajitasAhorroActual().length ? '' : 'Primero crea una cajita en ' + _nombreAhorro() + '.'; }
+export function _motivoNuSinSubcuentas() { return _subcuentasAhorroActual().length ? '' : 'Primero crea una cajita en ' + _nombreAhorro() + '.'; }
 export function _motivoNuSinTasa() { return ahorroTasaConfigurada(_ahorroActualId()) ? '' : 'Configura primero la tasa EA de ' + _nombreAhorro() + ' (campo "Tasa EA %").'; }
 
 export function _motivoNuMovimiento(tipo) {
-  const m = _motivoNuSinCajitas() || _motivoNuSinTasa();
+  const m = _motivoNuSinSubcuentas() || _motivoNuSinTasa();
   if (m) return m;
-  if (tipo === 'salida' && !_cajitasAhorroActual().some(c => Math.round(calcC(c).val * 100) >= Math.round(_MIN_RETIRO * 100))) {
+  if (tipo === 'salida' && !_subcuentasAhorroActual().some(c => Math.round(calcC(c).val * 100) >= Math.round(_MIN_RETIRO * 100))) {
     return 'Ninguna cajita tiene saldo para sacar.';
   }
   return '';
 }
 
 export function _motivoNuChequeo() {
-  const m = _motivoNuSinCajitas() || _motivoNuSinTasa();
+  const m = _motivoNuSinSubcuentas() || _motivoNuSinTasa();
   if (m) return m;
-  if (!cajitasChequeables(_ahorroActualId()).length) return 'Se habilita cuando una cajita lleve un día completo generando intereses.';
+  if (!subcuentasChequeables(_ahorroActualId()).length) return 'Se habilita cuando una cajita lleve un día completo generando intereses.';
   return '';
 }
 
@@ -1308,10 +1324,10 @@ export function actualizarBotonesNu() {
   const sinTasa = !ahorroTasaConfigurada(_ahorroActualId());
   const avisoTasa = $('nuTasaAviso');
   if (avisoTasa) avisoTasa.style.display = sinTasa ? '' : 'none';
-  _setBtnEstado($('btnAddCajita'), !sinTasa, _motivoNuSinTasa());
+  _setBtnEstado($('btnAddSubcuenta'), !sinTasa, _motivoNuSinTasa());
   const avisoChq = $('nuChequeoAviso');
   if (avisoChq) { // el motivo a la vista (en celular no hay tooltips); si falta la tasa o las cajitas ya lo dicen otros textos
-    const mostrar = !!mChq && !sinTasa && _cajitasAhorroActual().length > 0;
+    const mostrar = !!mChq && !sinTasa && _subcuentasAhorroActual().length > 0;
     avisoChq.style.display = mostrar ? '' : 'none';
     avisoChq.textContent = mostrar ? mChq : '';
   }
@@ -1325,9 +1341,9 @@ if (btnCobrarConf) btnCobrarConf.addEventListener('click', confirmarCobrarCDT);
 
 // --- Meta de ahorro en cajita ---
 export const btnGuardarMeta = document.getElementById('btn-guardar-meta');
-if (btnGuardarMeta) btnGuardarMeta.addEventListener('click', guardarMetaCajita);
+if (btnGuardarMeta) btnGuardarMeta.addEventListener('click', guardarMetaSubcuenta);
 export const btnQuitarMeta = document.getElementById('btn-quitar-meta');
-if (btnQuitarMeta) btnQuitarMeta.addEventListener('click', quitarMetaCajita);
+if (btnQuitarMeta) btnQuitarMeta.addEventListener('click', quitarMetaSubcuenta);
 export const btnAddMetaAporte = document.getElementById('btn-add-meta-aporte');
 if (btnAddMetaAporte) btnAddMetaAporte.addEventListener('click', () => { _metaAportesTemp.push({desc:'',monto:0}); _renderMetaAportes(); });
 // Preview en vivo al cambiar monto objetivo / fechas en el sheet de meta
@@ -1343,8 +1359,8 @@ export const btnNuSalio = document.getElementById('btn-nu-salio');
 if (btnNuSalio) btnNuSalio.addEventListener('click', () => abrirNuMovimiento('salida'));
 
 // --- Cajita: agregar ---
-export const btnAddCajita = document.getElementById('btnAddCajita');
-if (btnAddCajita) btnAddCajita.addEventListener('click', addCajita);
+export const btnAddSubcuenta = document.getElementById('btnAddSubcuenta');
+if (btnAddSubcuenta) btnAddSubcuenta.addEventListener('click', addSubcuenta);
 
 // Preview en vivo del sheet "crear CDT" (monto/tasa/fecha → valor neto
 // estimado). Se encontró compartiendo <script> con Tarjetas de Crédito en
@@ -1394,16 +1410,16 @@ document.addEventListener('input',function(e){
 // ── Botones de Nu (data-action="nu:…" en index.html y en el HTML generado por este archivo) ──
 Events.registerAll('nu', {
   // Cajitas / detalle / metas / CDTs
-  abrirDetalleCajita,
+  abrirDetalleSubcuenta,
   volverANu,
-  volverADetalleCajita,
-  cajitaDetDelete: _cajitaDetDelete,
+  volverADetalleSubcuenta,
+  subcuentaDetDelete: _subcuentaDetDelete,
   abrirSubMeta,
   abrirSubCDTs,
-  abrirMetaCajita,
+  abrirMetaSubcuenta,
   metaAporteEliminar: _metaAporteEliminar,
   toggleMetaMinWrap,
-  quitarMetaCajita,
+  quitarMetaSubcuenta,
   abrirCrearCDT,
   editarCDT,
   abrirCobrarCDT,
@@ -1417,16 +1433,16 @@ Events.registerAll('nu', {
 });
 
 Ui.hoja('chequeo-nu', () => { poblarChequeoNu(); }, { key: 'nu-chequeo' });
-Ui.pantalla('cuentas', () => { renderCajitas(); }, { key: 'nu-cajitas-render' });
+Ui.pantalla('cuentas', () => { renderSubcuentas(); }, { key: 'nu-subcuentas-render' });
 
 // Con refresh() se repinta el detalle de la cajita abierta (si hay una).
-Refresh.registrar('nu-cajita-detalle', _refreshCajitaDet);
+Refresh.registrar('nu-subcuenta-detalle', _refreshSubcuentaDet);
 // Las cajitas de la pantalla Cuentas, mientras no haya una cuenta abierta (cuentaActual vive en cuentas.js y llega por el puente).
-Refresh.registrar('nu-cajitas', () => { if (!window.cuentaActual) renderCajitas(); }, { pantalla: 'cuentas' });
+Refresh.registrar('nu-subcuentas', () => { if (!window.cuentaActual) renderSubcuentas(); }, { pantalla: 'cuentas' });
 
-// El núcleo (cuentas-fuentes, nu-calc, firebase-sync) pide estas operaciones por evento; Nu es lazy y se suscribe al cargar.
+// El núcleo (cuentas-fuentes, rendimiento, firebase-sync) pide estas operaciones por evento; Nu es lazy y se suscribe al cargar.
 Ui.en('materializar-intereses', materializarIntereses, { key: 'nu-materializar' });
 Ui.en('vencimientos-cdt', verificarVencimientosCDT, { key: 'nu-vencimientos' });
 Ui.en('tasa-historial', registrarTasaHistorial, { key: 'nu-tasa-historial' });
 // Puente global (js/core/puente.js): constantes y clases ya inicializadas, y variables que otros archivos leen por nombre.
-exponerGlobales({ _CFG_CHEQUEO, btnCDTConf, btnCobrarConf, btnGuardarMeta, btnQuitarMeta, btnAddMetaAporte, btnNuEntro, btnNuSalio, btnAddCajita });
+exponerGlobales({ _CFG_CHEQUEO, btnCDTConf, btnCobrarConf, btnGuardarMeta, btnQuitarMeta, btnAddMetaAporte, btnNuEntro, btnNuSalio, btnAddSubcuenta });

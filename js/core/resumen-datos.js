@@ -7,7 +7,7 @@ import { exponerGlobales } from './puente.js';
 // Función PURA sobre un estado ya decodificado (el actual, un archivo importado o un respaldo): no lo carga ni lo valida ni lo migra, y
 // tolera campos que falten o un esquema viejo. Sirve a «Importar JSON», «Restaurar respaldo» y «Ver» del respaldo (una sola fuente).
 // El saldo de una cuenta o cajita es el guardado (respaldos viejos) o, si no hay, la suma de sus entradas del libro: así coincide con lo que
-// mostrará la app tras cargarlo (Libro.hidratar). Las cuentas de ahorro no tienen saldo propio: lo tienen sus cajitas.
+// mostrará la app tras cargarlo (Libro.hidratar). Las cuentas de ahorro no tienen saldo propio: lo tienen sus subcuentas.
 const _lista = x => (Array.isArray(x) ? x : []);
 const _centavos = x => Math.round((Number(x) || 0) * 100);
 const _esFecha = f => typeof f === 'string' && /^\d{4}-\d{2}-\d{2}/.test(f);
@@ -18,9 +18,9 @@ export function resumirDatos(plano) {
   _lista(e.libro).forEach(l => { if (l && l.cuenta) porFuente.set(l.cuenta, (porFuente.get(l.cuenta) || 0) + _centavos(l.monto)); });
   const saldoDe = (objeto, fuente) => (objeto && typeof objeto.saldo === 'number' && isFinite(objeto.saldo) ? _centavos(objeto.saldo) : (porFuente.get(fuente) || 0));
   const cuentas = _lista(e.cuentas).filter(c => c && c.id);
-  const cajitas = _lista(e.cajitas).filter(c => c && c.id);
-  const centavos = cuentas.filter(c => c.tipo !== 'ahorro').reduce((a, c) => a + saldoDe(c, 'cuenta:' + c.id), 0)
-    + cajitas.reduce((a, c) => a + saldoDe(c, 'cajita:' + c.id), 0);
+  const subcuentas = _lista(e.subcuentas).filter(c => c && c.id);
+  const centavos = cuentas.reduce((a, c) => a + saldoDe(c, 'cuenta:' + c.id), 0)
+    + subcuentas.reduce((a, c) => a + saldoDe(c, 'subcuenta:' + c.id), 0);
   const movimientos = [e.gastosVar, e.movimientos, e.ingresosExtra, e.transferencias].map(_lista);
   const fechas = [];
   movimientos.forEach(lista => lista.forEach(m => { if (m && _esFecha(m.fecha)) fechas.push(m.fecha.slice(0, 10)); }));
@@ -28,7 +28,7 @@ export function resumirDatos(plano) {
   return {
     esquema: Number(e.schemaVersion) || null,
     cuentas: cuentas.length,
-    cajitas: cajitas.length,
+    subcuentas: subcuentas.length,
     saldoCuentas: centavos / 100,
     movimientos: movimientos.reduce((a, l) => a + l.length, 0),
     tarjetas: _lista(e.tarjetasCredito).length,
@@ -43,7 +43,7 @@ export function resumirDatos(plano) {
 
 /** @type {Array<[string, string, boolean]>} [clave del resumen, etiqueta, ¿es dinero?] */
 const FILAS_RESUMEN = [
-  ['cuentas', 'Cuentas', false], ['cajitas', 'Cajitas', false], ['saldoCuentas', 'Saldo de cuentas y cajitas', true], ['movimientos', 'Movimientos', false],
+  ['cuentas', 'Cuentas', false], ['subcuentas', 'Cajitas', false], ['saldoCuentas', 'Saldo de cuentas y cajitas', true], ['movimientos', 'Movimientos', false],
   ['tarjetas', 'Tarjetas', false], ['prestamos', 'Préstamos', false], ['encargos', 'Encargos', false], ['personas', 'Personas', false], ['mesesCerrados', 'Meses cerrados', false],
 ];
 // Filas para mostrar lado a lado: [{ clave, etiqueta, actual, nuevo, dinero }]. Se omiten las que son 0 en los dos (no aportan nada).

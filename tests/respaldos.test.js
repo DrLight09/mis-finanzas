@@ -509,7 +509,7 @@ describe('respaldos — pantalla de Configuración', () => {
     return { ctx, dom, toasts, dialogos, pins, guardados, borrados };
   }
   const fila = (id, extra = {}) => ({ id, tipo: 'diario', fecha: '2026-11-09', creadoEn: AHORA, bytes: 12345, fuentes: ['nube', 'equipo'], ...extra });
-  const valido = (saldo = 1) => plano({ schemaVersion: undefined, cuentas: [{ id: 'nequi', nombre: 'Nequi', tipo: 'billetera', saldo }], libro: [], gastosVar: [] });
+  const valido = (saldo = 1) => plano({ schemaVersion: undefined, cuentas: [{ id: 'nequi', nombre: 'Nequi', producto: 'deposito', saldo }], libro: [], gastosVar: [] });
 
   test('estado: sin respaldos todavía, con el último creado y con permisos denegados', () => {
     let p = pantalla();
@@ -570,7 +570,7 @@ describe('respaldos — pantalla de Configuración', () => {
 
   test('restaurar: valida, confirma, pide el PIN, reemplaza los datos y guarda con escritura FORZADA (deja un previo)', async () => {
     const p = pantalla({ filas: [fila('respaldo-2026-11-09')], leerPlano: async () => valido(777) });
-    p.ctx.S.cuentas = [{ id: 'otra', nombre: 'Otra', tipo: 'banco', saldo: 1 }]; p.ctx.S.cuentasViejas = true;
+    p.ctx.S.cuentas = [{ id: 'otra', nombre: 'Otra', producto: 'ahorros', saldo: 1 }]; p.ctx.S.cuentasViejas = true;
     p.ctx.renderRespaldos(); await p.ctx.verRespaldos();
     await p.ctx.restaurarRespaldo('respaldo-2026-11-09');
     assert.equal(p.dialogos.length, 1);
@@ -587,7 +587,7 @@ describe('respaldos — pantalla de Configuración', () => {
 
   test('lista: cada fila trae «Ver» además de «Restaurar»; «Ver» muestra el contenido y lo que cambiaría SIN tocar nada', async () => {
     const p = pantalla({ filas: [fila('respaldo-2026-11-09')], leerPlano: async () => valido(777) });
-    p.ctx.S.cuentas = [{ id: 'a', nombre: 'A', tipo: 'banco', saldo: 5 }, { id: 'b', nombre: 'B', tipo: 'efectivo', saldo: 7 }];
+    p.ctx.S.cuentas = [{ id: 'a', nombre: 'A', producto: 'ahorros', saldo: 5 }, { id: 'b', nombre: 'B', producto: 'efectivo', saldo: 7 }];
     p.ctx.renderRespaldos(); await p.ctx.verRespaldos();
     const h = p.dom.document.getElementById('cfg-respaldos-lista').innerHTML;
     assert.match(h, /data-action="config:verContenidoRespaldo"/); assert.match(h, /data-action="config:restaurarRespaldo"/);
@@ -603,7 +603,7 @@ describe('respaldos — pantalla de Configuración', () => {
 
   test('Eliminar: confirma diciendo de dónde se borra, borra solo ese respaldo, repinta la lista y avisa; no toca los datos ni pide PIN', async () => {
     const p = pantalla({ filas: [fila('respaldo-2026-11-09'), fila('respaldo-2026-11-08', { fuentes: ['nube'] })], leerPlano: async () => valido() });
-    p.ctx.S.cuentas = [{ id: 'a', nombre: 'A', tipo: 'banco', saldo: 5 }];
+    p.ctx.S.cuentas = [{ id: 'a', nombre: 'A', producto: 'ahorros', saldo: 5 }];
     p.ctx.renderRespaldos(); await p.ctx.verRespaldos();
     assert.match(p.dom.document.getElementById('cfg-respaldos-lista').innerHTML, /data-action="config:eliminarRespaldo"/);
     const antes = JSON.stringify(p.ctx.S);
@@ -646,7 +646,7 @@ describe('respaldos — pantalla de Configuración', () => {
   test('Eliminar varios: casillas, el más reciente nunca se puede marcar, UNA confirmación y borra solo lo marcado', async () => {
     const filas = [fila('respaldo-2026-11-09'), fila('respaldo-2026-11-08', { fuentes: ['nube'] }), fila('respaldo-2026-11-07', { fuentes: ['equipo'] }), fila('respaldo-2026-11-06')];
     const p = pantalla({ filas, leerPlano: async () => valido() });
-    p.ctx.S.cuentas = [{ id: 'a', nombre: 'A', tipo: 'banco', saldo: 5 }];
+    p.ctx.S.cuentas = [{ id: 'a', nombre: 'A', producto: 'ahorros', saldo: 5 }];
     p.ctx.renderRespaldos(); await p.ctx.verRespaldos();
     const lista = () => p.dom.document.getElementById('cfg-respaldos-lista').innerHTML;
     assert.match(lista(), /data-action="config:activarSeleccionRespaldos"/, 'con 2 o más respaldos aparece «Eliminar varios»');
@@ -712,7 +712,7 @@ describe('respaldos — pantalla de Configuración', () => {
   test('restaurar: un respaldo ilegible o que no pasa la validación NO reemplaza nada ni pregunta', async () => {
     for (const [leerPlano, esperado] of [[async () => 'gz1:esto-no-es-json', /No se pudo leer/], [async () => plano({ cuentas: 'no-array' }), /no es válido/], [async () => { throw new Error('sin red'); }, /No se pudo leer/]]) {
       const p = pantalla({ filas: [fila('respaldo-2026-11-09')], leerPlano });
-      p.ctx.S.cuentas = [{ id: 'a', nombre: 'A', tipo: 'banco', saldo: 5 }];
+      p.ctx.S.cuentas = [{ id: 'a', nombre: 'A', producto: 'ahorros', saldo: 5 }];
       p.ctx.renderRespaldos(); await p.ctx.verRespaldos();
       await p.ctx.restaurarRespaldo('respaldo-2026-11-09');
       assert.match(p.toasts[p.toasts.length - 1].m, esperado);
@@ -724,7 +724,7 @@ describe('respaldos — pantalla de Configuración', () => {
   test('restaurar: si se cancela el PIN no se toca nada', async () => {
     const p = pantalla({ filas: [fila('respaldo-2026-11-09')], leerPlano: async () => valido(777) });
     p.ctx.pedirPinAntesDe = async () => false;
-    p.ctx.S.cuentas = [{ id: 'a', nombre: 'A', tipo: 'banco', saldo: 5 }];
+    p.ctx.S.cuentas = [{ id: 'a', nombre: 'A', producto: 'ahorros', saldo: 5 }];
     p.ctx.renderRespaldos(); await p.ctx.verRespaldos();
     await p.ctx.restaurarRespaldo('respaldo-2026-11-09');
     assert.equal(p.ctx.S.cuentas[0].saldo, 5); assert.equal(p.guardados.length, 0);

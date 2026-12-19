@@ -53,7 +53,7 @@ import { S, mesKey } from './estado.js';
 import { Fecha } from './fecha.js';
 import { _esGastoVarNoReal, entradasIngresoReal, ingresosRealesDelMes, mesActual } from './ingresos.js';
 import { claseEfectivaMovimiento } from './persistencia.js';
-import { calcRendimientoCDTsMes, rendimientoCajitaPorMes } from './nu-calc.js';
+import { calcRendimientoCDTsMes, rendimientoSubcuentaPorMes, vistaDisponible } from './rendimiento.js';
 import { cuotaMesadaDelAnio } from './calc-helpers.js';
 
 export const Periodo = (() => {
@@ -421,20 +421,30 @@ export const Periodo = (() => {
   // entran en `ingresosDelMes().total`: ese total mide flujo de caja operativo y alimenta los ratios de deuda y
   // ahorro de Inicio, y un CDT ni siquiera es plata disponible. Se reportan aparte, sumando:
   //  · cajitas: lo ya materializado (c.rendimientos, anotado por mes al materializar) + lo acumulado sin
-  //    materializar, repartido por mes (rendimientoCajitaPorMes). Meses anteriores a que existiera el registro
+  //    materializar, repartido por mes (rendimientoSubcuentaPorMes). Meses anteriores a que existiera el registro
   //    por mes no se pueden reconstruir y salen en 0.
   //  · CDTs: calcRendimientoCDTsMes(), exacto para cualquier mes.
   // Con un `estado` distinto del global solo se lee lo ya anotado (el cálculo en vivo depende de S).
   function rendimientosDelMes(mes, estado) {
     const estadoActual = _estadoActual(estado), esGlobal = estadoActual === S;
-    let cajitas = 0;
-    (estadoActual.cajitas || []).forEach(c => {
+    let subcuentas = 0;
+    (estadoActual.subcuentas || []).forEach(c => {
       if (!c) return;
-      cajitas += (c.rendimientos && c.rendimientos[mes]) || 0;
-      if (esGlobal && typeof rendimientoCajitaPorMes === 'function') cajitas += rendimientoCajitaPorMes(c)[mes] || 0;
+      subcuentas += (c.rendimientos && c.rendimientos[mes]) || 0;
+      if (esGlobal && typeof rendimientoSubcuentaPorMes === 'function') subcuentas += rendimientoSubcuentaPorMes(c)[mes] || 0;
+    });
+    // Lo que rinde el saldo disponible de las cuentas con cajitas cuenta igual que lo de las cajitas.
+    (estadoActual.cuentas || []).forEach(c => {
+      if (!c) return;
+      if (!c.subcuentas) { // sin cajitas: sus intereses salen del libro (no se guarda otro total)
+        (estadoActual.libro || []).forEach(l => { if (l && l.tipo === 'rendimiento' && l.cuenta === 'cuenta:' + c.id && String(l.fecha).slice(0, 7) === mes) subcuentas += l.monto; });
+        return;
+      }
+      subcuentas += (c.rendimientos && c.rendimientos[mes]) || 0;
+      if (esGlobal && c.subcuentas) subcuentas += rendimientoSubcuentaPorMes(vistaDisponible(c))[mes] || 0;
     });
     const cdts = esGlobal && typeof calcRendimientoCDTsMes === 'function' ? calcRendimientoCDTsMes(mes) : 0;
-    return { cajitas, cdts, total: cajitas + cdts };
+    return { subcuentas, cdts, total: subcuentas + cdts };
   }
 
   /* ---- BALANCE ---- */

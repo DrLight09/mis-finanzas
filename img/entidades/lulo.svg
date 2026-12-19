@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg"><defs><symbol id="isotipo" viewBox="0 0 180 180"><path fill="var(--logo-forma,currentColor)" d="M0 0h120v60H60v60h60V60h60v120H0Z"/></symbol><symbol id="claro" viewBox="0 0 400 400"><rect width="400" height="400" fill="var(--logo-fondo,#e7ff09)"/>
+  <path fill="var(--logo-forma,#0e1629)" d="M110 110h120v60h-60v60h60v-60h60v120H110Z"/></symbol><symbol id="oscuro" viewBox="0 0 400 400"><rect width="400" height="400" fill="var(--logo-fondo,#1f2639)"/>
+  <path fill="var(--logo-forma,#e6ff00)" d="M110 110h120v60h-60v60h60v-60h60v120H110Z"/></symbol><symbol id="cuadro" viewBox="0 0 400 400"><use href="#claro"/></symbol></defs></svg>

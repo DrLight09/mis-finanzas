@@ -1,11 +1,11 @@
 /* ═══════════════════════════════════════════════════════════════
-   js/core/nu-calc.js
+   js/core/rendimiento.js
 
    Cálculo puro de las CUENTAS DE AHORRO (cajitas con interés compuesto por
    tramos de tasa EA, y CDTs). Nu es solo un preset del catálogo que crea una
    cuenta de este tipo: nada acá nombra a Nu. Cada cuenta de ahorro lleva su
    propia tasa (cuenta.tasaEA y cuenta.historialTasas) y sus cajitas apuntan a
-   ella con cajita.cuentaId. (El archivo conserva su nombre histórico.)
+   ella con subcuenta.cuentaId. (El archivo conserva su nombre histórico.)
    Sin DOM, sin UI: solo depende de `S`, hoy(), _fechaSafe() y
    _saldoEncargosEnCuenta() (js/core/calc-helpers.js).
 
@@ -23,18 +23,105 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import { exponerGlobales, exponerVariables } from './puente.js';
-import { Fuente, cajitasDeCuenta, cuentasAhorro, getCuenta } from './cuentas-fuentes.js';
+import { Fuente, subcuentasDeCuenta, cuentasAhorro, getCuenta, fuenteDeCuenta, ajustarSaldoCuenta, esFuenteCuenta, _libroPata } from './cuentas-fuentes.js';
 import { S, hoy } from './estado.js';
 import { Fecha } from './fecha.js';
 import { _fechaSafe } from './dialogos.js';
 import { _saldoEncargosEnCuenta } from './calc-helpers.js';
 import { Ui } from './ui.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _saldoEncargosEnCajita, ahorroTasaConfigurada, getTasaCuenta, tasaSanear, tasaDesdeTexto, tasaATexto, ahorroAplicarTasaEscrita, _historialTasas, _tasaVigenteEnFecha, _diasEntreFechas, _segmentosTasa, _saldoEncargosEnCajitaEnFecha, _fechasCambioEncargoEnCajita, calcC, rendimientoCajitaPorMes, _tasaCDT, cdtVencido, calcCDT, _rendimientoCDTaDias, calcRendimientoCDTMes, calcRendimientoCDTsMes, ahorroTotal, ahorroTotalGeneral, ahorroValorEsperadoCajita, cajitaGeneraIntereses, cajitaChequeable, cajitasChequeables, getCajitaNombre });
+exponerGlobales({ liquidarRendimientos, configurarRendimiento, vistaDisponible, materializarDisponible, configurarDisponible, _saldoEncargosEnSubcuenta, ahorroTasaConfigurada, getTasaCuenta, tasaSanear, tasaDesdeTexto, tasaATexto, ahorroAplicarTasaEscrita, _historialTasas, _tasaVigenteEnFecha, _diasEntreFechas, _segmentosTasa, _saldoEncargosEnSubcuentaEnFecha, _fechasCambioEncargoEnSubcuenta, calcC, rendimientoSubcuentaPorMes, _tasaCDT, cdtVencido, calcCDT, _rendimientoCDTaDias, calcRendimientoCDTMes, calcRendimientoCDTsMes, ahorroTotal, ahorroTotalGeneral, ahorroValorEsperadoSubcuenta, subcuentaGeneraIntereses, subcuentaChequeable, subcuentasChequeables, getSubcuentaNombre });
 
-export function _saldoEncargosEnCajita(cajitaId){
-  if(!cajitaId)return 0;
-  return _saldoEncargosEnCuenta('cajita:'+cajitaId);
+const _claveFuente=id=>esFuenteCuenta(id)?id:'subcuenta:'+id;
+
+/* Saldo disponible de una cuenta con cajitas, visto como una cajita para reusar calcC(): misma fórmula de interés
+   diario, con su propia tasa (cuenta.tasaDisponible) y su propio reloj (cuenta.fechaDisponible). Antes de cambiar la
+   tasa o de mover plata se sella (materializarDisponible), así que no necesita historial de tasas. */
+export function vistaDisponible(c){
+  // (cuentas con cajitas; las demás rinden con liquidarRendimientos)
+  return{id:fuenteDeCuenta(c.id),cuentaId:c.id+'#disp',saldo:c.saldo||0,fecha:c.fechaDisponible};
+}
+export function materializarDisponible(c){
+  if(!c||!c.subcuentas)return;
+  const v=vistaDisponible(c),k=calcC(v);
+  if(k.dias>0&&k.ganado>0.005){
+    const porMes=rendimientoSubcuentaPorMes(v);
+    if(!c.rendimientos)c.rendimientos={};
+    Object.keys(porMes).forEach(m=>{c.rendimientos[m]=Math.round(((c.rendimientos[m]||0)+porMes[m])*100)/100;});
+    ajustarSaldoCuenta(v.id,k.val,{tipo:'rendimiento',desc:'Intereses',origen:{modulo:'cuentas'}});
+    c.fechaDisponible=hoy();
+  }else if(!c.fechaDisponible||(!v.saldo&&!_saldoEncargosEnCuenta(v.id)))c.fechaDisponible=hoy();
+}
+/* Ajustes del disponible: usarlo o no, y su tasa EA (0 = no genera). No se puede ocultar con plata adentro. */
+export function configurarDisponible(cuentaId,{usar,tasa}){
+  const c=getCuenta(cuentaId);
+  if(!c||!c.subcuentas)return false;
+  if(usar===false&&Math.abs(c.saldo||0)>=0.01)return false;
+  materializarDisponible(c);
+  if(usar!==undefined)c.usaDisponible=!!usar;
+  if(tasa!==undefined){c.tasaDisponible=tasa>0?tasa:0;c.fechaDisponible=hoy();}
+  return true;
+}
+/* Rendimiento de las cuentas SIN cajitas (p. ej. Nequi): interés diario sobre el saldo de CIERRE de cada día, que se
+   reconstruye desde el libro (saldo actual − lo fechado después). cuenta.rinde = { tasaEA, pago:'mensual'|'diario',
+   desde, acumulado }. 'mensual' paga solo meses completos y lo pendiente no genera interés; 'diario' capitaliza. */
+const _diaSig=f=>Fecha.sumarDias(f,1);
+function _devengar(c,hasta){
+  const r=c.rinde,fuente=fuenteDeCuenta(c.id),tasaDia=Math.pow(1+r.tasaEA/100,1/365)-1;
+  const movimientos=(S.libro||[]).filter(l=>l.cuenta===fuente&&String(l.fecha)>=r.desde);
+  let interes=r.acumulado||0;
+  for(let d=r.desde;d<=hasta;d=_diaSig(d)){
+    const despues=movimientos.reduce((a,l)=>String(l.fecha)>d?a+l.monto:a,0);
+    const cierre=(c.saldo||0)-despues+(r.pago==='diario'?interes:0);
+    if(cierre>0&&tasaDia>0)interes+=cierre*tasaDia;
+  }
+  return interes;
+}
+export function liquidarRendimientos(fechaHoy=hoy()){
+  let pagado=0;
+  (S.cuentas||[]).forEach(c=>{
+    const r=c.rinde;
+    if(!r||c.subcuentas||c.producto==='efectivo'||!r.desde)return;
+    let limite=Fecha.sumarDias(fechaHoy,-1);
+    if(r.pago!=='diario'&&_diaSig(limite).slice(0,7)===limite.slice(0,7)){ // mes sin terminar: hasta el fin del anterior
+      limite=Fecha.sumarDias(limite.slice(0,7)+'-01',-1);
+    }
+    while(r.desde<=limite){
+      const [a,m]=r.desde.split('-').map(Number);
+      const finMes=Fecha.mesKey(a,m)+'-'+Fecha.ultimoDiaDelMes(a,m);
+      const hasta=r.pago==='diario'?r.desde:(finMes<limite?finMes:limite);
+      const interes=_devengar(c,hasta),monto=Math.floor(interes*100)/100;
+      if(monto>0){
+        // Id fijo (cuenta + mes, o cuenta + día): si dos dispositivos liquidan lo mismo, al unirlos queda un solo abono.
+        const periodo=r.pago==='diario'?hasta:hasta.slice(0,7);
+        _libroPata(fuenteDeCuenta(c.id),monto,{tipo:'rendimiento',desc:'Intereses',fecha:hasta,id:'rend:'+c.id+':'+periodo,origen:{modulo:'cuentas'}});
+        pagado+=monto;
+      }
+      r.acumulado=interes-monto;
+      r.desde=_diaSig(hasta);
+    }
+  });
+  return pagado;
+}
+/* Cambiar tasa o forma de pago no es retroactivo: lo ganado hasta ayer con lo anterior queda en `acumulado`. */
+export function configurarRendimiento(cuentaId,{tasa,pago},fechaHoy=hoy()){
+  const c=getCuenta(cuentaId);
+  if(!c||c.subcuentas||c.producto==='efectivo')return false;
+  liquidarRendimientos(fechaHoy);
+  const r=c.rinde;
+  let acumulado=r?r.acumulado||0:0;
+  if(r&&r.desde<fechaHoy){
+    acumulado=_devengar(c,Fecha.sumarDias(fechaHoy,-1));
+  }
+  c.rinde={tasaEA:tasa!==undefined?Math.max(0,tasa):(r?r.tasaEA:0),pago:pago||(r&&r.pago)||'mensual',desde:fechaHoy,acumulado};
+  return true;
+}
+Ui.en('liquidar-rendimientos', () => liquidarRendimientos(), { key: 'liquidar' });
+Ui.en('materializar-disponible', materializarDisponible, { key: 'disponible' });
+
+export function _saldoEncargosEnSubcuenta(subcuentaId){
+  if(!subcuentaId)return 0;
+  return _saldoEncargosEnCuenta(_claveFuente(subcuentaId));
 }
 
 // ── Tasa EA de una cuenta de ahorro: cuenta.tasaEA (null = sin configurar), con su historial por tramos en cuenta.historialTasas ──
@@ -45,6 +132,7 @@ export function ahorroTasaConfigurada(cuentaId){
 }
 // Tasa EA vigente de la cuenta (0 si todavía no se configuró: sin tasa no hay intereses, en vez de inventar una).
 export function getTasaCuenta(cuentaId){
+  if(String(cuentaId).endsWith('#disp'))return(getCuenta(cuentaId.slice(0,-5))||{}).tasaDisponible||0;
   return ahorroTasaConfigurada(cuentaId)?getCuenta(cuentaId).tasaEA:0;
 }
 
@@ -127,11 +215,11 @@ export function _segmentosTasa(cuentaId,desdeStr,hastaStr){
 
 // Reconstruye cuánto saldo de encargos había en una cajita a una fecha dada (solo contando
 // movimientos del encargo hasta esa fecha inclusive) — a diferencia de
-// _saldoEncargosEnCajita()/_saldoEncargosEnCuenta(), que siempre da el saldo de HOY.
+// _saldoEncargosEnSubcuenta()/_saldoEncargosEnCuenta(), que siempre da el saldo de HOY.
 // Se usa en calcC() para no darle intereses retroactivos a plata de un encargo que
 // todavía no había entrado en tramos anteriores del periodo (ver changelog/cuentas.md).
-export function _saldoEncargosEnCajitaEnFecha(cajitaId,fechaStr){
-  const cuentaKey='cajita:'+cajitaId;
+export function _saldoEncargosEnSubcuentaEnFecha(subcuentaId,fechaStr){
+  const cuentaKey=_claveFuente(subcuentaId);
   let total=0;
   (S.encargos||[]).forEach(encargo=>{
     const map={};
@@ -153,8 +241,8 @@ export function _saldoEncargosEnCajitaEnFecha(cajitaId,fechaStr){
 
 // Fechas (dentro de (desde, hasta]) en que algún movimiento de encargo tocó esta cajita —
 // puntos donde el saldo de encargos "vigente" cambia, para partir el cálculo de interés ahí.
-export function _fechasCambioEncargoEnCajita(cajitaId,desdeStr,hastaStr){
-  const cuentaKey='cajita:'+cajitaId;
+export function _fechasCambioEncargoEnSubcuenta(subcuentaId,desdeStr,hastaStr){
+  const cuentaKey=_claveFuente(subcuentaId);
   const fechas=new Set();
   (S.encargos||[]).forEach(encargo=>{
     (encargo.movimientos||[]).forEach(m=>{
@@ -166,11 +254,11 @@ export function _fechasCambioEncargoEnCajita(cajitaId,desdeStr,hastaStr){
 
 export function calcC(c,hastaStr){
   // hastaStr (opcional, 'YYYY-MM-DD'): calcula el valor a esa fecha en vez de hoy; se usa para repartir el
-  // interés por mes (ver rendimientoCajitaPorMes). Sin argumento todo funciona exactamente como siempre.
+  // interés por mes (ver rendimientoSubcuentaPorMes). Sin argumento todo funciona exactamente como siempre.
   // Interés diario compuesto sobre el saldo total físico en la cajita (propio + lo que haya
   // de encargos guardado ahí — Nu no distingue de quién es la plata al pagar interés; esos
   // intereses son del dueño de la cajita, ver nota en el núcleo). c.saldo guarda solo la
-  // porción propia; el saldo de encargos se reconstruye aparte con _saldoEncargosEnCajita().
+  // porción propia; el saldo de encargos se reconstruye aparte con _saldoEncargosEnSubcuenta().
   //
   // IMPORTANTE: el cálculo se hace POR TRAMOS, partiendo tanto en cada cambio de tasa EA
   // (ver cuenta.historialTasas) como en cada fecha en que cambió el saldo de encargos dentro
@@ -182,14 +270,14 @@ export function calcC(c,hastaStr){
   // de encargo recién depositada.
   const saldoPropio=c.saldo||0;
   const tasaHoy=_tasaVigenteEnFecha(hoy(),c.cuentaId);
-  const saldoEncargosHoy=_saldoEncargosEnCajita(c.id);
+  const saldoEncargosHoy=_saldoEncargosEnSubcuenta(c.id);
   if(!c.fecha||(!saldoPropio&&!saldoEncargosHoy))return{val:saldoPropio,ganado:0,dias:0,tasaDiaria:0,tasa:tasaHoy,saldoEncargos:saldoEncargosHoy};
   const hoyStr=hastaStr||hoy();
   if(hoyStr<=c.fecha)return{val:saldoPropio,ganado:0,dias:0,tasaDiaria:0,tasa:tasaHoy,saldoEncargos:saldoEncargosHoy};
   const cambiosTasa=_historialTasas(c.cuentaId).filter(h=>h.fecha>c.fecha&&h.fecha<=hoyStr).map(h=>h.fecha);
-  const cambiosEncargo=[..._fechasCambioEncargoEnCajita(c.id,c.fecha,hoyStr)];
+  const cambiosEncargo=[..._fechasCambioEncargoEnSubcuenta(c.id,c.fecha,hoyStr)];
   const puntos=[...new Set([c.fecha,...cambiosTasa,...cambiosEncargo,hoyStr])].sort();
-  let saldoEncargoActual=_saldoEncargosEnCajitaEnFecha(c.id,c.fecha);
+  let saldoEncargoActual=_saldoEncargosEnSubcuentaEnFecha(c.id,c.fecha);
   let valor=saldoPropio+saldoEncargoActual;
   let diasTotal=0;
   for(let i=0;i<puntos.length-1;i++){
@@ -203,7 +291,7 @@ export function calcC(c,hastaStr){
     }
     // Al llegar a este punto, actualizar el saldo de encargos vigente desde acá en
     // adelante (si el quiebre fue por un movimiento de encargo, no solo por tasa).
-    const nuevoSaldoEncargo=_saldoEncargosEnCajitaEnFecha(c.id,hasta);
+    const nuevoSaldoEncargo=_saldoEncargosEnSubcuentaEnFecha(c.id,hasta);
     if(nuevoSaldoEncargo!==saldoEncargoActual){
       valor+=(nuevoSaldoEncargo-saldoEncargoActual);
       saldoEncargoActual=nuevoSaldoEncargo;
@@ -218,7 +306,7 @@ export function calcC(c,hastaStr){
 // Reparte por mes el interés que una cajita lleva acumulado SIN materializar (desde c.fecha hasta hoy):
 // { 'YYYY-MM': pesos }. Es la misma cuenta de calcC() cortada en cada fin de mes (la suma de los meses da
 // calcC(c).ganado). Sirve para saber cuánto rindió la cajita EN un mes, no solo en total.
-export function rendimientoCajitaPorMes(c){
+export function rendimientoSubcuentaPorMes(c){
   const out={};
   if(!c||!c.fecha)return out;
   const hasta=hoy();
@@ -238,7 +326,7 @@ export function rendimientoCajitaPorMes(c){
   return out;
 }
 
-// Calcula intereses del CDT de una cajita
+// Calcula intereses del CDT de una subcuenta
 // Nu calcula el CDT así:
 // 1. Rendimiento bruto = monto × ((1 + EA)^(dias/365) - 1)  [compuesto, base 365]
 // 2. Nu redondea el bruto al $0,50 más cercano: round(bruto × 2) / 2
@@ -326,7 +414,7 @@ export function calcRendimientoCDTMes(cdt,mesK){
 // efectivo disponible (el dinero sigue bloqueado hasta que el CDT venza/se cobre).
 export function calcRendimientoCDTsMes(mesK){
   let total=0;
-  (S.cajitas||[]).forEach(c=>{
+  (S.subcuentas||[]).forEach(c=>{
     (c.cdts||[]).forEach(cdt=>{
       total+=calcRendimientoCDTMes(cdt,mesK);
     });
@@ -336,7 +424,9 @@ export function calcRendimientoCDTsMes(mesK){
 
 // Total de una cuenta de ahorro: sus cajitas con intereses + sus CDTs.
 export function ahorroTotal(cuentaId){
-  return cajitasDeCuenta(cuentaId).reduce((a,c)=>{
+  const cta=getCuenta(cuentaId);
+  const disponible=cta?calcC(vistaDisponible(cta)).val:0;
+  return disponible+subcuentasDeCuenta(cuentaId).reduce((a,c)=>{
     const k=calcC(c);
     const cdtVal=(c.cdts||[]).reduce((b,cdt)=>b+calcCDT(cdt).val,0);
     return a+k.val+cdtVal;
@@ -350,7 +440,7 @@ export function ahorroTotalGeneral(){
 // Lo que el banco debería mostrar HOY en esta cajita: el saldo propio con sus intereses MÁS el dinero de encargos guardado ahí
 // (físicamente está en la cajita y Nu no distingue de quién es; los intereses de esa plata son del dueño de la cajita,
 // ver calcC). `propio` es lo que la app cuenta como suyo; `total` es lo que se compara con la app del banco.
-export function ahorroValorEsperadoCajita(c){
+export function ahorroValorEsperadoSubcuenta(c){
   const k=calcC(c);
   const encargos=k.saldoEncargos||0;
   return{propio:k.val,encargos,total:k.val+encargos,ganado:k.ganado};
@@ -360,27 +450,27 @@ export function ahorroValorEsperadoCajita(c){
 // intereses, el mismo de calcC() (c.fecha: último sellado de intereses o primer depósito), no con la
 // fecha de creación: una cajita creada hace una semana pero vacía hasta hoy no ha generado nada.
 // calcC().dias solo cuenta días con plata adentro (propia o de encargos) y con tasa configurada.
-export function cajitaGeneraIntereses(c){
+export function subcuentaGeneraIntereses(c){
   return !!c&&ahorroTasaConfigurada(c.cuentaId)&&calcC(c).dias>=1;
 }
 
 // ¿Entra esta cajita en el Chequeo rápido? Cuando ya generó intereses un día completo, o cuando ya se chequeó HOY: el
 // chequeo reinicia el reloj de la cajita (c.fecha = hoy), y sin esta segunda condición no se podría corregir una lectura
 // mal anotada hasta el día siguiente. Sale de S.chequeosAhorro, que ya existe: no hay estado nuevo.
-export function cajitaChequeable(c){
+export function subcuentaChequeable(c){
   if(!c||!ahorroTasaConfigurada(c.cuentaId))return false;
-  return cajitaGeneraIntereses(c)||(S.chequeosAhorro||[]).some(x=>x.cajitaId===c.id&&x.fecha===hoy());
+  return subcuentaGeneraIntereses(c)||(S.chequeosAhorro||[]).some(x=>x.subcuentaId===c.id&&x.fecha===hoy());
 }
 
 // Las cajitas del Chequeo rápido, cada una evaluada por su cuenta (una nueva no afecta a las demás).
-export function cajitasChequeables(cuentaId){
-  return (S.cajitas||[]).filter(c => (!cuentaId || c.cuentaId === cuentaId) && cajitaChequeable(c));
+export function subcuentasChequeables(cuentaId){
+  return (S.subcuentas||[]).filter(c => (!cuentaId || c.cuentaId === cuentaId) && subcuentaChequeable(c));
 }
 
-export function getCajitaNombre(fuente) {
-  if (!fuente || !Fuente.esCajita(fuente)) return null;
+export function getSubcuentaNombre(fuente) {
+  if (!fuente || !Fuente.esSubcuenta(fuente)) return null;
   const id = fuente.split(':')[1];
-  const c = (S.cajitas || []).find(x => x.id === id);
+  const c = (S.subcuentas || []).find(x => x.id === id);
   return c ? (c.nombre || 'Cajita') : null;
 }
 

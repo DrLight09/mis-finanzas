@@ -16,8 +16,8 @@ const { createFakeDom } = require('./support/fake-dom');
 
 const RAIZ = path.join(__dirname, '..');
 const core = f => path.join(RAIZ, 'js', 'core', f), modulo = f => path.join(RAIZ, 'js', 'modules', f);
-const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('nu-calc.js'), core('calc-helpers.js'), core('cuenta-efectos.js'),
-  modulo('tarjetas-credito.js'), modulo('nu.js'), modulo('cuentas.js'), core('split.js'), modulo('gastos.js'), core('movimientos.js'), modulo('alcancia.js')];
+const ARCHIVOS = [core('core-state.js'), core('periodo.js'), core('rendimiento.js'), core('calc-helpers.js'), core('cuenta-efectos.js'),
+  modulo('tarjetas-credito.js'), modulo('subcuentas.js'), modulo('cuentas.js'), core('split.js'), modulo('gastos.js'), core('movimientos.js'), modulo('alcancia.js')];
 const HOY = '2026-10-13';
 const CUENTAS = ['cuenta:nequi', 'cuenta:efectivo', 'cuenta:z'];
 const INICIAL = 5000000;
@@ -30,8 +30,8 @@ function dispositivo(plano) {
   const app = loadApp(ARCHIVOS, { permissive: true });
   const prefijo = 'd' + (++_numDispositivo) + '-'; let n = 0;
   app.uid = () => prefijo + (++n);
-  Object.assign(app.S, { modulos: {}, libro: [], movimientos: [], gastosVar: [], cajitas: [], transferencias: [], pagosGastosFijos: {}, tcMovimientos: [], tarjetasCredito: [],
-    cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi' }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo' }, { id: 'z', tipo: 'banco', nombre: 'Z' }],
+  Object.assign(app.S, { modulos: {}, libro: [], movimientos: [], gastosVar: [], subcuentas: [], transferencias: [], pagosGastosFijos: {}, tcMovimientos: [], tarjetasCredito: [],
+    cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi' }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo' }, { id: 'z', producto: 'ahorros', nombre: 'Z' }],
     config: { proteccionAntiguedad: { diasAviso: 99999, diasBloqueo: 99999 } } }, plano ? clon(plano) : {});
   app.S.alcancia = app.S.alcancia || { saldoRegistrado: 0, depositos: 0, fechaInicio: '2026-01-01', movimientos: [], historial: [] };
   app.TextEncoder = TextEncoder; app.TextDecoder = TextDecoder; app.btoa = btoa; app.atob = atob; // el saldo oculto de la alcancía se ofusca con esto

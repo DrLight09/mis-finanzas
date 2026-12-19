@@ -27,7 +27,7 @@ describe('exportar CSV', () => {
     const S = { libro: [
       { cuenta: 'cuenta:a', fecha: '2026-01-05', monto: 1000, tipo: 'apertura', desc: 'Saldo inicial', origen: { modulo: 'cuentas' } },
       { cuenta: 'cuenta:a', fecha: '2026-03-01', monto: -250, tipo: 'movimiento', desc: 'Café', origen: { modulo: 'gastos' } },
-      { cuenta: 'cajita:x', fecha: '2026-02-01', monto: 5, tipo: 'rendimiento', desc: 'Intereses', origen: { modulo: 'cuentas' } },
+      { cuenta: 'subcuenta:x', fecha: '2026-02-01', monto: 5, tipo: 'rendimiento', desc: 'Intereses', origen: { modulo: 'cuentas' } },
       null, { fecha: '2026-04-01', monto: 1 },
     ] };
     const f = filasLibro(S, id => 'Nombre de ' + id);

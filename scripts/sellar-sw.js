@@ -25,7 +25,7 @@ const crypto = require('crypto');
 
 const RAIZ = path.resolve(process.argv.find(a => !a.startsWith('-') && a !== process.argv[0] && a !== process.argv[1]) || process.cwd());
 const ARCHIVOS_RAIZ = ['index.html', 'manifest.webmanifest'];
-const CARPETAS = ['css', 'js', 'icons'];
+const CARPETAS = ['css', 'js', 'icons', 'img'];
 const TEXTO = /\.(html|css|js|json|webmanifest|svg|md|txt)$/i;
 // Archivos que nunca se despliegan aunque estén dentro de css/, js/ o icons/ (p. ej. un js.zip armado para compartir): si entraran al PRECACHE
 // darían 404 en GitHub Pages y el precaché atómico impediría instalar la versión nueva.
@@ -50,9 +50,12 @@ function archivosDesplegables(raiz) {
 }
 
 // Lista (rutas relativas a la raíz del sitio) que el SW precachea: todo lo desplegable. Una versión = un conjunto coherente.
+// Los logos de entidades NO se precachean: el SW los guarda al verlos (caché `mis-finanzas-logos`, que sobrevive entre versiones), así solo se
+// baja lo que la persona usa y un deploy no los vuelve a bajar todos. Siguen en dist/ y en la huella (cambiar un logo cambia la versión).
+const FUERA_DEL_PRECACHE = /^img\/entidades\//;
 function listaPrecache(raiz) {
   const { archivos, rel } = archivosDesplegables(raiz);
-  return ['./'].concat(archivos.map(rel));
+  return ['./'].concat(archivos.map(rel).filter(r => !FUERA_DEL_PRECACHE.test(r)));
 }
 
 function huella(raiz) {

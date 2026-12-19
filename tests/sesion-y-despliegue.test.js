@@ -941,7 +941,7 @@ test('npm run build: dist/ contiene SOLO lo desplegable, su sw.js está sellado 
   assert.ok(m, 'dist/sw.js debe quedar sellado');
   assert.equal(m[1], huella(dist).build);
   const raizDist = fs.readdirSync(dist).filter(f => f !== '.gitignore').sort();
-  for (const f of raizDist) assert.ok(['css', 'icons', 'index.html', 'js', 'manifest.webmanifest', 'sw.js'].includes(f), 'no debe publicarse: ' + f);
+  for (const f of raizDist) assert.ok(['css', 'icons', 'img', 'index.html', 'js', 'manifest.webmanifest', 'sw.js'].includes(f), 'no debe publicarse: ' + f);
   assert.equal(fs.readFileSync(path.join(dist, '.gitignore'), 'utf8'), '*\n', 'dist/ se ignora a sí misma en git');
   assert.equal(fs.readFileSync(path.join(RAIZ, 'sw.js'), 'utf8'), swAntes, 'el repo no se modifica');
 });

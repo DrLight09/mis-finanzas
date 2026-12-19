@@ -155,14 +155,14 @@ describe('módulos ES: el núcleo no llama pantallas por nombre', () => {
     ['js/modules/gastos.js', ['gastos-fijos', 'gastos-filtros']],
     ['js/modules/inicio.js', ['inicio-atencion']],
     ['js/modules/cuentas.js', ['cuentas-detalle', 'cuentas-selector']],
-    ['js/modules/nu.js', ['nu-cajita-detalle', 'nu-cajitas']],
+    ['js/modules/subcuentas.js', ['nu-subcuenta-detalle', 'nu-subcuentas']],
     ['js/modules/prestado.js', ['prestamos-me-deben', 'prestamos-yo-debo']],
     ['js/modules/mesada.js', ['mesada-pantalla']],
     ['js/modules/spotify.js', ['spotify-pantalla']],
     ['js/modules/tarjetas-credito.js', ['tc-dashboard', 'tc-pantalla']],
   ];
   test('refresh.js, modulos-activos.js y arranque-ui.js no nombran las funciones de pintado de las pantallas', () => {
-    const nombres = ['renderGastosFijos', 'renderMesFiltros', 'renderAttencion', 'renderHeroEstado', 'renderDetalleCuenta', '_refreshCajitaDet', 'renderCajitas',
+    const nombres = ['renderGastosFijos', 'renderMesFiltros', 'renderAttencion', 'renderHeroEstado', 'renderDetalleCuenta', '_refreshSubcuentaDet', 'renderSubcuentas',
       'renderSelectorCuentas', 'renderDeudoresList', 'renderMisDeudasList', 'renderMesada', 'renderSpotify', 'renderTCDashboard', 'renderTCScreen', 'tcNormalizarTarjetas'];
     for (const f of ['js/core/refresh.js', 'js/core/modulos-activos.js']) {
       const t = sinComentarios(leer(f));
@@ -206,9 +206,9 @@ describe('módulos ES: movimientos.js no nombra operaciones de módulos lazy', (
 describe('módulos ES: el núcleo pide operaciones de Nu, Cuentas y Análisis por evento', () => {
   // Nu, Cuentas y Análisis son lazy: el núcleo emite Ui.emitir(evento) y el módulo se suscribe con Ui.en al cargar.
   const EVENTOS = [
-    ['materializar-intereses', 'js/modules/nu.js', ['js/core/cuentas-fuentes.js', 'js/core/firebase-sync.js'], 'materializarIntereses'],
-    ['vencimientos-cdt', 'js/modules/nu.js', ['js/core/firebase-sync.js'], 'verificarVencimientosCDT'],
-    ['tasa-historial', 'js/modules/nu.js', ['js/core/nu-calc.js'], 'registrarTasaHistorial'],
+    ['materializar-intereses', 'js/modules/subcuentas.js', ['js/core/cuentas-fuentes.js', 'js/core/firebase-sync.js'], 'materializarIntereses'],
+    ['vencimientos-cdt', 'js/modules/subcuentas.js', ['js/core/firebase-sync.js'], 'verificarVencimientosCDT'],
+    ['tasa-historial', 'js/modules/subcuentas.js', ['js/core/rendimiento.js'], 'registrarTasaHistorial'],
     ['abrir-transferir', 'js/modules/cuentas.js', ['js/core/eventos-base.js'], 'abrirTransferir'],
     ['mejoras-render', 'js/modules/analisis.js', ['js/core/arranque-ui.js'], 'renderPresupuestos'],
   ];

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg"><defs><symbol id="isotipo" viewBox="0 0 180 180"><g fill="var(--logo-forma,currentColor)" transform="translate(19.01 0) scale(1.626)">
+    <polygon points="0 67.2 43.6 110.7 87.3 67.2 77.1 57 43.6 90.5 20.3 67.2 43.6 43.8 53.6 53.7 63.7 43.6 43.6 23.5"/>
+    <polygon points="43.6 0 0 43.6 10.2 53.7 43.6 20.2 67 43.6 43.6 67 33.7 57 23.6 67.2 43.6 87.2 87.3 43.6"/>
+  </g></symbol><symbol id="claro" viewBox="0 0 400 400"><rect width="400" height="400" fill="var(--logo-fondo,#ffffff)"/>
+  <g fill="var(--logo-forma,#008ACC)" transform="translate(129.01 110) scale(1.626)">
+    <polygon points="0 67.2 43.6 110.7 87.3 67.2 77.1 57 43.6 90.5 20.3 67.2 43.6 43.8 53.6 53.7 63.7 43.6 43.6 23.5"/>
+    <polygon points="43.6 0 0 43.6 10.2 53.7 43.6 20.2 67 43.6 43.6 67 33.7 57 23.6 67.2 43.6 87.2 87.3 43.6"/>
+  </g></symbol><symbol id="oscuro" viewBox="0 0 400 400"><rect width="400" height="400" fill="var(--logo-fondo,#008ACC)"/>
+  <g fill="var(--logo-forma,#ffffff)" transform="translate(129.01 110) scale(1.626)">
+    <polygon points="0 67.2 43.6 110.7 87.3 67.2 77.1 57 43.6 90.5 20.3 67.2 43.6 43.8 53.6 53.7 63.7 43.6 43.6 23.5"/>
+    <polygon points="43.6 0 0 43.6 10.2 53.7 43.6 20.2 67 43.6 43.6 67 33.7 57 23.6 67.2 43.6 87.2 87.3 43.6"/>
+  </g></symbol><symbol id="cuadro" viewBox="0 0 400 400"><use href="#oscuro"/></symbol></defs></svg>

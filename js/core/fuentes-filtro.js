@@ -65,7 +65,7 @@ export const FuentesFiltro = (() => {
   // 'ganancia', opciones especiales) nunca se filtra.
   function esCuenta(val) {
     if (!val || typeof val !== 'string') return false;
-    return esFuenteCuenta(val) || Fuente.esCajita(val) || Fuente.esTC(val);
+    return esFuenteCuenta(val) || Fuente.esSubcuenta(val) || Fuente.esTC(val);
   }
 
   // ¿Esta TC tiene cupo disponible >= min? Sin cupo configurado = sin cupo.
@@ -83,7 +83,7 @@ export const FuentesFiltro = (() => {
   function _minPara(val, opts) {
     const base = opts.minSaldo == null ? MIN.GENERAL : opts.minSaldo;
     const c = getCuentaDeFuente(val);
-    if (c && c.tipo === 'efectivo' && opts.minEfectivo != null) return opts.minEfectivo;
+    if (c && c.producto === 'efectivo' && opts.minEfectivo != null) return opts.minEfectivo;
     return base;
   }
 

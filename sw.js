@@ -7,6 +7,10 @@ const BUILD = 'dev'; // sellado por scripts/sellar-sw.js en el despliegue — NO
 const CACHE = PREFIJO_CACHE + '-' + BUILD;
 // Caché que SÍ sobrevive entre versiones: fuentes y SDK de Firebase (de otro origen, no forman parte de la versión de la app).
 const CACHE_EXT = 'mis-finanzas-ext';
+// Logos de entidades (img/entidades/*.svg): NO van en el precaché. Se guardan al verlos y se refrescan en segundo plano; el nombre no lleva el
+// prefijo de versión, así que activate no la borra y un deploy no vuelve a bajarlos todos. Sin red y sin haberlo visto antes: respuesta vacía.
+const CACHE_LOGOS = 'mis-finanzas-logos';
+const RUTA_LOGOS = 'img/entidades/';
 
 // Base del sitio, derivada de dónde está registrado este SW (nada de «/mis-finanzas/» escrito a mano: si el repo cambia de nombre
 // o se sirve desde otro dominio, sigue funcionando).
@@ -119,8 +123,9 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // La app (mismo origen): SIEMPRE de la caché de esta versión.
+  // La app (mismo origen): SIEMPRE de la caché de esta versión (los logos, de su propia caché).
   if (new URL(url).origin === self.location.origin) {
+    if (new URL(url).pathname.startsWith(BASE + RUTA_LOGOS)) { e.respondWith(logoDeCache(e.request, e)); return; }
     e.respondWith(servirDeLaVersion(e.request));
   }
 });
@@ -145,6 +150,15 @@ async function servirDeLaVersion(request) {
   } catch (_) {
     return new Response('', { status: 503 });
   }
+}
+
+// Lo guardado al instante y, mientras tanto, una copia nueva por si el logo cambió (la próxima vez ya se ve).
+async function logoDeCache(request, evento) {
+  const cache = await caches.open(CACHE_LOGOS);
+  const hit = await cache.match(request, { ignoreSearch: true });
+  const red = fetch(request).then(r => { if (r.ok) cache.put(request, r.clone()).catch(() => {}); return r; }).catch(() => null);
+  if (hit) { evento.waitUntil(red); return hit; }
+  return (await red) || new Response('', { status: 503 });
 }
 
 async function cacheFirst(request) {

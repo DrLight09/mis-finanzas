@@ -48,7 +48,7 @@ import { Periodo } from '../core/periodo.js';
 import { ingresoFijoEstadoMes } from '../core/cobros.js';
 import { Deudas, _mesNombreDeKey, getDeudorSaldo, getMesadaData, saldosNegativosEnEstado, tcCupoUsadoPct } from '../core/calc-helpers.js';
 import { Personas } from '../core/personas-core.js';
-import { ahorroTotalGeneral, calcCDT } from '../core/nu-calc.js';
+import { ahorroTotalGeneral, calcCDT } from '../core/rendimiento.js';
 import { Ui } from '../core/ui.js';
 import { html, raw } from '../core/html-tag.js';
 import { SIN_DATO, emptyInline, emptyState } from '../core/utilidades-ui.js';
@@ -184,7 +184,7 @@ export function _eventosCaja(hoyStr, dias){
       ev.push({fecha:f.fecha,monto:ingreso.monto||0,tipo:'ingreso',texto:ingreso.nombre||'Ingreso fijo'});
     });
   });
-  (S.cajitas||[]).forEach(c=>(c.cdts||[]).forEach(cdt=>{
+  (S.subcuentas||[]).forEach(c=>(c.cdts||[]).forEach(cdt=>{
     const v=cdt&&cdt.vence?_fechaSafe(cdt.vence):null;
     if(!v||isNaN(v))return;
     const fecha=Fecha.sumarDias(cdt.vence,1);
@@ -364,7 +364,7 @@ export function calcImpactoCompra(monto){
 }
 export function calcHealthScore(sit){
   const S = window.S || {};
-  if(!S.cajitas) return null;
+  if(!S.subcuentas) return null;
   sit = sit || _situacion(); // renderHealthScore pasa la suya: una sola lectura de la situación por render
   const mes = mesActual ? mesActual() : '';
   const U = UMBRALES.salud;
@@ -380,7 +380,7 @@ export function calcHealthScore(sit){
     liquidez: calcLiquidez(), gastoRef,
     ingresoTipico: Periodo.ingresoPromedioPrevio(mes, U.mesesReferencia).promedio,
     racha: Periodo.rachaDeficit(mes, 6),
-    cdtsActivos: (S.cajitas||[]).reduce((a,c)=>a+(c.cdts||[]).length,0),
+    cdtsActivos: (S.subcuentas||[]).reduce((a,c)=>a+(c.cdts||[]).length,0),
     comprasGrandes: Periodo.comprasGrandesEntre(_desde90, hoy()),
     sinBase: sit.sinBase,
     // Destino del consejo «ponerlos en un CDT»: el detalle de la primera cuenta de ahorro activa, donde se crea; sin ninguna, la lista de Cuentas.
@@ -1005,7 +1005,7 @@ export function _renderDispNetoTC() {
 }
 
 // Hook _checkGastoAlto/_renderDispNetoTC en refresh. refresh() se define en js/core/refresh.js, que
-// carga antes que este módulo; calcC/ahorroTotal (nu-calc.js) también son núcleo de entrada, así que
+// carga antes que este módulo; calcC/ahorroTotal (rendimiento.js) también son núcleo de entrada, así que
 // no hace falta ningún reintento ni guard por carga lazy.
 // Se registran con Refresh (js/core/refresh.js) y corren después de _refreshNucleo(), que es quien deja listo window._dispActualHoy.
 // El núcleo (refresh.js, modulos-activos.js) no conoce a Inicio: emite eventos y Inicio se suscribe.

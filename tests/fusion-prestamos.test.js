@@ -21,8 +21,8 @@ function dispositivo(plano) {
   const app = loadApp(ARCHIVOS, { permissive: true });
   const prefijo = 'p' + (++_n) + '-'; let c = 0; app.uid = () => prefijo + (++c);
   Object.assign(app.S, {
-    modulos: {}, libro: [], movimientos: [], gastosVar: [], ingresosExtra: [], cajitas: [], tcMovimientos: [], tarjetasCredito: [], encargos: [], misDeudas: [],
-    cuentas: [{ id: 'nequi', tipo: 'billetera', nombre: 'Nequi' }, { id: 'efectivo', tipo: 'efectivo', nombre: 'Efectivo' }],
+    modulos: {}, libro: [], movimientos: [], gastosVar: [], ingresosExtra: [], subcuentas: [], tcMovimientos: [], tarjetasCredito: [], encargos: [], misDeudas: [],
+    cuentas: [{ id: 'nequi', producto: 'deposito', nombre: 'Nequi' }, { id: 'efectivo', producto: 'efectivo', nombre: 'Efectivo' }],
     deudores: [{ id: 'd1', nombre: 'Ana', color: '', movimientos: [], grupos: [{ id: 'g0', nombre: 'Préstamo', fechaInicio: '2026-09-01', estado: 'abierto' }] }],
   }, plano ? clon(plano) : {});
   app.Libro.hidratar(app.S);

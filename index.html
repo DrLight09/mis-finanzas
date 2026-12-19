@@ -1047,6 +1047,17 @@
                 </button>
               </div>
             </div>
+            <div class="disp-ajustes" id="det-rinde" hidden>
+              <label>Rinde (EA %) <input type="text" inputmode="decimal" id="det-rinde-tasa" placeholder="0"></label>
+              <label>Paga <select id="det-rinde-pago"><option value="mensual">cada mes</option><option value="diario">cada día</option></select></label>
+            </div>
+            <div class="disp-ajustes" id="det-gmf" hidden>
+              <label><input type="checkbox" id="det-gmf-activo"> Calcular 4x1000</label>
+              <label>Tipo <select id="det-gmf-producto"><option value="ahorros">Ahorros</option><option value="deposito">Depósito</option><option value="corriente">Corriente</option></select></label>
+              <label id="det-gmf-marcada-wrap"><input type="checkbox" id="det-gmf-marcada"> Es mi cuenta exenta</label>
+              <label><input type="checkbox" id="det-gmf-compartida"> Varios titulares</label>
+              <label><input type="checkbox" id="det-gmf-banco"> El banco asume el 4x1000</label>
+            </div>
             <div id="banner-archivada"></div>
             <div id="banner-apertura-cuenta"></div>
             <div id="det-cuenta-encargos"></div>
@@ -1076,6 +1087,11 @@
               <div class="cuenta-hero-label" id="det-nu-label">Total Nu</div>
               <div class="cuenta-hero-saldo ix-mb6"
                 id="nuTotalDisp">$0</div>
+              <button type="button" class="btn-chip" id="det-ah-disponible" hidden></button>
+              <div class="disp-ajustes">
+                <label><input type="checkbox" id="det-ah-usadisp"> Uso saldo disponible</label>
+                <label>Rinde (EA %) <input type="text" inputmode="decimal" id="det-ah-tasadisp" placeholder="0"></label>
+              </div>
               <div class="nu-hero-fila">
                 <div class="nu-hero-intereses ix-fs11-ctext3"
                   id="nuTotalIntereses"></div>
@@ -1117,19 +1133,19 @@
             </div>
             </div>
             <!-- Cajitas -->
-            <div class="nu-cajitas-card">
-              <div class="nu-cajitas-cab">
+            <div class="nu-subcuentas-card">
+              <div class="nu-subcuentas-cab">
                 <div>
-                  <div class="nu-cajitas-titulo">Cajitas</div>
-                  <div id="cajitasMsg"></div>
+                  <div class="nu-subcuentas-titulo">Cajitas</div>
+                  <div id="subcuentasMsg"></div>
                 </div>
                 <button class="ix-btn-nu-chequeo" type="button" id="btn-nu-chequeo" data-action="nu:abrirChequeoNu" data-args="[]">
                   <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
                   Chequeo rápido</button>
               </div>
               <div class="ix-nuchequeoaviso" id="nuChequeoAviso" style="display:none;"></div>
-              <div id="cajitasList"></div>
-              <button type="button" class="btn btn-ghost" id="btnAddCajita">
+              <div id="subcuentasList"></div>
+              <button type="button" class="btn btn-ghost" id="btnAddSubcuenta">
                 <span class="ix-span-080">
                   <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" stroke-width="2.5"
@@ -1148,8 +1164,8 @@
             </div>
           </div>
 
-          <!-- ══ DETALLE DE CAJITA ══ -->
-          <div id="cuentas-detalle-cajita" class="cuentas-panel">
+          <!-- ══ DETALLE DE SUBCUENTA ══ -->
+          <div id="cuentas-detalle-subcuenta" class="cuentas-panel">
             <div class="detail-header">
               <button type="button" class="detail-header-back"
                 data-action="nu:volverANu" aria-label="Volver">
@@ -1158,9 +1174,9 @@
                   stroke-linecap="round"><polyline
                     points="15 18 9 12 15 6" /></svg>
               </button>
-              <div class="detail-header-title ix-ccuenta" id="cajita-det-nombre">Cajita</div>
+              <div class="detail-header-title ix-ccuenta" id="subcuenta-det-nombre">Cajita</div>
               <button type="button" class="btn-icon detail-header-action ix-ctext3"
-                id="cajita-det-delete-btn" data-action="nu:cajitaDetDelete" aria-label="Eliminar cajita">
+                id="subcuenta-det-delete-btn" data-action="nu:subcuentaDetDelete" aria-label="Eliminar cajita">
                 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none"
                   stroke="currentColor" stroke-width="2"
                   stroke-linecap="round"><polyline points="3 6 5 6 21 6" /><path
@@ -1170,15 +1186,15 @@
             </div>
             <!-- Hero saldo cajita -->
             <div class="cuenta-hero">
-              <div class="cuenta-hero-label" id="cajita-det-label">Disponible</div>
+              <div class="cuenta-hero-label" id="subcuenta-det-label">Disponible</div>
               <div class="cuenta-hero-saldo ix-mb4"
-                id="cajita-det-saldo">$0</div>
-              <div class="ix-cajita-det-interes"
-                id="cajita-det-interes"></div>
+                id="subcuenta-det-saldo">$0</div>
+              <div class="ix-subcuenta-det-interes"
+                id="subcuenta-det-interes"></div>
             <!-- Acciones -->
             <div class="cuenta-actions">
-              <button type="button" class="cuenta-action-btn ix-cajita-det-agregar"
-                id="cajita-det-agregar">
+              <button type="button" class="cuenta-action-btn ix-subcuenta-det-agregar"
+                id="subcuenta-det-agregar">
                 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none"
                   stroke="currentColor" stroke-width="2.5"
                   stroke-linecap="round"><line x1="12" y1="5" x2="12"
@@ -1186,7 +1202,7 @@
                 <span class="cuenta-action-btn-label">Agregar</span>
               </button>
               <button type="button" class="cuenta-action-btn cuenta-action-btn--rojo"
-                id="cajita-det-retirar">
+                id="subcuenta-det-retirar">
                 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none"
                   stroke="currentColor" stroke-width="2.5"
                   stroke-linecap="round"><line x1="5" y1="12" x2="19"
@@ -1194,7 +1210,7 @@
                 <span class="cuenta-action-btn-label">Retirar</span>
               </button>
               <button type="button" class="cuenta-action-btn cuenta-action-btn--azul"
-                id="cajita-det-mover">
+                id="subcuenta-det-mover">
                 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none"
                   stroke="currentColor" stroke-width="2.5"
                   stroke-linecap="round"><path d="M5 9l4-4-4-4" /><path
@@ -1205,43 +1221,43 @@
             </div>
             </div>
             <!-- Accesos a sub-pantallas -->
-            <div class="cajita-accesos">
+            <div class="subcuenta-accesos">
               <!-- Meta -->
-              <div class="ix-cajita-det-meta-card cajita-acceso" id="cajita-det-meta-card" data-action="nu:abrirSubMeta" role="button" tabindex="0">
-                <span class="cajita-acceso-ico cajita-acceso-ico-meta"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span>
-                <div class="cajita-acceso-txt">
-                  <div class="cajita-acceso-tit">Meta</div>
-                  <div class="cajita-acceso-sub" id="cajita-det-meta-preview">Sin meta</div>
-                  <div class="ix-mt7" id="cajita-det-meta-bar-wrap" style="display:none;">
+              <div class="ix-subcuenta-det-meta-card subcuenta-acceso" id="subcuenta-det-meta-card" data-action="nu:abrirSubMeta" role="button" tabindex="0">
+                <span class="subcuenta-acceso-ico subcuenta-acceso-ico-meta"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span>
+                <div class="subcuenta-acceso-txt">
+                  <div class="subcuenta-acceso-tit">Meta</div>
+                  <div class="subcuenta-acceso-sub" id="subcuenta-det-meta-preview">Sin meta</div>
+                  <div class="ix-mt7" id="subcuenta-det-meta-bar-wrap" style="display:none;">
                     <div class="ix-div-095">
-                      <div class="ix-cajita-det-meta-bar" id="cajita-det-meta-bar"></div>
+                      <div class="ix-subcuenta-det-meta-bar" id="subcuenta-det-meta-bar"></div>
                     </div>
                   </div>
                 </div>
-                <svg aria-hidden="true" class="cajita-acceso-flecha" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+                <svg aria-hidden="true" class="subcuenta-acceso-flecha" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
               </div>
               <!-- CDTs -->
-              <div class="ix-cajita-det-meta-card cajita-acceso" id="cajita-det-cdt-card" data-action="nu:abrirSubCDTs" role="button" tabindex="0">
-                <span class="cajita-acceso-ico cajita-acceso-ico-cdt"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></span>
-                <div class="cajita-acceso-txt">
-                  <div class="cajita-acceso-tit">CDTs</div>
-                  <div class="cajita-acceso-sub" id="cajita-det-cdt-preview">Sin CDTs</div>
+              <div class="ix-subcuenta-det-meta-card subcuenta-acceso" id="subcuenta-det-cdt-card" data-action="nu:abrirSubCDTs" role="button" tabindex="0">
+                <span class="subcuenta-acceso-ico subcuenta-acceso-ico-cdt"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></span>
+                <div class="subcuenta-acceso-txt">
+                  <div class="subcuenta-acceso-tit">CDTs</div>
+                  <div class="subcuenta-acceso-sub" id="subcuenta-det-cdt-preview">Sin CDTs</div>
                 </div>
-                <svg aria-hidden="true" class="cajita-acceso-flecha" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+                <svg aria-hidden="true" class="subcuenta-acceso-flecha" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
               </div>
             </div>
             <!-- Nombre editable -->
-            <div class="cajita-nombre-fila">
-              <label class="cajita-nombre-etq" for="cajita-det-name-input">Nombre de la cajita</label>
-              <input class="ix-cajita-det-name-input" type="text" id="cajita-det-name-input" maxlength="30">
+            <div class="subcuenta-nombre-fila">
+              <label class="subcuenta-nombre-etq" for="subcuenta-det-name-input">Nombre de la cajita</label>
+              <input class="ix-subcuenta-det-name-input" type="text" id="subcuenta-det-name-input" maxlength="30">
             </div>
           </div>
 
-          <!-- ══ SUB-PANTALLA: META DE CAJITA ══ -->
+          <!-- ══ SUB-PANTALLA: META DE SUBCUENTA ══ -->
           <div id="cuentas-sub-meta" class="cuentas-panel">
             <div class="detail-header">
               <button type="button" class="detail-header-back"
-                data-action="nu:volverADetalleCajita" aria-label="Volver">
+                data-action="nu:volverADetalleSubcuenta" aria-label="Volver">
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
                   stroke="currentColor" stroke-width="2.5"
                   stroke-linecap="round"><polyline
@@ -1253,11 +1269,11 @@
             <div id="sub-meta-content"></div>
           </div>
 
-          <!-- ══ SUB-PANTALLA: CDTs DE CAJITA ══ -->
+          <!-- ══ SUB-PANTALLA: CDTs DE SUBCUENTA ══ -->
           <div id="cuentas-sub-cdts" class="cuentas-panel">
             <div class="detail-header">
               <button type="button" class="detail-header-back"
-                data-action="nu:volverADetalleCajita" aria-label="Volver">
+                data-action="nu:volverADetalleSubcuenta" aria-label="Volver">
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
                   stroke="currentColor" stroke-width="2.5"
                   stroke-linecap="round"><polyline
@@ -1648,13 +1664,13 @@
             <div class="divider ix-m8-0"></div>
             <div class="row">
               <div>
-                <div class="ix-fs11-ctext2">Cuenta Spotify<button type="button" class="btn btn-ghost btn-sm sp-cajita-btn" id="btn-sp-elegir-cajita" data-action="spotify:abrirElegirFuente" data-args="[]">Elegir</button></div>
+                <div class="ix-fs11-ctext2">Cuenta Spotify<button type="button" class="btn btn-ghost btn-sm sp-subcuenta-btn" id="btn-sp-elegir-subcuenta" data-action="spotify:abrirElegirFuente" data-args="[]">Elegir</button></div>
                 <div class="ix-div-122">Plata
                   guardada para pagar</div>
               </div>
               <div class="ix-taright">
-                <div class="row-amount c-nu" id="spCajitaSaldo">$0</div>
-                <div class="ix-spcajitastatus" id="spCajitaStatus"></div>
+                <div class="row-amount c-nu" id="spSubcuentaSaldo">$0</div>
+                <div class="ix-spsubcuentastatus" id="spSubcuentaStatus"></div>
               </div>
             </div>
           </div>
@@ -2603,7 +2619,7 @@
       </div>
     </div>
 
-    <!-- CHEQUEO RÁPIDO CAJITAS NU -->
+    <!-- CHEQUEO RÁPIDO SUBCUENTAS NU -->
     <div class="overlay" id="sheet-chequeo-nu" data-sheet-id="chequeo-nu">
       <div class="sheet sheet-cdt">
         <div class="sheet-handle"></div>
@@ -2618,14 +2634,14 @@
       </div>
     </div>
 
-    <!-- ELEGIR CAJITA (Mover plata dentro de Nu: reemplaza el desplegable cuando hay varias cajitas) -->
-    <div class="overlay" id="sheet-elegir-cajita" data-sheet-id="elegir-cajita">
+    <!-- ELEGIR SUBCUENTA (Mover plata dentro de Nu: reemplaza el desplegable cuando hay varias subcuentas) -->
+    <div class="overlay" id="sheet-elegir-subcuenta" data-sheet-id="elegir-subcuenta">
       <div class="sheet">
         <div class="sheet-handle"></div>
-        <button type="button" class="sheet-x" data-close-sheet="elegir-cajita" aria-label="Cerrar"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        <button type="button" class="sheet-x" data-close-sheet="elegir-subcuenta" aria-label="Cerrar"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         <div class="sheet-title">¿A qué cajita?</div>
-        <p class="cdt-explicacion" id="elegirCajitaResumen"></p>
-        <div class="elegir-cajita-grid" id="elegirCajitaGrid"></div>
+        <p class="cdt-explicacion" id="elegirSubcuentaResumen"></p>
+        <div class="elegir-subcuenta-grid" id="elegirSubcuentaGrid"></div>
       </div>
     </div>
 
@@ -4444,13 +4460,13 @@
             <div class="ig" id="moverOrigenWrap" hidden>
               <label class="il" for="moverOrigen" id="moverOrigenLabel">¿De dónde sale?</label>
               <div class="select-wrap"><select id="moverOrigen"></select></div>
-              <button type="button" class="mover-cajita-boton" id="moverOrigenElegir" hidden data-action="cuentas:moverElegirCajita" data-args="[&quot;moverOrigen&quot;]" aria-haspopup="dialog"><span class="mover-cajita-boton-nombre"></span><span class="mover-cajita-boton-saldo"></span></button>
+              <button type="button" class="mover-subcuenta-boton" id="moverOrigenElegir" hidden data-action="cuentas:moverElegirSubcuenta" data-args="[&quot;moverOrigen&quot;]" aria-haspopup="dialog"><span class="mover-subcuenta-boton-nombre"></span><span class="mover-subcuenta-boton-saldo"></span></button>
               <div class="mover-hint" id="moverOrigenSaldo"></div>
             </div>
             <div class="ig" id="moverDestinoWrap">
               <label class="il" for="moverDestino" id="moverDestinoLabel">¿A dónde entra la plata?</label>
               <div class="select-wrap"><select id="moverDestino"></select></div>
-              <button type="button" class="mover-cajita-boton" id="moverDestinoElegir" hidden data-action="cuentas:moverElegirCajita" data-args="[&quot;moverDestino&quot;]" aria-haspopup="dialog"><span class="mover-cajita-boton-nombre"></span><span class="mover-cajita-boton-saldo"></span></button>
+              <button type="button" class="mover-subcuenta-boton" id="moverDestinoElegir" hidden data-action="cuentas:moverElegirSubcuenta" data-args="[&quot;moverDestino&quot;]" aria-haspopup="dialog"><span class="mover-subcuenta-boton-nombre"></span><span class="mover-subcuenta-boton-saldo"></span></button>
               <div class="mover-hint" id="moverDestinoSaldo"></div>
             </div>
           </div>
@@ -4534,7 +4550,7 @@
           <div class="cdt-fila-etiqueta">Disponible
             en cajita</div>
           <div class="cdt-fila-valor"
-            id="cdtCajitaSaldo">$0</div>
+            id="cdtSubcuentaSaldo">$0</div>
         </div>
         <div class="cdt-monto">
           <label class="cdt-monto-etiqueta" for="cdt_monto" id="cdtMontoLabel">Monto a invertir (mín. $50.000)</label>
@@ -4609,10 +4625,10 @@
     </div>
 
     <!-- META DE AHORRO para cajita -->
-    <div class="overlay" id="sheet-meta-cajita" data-sheet-id="meta-cajita">
+    <div class="overlay" id="sheet-meta-subcuenta" data-sheet-id="meta-subcuenta">
       <div class="sheet sheet-cdt sheet-meta">
         <div class="sheet-handle"></div>
-        <button type="button" class="sheet-x" data-close-sheet="meta-cajita" aria-label="Cerrar"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        <button type="button" class="sheet-x" data-close-sheet="meta-subcuenta" aria-label="Cerrar"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         <div class="sheet-title">Meta de ahorro</div>
         <p class="cdt-explicacion">Define
           cuánto quieres ahorrar y la app te dirá cuánto deberías llevar mes a
@@ -4652,7 +4668,7 @@
         <div class="sheet-acciones">
           <button type="button" class="btn btn-primary" id="btn-guardar-meta">Guardar meta</button>
           <button type="button" class="btn btn-ghost cdt-quitar" id="btn-quitar-meta" style="display:none;">Quitar meta</button>
-          <button type="button" class="btn btn-ghost" data-close-sheet="meta-cajita">Cancelar</button>
+          <button type="button" class="btn btn-ghost" data-close-sheet="meta-subcuenta">Cancelar</button>
         </div>
       </div>
     </div>
@@ -4712,9 +4728,9 @@
         <div class="ig"><label class="il" for="tc_tasa">Tasa E.A. <span class="ix-span-262">(opcional, en %)</span></label><input
             type="text" inputmode="decimal"
             id="tc_tasa" placeholder="Ej: 28" maxlength="6"></div>
-        <div class="ig"><label class="il" for="tc_cajita_vinculada">Cajita para
+        <div class="ig"><label class="il" for="tc_subcuenta_vinculada">Cajita para
             pagarla <span class="ix-span-262">(opcional)</span></label>
-          <div class="select-wrap"><select id="tc_cajita_vinculada">
+          <div class="select-wrap"><select id="tc_subcuenta_vinculada">
               <option value="">Ninguna</option>
             </select></div>
           <div class="ix-cobrar-detalle-est">Varias

@@ -55,7 +55,8 @@ export const CLASES_MOVIMIENTO = ['ingreso', 'gasto', 'neutro', 'ajuste'];
 export const _claseValida = c => CLASES_MOVIMIENTO.indexOf(c) !== -1;
 
 export let S={
-  cajitas:[], // cajitas de las cuentas de ahorro: {id, cuentaId, nombre, saldo, fecha, cdts}; la tasa EA es de la CUENTA (cuenta.tasaEA)
+  gmf:{activo:false,esquema:'marcada',cuentaMarcada:null}, // 4x1000: ver js/core/gmf.js; se cobra solo si activo
+  subcuentas:[], // cajitas de las cuentas de ahorro: {id, cuentaId, nombre, saldo, fecha, cdts}; la tasa EA es de la CUENTA (cuenta.tasaEA)
   personas:[],
   deudores:[],misDeudas:[],mesadas:{papa:{cuotas:{},pagos:{}},mama:{cuotas:{},pagos:{}}},
   spotify:{integrantes:[],costo:0,fuenteId:'',historial:[]}, // todo el estado de Spotify en una llave (migración v9); ver _ensureSpotify()
@@ -209,8 +210,8 @@ export function pintarAvatarPersona(av, persona, opts){
    cuenta de ahorro…). Todas son del MISMO tipo de objeto y se identifican igual en toda la app:
      cuenta  : {id, tipo, nombre, icono, color, saldo, archivada?, movimientos:[…]}
      fuente  : 'cuenta:ID'  (los movimientos, el libro, los gastos, los encargos y los préstamos guardan este texto)
-   `tipo` solo describe qué clase de cuenta es y qué sabe hacer (ver TIPOS_CUENTA): 'banco', 'billetera', 'efectivo' y
-   'ahorro'. Una cuenta de AHORRO no guarda un saldo propio: su plata vive en cajitas (S.cajitas, fuente 'cajita:ID', cada
+   `producto` dice qué es la cuenta (ver PRODUCTOS_CUENTA): ahorros, deposito, corriente o efectivo. `subcuentas` dice si su plata va en
+   'ahorro'. Una cuenta de AHORRO no guarda un saldo propio: su plata vive en cajitas (S.subcuentas, fuente 'subcuenta:ID', cada
    una con su `cuentaId`) que rinden intereses con la tasa EA de LA CUENTA (cuenta.tasaEA + cuenta.historialTasas) y pueden
    tener CDTs. Nu es solo un preset del catálogo (ICONOS_CUENTA, cuentas.js) que crea una cuenta de ahorro.
    Cambiar de banco = crear la cuenta nueva, mover el saldo y ARCHIVAR la vieja: archivar no borra, la cuenta sigue en

@@ -12,7 +12,7 @@ const app = S => {
   a.S = S;
   return a;
 };
-const nuevo = () => ({ cuentas: [{ id: 'efectivo', tipo: 'efectivo' }] });
+const nuevo = () => ({ cuentas: [{ id: 'efectivo', producto: 'efectivo' }] });
 
 test('sale a quien no tiene nada cargado y deja de salir al terminarla', () => {
   const a = app(nuevo());

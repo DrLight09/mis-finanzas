@@ -5,6 +5,7 @@
   "producto": "ahorros",
   "emisor": "av-villas",
   "categoria": "banco",
+  "subcuentas": true,
   "simbolos": [
    "isotipo",
    "claro",
@@ -42,6 +43,8 @@
   "producto": "ahorros",
   "emisor": "banco-occidente",
   "categoria": "banco",
+  "subcuentas": true,
+  "maxSubcuentas": 5,
   "simbolos": [
    "isotipo",
    "claro",
@@ -85,6 +88,7 @@
   "emisor": "caja-social",
   "categoria": "banco",
   "fondo": "#ffffff",
+  "subcuentas": true,
   "simbolos": [
    "isotipo",
    "cuadro"
@@ -96,6 +100,7 @@
   "producto": "deposito",
   "emisor": "dale",
   "categoria": "billetera",
+  "subcuentas": true,
   "simbolos": [
    "isotipo",
    "claro",
@@ -111,6 +116,7 @@
   "emisor": "davivienda",
   "categoria": "billetera",
   "fondo": "#dd141d",
+  "subcuentas": true,
   "simbolos": [
    "isotipo",
    "cuadro"
@@ -135,6 +141,7 @@
   "producto": "ahorros",
   "emisor": "itau",
   "categoria": "banco",
+  "subcuentas": true,
   "simbolos": [
    "isotipo",
    "claro",
@@ -148,6 +155,7 @@
   "emisor": "lulo",
   "categoria": "banco",
   "cuadro": "claro",
+  "subcuentas": true,
   "simbolos": [
    "isotipo",
    "claro",
@@ -174,6 +182,7 @@
   "producto": "deposito",
   "emisor": "nequi",
   "categoria": "billetera",
+  "rindeEA": 0.1,
   "simbolos": [
    "isotipo",
    "claro",
@@ -200,6 +209,7 @@
   "producto": "ahorros",
   "emisor": "plata",
   "categoria": "banco",
+  "subcuentas": true,
   "simbolos": [
    "isotipo",
    "oscuro",
@@ -212,6 +222,8 @@
   "producto": "deposito",
   "emisor": "rappipay",
   "categoria": "billetera",
+  "subcuentas": true,
+  "maxSubcuentas": 50,
   "simbolos": [
    "oscuro",
    "cuadro"

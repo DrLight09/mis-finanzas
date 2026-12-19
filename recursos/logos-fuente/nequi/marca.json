@@ -1,1 +1,9 @@
-{"id":"nequi","nombre":"Nequi","color":"#ff4da6","producto":"deposito","emisor":"nequi","categoria":"billetera"}
+{
+  "id": "nequi",
+  "nombre": "Nequi",
+  "color": "#ff4da6",
+  "producto": "deposito",
+  "emisor": "nequi",
+  "categoria": "billetera",
+  "rindeEA": 0.1
+}

@@ -765,6 +765,7 @@ Reversibles.registrar({
       }
     }
   } else if(h.tipo==='pago'){
+    Plata.devolverGmfDe(_origenLibroSpotify(h.id)); // el 4x1000 de este pago (si lo hubo) vuelve con él
     // Revertir el movimiento secundario: la plata que salió de la cuenta al pagar Spotify,
     // o el cargo hecho a la tarjeta de crédito si se pagó con TC (ver confirmarPagarSpotify).
     if(h._tcMovimientoId){
@@ -1335,9 +1336,10 @@ export async function confirmarPagarSpotify(){
       prev.style.color='var(--red)';
       return;
     }
-    const vs=Plata.validarSalidas(splits); // suma por fuente (núcleo)
+    const vs=Plata.validarSalidasConGmf(splits,fechaPago0,'tercero'); // suma por fuente (núcleo), con el 4x1000 si está activo
     if(!vs.ok){toast(vs.motivo,'err',3500);return;}
     splits.forEach(s=>descontarFuente(s.fuente,s.monto,_origenLibroSpotify(_pagoRef)));
+    Plata.cobrarSalidas(splits,fechaPago0,'tercero',_origenLibroSpotify(_pagoRef)); // 4x1000: se devuelve al eliminar el pago
     notaGasto+=' · dividido entre '+splits.map(s=>fuenteLabel(s.fuente)).join(', ');
   } else {
     fuente=document.getElementById('spPagarFuente').value;
@@ -1355,9 +1357,10 @@ export async function confirmarPagarSpotify(){
       S.tcMovimientos.push({id:tcMovimientoId,tcId:tc.id,tipo:'cargo_spotify',monto,fecha:fechaPago0,nota:nota||'Pago Spotify',eliminado:false});
       tcRecalcular(tc);
     } else if(fuente){
-      const v=Plata.validarSalida(fuente,monto);
+      const v=Plata.validarSalidasConGmf([{fuente,monto}],fechaPago0,'tercero');
       if(!v.ok){toast(v.motivo,'err',3500);return;}
       descontarFuente(fuente,monto,_origenLibroSpotify(_pagoRef));
+      Plata.cobrarSalida(fuente,monto,fechaPago0,'tercero',_origenLibroSpotify(_pagoRef));
     }
   }
   if(!S.spotify.historial)S.spotify.historial=[];

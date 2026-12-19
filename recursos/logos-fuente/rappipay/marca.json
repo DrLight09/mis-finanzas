@@ -1,1 +1,9 @@
-{"nombre":"RappiPay","color":"#ff441f","producto":"deposito","emisor":"rappipay","categoria":"billetera"}
+{
+  "nombre": "RappiPay",
+  "color": "#ff441f",
+  "producto": "deposito",
+  "emisor": "rappipay",
+  "categoria": "billetera",
+  "subcuentas": true,
+  "maxSubcuentas": 50
+}

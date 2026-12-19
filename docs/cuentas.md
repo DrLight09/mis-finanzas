@@ -206,6 +206,22 @@ Los sheets de Nu (`nu-movimiento`, `crear-cdt`, `cobrar-cdt`, `meta-cajita`, `ch
 | `abrirNuevaCuenta()` / `crearCuentaCustom()` / `editarCuentaCustom()` / `eliminarCuentaCustom()` | CRUD de cuentas personalizadas — `crearCuentaCustom()` escribe el saldo inicial como apertura en `S.movimientos` y en el libro |
 
 
+## Pendiente: bolsillo a plazo (Nequi «Interesante», Lulo «Programado»)
+
+Dos bancos ya tienen el mismo producto, y la app aún no lo modela como tal (hoy se aproxima con un CDT dentro de una cajita, con el valor real que el banco depositó al cerrarlo):
+
+| | Nequi · Bolsillo Interesante | Lulo · Bolsillo programado |
+|---|---|---|
+| Monto | 50.000 a 20.000.000 | por confirmar |
+| Plazos | 30, 60, 90, 120, 210, 240, 270, 365 días | por confirmar |
+| Abonos / cambiar plazo | no | por confirmar |
+| Retiro anticipado | solo total; se pierden los intereses, el capital queda intacto | se pierde la tasa especial y liquidan al 0,10 % |
+| Intereses | se pagan al vencer; la app muestra tasa, ganancia, retención y fecha antes de crearlo | por confirmar |
+| Tope | 10 (aparte de 10 Bolsillos Sencillos) | por confirmar |
+| Nombre | hasta 30 caracteres, letras y números, sin repetir | por confirmar |
+
+Qué tendría que tener el modelo común: plazo, tasa fija, vencimiento, penalización por retiro anticipado (`pierde-intereses` o una tasa de liquidación), sin abonos, retención y un tope por tipo de bolsillo (hoy `limiteSubcuentas` es uno solo por cuenta). Nequi lo habilita por etapas, así que los bolsillos de Nequi son opcionales («Configurar cuenta»).
+
 ## Limitaciones conocidas
 
 - **GMF (4×1000) y comisiones bancarias:** la app no las calcula ni las descuenta de los saldos. Si tu banco las cobra, registra el cargo como un gasto o ajusta el saldo; mientras tanto el saldo de la app puede quedar unos pesos por encima del real.

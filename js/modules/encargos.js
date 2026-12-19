@@ -970,10 +970,8 @@ export function _validarMovimientoEncargoMia() {
   } else if (!sale[0].fuente) {
     return 'Elige de qué cuenta tuya salió la plata';
   }
-  for (const r of sale) {
-    const val = Plata.validarSalida(r.fuente, r.monto);
-    if (!val.ok) return val.motivo;
-  }
+  const val = Plata.validarSalidasConGmf(sale, (document.getElementById('movenc_fecha') || {}).value || hoy(), 'tercero'); // suma por cuenta, 4x1000 incluido
+  if (!val.ok) return val.motivo;
 
   // Recupero: sin filas = "sin especificar" (igual que el modo simple con la opción vacía)
   if (_miaEntraSplitMode && entra.length) {
@@ -1003,6 +1001,7 @@ export function _procesarMovimientoEncargoMia(movimiento) {
   // Egresos de mis cuentas propias (lo que puse de mi bolsillo) — uno por cuenta
   salidas.forEach(r => {
     descontarFuente(r.fuente, r.monto, _origenLibroEncargo(movimiento.id));
+    Plata.cobrarSalida(r.fuente, r.monto, fecha, 'tercero', _origenLibroEncargo(movimiento.id)); // 4x1000: lo que pusiste de tu bolsillo sale hacia un tercero
     S.movimientos.push({
       id: uid(),
       tipo: 'transferencia',
@@ -1882,7 +1881,7 @@ export function _movimientoEncargoConfirmarPrestarFaltante() {
   // los 20mil, dejando la cuenta en negativo en silencio. Mismo criterio que
   // ya usa "Yo puse la plata" (_validarMovimientoEncargoMia, más arriba en este mismo
   // archivo): getSaldoFuente() antes de escribir cualquier dato.
-  const valPrestamo = Plata.validarSalida(fuentePrestamo, faltante);
+  const valPrestamo = Plata.validarSalidasConGmf([{ fuente: fuentePrestamo, monto: faltante }], document.getElementById('movenc_fecha').value || hoy(), 'tercero');
   if (!valPrestamo.ok) { toast(valPrestamo.motivo, 'err', 4500); return; }
 
   const cuenta = document.getElementById('movenc_cuenta').value;
@@ -1932,6 +1931,7 @@ export function _movimientoEncargoConfirmarPrestarFaltante() {
     ts: Date.now() + 1
   });
   descontarFuente(fuentePrestamo, faltante, _origenLibroEncargo(movimientoEncargoId));
+  Plata.cobrarSalida(fuentePrestamo, faltante, fecha, 'tercero', _origenLibroEncargo(movimientoEncargoId)); // 4x1000 del préstamo del faltante
 
   save();
   refresh();
@@ -2012,6 +2012,8 @@ Reversibles.registrar({
   confirmacion: () => ({ titulo: 'Eliminar movimiento', objeto: 'este movimiento del encargo', detalle: 'Se revertirán todos los efectos en tus cuentas.', irreversible: false }),
   revertir: ({ encargo, movimiento, grupo }) => {
     const _grupoDel = grupo, movimientoId = movimiento.id;
+    // El 4x1000 de este movimiento (y de las salidas de su mismo grupo) vuelve con él; devolverGmfDe no devuelve dos veces lo mismo.
+    [movimientoId, ...((grupo || []).map(x => x && x.id))].filter(Boolean).forEach(id => Plata.devolverGmfDe(_origenLibroEncargo(id)));
     // Revertir efectos secundarios de un pago de préstamo vía encargo
     if (movimiento && movimiento._esAbonoDeudor && movimiento._deudorId) {
       const d = Deudas.lista('favor').find(x => x.id === movimiento._deudorId);

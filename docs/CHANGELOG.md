@@ -36,6 +36,17 @@ Regla: una entrada nueva va **aquí, arriba**; cuando haya más de unas diez, la
 
 
 
+## 2026-12-19 · 4x1000 en los demás flujos de salida
+
+- Cobran 4x1000 (si está activo y según el tope/exenta de la cuenta) y lo devuelven al eliminar el movimiento: pago de tarjeta, Me deben (prestar), Yo debo (pagar), Spotify, encargos («yo puse» y préstamo del faltante), alcancía (depósito desde una cuenta, como retiro a efectivo) y plata comprometida (gasto pagado desde una cajita). La validación de saldo suma el 4x1000 para no dejar la cuenta en negativo.
+- `Plata.devolverGmfDe(origenLibro)`: devuelve el 4x1000 que el libro tenga con ese origen (cobro y exento) sin que el módulo guarde nada en su registro; es idempotente (cuenta el neto por cuenta).
+- `npm run gmf-flujos` (scripts/pruebas-gmf-flujos.js): comprueba en la página real préstamo, deuda propia y tarjeta (cobra, devuelve, el libro cuadra).
+
+## 2026-12-19 · Cuentas: hoja «Configurar cuenta» y bolsillos para cualquier cuenta
+
+- Rinde (EA %), «Paga», 4x1000 (calcular, tipo, cuenta exenta, varios titulares, el banco asume) salían sueltos en el detalle de las cuentas que no son de ahorro. Ahora viven en la hoja «Configurar cuenta» (engranaje en la cabecera, también en la pantalla de cajitas; Efectivo no lo muestra). Cada cambio se guarda al instante.
+- Bolsillos: `subcuentas` es de cada cuenta, no de la marca. «Tiene bolsillos» se ofrece al crear cualquier cuenta (menos Efectivo; el preset solo marca el valor por defecto: hoy solo Nu) y se cambia después en «Configurar cuenta». Activarlo exige saldo 0; quitarlo, que no queden cajitas. Cambia entre la pantalla simple y la de cajitas.
+
 ## 2026-12-19 · Logos: 7 marcas nuevas y reemplazo de Lulo, Nequi y BBVA
 
 - Entran Banco Agrario, Dale!, Itaú, Mercado Pago, Plata, RappiPay y Ualá (18 marcas). Lulo, Nequi y BBVA usan ahora los SVG oficiales de la persona.

@@ -2525,7 +2525,7 @@ describe('cuentas-modelo-unico', () => {
   describe('crear cuentas desde el catálogo', () => {
     test('cada preset del catálogo trae tipo, color e ícono válidos y ninguno es una cuenta fija', () => {
       const { app } = entorno();
-      for (const id of ['nequi', 'nu', 'efectivo', 'cajasocial', 'otro']) {
+      for (const id of ['nequi', 'nu', 'efectivo', 'bancolombia', 'otro']) {
         const ic = app.getIconoData(id);
         assert.equal(ic.id, id);
         assert.match(ic.color, /^#[0-9a-f]{6}$/i, id);
@@ -2533,29 +2533,29 @@ describe('cuentas-modelo-unico', () => {
         assert.ok(ic.svg || ic.logo, id);
       }
       const tipo = id => { const i = app.getIconoData(id); return i.subcuentas ? 'subcuentas' : i.producto; };
-      assert.deepEqual([tipo('cajasocial'), tipo('nequi'), tipo('efectivo'), tipo('nu')], ['ahorros', 'deposito', 'efectivo', 'subcuentas']);
+      assert.deepEqual([tipo('bancolombia'), tipo('nequi'), tipo('efectivo'), tipo('nu')], ['ahorros', 'deposito', 'efectivo', 'subcuentas']);
     });
-    test('elegir "Caja Social" fija nombre, color y clase de cuenta', () => {
+    test('elegir "Bancolombia" fija nombre, color y clase de cuenta', () => {
       const { app } = entorno();
       const campos = {};
       const el = id => (campos[id] = campos[id] || { value: '', style: {}, dataset: {}, closest: () => null, textContent: '' });
       app.document.getElementById = el;
       app.document.querySelectorAll = () => [];
-      app.selIconoNuevaCuenta('cajasocial');
-      assert.equal(campos.nc_nombre.value, 'Banco Caja Social');
+      app.selIconoNuevaCuenta('bancolombia');
+      assert.equal(campos.nc_nombre.value, 'Bancolombia');
     });
     test('el id de la cuenta creada sale del nombre y los repetidos no chocan', async () => {
       const e = entorno();
-      const campos = { nc_nombre: { value: 'Banco Caja Social', dataset: {} }, nc_saldo: { value: '1.000,00', closest: () => null, style: {} } };
+      const campos = { nc_nombre: { value: 'Bancolombia', dataset: {} }, nc_saldo: { value: '1.000,00', closest: () => null, style: {} } };
       e.app.document.getElementById = id => campos[id] || { value: '', style: {}, dataset: {}, closest: () => null };
       e.app.document.querySelectorAll = () => [];
       e.app.closeSheet = () => {};
-      e.app.selIconoNuevaCuenta('cajasocial');
-      campos.nc_nombre.value = 'Banco Caja Social';
+      e.app.selIconoNuevaCuenta('bancolombia');
+      campos.nc_nombre.value = 'Bancolombia';
       await e.app.crearCuenta();
       assert.equal(e.app.cuentasTodas().length, 1);
       const c = e.app.cuentasTodas()[0];
-      assert.equal(c.nombre, 'Banco Caja Social');
+      assert.equal(c.nombre, 'Bancolombia');
       assert.equal(c.producto, 'ahorros');
       assert.equal(c.saldo, 1000);
       assert.equal(e.guardados() >= 1, true);
@@ -2657,6 +2657,24 @@ describe('cuentas-efectivo-permanente-y-administracion', () => {
     assert.equal(app._motivoNoArchivar(app.getCuenta('cs')), '');
   });
 
+  test('Nequi nace rindiendo 0,1 % EA sobre el saldo de cierre; un banco sin tasa y una cuenta con bolsillos, no', () => {
+    const app = entorno();
+    const nequi = app.crearCuentaDeCatalogo('nequi');
+    assert.equal(nequi.rinde.tasaEA, 0.1);
+    assert.equal(nequi.rinde.pago, 'mensual');
+    assert.equal(app.crearCuentaDeCatalogo('bancolombia').rinde, undefined);
+    assert.equal(app.crearCuentaDeCatalogo('nu').rinde, undefined);
+  });
+  test('el tope de cajitas es el del banco (Occidente 5, RappiPay 50) y, sin él, el general', () => {
+    const app = entorno({ cuentas: [{ id: 'oc', producto: 'ahorros', subcuentas: true, nombre: 'Occidente', maxSubcuentas: 5 }, { id: 'nu', producto: 'ahorros', subcuentas: true, nombre: 'Nu' }] });
+    assert.equal(app.limiteSubcuentas('oc'), 5);
+    assert.equal(app.limiteSubcuentas('nu'), 10);
+    const e = { find: f => ['rappipay', 'banco-occidente', 'lulo', 'plata', 'mercado-pago'].map(id => app.getIconoData(id)).find(f) };
+    assert.equal(e.find(x => x.id === 'rappipay').maxSubcuentas, 50);
+    assert.equal(e.find(x => x.id === 'banco-occidente').maxSubcuentas, 5);
+    assert.ok(e.find(x => x.id === 'lulo').subcuentas && e.find(x => x.id === 'plata').subcuentas, 'Lulo y Plata traen bolsillos');
+    assert.ok(!e.find(x => x.id === 'mercado-pago').subcuentas, 'Mercado Pago es solo billetera');
+  });
   test('una cuenta de ahorro también se puede archivar y el detalle de ahorro tiene sus botones', async () => {
     const app = entorno({ cuentas: [{ id: 'nu', producto: 'ahorros', subcuentas: true, nombre: 'Nu', tasaEA: 9 }], subcuentas: [{ id: 'c1', cuentaId: 'nu', nombre: 'Viajes', saldo: 0, cdts: [] }] });
     assert.equal(app._motivoNoArchivar(app.getCuenta('nu')), '');
@@ -2665,7 +2683,9 @@ describe('cuentas-efectivo-permanente-y-administracion', () => {
     const html = htmlClasico(fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8'));
     const i = html.indexOf('id="cuentas-detalle-nu"');
     const bloque = html.slice(i, i + 4000);
-    for (const id of ['btn-archivar-cuenta-ah', 'btn-editar-cuenta-ah', 'btn-eliminar-cuenta-ah', 'banner-archivada-ah']) assert.ok(bloque.includes('id="' + id + '"'), id);
+    for (const id of ['btn-editar-cuenta-ah', 'banner-archivada-ah']) assert.ok(bloque.includes('id="' + id + '"'), id);
+    assert.ok(!bloque.includes('id="btn-archivar-cuenta-ah"') && !bloque.includes('id="btn-eliminar-cuenta-ah"'), 'la cabecera ya no trae archivar ni eliminar');
+    for (const id of ['cfg-archivar', 'cfg-eliminar']) assert.ok(html.includes('id="' + id + '"'), id);
   });
 
   test('al crear no se ofrece "Efectivo" como preset (y el tipo es un solo interruptor de ahorro); Caja Social usa el rojo y el azul de la marca', () => {
@@ -2717,7 +2737,7 @@ describe('cuentas-efectivo-permanente-y-administracion', () => {
       assert.equal(html.includes('Ver ' + resto + ' cuentas más'), resto > 0, n + ' cuentas: botón de las demás');
     }
   });
-  test('el interruptor de ahorro solo aparece con «Otra» o un banco genérico; Nu, Nequi y edición lo ocultan', () => {
+  test('el interruptor de bolsillos aparece en toda cuenta menos Efectivo (el preset solo marca el valor por defecto) y se oculta al editar', () => {
     const app = entorno();
     const bloque = { style: { display: '' } };
     app.document.getElementById = id => (id === 'nc-tipos' ? { closest: () => bloque, style: {} } : { value: '', style: {}, dataset: {}, closest: () => null, textContent: '' });
@@ -2725,8 +2745,9 @@ describe('cuentas-efectivo-permanente-y-administracion', () => {
     const visible = id => { app.selIconoNuevaCuenta(id); return bloque.style.display === ''; };
     assert.equal(visible('otro'), true);
     assert.equal(visible('cajasocial'), true);
-    assert.equal(visible('nu'), false);
-    assert.equal(visible('nequi'), false);
+    assert.equal(visible('nu'), true);
+    assert.equal(visible('nequi'), true);
+    assert.equal(visible('efectivo'), false);
   });
 });
 

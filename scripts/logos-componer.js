@@ -92,6 +92,8 @@ for (const marca of fs.readdirSync(FUENTE).sort()) {
   const e = { id: datos.id || marca, label: datos.nombre, color: datos.color, producto: datos.producto };
   if (datos.nombreCuenta) e.nombre = datos.nombreCuenta;
   if (datos.subcuentas) e.subcuentas = true;
+  if (datos.maxSubcuentas) e.maxSubcuentas = datos.maxSubcuentas;
+  if (datos.rindeEA) e.rindeEA = datos.rindeEA; // tasa EA con la que nace la cuenta si no tiene bolsillos (Nequi: 0,1 %)
   e.simbolos = simbolos; e.emisor = datos.emisor; e.logo = marca + '/' + (simbolos.includes('cuadro') ? 'cuadro' : simbolos[0]);
   entidades.push(e);
 }

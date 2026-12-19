@@ -854,7 +854,7 @@ window.alcanciaConfirmarDeposito = function(){
   const unica = partes.length === 1;
 
   /* ── 2. Validar ── */
-  const vSal = Plata.validarSalidas(partes.filter(p => p.origen === 'cuenta')); // suma por cuenta (núcleo)
+  const vSal = Plata.validarSalidasConGmf(partes.filter(p => p.origen === 'cuenta'), fecha, 'efectivo'); // suma por cuenta (núcleo), 4x1000 incluido: la plata sale de la cuenta hacia la alcancía física
   if(!vSal.ok){ err(vSal.motivo); return; }
 
   // Cobro de deuda: persona + (si aplica) préstamo, y que el monto no supere lo que todavía debe.
@@ -908,6 +908,7 @@ window.alcanciaConfirmarDeposito = function(){
         ts: Date.now()
       });
       descontarFuente(p.fuente, p.monto, _origenLibroAlcancia(p.movimientoId));
+      Plata.cobrarSalida(p.fuente, p.monto, fecha, 'efectivo', _origenLibroAlcancia(p.movimientoId)); // 4x1000: se devuelve al eliminar el depósito
     } else if(p.origen !== 'deuda'){
       const info = _ALCANCIA_INFO_ORIGEN[p.origen];
       window.S.movimientos = window.S.movimientos || [];
@@ -1310,12 +1311,14 @@ function _alcanciaRevertirDeposito(a, idx, entry){
   // Revertir el/los registro(s) reales según el tipo
   if(entry.tipo === TIPO_ALCANCIA.yoCuenta){
     _alcanciaQuitarMirrorCuenta(entry.id);
+    Plata.devolverGmfDe(_origenLibroAlcancia(entry.id));
     if(entry.fuenteOrigen) sumarFuente(entry.fuenteOrigen, entry.monto, _origenLibroAlcancia(entry.id, true));
   } else if(entry.tipo === TIPO_ALCANCIA.multi){
     // Varios orígenes: cada parte tiene su propio movimiento espejo (partes[].movimientoId).
     (entry.partes || []).forEach(pt => {
       if(pt.origen === 'cuenta'){
         _alcanciaQuitarMirrorCuenta(pt.movimientoId);
+        Plata.devolverGmfDe(_origenLibroAlcancia(pt.movimientoId || entry.id));
         if(pt.fuente) sumarFuente(pt.fuente, pt.monto, _origenLibroAlcancia(pt.movimientoId || entry.id, true));
       } else {
         window.S.movimientos = (window.S.movimientos || []).filter(x => x.id !== pt.movimientoId);

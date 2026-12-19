@@ -1990,8 +1990,6 @@ button.inicio-pilar-accion{cursor:pointer;}
 .ix-btn-editar-cuenta-custom:empty{min-height:0 !important;}
 .ix-btn-eliminar-cuenta-custom, .detail-header-action.ix-btn-eliminar-cuenta-custom{color:var(--red);min-width:34px;min-height:34px;}
 .ix-btn-eliminar-cuenta-custom:empty{min-height:0 !important;}
-.ix-btn-archivar-cuenta, .detail-header-action.ix-btn-archivar-cuenta{color:var(--amber);min-width:34px;min-height:34px;}
-.ix-btn-archivar-cuenta:empty{min-height:0 !important;}
 .ix-mb6, .cuenta-hero-saldo.ix-mb6, .row.ix-mb6{margin-bottom:6px;}
 .ix-div-070{margin-top:14px;padding-top:14px;border-top:1px solid rgba(var(--cuenta-rgb),.2);display:flex;align-items:center;justify-content:space-between;gap:12px;}
 .ix-div-071{font-size:10px;color:var(--cuenta);text-transform:uppercase;letter-spacing:.8px;font-family:'DM Mono',monospace;}
@@ -3342,10 +3340,26 @@ img,svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;}
 .elegir-subcuenta-check{position:absolute;top:10px;right:10px;color:var(--nu-light);}
 
 #det-ah-disponible[hidden] { display: none; }
-.disp-ajustes { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 12px; }
-.disp-ajustes label[hidden] { display: none; }
-.disp-ajustes input[type="text"] { width: 64px; }
-.disp-ajustes[hidden] { display: none; }
+/* Hoja «Configurar cuenta»: bloques con filas «texto a la izquierda, control a la derecha» */
+.cuenta-btn-config, .detail-header-action.cuenta-btn-config{color:var(--text2);min-width:34px;min-height:34px;}
+.cuenta-config-cuenta{font-size:13px;color:var(--text2);margin:-4px 0 12px;}
+.cuenta-config-bloque{background:var(--bg3);border:1px solid var(--border2);border-radius:14px;padding:6px 14px;margin-bottom:12px;}
+.cuenta-config-bloque[hidden]{display:none;}
+.cuenta-config-tit{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);padding:8px 0 2px;}
+.cuenta-config-fila{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--border2);font-size:14px;color:var(--text);cursor:pointer;}
+.cuenta-config-tit + .cuenta-config-fila{border-top:0;}
+.cuenta-config-fila[hidden]{display:none;}
+.cuenta-config-texto{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.cuenta-config-texto small{font-size:11px;color:var(--text3);line-height:1.35;}
+.cuenta-config-fila input[type="checkbox"]{width:20px;height:20px;flex:none;accent-color:var(--accent);}
+.cuenta-config-accion{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--border2);padding:12px 0;font-family:inherit;font-size:14px;color:var(--text);cursor:pointer;}
+.cuenta-config-tit + .cuenta-config-accion{border-top:0;}
+.cuenta-config-accion[hidden]{display:none;}
+.cuenta-config-accion-peligro{color:var(--red);}
+.cuenta-config-nota{font-size:11px;color:var(--text3);line-height:1.4;margin:0 0 8px;}
+.cuenta-config-nota:empty{display:none;}
+.cuenta-config-campo{width:112px;flex:none;text-align:right;background:var(--bg2);border:1px solid var(--border2);border-radius:10px;color:var(--text);padding:8px 10px;font-family:inherit;font-size:14px;}
+
 .cuenta-ico-box .logo-svg { width: 64%; height: 64%; display: block; }
 .cuenta-ico-logo-cuadro { overflow: hidden; }
 .cuenta-ico-logo-cuadro .logo-svg { width: 100%; height: 100%; }

@@ -1,1 +1,8 @@
-{"nombre":"Dale!","color":"#00d3d8","producto":"deposito","emisor":"dale","categoria":"billetera"}
+{
+  "nombre": "Dale!",
+  "color": "#00d3d8",
+  "producto": "deposito",
+  "emisor": "dale",
+  "categoria": "billetera",
+  "subcuentas": true
+}

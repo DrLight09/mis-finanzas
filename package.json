@@ -9,6 +9,7 @@
     "smoke:cierre": "node scripts/smoke-cierre.js",
     "navegador": "node scripts/pruebas-navegador.js",
     "saldos": "node scripts/pruebas-saldos.js",
+    "gmf-flujos": "node scripts/pruebas-gmf-flujos.js",
     "buscador": "node scripts/pruebas-buscador.js",
     "archivar": "node scripts/pruebas-archivar.js",
     "teclado": "node scripts/pruebas-teclado.js",

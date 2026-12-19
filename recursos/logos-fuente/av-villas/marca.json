@@ -1,1 +1,8 @@
-{"nombre":"AV Villas","color":"#ec1b30","producto":"ahorros","emisor":"av-villas","categoria":"banco"}
+{
+  "nombre": "AV Villas",
+  "color": "#ec1b30",
+  "producto": "ahorros",
+  "emisor": "av-villas",
+  "categoria": "banco",
+  "subcuentas": true
+}

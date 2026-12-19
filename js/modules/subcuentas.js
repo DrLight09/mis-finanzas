@@ -30,7 +30,7 @@
 
 import { exponerGlobales, exponerVariables } from '../core/puente.js';
 import { disponibleActivo, fuenteDeCuenta, CuentaPantallas, Plata, ajustarSaldoCuenta, subcuentasDeCuenta, cuentaDeSubcuenta, esCuentaAhorro, getCuenta, getCuentaDeFuente, nombreCuenta, Libro } from '../core/cuentas-fuentes.js';
-import { MAX, S, fmt, fmtInput, hoy, uid } from '../core/estado.js';
+import { S, fmt, fmtInput, hoy, uid } from '../core/estado.js';
 import { configurarDisponible, vistaDisponible, _diasEntreFechas, _saldoEncargosEnSubcuenta, _segmentosTasa, _tasaVigenteEnFecha, ahorroAplicarTasaEscrita, ahorroTasaConfigurada, ahorroTotal, ahorroValorEsperadoSubcuenta, subcuentasChequeables, calcC, calcCDT, getTasaCuenta, rendimientoSubcuentaPorMes, tasaATexto, tasaDesdeTexto, tasaSanear } from '../core/rendimiento.js';
 import { html, raw } from '../core/html-tag.js';
 import { _fechaSafe, avisarNoSePuede, confirmarEliminar, dialogo, toast } from '../core/dialogos.js';
@@ -622,7 +622,7 @@ export function addSubcuenta(){
     return;
   }
   if(!S.subcuentas)S.subcuentas=[];
-  if(subcuentasDeCuenta(cuentaId).length>=MAX)return;
+  if(subcuentasDeCuenta(cuentaId).length>=limiteSubcuentas(cuentaId))return;
   const nombre='Cajita '+(subcuentasDeCuenta(cuentaId).length+1);
   S.subcuentas.push({id:uid(),cuentaId,nombre,cdts:[]});Libro.hidratar(S);
   save();renderSubcuentas();
@@ -925,7 +925,7 @@ export function renderSubcuentas(){
   const el=document.getElementById('subcuentasList');
   const msg=document.getElementById('subcuentasMsg');
   const btn=document.getElementById('btnAddSubcuenta');
-  const subcuentas=subcuentasDeCuenta(_ahorroActualId());
+  const subcuentas=subcuentasDeCuenta(_ahorroActualId()),tope=limiteSubcuentas(_ahorroActualId());
   if(!subcuentas.length){
     el.innerHTML=emptyInline('Sin cajitas. Agrega tu primera cajita — empieza en $0 y crece sola.');
     msg.textContent='';btn.style.display='';return;
@@ -956,8 +956,8 @@ export function renderSubcuentas(){
       <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2.5" stroke-linecap="round" class="nu-no-shrink"><polyline points="9 18 15 12 9 6"/></svg>
     </div>`;
   })}`;
-  if(subcuentas.length>=MAX){msg.innerHTML=html`<div class="subcuenta-limit-msg">Límite alcanzado (${MAX}/${MAX})</div>`;btn.style.display='none';}
-  else{msg.innerHTML=html`<div class="subcuenta-limit-msg">${subcuentas.length}/${MAX} cajitas</div>`;btn.style.display='';}
+  if(subcuentas.length>=tope){msg.innerHTML=html`<div class="subcuenta-limit-msg">Límite alcanzado (${tope}/${tope})</div>`;btn.style.display='none';}
+  else{msg.innerHTML=html`<div class="subcuenta-limit-msg">${subcuentas.length}/${tope} cajitas</div>`;btn.style.display='';}
 }
 
 /* ══ PANTALLA DE LA CUENTA DE AHORRO (detalle de la cuenta) ══
@@ -976,7 +976,7 @@ export function renderDetalleAhorro(){
     document.getElementById('det-nu-label').textContent=dAh.etiquetaDetalle;
   }
   // Total de la cuenta (cajitas + CDTs) y lo que ya rindió hoy; la tasa EA de la cuenta en su campo (sin pisar lo que se esté escribiendo)
-  if(typeof _pintarAdministrarCuenta==='function')_pintarAdministrarCuenta(dAh,{contenedor:'det-ah-acciones',archivar:'btn-archivar-cuenta-ah',eliminar:'btn-eliminar-cuenta-ah',banner:'banner-archivada-ah'});
+  if(typeof _pintarAdministrarCuenta==='function')_pintarAdministrarCuenta(dAh,{contenedor:'det-ah-acciones',banner:'banner-archivada-ah'});
   const total=ahorroTotal(cuenta.id);
   const totEl=document.getElementById('nuTotalDisp');if(totEl)totEl.textContent=fmt(total);
   // Saldo disponible (fuera de las cajitas): la línea solo aparece si hay plata.
@@ -986,14 +986,6 @@ export function renderDetalleAhorro(){
     dispEl.hidden=!activo;
     dispEl.textContent='Disponible: '+fmt(val)+' · Mover';
     dispEl.onclick=()=>abrirTransferir(fuenteDeCuenta(cuenta.id));
-    const usar=document.getElementById('det-ah-usadisp'),tasa=document.getElementById('det-ah-tasadisp');
-    usar.checked=activo;
-    usar.disabled=Math.abs(cuenta.saldo||0)>=0.01; // con plata adentro no se puede ocultar
-    tasa.parentElement.hidden=!activo;
-    tasa.value=cuenta.tasaDisponible?tasaATexto(cuenta.tasaDisponible):'';
-    const aplicar=cambio=>{if(configurarDisponible(cuenta.id,cambio)){save();refresh();}};
-    usar.onchange=()=>aplicar({usar:usar.checked});
-    tasa.onchange=()=>{const v=tasa.value.trim()?tasaDesdeTexto(tasa.value):0;if(v!=null)aplicar({tasa:v});};
   }
   const interesHoy=subcuentasDeCuenta(cuenta.id).reduce((a,c)=>{
     const k=calcC(c);const base=k.val+(k.saldoEncargos||0);

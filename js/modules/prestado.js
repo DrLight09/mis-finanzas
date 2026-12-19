@@ -738,6 +738,7 @@ export async function _prEnsureAlcancia() {
 // así que acá no hay ningún `return` que pueda dejar la reversión a medias. También la usa movimientos.js (desdeFeed).
 export function _revertirMovimientoDeudor(d, m) { return _enReversion(m.id, () => _revertirMovimientoDeudorImpl(d, m)); }
 export function _revertirMovimientoDeudorImpl(d, m) {
+  Plata.devolverGmfDe(_origenLibro(m.id)); // el 4x1000 de este movimiento (si lo hubo) vuelve con él
   const esPrestamo = m.tipo === 'prestamo';
   // Efecto en las cuentas
   if (esPrestamo) {
@@ -1255,11 +1256,11 @@ export function _planPrestamo(base) {
     if (sinCuenta) return sinCuenta;
     const totalSplit = fuentes.reduce((a, r) => a + (r.monto || 0), 0);
     if (Math.abs(totalSplit - montoSalio) > Deudas.TOL) return _errSumaCuentas(totalSplit, montoSalio, hayMargen ? 'el valor real' : 'el monto');
-    const vs = Plata.validarSalidas(fuentes); // prestar es sacar plata: la cuenta debe alcanzar (suma por fuente)
+    const vs = Plata.validarSalidasConGmf(fuentes, base.fecha, 'tercero'); // prestar es sacar plata: la cuenta debe alcanzar, 4x1000 incluido (suma por fuente)
     if (!vs.ok) return _planErr(vs.motivo, 4000);
   } else {
     fuente = document.getElementById('mov_fuente').value;
-    const v = Plata.validarSalida(fuente, montoSalio);
+    const v = Plata.validarSalidasConGmf([{ fuente, monto: montoSalio }], base.fecha, 'tercero');
     if (!v.ok) return _planErr(v.motivo, 4000);
   }
   const regaloCheckbox = document.getElementById('mov_regalo');
@@ -1272,6 +1273,7 @@ export function _aplicarPrestamo(p) {
   let movimientoObj;
   if (fuentes) {
     fuentes.forEach(r => { if (r.fuente) descontarFuente(r.fuente, r.monto, _origenLibro(movimientoId)); });
+    Plata.cobrarSalidas(fuentes, fecha, 'tercero', _origenLibro(movimientoId)); // 4x1000: el libro lo guarda con este origen y al revertir el préstamo se devuelve
     const gananciaVirtual = fuentes.filter(r => r.fuente === 'ganancia').reduce((a, r) => a + r.monto, 0);
     movimientoObj = { id: movimientoId, tipo: 'prestamo', monto, fecha, fuentes: fuentes.map(r => ({ fuente: r.fuente, monto: r.monto })), nota, _gananciaVirtual: gananciaVirtual || undefined, grupoId: p.grupoId, ts: Date.now() };
   } else {
@@ -1286,6 +1288,7 @@ export function _aplicarPrestamo(p) {
       if (p.regalo && !fuente) movimientoObj.clase = 'ingreso';
     }
     descontarFuente(fuente, montoSalio, _origenLibro(movimientoId));
+    Plata.cobrarSalida(fuente, montoSalio, fecha, 'tercero', _origenLibro(movimientoId));
   }
   d.movimientos.push(movimientoObj);
   // El margen queda como ingreso (fantasma, sin cuenta) enlazado a este préstamo (linkId = movimientoId)
@@ -2186,7 +2189,8 @@ export function _planMovimientoMiDeuda() {
     if (tipo === 'pago') {
       for (const c of cuentas) {
         const disponible = getSaldoFuente(c.cuenta); // en una tarjeta es el cupo disponible
-        if (c.monto > disponible + Deudas.TOL_FINO) {
+        const gmf = Plata.vistaGmfSalida(c.cuenta, c.monto, fecha, 'tercero'); // 4x1000 de esta salida (null si no aplica)
+        if (c.monto + (gmf ? gmf.cobro : 0) > disponible + Deudas.TOL_FINO) {
           return _planErr(Fuente.esTC(c.cuenta)
             ? `Cupo insuficiente en ${escHtml(fuenteLabel(c.cuenta))} — disponible: ${fmt(disponible)}`
             : `En ${escHtml(fuenteLabel(c.cuenta))} solo hay ${fmt(disponible)}`);
@@ -2208,6 +2212,7 @@ export function _aplicarMovimientoMiDeuda(p) {
   const movimientoId = uid();
   const efectos = cuentas.map(c => {
     moverEnCuenta({ cuenta: c.cuenta, flujo: entra ? 'entrada' : 'salida', monto: c.monto, fecha, desc, origen, origenLibro: _origenLibro, ref: movimientoId });
+    if (!entra) Plata.cobrarSalida(c.cuenta, c.monto, fecha, 'tercero', _origenLibro(movimientoId)); // 4x1000 (una tarjeta no lo causa)
     if (Fuente.esTC(c.cuenta)) {
       // Pago con tarjeta: sube la deuda de la TC. descontarFuente ya la subió; falta el cargo que la respalda
       // (tcRecalcular reconstruye tc.deuda desde sus registros en cada refresh). Es deuda PROPIA, no ajena.
@@ -2272,6 +2277,7 @@ export function confirmarMovimientoMiDeuda() {
 // Revierte EXACTAMENTE lo que hizo _aplicarMovimientoMiDeuda (o el registro antiguo, de una sola cuenta).
 export function _revertirMovimientoMiDeuda(m) { return _enReversion(m.id, () => _revertirMovimientoMiDeudaImpl(m)); }
 export function _revertirMovimientoMiDeudaImpl(m) {
+  Plata.devolverGmfDe(_origenLibro(m.id));
   const entra = m.tipo === 'recibido';
   const total = (m.monto || 0) + (m.extra ? m.extra.monto : 0);
   let filas;

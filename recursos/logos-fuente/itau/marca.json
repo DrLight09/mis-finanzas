@@ -1,1 +1,8 @@
-{"nombre":"Itaú","color":"#ff6200","producto":"ahorros","emisor":"itau","categoria":"banco"}
+{
+  "nombre": "Itaú",
+  "color": "#ff6200",
+  "producto": "ahorros",
+  "emisor": "itau",
+  "categoria": "banco",
+  "subcuentas": true
+}

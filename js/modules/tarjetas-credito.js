@@ -824,11 +824,12 @@ export function confirmarPagarTC(){
   if(!monto){toast('Ingresa el monto a pagar','err');return;}
   if(!fuente){toast('Selecciona la cuenta de pago','err');return;}
 
-  const _val=Plata.validarSalida(fuente,monto);
+  const _val=Plata.validarSalidasConGmf([{fuente,monto}],fecha,'tercero'); // el pago sale de la cuenta: con 4x1000 si está activo
   if(!_val.ok){toast(_val.motivo,'err');return;}
 
   const pago=tcCrearPago(tc,{monto,fecha,fuente,nota});
   descontarFuente(fuente,monto,_origenLibroTc(pago.id)); // después de crear el pago, para que el libro apunte a su id
+  Plata.cobrarSalida(fuente,monto,fecha,'tercero',_origenLibroTc(pago.id)); // 4x1000 (el libro lo guarda con el mismo origen: al eliminar el pago se devuelve)
 
   if(!S.gastosVar)S.gastosVar=[];
   S.gastosVar.push({
@@ -1091,6 +1092,7 @@ Reversibles.registrar({
     const _historialAntes=medirPatrimonioParaHistorial(); // el historial de patrimonio deja de contar este pago
     tcEliminarPagoInterna(tc,reg.id);
     if(reg.fuente) sumarFuente(reg.fuente,reg.monto,_origenLibroTc(reg.id,true));
+    Plata.devolverGmfDe(_origenLibroTc(reg.id));
     if(S.gastosVar)S.gastosVar=S.gastosVar.filter(g=>!(g._esPagoTC&&g._tcPagoId===reg.id));
     purgarEfectoEnHistorial(_historialAntes,reg);
   },

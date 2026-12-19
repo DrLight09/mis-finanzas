@@ -4,6 +4,24 @@
 
 ## Cuentas
 
+### ✅ Corregido (2026-12-19) — Nequi nace rindiendo 0,1 % EA
+
+- Nequi paga 0,1 % efectivo anual calculado a diario sobre el saldo al final del día; es justo lo que ya calculaba `liquidarRendimientos`, solo faltaba la tasa. La marca la trae (`rindeEA` en su `marca.json`) y la cuenta nace con `rinde:{tasaEA:0.1, pago:'mensual'}`. Cambiable en «Configurar cuenta».
+- Solo para cuentas sin bolsillos: con bolsillos rinde la tasa de la cuenta.
+- Anotado el bolsillo a plazo (Nequi Interesante / Lulo Programado) en `docs/cuentas.md`.
+
+### ✅ Corregido (2026-12-19) — Botón «Archivar» sin nombre accesible y bolsillos por marca
+
+- `cfg-archivar` nacía vacío (el texto se ponía luego) y axe lo marcaba `button-name`: ahora trae «Archivar cuenta» desde el HTML.
+- Bolsillos por marca (`subcuentas:true` en su `marca.json`): Plata, Lulo, Dale!, RappiPay, Banco de Occidente, AV Villas, Caja Social, Itaú y Daviplata. Mercado Pago y Ualá no (sin cajitas).
+- Tope de cajitas por banco: `maxSubcuentas` en `marca.json` (Occidente 5, RappiPay 50) → se guarda en la cuenta → `limiteSubcuentas(cuentaId)`; sin él, el general (10).
+
+### ✅ Corregido (2026-12-19) — Cabecera de la cuenta con 4 botones y ajustes sueltos en Nu
+
+- La cabecera de cualquier cuenta queda solo con **configurar** y **editar**: el nombre ya no se parte en dos líneas.
+- **Archivar / reactivar / eliminar** pasan a la hoja «Configurar cuenta» (sección «Cuidado de la cuenta»), con las mismas reglas de siempre: archivar solo con historial, eliminar solo sin él. Nuevas: `archivarCuentaActual` y `eliminarCuentaActual` (adaptadores; la confirmación sigue en `archivarCuenta`/`eliminarCuenta`).
+- **«Uso saldo disponible»** y su tasa (que salían sueltos y sin estilo en Nu) pasan a la misma hoja, solo en cuentas con bolsillos.
+
 ### ✅ Corregido (2026-09-29) — Alcancía: destape a cuenta personalizada duplicaba filas y contaba como ingreso; depósitos sin orden por fecha
 
 **1. Destape hacia una cuenta personalizada.** `_sumarASaldo()` (`alcancia.js`) además de subir el saldo escribía en `c.movimientos` un `ingreso` "Alcancía destapada" (y un `egreso` para el faltante). Esas mismas filas ya se guardan en `S.movimientos` y `S.gastosVar`, y el historial de la cuenta (`_getMovimientosCuentaCustom`) lee de ambos lados, así que salían dobles. Efectos: (a) el saldo registrado (plata que ya era tuya) contaba como **ingreso del mes** en Salud financiera, (b) el sobrante contaba **dos veces** (una por `c.movimientos` y otra por la entrada de `S.movimientos`), (c) el feed mostraba "+ ingreso" repetido. **Fix:** `_sumarASaldo()` ahora solo mueve `c.saldo`. Para datos viejos: `_esEntradaEspejoNoIngreso()` (`core-state.js`) ignora la desc exacta `Alcancía destapada`, y `_normMovimientos()` (`actividad_reciente.js`) salta las filas viejas de cuentas personalizadas con esa desc o "Ajuste alcancía — faltante". **Limitación:** el historial de la propia cuenta (`cuentas.js`) no se tocó, así que en destapes anteriores a hoy puede seguir mostrando la fila doble.

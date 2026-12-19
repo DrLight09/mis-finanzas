@@ -948,6 +948,7 @@ function _destinoNuevoConfirmar(){
         const subcuenta2 = subcuentaId2 ? (S.subcuentas||[]).find(x=>x.id===subcuentaId2) : null;
         if(subcuenta2 && typeof materializarIntereses==='function') materializarIntereses(subcuenta2);
         descontarFuente(gastoSubcuenta, monto, _origenLibroPlataComprometida(destinoId));
+        Plata.cobrarSalida(gastoSubcuenta, monto, hoy(), 'tercero', _origenLibroPlataComprometida(destinoId)); // 4x1000 del pago
         if(!S.movimientos) S.movimientos = [];
         S.movimientos.push({ id:uid(), tipo:'salida', fuente:gastoSubcuenta, monto, fecha:hoy(), desc:'Pago: '+desc });
         refresh();
@@ -1511,7 +1512,7 @@ function _plataComprometidaGuardarMarcados(){
         const subcuentaId2 = Fuente.esSubcuenta(dNuevo.gastoSubcuenta) ? dNuevo.gastoSubcuenta.split(':')[1] : null;
         const subcuenta2 = subcuentaId2 ? (S.subcuentas||[]).find(x=>x.id===subcuentaId2) : null;
         if(subcuenta2 && typeof materializarIntereses==='function') materializarIntereses(subcuenta2);
-        if(typeof descontarFuente==='function') descontarFuente(dNuevo.gastoSubcuenta, dNuevo.monto, _origenLibroPlataComprometida(dNuevo.id));
+        if(typeof descontarFuente==='function') { descontarFuente(dNuevo.gastoSubcuenta, dNuevo.monto, _origenLibroPlataComprometida(dNuevo.id)); Plata.cobrarSalida(dNuevo.gastoSubcuenta, dNuevo.monto, hoy(), 'tercero', _origenLibroPlataComprometida(dNuevo.id)); }
         else sumarFuente(dNuevo.gastoSubcuenta, -dNuevo.monto, _origenLibroPlataComprometida(dNuevo.id));
         if(!S.movimientos) S.movimientos = [];
         S.movimientos.push({id:uid(), tipo:'salida', fuente:dNuevo.gastoSubcuenta, monto:dNuevo.monto,
@@ -1685,6 +1686,7 @@ async function _plataComprometidaEliminar(id){
       }
       // 2) Revertir sumarFuente de cada destino de reposición
       (item.destinos||[]).forEach(d => {
+        Plata.devolverGmfDe(_origenLibroPlataComprometida(d.id)); // el 4x1000 del pago de este destino (si lo hubo) vuelve con él
         try {
           if(d.tipo==='reposicion'){
             const cuenta = d.cuentaId || item.cuentaDestino;

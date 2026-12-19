@@ -4,12 +4,12 @@
 // Parte del antiguo core-state.js (dividido por responsabilidad). Módulo ES. El orden de carga lo fija js/main.js y sale del grafo de imports: cada archivo carga después de los que importa.
 
 import { exponerGlobales, exponerVariables } from './puente.js';
-import { S, escHtml, fmt, fmtInput, hoy } from './estado.js';
+import { MAX, S, escHtml, fmt, fmtInput, hoy } from './estado.js';
 import { seccionActiva } from './secciones.js';
 import { Ui } from './ui.js';
 import { Invariantes } from './invariantes.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _buildFuentesOpts, opcionesCuenta, esCuentaFija, asegurarEfectivo, esFuenteCuenta, fuenteDeCuenta, idDeFuenteCuenta, _cuentasArr, getCuenta, getCuentaDeFuente, esCuentaAhorro, disponibleActivo, cuentasTodas, cuentasActivas, cuentasAhorro, cuentasConSaldo, subcuentasDeCuenta, cuentaDeSubcuenta, nombreCuenta, _luminancia, colorLegible, colorCuenta, saldoCuentas, redondearCentavos, ajustarSaldoCuenta, descontarFuente, sumarFuente, _fuenteHuerfana, _listaFuentes, getFuentes, getFuentesSinTC, fuenteTexto, fuenteHtml, fuenteLabel, _clasePorCuenta, fuenteBadgeClass, poblarFuente, getSaldoFuente });
+exponerGlobales({ limiteSubcuentas, _buildFuentesOpts, opcionesCuenta, esCuentaFija, asegurarEfectivo, esFuenteCuenta, fuenteDeCuenta, idDeFuenteCuenta, _cuentasArr, getCuenta, getCuentaDeFuente, esCuentaAhorro, disponibleActivo, cuentasTodas, cuentasActivas, cuentasAhorro, cuentasConSaldo, subcuentasDeCuenta, cuentaDeSubcuenta, nombreCuenta, _luminancia, colorLegible, colorCuenta, saldoCuentas, redondearCentavos, ajustarSaldoCuenta, descontarFuente, sumarFuente, _fuenteHuerfana, _listaFuentes, getFuentes, getFuentesSinTC, fuenteTexto, fuenteHtml, fuenteLabel, _clasePorCuenta, fuenteBadgeClass, poblarFuente, getSaldoFuente });
 
 /**
  * _buildFuentesOpts — constructor interno de <option>s de fuentes (privado: las pantallas usan opcionesCuenta, más abajo).
@@ -136,6 +136,8 @@ export function cuentasAhorro(opts){return _cuentasArr().filter(c=>esCuentaAhorr
 export function cuentasConSaldo(opts){return _cuentasArr().filter(c=>!esCuentaAhorro(c)&&(!(opts&&opts.soloActivas)||!c.archivada));}
 // Cajitas de una cuenta de ahorro (las que no son CDT sueltos).
 export function subcuentasDeCuenta(cuentaId){return (S.subcuentas||[]).filter(c=>c.cuentaId===cuentaId);}
+// Tope de cajitas de la cuenta: el de su banco si lo trae (Occidente 5, RappiPay 50) o el general.
+export function limiteSubcuentas(cuentaId){const c=(S.cuentas||[]).find(x=>x&&x.id===cuentaId);return (c&&c.maxSubcuentas)||MAX;}
 // Cuenta de ahorro a la que pertenece una cajita (undefined si la cajita quedó huérfana).
 export function cuentaDeSubcuenta(c){return c&&c.cuentaId?getCuenta(c.cuentaId):undefined;}
 // Nombre de una cuenta para mostrar; las fuentes que ya no existen se muestran como «Cuenta eliminada».
@@ -638,6 +640,24 @@ export const Plata=(()=>{
     _anotarGmf(origen,gmf,o.origenLibro);
     {const g=_resumenGmf(gmf);return g?{ok:true,gmf:g}:{ok:true};}
   }
+  /* Devuelve TODO el 4x1000 que el libro tenga anotado para un registro (mismo `origen` que usó al cobrarse: { origen:{ modulo, ref } }), y libera lo
+     exento. Es el inverso de cobrarSalida para los módulos que no guardan el cobro en su registro (tarjeta, préstamos, Spotify, encargos…): como
+     el cobro y su reversión llevan `gmf` y el mismo origen, se cuenta el neto por cuenta y por eso no se devuelve dos veces. */
+  function devolverGmfDe(origenLibro,fecha){
+    const o=origenLibro&&origenLibro.origen;
+    if(!o||!o.modulo||!o.ref)return;
+    const por=new Map();
+    (S.libro||[]).forEach(l=>{
+      if(!l||!l.gmf||!l.origen||l.origen.modulo!==o.modulo||l.origen.ref!==o.ref)return;
+      const p=por.get(l.cuenta)||{cobro:0,exento:0,ambito:l.gmf.ambito};
+      p.cobro-=l.monto||0;p.exento+=l.gmf.exento||0;por.set(l.cuenta,p);
+    });
+    por.forEach((p,cuenta)=>{
+      const cobro=redondearCentavos(p.cobro),marca={origen:{modulo:o.modulo,ref:o.ref,rev:true},etiqueta:'4x1000',desc:'4x1000 (devuelto)',...(fecha?{fecha}:{})};
+      if(cobro>0)sumarFuente(cuenta,cobro,{origen:marca.origen,etiqueta:marca.etiqueta,desc:marca.desc,gmf:{exento:0,ambito:p.ambito},...(fecha?{fecha}:{})});
+      if(p.exento>0)_libroPata(cuenta,0,{...marca,gmf:{exento:-p.exento,ambito:p.ambito}});
+    });
+  }
   /* Deshacer el 4x1000 de una transferencia (el `gmf` que devolvió transferir): devuelve el cobro y libera lo exento. */
   function devolverGmf(g,origen,opts){
     if(!g)return;
@@ -645,7 +665,7 @@ export const Plata=(()=>{
     if(g.cobro>0)sumarFuente(origen,g.cobro,marca);
     if(g.exento>0)_libroPata(fuenteDeCuenta(g.cuenta),0,{...marca,gmf:{exento:-g.exento,ambito:g.ambito}});
   }
-  return{tipoDe,disponibilidad,validarSalida,validarSalidas,resumenSalida,transferir,devolverGmf,vistaGmf,cobrarSalida,vistaGmfSalida,cobrarSalidas,devolverGmfLista,validarSalidasConGmf,centavos:cent};
+  return{tipoDe,disponibilidad,validarSalida,validarSalidas,resumenSalida,transferir,devolverGmf,devolverGmfDe,vistaGmf,cobrarSalida,vistaGmfSalida,cobrarSalidas,devolverGmfLista,validarSalidasConGmf,centavos:cent};
 })();
 if(typeof window!=='undefined')window.Plata=Plata;
 

@@ -202,6 +202,7 @@ test('toda función de borrado pide confirmación (o es un ayudante interno revi
   const CONFIRMA = /confirmarEliminar|Reversibles\.eliminar|confirmarBorrarMovimientoViejo|confirmarAccion|dialogo\(|confirmarDestructivo|confirm\(/;
   // «archivo:función» → por qué no confirma por sí misma
   const AYUDANTES = {
+    'modules/cuentas.js:eliminarCuentaActual': 'adaptador de la hoja Configurar cuenta: cierra la hoja y llama a eliminarCuenta, que confirma',
     'core/pin-seguridad.js:borrarPin': 'solo borra la clave del PIN; quien lo llama (pin-bio.js: quitar PIN, olvidé el PIN, borrar todo) confirma antes',
     'core/movimientos.js:eliminarMovimiento': 'solo envuelve a _eliminarMovimientoImpl (que lee la fila y llama a eliminarMovimientoDe) (con protecciones y diálogos propios)',
     'core/movimientos.js:eliminarDesdeDetalle': 'adaptador de la ventana de detalle: cierra la ventana y llama a eliminarMovimientoDe, que confirma',

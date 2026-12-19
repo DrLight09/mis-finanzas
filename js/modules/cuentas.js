@@ -54,7 +54,7 @@ import { Ui } from '../core/ui.js';
 import { focusSheetField } from '../core/sheet-teclado.js';
 import { renderEncargosEnCuenta } from './encargos.js';
 // Puente global (js/core/puente.js): las funciones se hoistean, así que quedan en window desde el principio.
-exponerGlobales({ _reiniciarPantallasCuenta, abrirCuenta, volverSelector, renderArchivadas, abrirArchivadas, renderDetalleCuenta, _tituloCuentaHtml, _pintarAdministrarCuenta, _accionAdministrarCuenta, _renderDetalleSimple, selColorNuevaCuenta, selIconoNuevaCuenta, selModoApariencia, selGlifoNuevaCuenta, selVarianteNuevaCuenta, _aparienciaElegida, selTipoNuevaCuenta, _mostrarTipoNuevaCuenta, alternarAhorroNuevaCuenta, _renderTiposNuevaCuenta, renderIconGrid, _pintarPreviaCuenta, _plegarSelectoresCuenta, alternarSelectorCuenta, abrirNuevaCuenta, abrirOnboarding, crearCuentaDeCatalogo, crearCuenta, _descriptorDeCuenta, _descriptorCuenta, _cuentasSelector, _cuentaSelectorHtml, _activasEnOrden, moverCuenta, ordenarCuentas, _aplicarOrdenArrastre, alternarOrdenCuentas, moverCuentaUI, _cuentaOrdenHtml, renderSelectorCuentas, _encargosConSaldoEn, _fuentesDeCuenta, cuentaSePuedeEliminar, _motivoNoArchivar, archivarCuenta, reactivarCuenta, eliminarCuenta, editarCuenta, _resetSheetNuevaCuenta, _showCuentasPanel, _abrirCuentaPorDefecto, _marcarCuentaActivaEnSelector, getMovimientosCuenta, _getMovimientosFilter, renderMovimientosFiltros, _movimientosOnSearch, _movimientosOnTipo, _movimientosOnFecha, _movimientosLimpiarFechas, _movimientosMas, _movimientosRefresh, _movimientosAplicarFiltro, renderMovimientosCuenta, abrirAgregarDinero, registrarEntradaConApertura, registrarSalida, getAperturaMovimiento, renderBannerApertura, abrirRegistrarApertura, abrirEditarApertura, confirmarEditarApertura, abrirRestarDinero, _setBtnEstado, _setBtnTransferir, _motivoSinRetiro, actualizarBotonRetirar, actualizarBotonesTransferir, abrirTransferir, validarTransferencia, abrirMoverPlata, moverAgregar, moverRetirar, moverTransferir, moverPlata, moverPlataModo, moverPlataMas, confirmarMoverPlata, _moverPintar, _moverPreview, _moverFuentes, _moverMotivo, _moverOrigenCambio, _moverDestinoCambio, moverElegirSubcuenta, moverElegirSubcuentaOpcion });
+exponerGlobales({ abrirConfigCuenta, archivarCuentaActual, eliminarCuentaActual, alternarBolsillosCuenta, _reiniciarPantallasCuenta, abrirCuenta, volverSelector, renderArchivadas, abrirArchivadas, renderDetalleCuenta, _tituloCuentaHtml, _pintarAdministrarCuenta, _accionAdministrarCuenta, _renderDetalleSimple, selColorNuevaCuenta, selIconoNuevaCuenta, selModoApariencia, selGlifoNuevaCuenta, selVarianteNuevaCuenta, _aparienciaElegida, selTipoNuevaCuenta, _mostrarTipoNuevaCuenta, alternarAhorroNuevaCuenta, _renderTiposNuevaCuenta, renderIconGrid, _pintarPreviaCuenta, _plegarSelectoresCuenta, alternarSelectorCuenta, abrirNuevaCuenta, abrirOnboarding, crearCuentaDeCatalogo, crearCuenta, _descriptorDeCuenta, _descriptorCuenta, _cuentasSelector, _cuentaSelectorHtml, _activasEnOrden, moverCuenta, ordenarCuentas, _aplicarOrdenArrastre, alternarOrdenCuentas, moverCuentaUI, _cuentaOrdenHtml, renderSelectorCuentas, _encargosConSaldoEn, _fuentesDeCuenta, cuentaSePuedeEliminar, _motivoNoArchivar, archivarCuenta, reactivarCuenta, eliminarCuenta, editarCuenta, _resetSheetNuevaCuenta, _showCuentasPanel, _abrirCuentaPorDefecto, _marcarCuentaActivaEnSelector, getMovimientosCuenta, _getMovimientosFilter, renderMovimientosFiltros, _movimientosOnSearch, _movimientosOnTipo, _movimientosOnFecha, _movimientosLimpiarFechas, _movimientosMas, _movimientosRefresh, _movimientosAplicarFiltro, renderMovimientosCuenta, abrirAgregarDinero, registrarEntradaConApertura, registrarSalida, getAperturaMovimiento, renderBannerApertura, abrirRegistrarApertura, abrirEditarApertura, confirmarEditarApertura, abrirRestarDinero, _setBtnEstado, _setBtnTransferir, _motivoSinRetiro, actualizarBotonRetirar, actualizarBotonesTransferir, abrirTransferir, validarTransferencia, abrirMoverPlata, moverAgregar, moverRetirar, moverTransferir, moverPlata, moverPlataModo, moverPlataMas, confirmarMoverPlata, _moverPintar, _moverPreview, _moverFuentes, _moverMotivo, _moverOrigenCambio, _moverDestinoCambio, moverElegirSubcuenta, moverElegirSubcuentaOpcion });
 
 /* ───────────────────────────────────────────────────────────────
    SECCIÓN: Selector de cuentas (Nequi / Nu / Efectivo / personalizada)
@@ -87,9 +87,84 @@ export function abrirCuenta(fuente) {
   const idPanel = pantalla ? pantalla.panel : 'cuentas-detalle-simple';
   _showCuentasPanel(idPanel);
   renderDetalleCuenta(fuente);
-  _pintarRinde(fuente);
   document.getElementById('scrollArea').scrollTop = 0;
   _animarEntradaCuenta(idPanel);
+}
+// Hoja «Configurar cuenta» (engranaje de la cabecera): bolsillos, rendimiento y 4x1000 de la cuenta abierta. Cada cambio se guarda al instante.
+export function abrirConfigCuenta(){
+  const c=cuentaActual?getCuentaDeFuente(cuentaActual):null;
+  if(!c)return;
+  const nom=document.getElementById('cfg-cuenta-nombre');
+  if(nom)nom.textContent=c.nombre;
+  _pintarBolsillos(c);
+  _pintarDisponible(c);
+  _pintarRinde(cuentaActual);
+  _pintarCuidado(c);
+  openSheet('config-cuenta');
+}
+// Saldo disponible (plata de la cuenta fuera de las cajitas): solo existe en cuentas con bolsillos.
+function _pintarDisponible(c){
+  const caja=document.getElementById('det-disp'),usar=document.getElementById('det-ah-usadisp'),tasa=document.getElementById('det-ah-tasadisp'),fila=document.getElementById('det-ah-tasadisp-wrap');
+  if(!caja||!usar||!tasa||!fila)return;
+  caja.hidden=!c.subcuentas;
+  if(caja.hidden)return;
+  const activo=disponibleActivo(c);
+  usar.checked=activo;
+  usar.disabled=Math.abs(c.saldo||0)>=0.01; // con plata adentro no se puede ocultar
+  fila.hidden=!activo;
+  tasa.value=c.tasaDisponible?tasaATexto(c.tasaDisponible):'';
+  const aplicar=cambio=>{if(configurarDisponible(c.id,cambio)){save();refresh();_pintarDisponible(getCuenta(c.id));}};
+  usar.onchange=()=>aplicar({usar:usar.checked});
+  tasa.onchange=()=>{const v=tasa.value.trim()?tasaDesdeTexto(tasa.value):0;if(v!=null)aplicar({tasa:v});};
+}
+// Archivar / reactivar / eliminar: acciones poco frecuentes, por eso viven aquí y no en la cabecera.
+function _pintarCuidado(c){
+  const d=_descriptorCuenta(cuentaActual);
+  const bloque=document.getElementById('det-cuidado'),arch=document.getElementById('cfg-archivar'),elim=document.getElementById('cfg-eliminar'),nota=document.getElementById('cfg-cuidado-nota');
+  if(!bloque||!arch||!elim||!nota||!d)return;
+  const eliminable=cuentaSePuedeEliminar(d.id);
+  arch.textContent=d.archivada?'Reactivar cuenta':'Archivar cuenta';
+  arch.hidden=!!d.fija||(!d.archivada&&eliminable); // sin historial no hay qué archivar: se elimina
+  elim.hidden=!eliminable;
+  bloque.hidden=arch.hidden&&elim.hidden;
+  nota.textContent=d.archivada?'Archivada: no aparece al elegir cuentas, pero su historial se conserva.':(eliminable?'':'Tiene historial: se puede archivar, no eliminar.');
+}
+export function archivarCuentaActual(){
+  const d=cuentaActual?_descriptorCuenta(cuentaActual):null;
+  if(!d)return;
+  closeSheet('config-cuenta');
+  if(d.archivada)reactivarCuenta(d.id);else archivarCuenta(d.id);
+}
+export function eliminarCuentaActual(){
+  const d=cuentaActual?_descriptorCuenta(cuentaActual):null;
+  if(!d)return;
+  closeSheet('config-cuenta');
+  eliminarCuenta(d.id);
+}
+// Una cuenta con bolsillos (Nu) guarda su plata en cajitas con la tasa EA de la cuenta y tiene pantalla propia; una sin ellos, un solo saldo.
+function _pintarBolsillos(c){
+  const caja=document.getElementById('det-bolsillos-bloque'),casilla=document.getElementById('det-bolsillos');
+  if(!caja||!casilla)return;
+  caja.hidden=c.producto==='efectivo';
+  casilla.checked=!!c.subcuentas;
+  casilla.onchange=()=>alternarBolsillosCuenta(c.id);
+}
+export function alternarBolsillosCuenta(id){
+  const c=getCuenta(id),fuente=fuenteDeCuenta(id),d=_descriptorCuenta(fuente);
+  if(!c||!d)return;
+  if(!c.subcuentas){
+    if(Math.abs(d.saldo())>=0.005){toast('Esta cuenta tiene saldo. Pásalo a otra cuenta antes de activar los bolsillos: con ellos, la plata vive dentro de las cajitas.','err',6500);_pintarBolsillos(c);return;}
+    c.subcuentas=true;
+    if(c.tasaEA===undefined)c.tasaEA=(c.rinde&&c.rinde.tasaEA)||null;
+    if(!Array.isArray(c.historialTasas))c.historialTasas=[];
+  }else{
+    if((S.subcuentas||[]).some(k=>k&&k.cuentaId===id)){toast('Esta cuenta ya tiene cajitas. Elimínalas o pásalas a otra cuenta antes de quitar los bolsillos.','err',6500);_pintarBolsillos(c);return;}
+    c.subcuentas=false;
+  }
+  save();refresh();
+  closeSheet('config-cuenta');
+  abrirCuenta(fuente); // cambia entre la pantalla simple y la de cajitas
+  toast(c.subcuentas?'Bolsillos activados':'Bolsillos desactivados','ok');
 }
 // Ajustes de rendimiento de una cuenta sin cajitas.
 function _pintarRinde(fuente){
@@ -180,20 +255,13 @@ export function _tituloCuentaHtml(d) {
 }
 
 
-// Administración de la cuenta abierta (editar / archivar o reactivar / eliminar): la MISMA para todo tipo de cuenta. `ids` son los
-// ids de los botones de cada detalle (el simple y el de ahorro tienen los suyos).
+// Administración de la cuenta abierta: la MISMA para todo tipo de cuenta. La cabecera solo trae configurar y editar; archivar, reactivar y
+// eliminar viven en la hoja «Configurar cuenta». `ids` son los ids de cada detalle (el simple y el de ahorro tienen los suyos).
 export function _pintarAdministrarCuenta(d, ids) {
   const contenedor = document.getElementById(ids.contenedor);
   if (contenedor) contenedor.style.display = 'flex';
-  const btnArch = document.getElementById(ids.archivar);
-  if (btnArch) {
-    // Archivar solo tiene sentido con historial (o ya archivada, para reactivar): sin movimientos se elimina.
-    btnArch.style.display = (d.fija || (!d.archivada && cuentaSePuedeEliminar(d.id))) ? 'none' : '';
-    const t = d.archivada ? 'Reactivar cuenta' : 'Archivar cuenta';
-    btnArch.title = t; btnArch.setAttribute('aria-label', t);
-  }
-  const btnDel = document.getElementById(ids.eliminar);
-  if (btnDel) btnDel.style.display = cuentaSePuedeEliminar(d.id) ? '' : 'none';
+  const btnCfg = contenedor && contenedor.querySelector ? contenedor.querySelector('.cuenta-btn-config') : null;
+  if (btnCfg) btnCfg.style.display = d.fija ? 'none' : ''; // Efectivo no rinde, no tiene bolsillos ni 4x1000
   const banner = document.getElementById(ids.banner);
   if (banner) banner.innerHTML = d.archivada
     ? html`<div class="cuenta-archivada-banner"><span class="cuenta-archivada-texto"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 002 2h12a2 2 0 002-2V8M10 12h4"/></svg>Cuenta archivada: no aparece al elegir cuentas, pero su historial se conserva.</span><button type="button" class="btn btn-primary cuenta-archivada-reactivar" ${raw(Events.attr('cuentas:reactivarCuenta', d.id))}>Reactivar</button></div>`
@@ -203,8 +271,6 @@ export function _accionAdministrarCuenta(btnId) {
   const d = cuentaActual ? _descriptorCuenta(cuentaActual) : null;
   if (!d) return false;
   if (/^btn-editar-cuenta/.test(btnId)) editarCuenta(d.id);
-  else if (/^btn-archivar-cuenta/.test(btnId)) { if (d.archivada) reactivarCuenta(d.id); else archivarCuenta(d.id); }
-  else if (/^btn-eliminar-cuenta/.test(btnId)) eliminarCuenta(d.id);
   else return false;
   return true;
 }
@@ -222,7 +288,7 @@ export function _renderDetalleSimple(fuente) {
   document.getElementById('det-cuenta-saldo').textContent = fmt(d.saldo());
   actualizarBotonRetirar(document.getElementById('btn-restar-cuenta-det'), fuente);
   // Editar y archivar valen para toda cuenta; eliminar solo si nunca se usó (si ya tiene historia se archiva, no se borra).
-  _pintarAdministrarCuenta(d, { contenedor: 'det-cuenta-acciones-custom', archivar: 'btn-archivar-cuenta', eliminar: 'btn-eliminar-cuenta-custom', banner: 'banner-archivada' });
+  _pintarAdministrarCuenta(d, { contenedor: 'det-cuenta-acciones-custom', banner: 'banner-archivada' });
   // Cuenta archivada: no se le mete ni se le saca plata; solo se consulta su historial o se reactiva.
   const acciones = contenedor.querySelector('.cuenta-actions');
   if (acciones) acciones.style.display = d.archivada ? 'none' : '';
@@ -341,27 +407,26 @@ export function selTipoNuevaCuenta(producto,subcuentas=false){
   if(igSaldo)igSaldo.style.display=(_nuevaCuentaConSubcuentas||_nuevaCuentaModoEdicion)?'none':'';
   const nota=document.getElementById('nc_tipo_nota');
   if(nota)nota.textContent=_nuevaCuentaConSubcuentas
-    ?'Una cuenta de ahorro guarda su plata en cajitas que crecen con la tasa EA de la cuenta (y pueden tener CDTs). Las creas dentro de la cuenta.'
+    ?'Una cuenta con bolsillos guarda su plata en cajitas que crecen con la tasa EA de la cuenta (y pueden tener CDTs). Las creas dentro de la cuenta.'
     :'';
   _pintarPreviaCuenta();
 }
 
-// El interruptor de ahorro solo se muestra cuando el preset no define ya cómo se comporta la cuenta: con «Otra» o con un banco genérico
-// (p. ej. Bancolombia, que puede ser corriente o de ahorros). Nu (ahorro), Nequi (billetera) y Efectivo ya traen su tipo.
+// El interruptor de bolsillos se muestra para toda cuenta menos Efectivo: el preset (Nu: sí; el resto, no) solo decide cómo arranca.
 export function _mostrarTipoNuevaCuenta(){
   const tipos=document.getElementById('nc-tipos');
   const bloque=tipos&&tipos.closest?tipos.closest('.ig'):null;
   if(!bloque||!bloque.style)return;
   const ic=getIconoData(_nuevaCuentaIconoSel);
-  bloque.style.display=(_nuevaCuentaModoEdicion||!(_nuevaCuentaIconoSel==='otro'||(ic&&ic.producto==='ahorros'&&!ic.subcuentas)))?'none':'';
+  bloque.style.display=(_nuevaCuentaModoEdicion||(ic&&ic.producto==='efectivo'))?'none':''; // cualquier cuenta puede tener bolsillos (el preset solo marca el valor por defecto); se cambia luego en «Configurar cuenta»
 }
-export function alternarAhorroNuevaCuenta(){selTipoNuevaCuenta('ahorros',!_nuevaCuentaConSubcuentas);}
+export function alternarAhorroNuevaCuenta(){selTipoNuevaCuenta(_nuevaCuentaProducto,!_nuevaCuentaConSubcuentas);}
 export function _renderTiposNuevaCuenta(){
   const wrap=document.getElementById('nc-tipos');
   if(!wrap)return;
   // Un solo interruptor: la ÚNICA diferencia real entre cuentas es si guardan su plata en cajitas con tasa EA (ahorro). Banco y billetera
   // se comportan igual, así que no se le pide eso a la persona; el preset del catálogo ya trae el tipo correcto.
-  wrap.innerHTML=html`<button type="button" class="nc-tipo-opt cuenta-tipo-opt" data-tipo="subcuentas" aria-pressed="false" ${raw(Events.attr('cuentas:alternarAhorroNuevaCuenta'))}>Es una cuenta de ahorro (cajitas con tasa EA)</button>`;
+  wrap.innerHTML=html`<button type="button" class="nc-tipo-opt cuenta-tipo-opt" data-tipo="subcuentas" aria-pressed="false" ${raw(Events.attr('cuentas:alternarAhorroNuevaCuenta'))}>Tiene bolsillos (cajitas con tasa EA)</button>`;
 }
 const _MODOS_APARIENCIA=[['logo','Logos'],['icono','Iconos'],['iniciales','Iniciales']];
 export function selModoApariencia(modo){
@@ -446,11 +511,16 @@ export function abrirNuevaCuenta(){
 
 // Primer uso: la app no trae cuentas. Desde Inicio (o donde falte una cuenta) se abre este mismo sheet.
 export function abrirOnboarding(){ abrirNuevaCuenta(); }
+// Tasa con la que nace una cuenta de un banco que ya paga sobre el saldo (Nequi: 0,1 % EA, a diario sobre el saldo de cierre).
+// Con bolsillos no aplica: ahí rinde la tasa de la cuenta. El usuario la cambia luego en «Configurar cuenta».
+function _rindeDePreset(icono,conBolsillos){
+  return !conBolsillos&&icono.rindeEA>0?{rinde:{tasaEA:icono.rindeEA,pago:'mensual',desde:hoy(),acumulado:0}}:{};
+}
 // Cuenta creada tocando un banco del catálogo (Bienvenida): mismos datos que «Nueva cuenta» con ese preset, sin saldo.
 export function crearCuentaDeCatalogo(iconoId){
   const icono=getIconoData(iconoId);
   const producto=icono.producto||'ahorros';
-  const nueva={id:uid(),producto,subcuentas:!!icono.subcuentas,nombre:icono.nombre||icono.label,...aparienciaDePreset(icono.id),color:icono.color,movimientos:[],...(icono.subcuentas?{tasaEA:null,historialTasas:[]}:{})};
+  const nueva={id:uid(),producto,subcuentas:!!icono.subcuentas,...(icono.maxSubcuentas?{maxSubcuentas:icono.maxSubcuentas}:{}),nombre:icono.nombre||icono.label,...aparienciaDePreset(icono.id),color:icono.color,movimientos:[],..._rindeDePreset(icono,icono.subcuentas),...(icono.subcuentas?{tasaEA:null,historialTasas:[]}:{})};
   _cuentasArr().push(nueva);Libro.hidratar(S);
   return nueva;
 }
@@ -462,7 +532,7 @@ export async function crearCuenta(){
   }
   const esAhorro=_nuevaCuentaConSubcuentas;
   const saldo=esAhorro?0:(parseMoney(document.getElementById('nc_saldo').value)||0);
-  const nueva={id:uid(),producto:_nuevaCuentaProducto,subcuentas:esAhorro,nombre,..._aparienciaElegida(),...(aparienciaDePreset(_nuevaCuentaIconoSel).emisor?{emisor:aparienciaDePreset(_nuevaCuentaIconoSel).emisor}:{}),color:_nuevaCuentaColorSel,movimientos:[],...(esAhorro?{tasaEA:null,historialTasas:[]}:{})};
+  const nueva={id:uid(),producto:_nuevaCuentaProducto,subcuentas:esAhorro,nombre,..._aparienciaElegida(),...(aparienciaDePreset(_nuevaCuentaIconoSel).emisor?{emisor:aparienciaDePreset(_nuevaCuentaIconoSel).emisor}:{}),color:_nuevaCuentaColorSel,movimientos:[],..._rindeDePreset(getIconoData(_nuevaCuentaIconoSel),esAhorro),...(esAhorro?{tasaEA:null,historialTasas:[]}:{})};
   const fuente=fuenteDeCuenta(nueva.id);
   // El saldo inicial es un movimiento de apertura en S.movimientos con `fuente` y su entrada en el libro.
   const movimientoApertura=saldo>0?crearMovimientoApertura(saldo,hoy(),'Saldo inicial'):null;
@@ -1807,6 +1877,9 @@ Events.registerAll('cuentas', {
   selGlifoNuevaCuenta,
   selVarianteNuevaCuenta,
   alternarAhorroNuevaCuenta: alternarAhorroNuevaCuenta,
+  abrirConfigCuenta,
+  archivarCuentaActual,
+  eliminarCuentaActual,
   abrirArchivadas,
   alternarOrdenCuentas,
   selColorNuevaCuenta: selColorNuevaCuenta,

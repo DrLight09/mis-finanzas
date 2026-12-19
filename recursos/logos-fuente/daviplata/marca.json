@@ -1,1 +1,10 @@
-{"id":"daviplata","nombre":"Daviplata","color":"#dd141d","producto":"deposito","emisor":"davivienda","categoria":"billetera","fondo":"#dd141d"}
+{
+  "id": "daviplata",
+  "nombre": "Daviplata",
+  "color": "#dd141d",
+  "producto": "deposito",
+  "emisor": "davivienda",
+  "categoria": "billetera",
+  "fondo": "#dd141d",
+  "subcuentas": true
+}
